@@ -205,6 +205,15 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 
 **Fait récemment** (ne plus reprendre) : MVP UI complet (home, auth, onboarding, scan, result, history, lettre, correction, **réglages**) · redirection `/onboarding` si profil incomplet ✅ · **suppression de compte (RGPD/Apple) ✅** · déconnexion ✅ · migrations 0001→0005 ✅ · projet Supabase lié ✅.
 
+### Refonte design v1 du prototype (maj 2026-06-26)
+Direction : fintech sombre + vert menthe, chaleureuse et ludique. Tout dans `prototype/index.html` :
+* **Logo** (SVG `#logo-mark`) : loupe + € sur carré arrondi menthe (scan + argent) + mot-symbole « Fakt. ».
+* **Mascotte** (SVG `#mascot`) : petit personnage menthe à ventre €, yeux/joues/sourire — réutilisée (login, overlay d'analyse, paywall) avec **animation d'idle « bob »**.
+* **Animations** : entrée en cascade (`pop-in`) sur le login, **compteur animé** de l'économie + **confettis/pulse** (`celebrate`) sur le résultat, micro-interaction `:active` sur les boutons, dégradé d'ambiance (`glow-bg`).
+* **Paywall** « Fakt Premium » : écran dédié (5 avantages, sélecteur **mensuel 2,99 € / annuel 19,99 € −44 %**, CTA essai 7 j) + entrée « Passer à Premium » dans les réglages.
+* Vérifié par inspection (mascotte/logo rendus, paywall navigable, toggle plan, `celebrate`+9 confettis). ⚠️ Capture d'écran non dispo dans cet environnement → à valider visuellement dans l'aperçu. **v1 itérable** (couleurs/mascotte/forme à affiner selon retours).
+* À reporter ensuite dans la vraie app : `app_theme.dart` + écran paywall Flutter + assets logo/mascotte.
+
 ### Migration du moteur IA : Anthropic → Google Gemini (maj 2026-06-26)
 Raison : démarrer **sans budget** (palier gratuit Google AI Studio + 300 $ de crédits Google Cloud).
 * **`extract-bill/index.ts`** : appel Claude (tool-use) remplacé par **Gemini** (`generativelanguage.googleapis.com`, modèle `gemini-2.0-flash`) avec **sortie JSON forcée** (`responseSchema` miroir du contrat v1.0). Validation Zod + `businessValidate` **inchangées**. Secret : `GEMINI_API_KEY`.
