@@ -206,7 +206,7 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 **Fait récemment** (ne plus reprendre) : MVP UI complet (home, auth, onboarding, scan, result, history, lettre, correction, **réglages**) · redirection `/onboarding` si profil incomplet ✅ · **suppression de compte (RGPD/Apple) ✅** · déconnexion ✅ · migrations 0001→0005 ✅ · projet Supabase lié ✅.
 
 ### Versionnement (maj 2026-06-26)
-* **Dépôt git réparé** : le `.git` était incomplet (pas d'`objects`) → réinitialisé sur `main`, **commit initial `9e24946`** (81 fichiers). `.gitignore` durci (secrets, données réelles d'éval, caches Python). Reste : ajouter un **remote** (GitHub) pour `git push` (la CI GitHub Actions s'activera alors).
+* **Dépôt git réparé et poussé** : le `.git` était incomplet (pas d'`objects`) → réinitialisé sur `main`, **commit initial `9e24946`** (81 fichiers). `.gitignore` durci (secrets, données réelles d'éval, caches Python). **Poussé sur GitHub** : `origin` = https://github.com/LSSHRT/Fakt.git (le snapshot distant obsolète « Add files via upload » a été remplacé par force-with-lease). La CI GitHub Actions s'exécute désormais à chaque push.
 
 ### Outillage dev
 * **RTK (Rust Token Killer) v0.42.4 installé** (26/06/2026) — proxy CLI qui compresse les sorties de commandes avant le contexte LLM. Binaire natif Windows dans `~/.local/bin/rtk.exe` (ajouté au PATH utilisateur). Hook PreToolUse `rtk hook claude` configuré dans `~/.claude/settings.json` (global) → réécriture transparente des commandes Bash (`git status` → `rtk git status`). Vérifié fonctionnel sur Windows natif. Suivi des gains : `rtk gain`. Désinstallation : `rtk init -g --uninstall`.
