@@ -205,6 +205,10 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 
 **Fait récemment** (ne plus reprendre) : MVP UI complet (home, auth, onboarding, scan, result, history, lettre, correction, **réglages**) · redirection `/onboarding` si profil incomplet ✅ · **suppression de compte (RGPD/Apple) ✅** · déconnexion ✅ · migrations 0001→0005 ✅ · projet Supabase lié ✅.
 
+### README & docs synchronisés (maj 2026-06-26)
+* **`README.md`** remis à jour : badge CI, mention prototype, arborescence complète (docs 01-09, migrations 0001-0007, eval/marketing/prototype/.github), `db push` applique tout, `market_prices`/`providers` **seedés par migrations** (plus de « a_renseigner »), nouvelle section **Tests & CI**, checklist actualisée.
+* **`eval/README.md`** : ajout `run_extraction.py` (miroir d'extract-bill) et `test_evaluate.py`.
+
 ### Versionnement (maj 2026-06-26)
 * **Dépôt git réparé et poussé** : le `.git` était incomplet (pas d'`objects`) → réinitialisé sur `main`, **commit initial `9e24946`** (81 fichiers). `.gitignore` durci (secrets, données réelles d'éval, caches Python). **Poussé sur GitHub** : `origin` = https://github.com/LSSHRT/Fakt.git (le snapshot distant obsolète « Add files via upload » a été remplacé par force-with-lease). La CI GitHub Actions s'exécute désormais à chaque push.
 

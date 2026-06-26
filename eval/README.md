@@ -6,6 +6,8 @@
 - `golden_set.example.json` — modèle du jeu annoté à la main (vérité terrain). À étoffer : 30→200 factures réelles anonymisées, équilibrées par catégorie.
 - `predictions.example.json` — sorties du moteur d'extraction à évaluer, indexées par `id`.
 - `evaluate.py` — compare prédictions vs golden et calcule les métriques.
+- `run_extraction.py` — orchestre l'extraction sur le golden set (**miroir exact** du prompt et de l'outil d'`extract-bill`).
+- `test_evaluate.py` — tests du harnais lui-même : `python -m unittest test_evaluate` (7 tests).
 
 ## Utilisation
 ```bash

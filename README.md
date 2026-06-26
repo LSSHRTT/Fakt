@@ -1,28 +1,40 @@
 # Fakt
 
+![CI](https://github.com/LSSHRT/Fakt/actions/workflows/ci.yml/badge.svg)
+
 Le « Photomath des factures » : scanne une facture (énergie, télécom, assurance…), Fakt l'analyse, la compare au marché et te dit comment économiser. **Scan → Analyse → Économie.**
+
+> 👀 **Aperçu sans rien installer** : ouvre `prototype/index.html` dans un navigateur — maquette cliquable du parcours complet (accueil → scan → résultat → lettre/réglages).
 
 ## Structure du dépôt
 
 ```
 Fakt/
-├── plan.md                      # Vision, décisions, avancement
+├── plan.md                      # Vision, décisions, avancement (tenu à jour)
 ├── docs/                        # Conception (à lire avant de coder)
-│   ├── 01_moteur_extraction.md      Prompt OCR→JSON + contrat v1.0
+│   ├── 01_moteur_extraction.md      Vision directe → JSON (contrat v1.0)
 │   ├── 02_schema_base_de_donnees.md Schéma Supabase + RLS
 │   ├── 03_arborescence_flutter.md   Architecture app
-│   ├── 04_moteur_comparaison.md     Calcul d'économie
+│   ├── 04_moteur_comparaison.md     Calcul d'économie (références TTC)
 │   ├── 05_lettres_resiliation.md    Templates + cadre légal
 │   ├── 06_politique_confidentialite.md
-│   └── 07_fiche_app_store_aso.md
+│   ├── 07_fiche_app_store_aso.md
+│   ├── 08_securite_conformite.md    RGPD/Apple + check-list soumission
+│   └── 09_plan_lancement_marketing.md
 ├── supabase/
-│   ├── migrations/0001_init.sql     Schéma exécutable
+│   ├── migrations/              0001 schéma · 0002 waitlist · 0003·0006·0007 prix
+│   │                            marché · 0004 policies Storage · 0005 providers
 │   └── functions/
-│       ├── extract-bill/index.ts    Image → JSON → bills
-│       ├── compare-bill/index.ts    Calcul d'économie
-│       └── delete-account/index.ts  Suppression compte + données (RGPD/Apple)
-├── flutter/                     # Application mobile (iOS/Android)
-└── landing/                     # Page d'atterrissage + politique de confidentialité
+│       ├── _shared/             logique pure testée (node --test)
+│       ├── extract-bill/        Image → JSON → bills (vision + tool-use)
+│       ├── compare-bill/        Calcul d'économie
+│       └── delete-account/      Suppression compte + données (RGPD/Apple)
+├── flutter/                     # App mobile iOS/Android (lib/ + test/)
+├── eval/                        # Harnais d'évaluation de l'extraction (KPI #1)
+├── landing/                     # Atterrissage + politique + liste d'attente
+├── marketing/                   # Scripts vidéos, e-mails, presse, SEO
+├── prototype/                   # Maquette web cliquable (démo)
+└── .github/workflows/ci.yml     # CI : éval, tests Edge, Flutter, SQL
 ```
 
 ---
@@ -41,8 +53,8 @@ Fakt/
 supabase login
 supabase link --project-ref <ton-project-ref>
 
-# Appliquer le schéma (tables, enums, RLS)
-supabase db push        # applique supabase/migrations/0001_init.sql
+# Appliquer le schéma + seeds (tables, enums, RLS, prix marché, providers, policies Storage)
+supabase db push        # applique toutes les migrations supabase/migrations/*.sql (0001→0007)
 ```
 
 ### 2. Bucket de stockage (images de factures)
@@ -57,7 +69,7 @@ create policy "own_files_read" on storage.objects for select
 create policy "own_files_write" on storage.objects for insert
   with check (bucket_id = 'bills' and (storage.foldername(name))[1] = auth.uid()::text);
 ```
-> Le code Flutter enregistre les images sous `bills/<user_id>/<hash>.jpg` (voir `scan_repository.dart`).
+> Ces deux policies sont aussi dans `supabase/migrations/0004_storage_policies.sql` (appliquées par `supabase db push`) — il reste juste à **créer le bucket `bills` (privé)** à la main. Le code Flutter enregistre les images sous `bills/<user_id>/<hash>.jpg` (voir `scan_repository.dart`).
 
 ### 3. Edge Functions
 ```bash
@@ -93,13 +105,14 @@ flutter run                 # sur simulateur/appareil
 ```
 
 ### 6. Données de référence (comparaison)
-Remplir `market_prices` avec des valeurs réelles (voir docs/04 §4) avant que la comparaison soit pertinente :
-```sql
-insert into market_prices (category, region_code, metric, avg_value, p25_value, source) values
-  ('electricite','FR','unit_price_kwh', 0.00, 0.00, 'a_renseigner');
--- etc. (ne pas inventer les valeurs)
-```
-Renseigner aussi `providers` (et `affiliate_url` si dispo) pour les recommandations.
+`market_prices` et `providers` sont **déjà alimentés par les migrations** avec des valeurs publiques sourcées (voir docs/04 §4) :
+- `0003` électricité (TRVE), gaz (prix repère CRE), mobile (ARCEP) ;
+- `0006` internet box (ARCEP), assurances habitation/auto — **références TTC** pour ne jamais surévaluer l'économie ;
+- `0007` correctif base TTC du mobile ;
+- `0005` fournisseurs par catégorie (recommandations).
+
+À faire ensuite : **rafraîchir** ces valeurs périodiquement (les prix évoluent) et remplacer les `affiliate_url` (sites officiels) par de vrais liens d'affiliation.
+> Règle d'or : ne jamais inventer une valeur — toujours la sourcer.
 
 ### 7. Landing & politique de confidentialité
 - Héberger le dossier `landing/` (Vercel, Netlify, GitHub Pages…).
@@ -113,13 +126,32 @@ Renseigner aussi `providers` (et `affiliate_url` si dispo) pour les recommandati
 
 ---
 
+## Tests & CI
+
+```bash
+# Logique pure des Edge Functions (comparaison, validation, compte) — 26 tests
+cd supabase/functions && node --test
+
+# Harnais d'évaluation de l'extraction, KPI #1 — 7 tests + chaîne mock
+cd eval && python -m unittest test_evaluate
+python run_extraction.py golden_set.example.json out.json --mock
+python evaluate.py golden_set.example.json out.json --gate 0.95
+
+# App Flutter (nécessite le SDK Flutter)
+cd flutter && flutter test
+```
+
+La **CI GitHub Actions** (`.github/workflows/ci.yml`) rejoue tout à chaque push : éval extraction (gate montant), tests Edge `node --test`, `flutter analyze` + `flutter test` + build_runner, et validation des migrations SQL sur Postgres.
+
+---
+
 ## Checklist avant prod
-- [ ] Migration appliquée + RLS vérifiée (chaque user ne voit que ses données).
-- [ ] Bucket `bills` privé + policies storage.
-- [ ] Edge Functions déployées, secret `ANTHROPIC_API_KEY` configuré.
+- [ ] Migrations appliquées + RLS vérifiée (chaque user ne voit que ses données).
+- [ ] Bucket `bills` privé créé (policies dans `0004`).
+- [ ] Edge Functions déployées (`extract-bill`, `compare-bill`, `delete-account`), secret `ANTHROPIC_API_KEY` configuré.
 - [ ] Deep link `io.fakt://login-callback` testé (connexion par e-mail).
-- [ ] `market_prices` rempli pour au moins énergie + télécom.
-- [ ] Politique de confidentialité complétée (champs `[…]`), relue, hébergée.
-- [ ] Golden set d'extraction testé (doc 01 §7) — exactitude du montant.
+- [x] `market_prices` seedé (énergie, gaz, mobile, internet, assurances) — à rafraîchir périodiquement.
+- [ ] Politique de confidentialité : champs d'identité éditeur `[…]` complétés, relue, hébergée (durées/tracking/mineurs déjà renseignés).
+- [ ] Golden set d'extraction étoffé avec de vraies factures (doc 01 §7) — exactitude du montant.
 
 > Sécurité : la clé `service_role` et `ANTHROPIC_API_KEY` ne doivent **jamais** apparaître dans l'app Flutter ni dans le dépôt. Seules `SUPABASE_URL` et `SUPABASE_ANON_KEY` vont dans `.env` côté app.
