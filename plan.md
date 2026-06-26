@@ -205,6 +205,9 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 
 **Fait récemment** (ne plus reprendre) : MVP UI complet (home, auth, onboarding, scan, result, history, lettre, correction, **réglages**) · redirection `/onboarding` si profil incomplet ✅ · **suppression de compte (RGPD/Apple) ✅** · déconnexion ✅ · migrations 0001→0005 ✅ · projet Supabase lié ✅.
 
+### Prototype remis en phase (maj 2026-06-26)
+* **`prototype/index.html`** : ajout de la tuile **« Exporter mes données »** dans les réglages (ordre identique à la vraie app : Compte → Export → Déconnexion → Suppression) et de l'**avertissement « valable qu'après 1 an de contrat »** sur l'écran lettre. Vérifié dans l'aperçu navigateur.
+
 ### README & docs synchronisés (maj 2026-06-26)
 * **`README.md`** remis à jour : badge CI, mention prototype, arborescence complète (docs 01-09, migrations 0001-0007, eval/marketing/prototype/.github), `db push` applique tout, `market_prices`/`providers` **seedés par migrations** (plus de « a_renseigner »), nouvelle section **Tests & CI**, checklist actualisée.
 * **`eval/README.md`** : ajout `run_extraction.py` (miroir d'extract-bill) et `test_evaluate.py`.

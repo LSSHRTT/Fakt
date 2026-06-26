@@ -223,6 +223,10 @@
         </div>
         <div class="content">
           <div class="badge">Cadre légal : loi Hamon (après 12 mois)</div>
+          <div style="display:flex; gap:10px; align-items:flex-start; background:#3a2e12; border:1px solid #b8860b; border-radius:12px; padding:11px 13px; margin:12px 0;">
+            <i class="ti ti-alert-triangle" style="color:#efb008; font-size:17px;"></i>
+            <span style="color:#ead9a0; font-size:12.5px; line-height:1.5;">Ce cadre n'est valable qu'après 1 an de contrat. Vérifie l'ancienneté avant d'envoyer.</span>
+          </div>
           <span class="label">Ton nom</span>
           <input class="field" value="Valentin Martin">
           <span class="label">Ton adresse</span>
@@ -291,6 +295,7 @@
         <div class="content" style="padding:8px 0;">
           <div class="tile"><i class="ti ti-user-circle"></i><div><div class="t">Compte</div><div class="s">valentin@example.com</div></div></div>
           <div class="divider"></div>
+          <div class="tile" id="do-export"><i class="ti ti-download"></i><div><div class="t">Exporter mes données</div><div class="s">Télécharge une copie (JSON) de tes données.</div></div></div>
           <div class="tile" id="do-signout"><i class="ti ti-logout"></i><div class="t">Se déconnecter</div></div>
           <div class="tile danger" id="do-delete"><i class="ti ti-trash"></i><div><div class="t">Supprimer mon compte</div><div class="s">Efface définitivement toutes tes données.</div></div></div>
         </div>
@@ -398,6 +403,7 @@
   $('#go-change').onclick = ()=> $('#sheet-prov').classList.add('show');
   $('#sheet-close').onclick = ()=> $('#sheet-prov').classList.remove('show');
 
+  $('#do-export').onclick = ()=> toast('Export prêt à partager 📄 (démo)');
   $('#do-signout').onclick = ()=>{ toast('Déconnecté'); setTimeout(()=>go('s-login'), 700); };
   $('#do-delete').onclick = ()=> $('#delete-overlay').classList.add('show');
   $('#del-cancel').onclick = ()=> $('#delete-overlay').classList.remove('show');
