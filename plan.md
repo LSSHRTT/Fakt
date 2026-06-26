@@ -178,7 +178,7 @@ Manque de conformité **bloquant pour l'App Store** (toute app avec compte doit 
 Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) · **harnais d'éval Python (7 tests ✅** : `eval/test_evaluate.py`, KPI #1) · parsing Bill · interprétation scan · **export RGPD (logique pure)** · écrans Résultat/Lettre/Auth/Onboarding/**Réglages** · templates lettres. **8 fichiers de tests Flutter** (exécutés en CI via `flutter test`).
 
 ### Décisions d'architecture actées
-* Moteur LLM **côté serveur** (Supabase Edge Function) — jamais de clé API dans le binaire mobile.
+* Moteur LLM **côté serveur** (Supabase Edge Function) — jamais de clé API dans le binaire mobile. **Fournisseur : Google Gemini** (vision + JSON forcé), modèle interchangeable.
 * Conservation du JSON brut (`bills.raw_extraction`) pour re-traiter d'anciennes factures sans rescan.
 * `numeric` (pas `float`) pour tous les montants ; cohérence vérifiée entre schéma JSON, enum SQL et modèle Flutter.
 * Comparaison : économie **jamais surévaluée**, masquée si référence marché absente.
@@ -188,10 +188,10 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 **Données / back-office**
 * `market_prices` : énergie/gaz/mobile ✅ (`0003`, mobile corrigé TTC par `0007`), internet/assurances ✅ (`0006`). Reste : rafraîchir les valeurs périodiquement (TRVE fév/août, prix repère gaz mensuel, observatoires ARCEP/assurance).
 * Remplacer les `affiliate_url` de `0005_providers_seed.sql` (sites officiels) par de **vrais liens d'affiliation** avant la prod.
-* Étoffer le golden set (objectif 30→200 vraies factures anonymisées) ; 6 cas dont 1 image réelle aujourd'hui. Brancher `evaluate.py --gate 0.95` en CI **live** (secret `ANTHROPIC_API_KEY` + `golden_set.json` présent).
+* Étoffer le golden set (objectif 30→200 vraies factures anonymisées) ; 6 cas dont 1 image réelle aujourd'hui. Brancher `evaluate.py --gate 0.95` en CI **live** (secret `GEMINI_API_KEY` + `golden_set.json` présent).
 
 **Déploiement (infra — nécessite réseau/secrets, non faisable hors-ligne)**
-* Déployer les 3 Edge Functions (`extract-bill`, `compare-bill`, `delete-account`) + `supabase secrets set ANTHROPIC_API_KEY`.
+* Déployer les 3 Edge Functions (`extract-bill`, `compare-bill`, `delete-account`) + `supabase secrets set GEMINI_API_KEY`.
 * Créer le bucket Storage privé `bills` (policies dans `0004`) + configurer le deep link `io.fakt://login-callback`.
 * Générer le code freezed (`dart run build_runner build --delete-conflicting-outputs`) — nécessite le SDK Flutter (absent de cet environnement).
 
@@ -204,6 +204,14 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 * Préparer les captures d'écran App Store (écran « économie » en avant) + vidéo de prévisualisation.
 
 **Fait récemment** (ne plus reprendre) : MVP UI complet (home, auth, onboarding, scan, result, history, lettre, correction, **réglages**) · redirection `/onboarding` si profil incomplet ✅ · **suppression de compte (RGPD/Apple) ✅** · déconnexion ✅ · migrations 0001→0005 ✅ · projet Supabase lié ✅.
+
+### Migration du moteur IA : Anthropic → Google Gemini (maj 2026-06-26)
+Raison : démarrer **sans budget** (palier gratuit Google AI Studio + 300 $ de crédits Google Cloud).
+* **`extract-bill/index.ts`** : appel Claude (tool-use) remplacé par **Gemini** (`generativelanguage.googleapis.com`, modèle `gemini-2.0-flash`) avec **sortie JSON forcée** (`responseSchema` miroir du contrat v1.0). Validation Zod + `businessValidate` **inchangées**. Secret : `GEMINI_API_KEY`.
+* **`eval/run_extraction.py`** : `call_anthropic` → `call_gemini` (même prompt, `responseSchema`). Reste le **miroir exact** de la prod. Vérifié (`--mock` + éval + 7 tests harnais OK).
+* **CI** : secret `GEMINI_API_KEY` (au lieu d'`ANTHROPIC_API_KEY`).
+* **Docs/landing** : `docs/01` (Gemini vision, JSON forcé), `docs/06` §4/§5 + `landing/confidentialite.html` (sous-traitant = Google Gemini). ⚠️ **Confidentialité** signalée : le palier **gratuit** d'AI Studio peut réutiliser les données pour améliorer le service ; passer en **payant/Vertex AI** pour la confidentialité maximale avant la prod.
+* Le modèle reste **interchangeable** (Gemini/GPT-4o/Claude) — l'éval (KPI #1) sert à arbitrer le meilleur sur le golden set.
 
 ### Prototype remis en phase (maj 2026-06-26)
 * **`prototype/index.html`** : ajout de la tuile **« Exporter mes données »** dans les réglages (ordre identique à la vraie app : Compte → Export → Déconnexion → Suppression) et de l'**avertissement « valable qu'après 1 an de contrat »** sur l'écran lettre. Vérifié dans l'aperçu navigateur.

@@ -10,9 +10,9 @@ Chaque cas du golden set doit pointer vers une image :
     { "id": "...", "image": "images/edf_001.jpg", "category": "...", "expected": {...} }
 
 Usage :
-    export ANTHROPIC_API_KEY=sk-ant-...
+    export GEMINI_API_KEY=...         # clé Google AI Studio (aistudio.google.com)
     python3 run_extraction.py golden_set.json predictions.json
-    python3 run_extraction.py golden_set.json predictions.json --model claude-sonnet-4-6
+    python3 run_extraction.py golden_set.json predictions.json --model gemini-2.0-flash
 
     # Test de la plomberie sans réseau (génère des prédictions factices) :
     python3 run_extraction.py golden_set.example.json out.json --mock
@@ -36,9 +36,9 @@ CATEGORIES = [
 ]
 
 # ⚠️ Doit rester le MIROIR EXACT de supabase/functions/extract-bill/index.ts
-# (SYSTEM_PROMPT + EXTRACT_TOOL). Toute divergence fausse l'évaluation du KPI #1.
+# (SYSTEM_PROMPT + GEMINI_SCHEMA). Toute divergence fausse l'évaluation du KPI #1.
 SYSTEM_PROMPT = """Tu es un moteur d'extraction de données de factures pour l'application Fakt.
-Ta seule tâche : convertir l'image d'UNE facture en un objet JSON conforme au schéma de l'outil.
+Ta seule tâche : convertir l'image d'UNE facture en un objet JSON conforme au schéma demandé.
 RÈGLES ABSOLUES
 1. N'invente JAMAIS de valeur. Information absente/illisible/ambiguë -> null.
 2. Recopie les montants exactement. Ne calcule un montant que si trivial et justifié, sinon null.
@@ -51,67 +51,75 @@ NORMALISATION
 CONFIANCE : chaque champ de confidence reflète ta certitude réelle (0-1), sois honnête.
 COHÉRENCE : si total TTC != HT + TVA (à 0.05 près) ou period_end < period_start, signale-le dans extraction_notes."""
 
-SAVE_BILL_TOOL = {
-    "name": "save_bill",
-    "description": "Enregistre les données extraites de la facture.",
-    "input_schema": {
-        "type": "object",
-        "properties": {
-            "schema_version": {"type": "string", "enum": ["1.0"]},
-            "document_type": {"type": "string", "enum": ["facture", "echeancier", "releve", "autre"]},
-            "category": {"type": "string", "enum": CATEGORIES},
-            "provider": {"type": "object"},
-            "customer": {"type": "object"},
-            "billing": {"type": "object"},
-            "contract": {"type": "object"},
-            "consumption": {"type": "object"},
-            "line_items": {"type": "array"},
-            "confidence": {"type": "object"},
-            "extraction_notes": {"type": ["string", "null"]},
-        },
-        "required": ["schema_version", "category", "billing", "confidence"],
+def _nul(t, **extra):
+    return {"type": t, "nullable": True, **extra}
+
+# Schéma de sortie JSON forcée (controlled generation Gemini) — miroir du contrat v1.0.
+GEMINI_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "schema_version": {"type": "STRING", "enum": ["1.0"]},
+        "document_type": {"type": "STRING", "enum": ["facture", "echeancier", "releve", "autre"]},
+        "category": {"type": "STRING", "enum": CATEGORIES},
+        "provider": {"type": "OBJECT", "properties": {"name": _nul("STRING"), "raw_name": _nul("STRING")}},
+        "customer": {"type": "OBJECT", "properties": {
+            "name": _nul("STRING"), "postal_code": _nul("STRING"), "contract_number": _nul("STRING")}},
+        "billing": {"type": "OBJECT", "properties": {
+            "currency": {"type": "STRING"}, "total_amount_incl_tax": _nul("NUMBER"),
+            "total_amount_excl_tax": _nul("NUMBER"), "vat_amount": _nul("NUMBER"),
+            "issue_date": _nul("STRING"), "due_date": _nul("STRING"),
+            "period_start": _nul("STRING"), "period_end": _nul("STRING")}},
+        "contract": {"type": "OBJECT", "properties": {
+            "plan_name": _nul("STRING"), "subscription_monthly": _nul("NUMBER"),
+            "engagement_end_date": _nul("STRING"),
+            "option_type": _nul("STRING", enum=["base", "heures_creuses", "autre"])}},
+        "consumption": {"type": "OBJECT", "properties": {
+            "energy_kwh": _nul("NUMBER"), "data_go": _nul("NUMBER"), "unit_price_kwh": _nul("NUMBER")}},
+        "line_items": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
+            "label": {"type": "STRING"}, "amount": {"type": "NUMBER"}}}},
+        "confidence": {"type": "OBJECT", "properties": {
+            "overall": {"type": "NUMBER"}, "total_amount": {"type": "NUMBER"},
+            "provider": {"type": "NUMBER"}, "period": {"type": "NUMBER"}}},
+        "extraction_notes": _nul("STRING"),
     },
+    "required": ["schema_version", "document_type", "category", "provider", "customer",
+                 "billing", "contract", "consumption", "confidence"],
 }
 
 
-def call_anthropic(image_b64, media_type, model):
-    """Appelle l'API Anthropic en forçant l'outil save_bill. Retourne le dict input."""
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
+def call_gemini(image_b64, media_type, model):
+    """Appelle l'API Gemini (Google AI Studio) en sortie JSON forcée. Retourne le dict extrait."""
+    api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
-        raise RuntimeError("ANTHROPIC_API_KEY manquant dans l'environnement")
+        raise RuntimeError("GEMINI_API_KEY manquant dans l'environnement")
 
     payload = {
-        "model": model,
-        "max_tokens": 1500,
-        "temperature": 0,
-        "system": SYSTEM_PROMPT,
-        "tools": [SAVE_BILL_TOOL],
-        "tool_choice": {"type": "tool", "name": "save_bill"},
-        "messages": [{
+        "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [{
             "role": "user",
-            "content": [
-                {"type": "image", "source": {"type": "base64",
-                                             "media_type": media_type, "data": image_b64}},
-                {"type": "text", "text": "Extrais les données de cette facture via l'outil save_bill."},
+            "parts": [
+                {"inline_data": {"mime_type": media_type, "data": image_b64}},
+                {"text": "Extrais les données de cette facture au format JSON demandé."},
             ],
         }],
-    }
-    req = urllib.request.Request(
-        "https://api.anthropic.com/v1/messages",
-        data=json.dumps(payload).encode(),
-        headers={
-            "x-api-key": api_key,
-            "anthropic-version": "2023-06-01",
-            "content-type": "application/json",
+        "generationConfig": {
+            "temperature": 0,
+            "responseMimeType": "application/json",
+            "responseSchema": GEMINI_SCHEMA,
         },
-        method="POST",
+    }
+    url = (f"https://generativelanguage.googleapis.com/v1beta/models/{model}"
+           f":generateContent?key={api_key}")
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode(),
+        headers={"content-type": "application/json"}, method="POST",
     )
     with urllib.request.urlopen(req, timeout=60) as resp:
         data = json.loads(resp.read())
-    for block in data.get("content", []):
-        if block.get("type") == "tool_use":
-            return block["input"]
-    raise RuntimeError("Pas de tool_use dans la réponse")
+    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+    if not parts or "text" not in parts[0]:
+        raise RuntimeError("Réponse Gemini vide")
+    return json.loads(parts[0]["text"])
 
 
 def mock_prediction(case):
@@ -137,7 +145,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("golden")
     ap.add_argument("output")
-    ap.add_argument("--model", default="claude-sonnet-4-6")
+    ap.add_argument("--model", default="gemini-2.0-flash")
     ap.add_argument("--base-dir", default=".",
                     help="dossier racine des chemins d'image du golden set")
     ap.add_argument("--mock", action="store_true",
@@ -160,7 +168,7 @@ def main():
                 raw = imgf.read()
             media_type = mimetypes.guess_type(img_path)[0] or "image/jpeg"
             b64 = base64.b64encode(raw).decode()
-            predictions[cid] = call_anthropic(b64, media_type, args.model)
+            predictions[cid] = call_gemini(b64, media_type, args.model)
             print(f"[ok]   {cid}")
         except Exception as e:
             errors += 1

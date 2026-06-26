@@ -45,15 +45,14 @@ Nous **n'utilisons pas** vos données de factures pour de la publicité ciblée 
 
 ---
 
-## 4. Traitement par l'OCR et l'intelligence artificielle
+## 4. Traitement par l'intelligence artificielle
 
-Pour transformer la photo de votre facture en données exploitables, le texte est traité par :
-- un service d'**OCR** (reconnaissance de texte) : **[Google Cloud Vision / AWS Textract]** ;
-- un modèle d'**IA** d'extraction : **[OpenAI / Anthropic]**.
+La photo de votre facture est analysée par un modèle d'**IA multimodale** qui lit l'image et en extrait les données structurées **en un seul traitement** (pas d'étape OCR séparée) :
+- **Prestataire : Google — Gemini** (via Google AI Studio / Vertex AI).
 
 Mesures appliquées :
-- **Minimisation** : avant envoi à l'IA, nous masquons autant que possible les identifiants directs (nom complet, adresse précise, n° de contrat). Le **code postal** suffit à la comparaison de marché.
-- **Pas d'entraînement tiers** : nos contrats avec ces prestataires (usage API/entreprise) interdisent l'utilisation de vos données pour entraîner leurs modèles.
+- **Minimisation** : nous limitons les identifiants directs envoyés (le **code postal** suffit à la comparaison de marché ; nom et adresse précise ne sont pas nécessaires au calcul).
+- **Pas d'entraînement** : sur l'**API payante / Vertex AI**, Google n'utilise pas vos données pour entraîner ses modèles. ⚠️ Le **palier gratuit** d'AI Studio peut, lui, réutiliser les contenus pour améliorer le service — à arbitrer avant la mise en production (basculer sur l'offre payante/Vertex pour une confidentialité maximale).
 - **Transit chiffré** (HTTPS/TLS) et traitement à la demande.
 
 ---
@@ -65,8 +64,7 @@ Nous recourons à des sous-traitants agissant pour notre compte, encadrés par d
 | Prestataire | Rôle | Localisation des données |
 |---|---|---|
 | **[Supabase / hébergeur]** | Hébergement, base de données, stockage | **[UE / préciser]** |
-| **[Google Vision / AWS]** | OCR | **[préciser]** |
-| **[OpenAI / Anthropic]** | Extraction IA | **[préciser]** |
+| **Google (Gemini, AI Studio / Vertex AI)** | Lecture + extraction IA des factures | **[préciser la région — ex. UE via Vertex]** |
 | **[Outil d'analytics / crash]** | Diagnostic | **[préciser]** |
 
 En cas de transfert hors UE, il est encadré par des **clauses contractuelles types** de la Commission européenne ou un mécanisme équivalent.

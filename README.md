@@ -44,7 +44,7 @@ Fakt/
 ### 0. Prérequis
 - [Flutter](https://docs.flutter.dev/get-started/install) (SDK ≥ 3.3) et Xcode/Android Studio.
 - [Supabase CLI](https://supabase.com/docs/guides/cli) (`npm i -g supabase` ou Homebrew).
-- Une clé API LLM (Anthropic) avec l'option « pas d'entraînement sur les données ».
+- Une clé API **Google Gemini** ([Google AI Studio](https://aistudio.google.com) — palier gratuit pour démarrer ; passer en payant/Vertex pour la confidentialité max).
 - Un compte Apple Developer pour la publication.
 
 ### 1. Projet Supabase
@@ -74,7 +74,7 @@ create policy "own_files_write" on storage.objects for insert
 ### 3. Edge Functions
 ```bash
 # Secrets (côté serveur, jamais dans l'app)
-supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+supabase secrets set GEMINI_API_KEY=AIza...   # clé Google AI Studio
 # SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont injectés automatiquement.
 
 # Déploiement
@@ -148,10 +148,10 @@ La **CI GitHub Actions** (`.github/workflows/ci.yml`) rejoue tout à chaque push
 ## Checklist avant prod
 - [ ] Migrations appliquées + RLS vérifiée (chaque user ne voit que ses données).
 - [ ] Bucket `bills` privé créé (policies dans `0004`).
-- [ ] Edge Functions déployées (`extract-bill`, `compare-bill`, `delete-account`), secret `ANTHROPIC_API_KEY` configuré.
+- [ ] Edge Functions déployées (`extract-bill`, `compare-bill`, `delete-account`), secret `GEMINI_API_KEY` configuré.
 - [ ] Deep link `io.fakt://login-callback` testé (connexion par e-mail).
 - [x] `market_prices` seedé (énergie, gaz, mobile, internet, assurances) — à rafraîchir périodiquement.
 - [ ] Politique de confidentialité : champs d'identité éditeur `[…]` complétés, relue, hébergée (durées/tracking/mineurs déjà renseignés).
 - [ ] Golden set d'extraction étoffé avec de vraies factures (doc 01 §7) — exactitude du montant.
 
-> Sécurité : la clé `service_role` et `ANTHROPIC_API_KEY` ne doivent **jamais** apparaître dans l'app Flutter ni dans le dépôt. Seules `SUPABASE_URL` et `SUPABASE_ANON_KEY` vont dans `.env` côté app.
+> Sécurité : la clé `service_role` et `GEMINI_API_KEY` ne doivent **jamais** apparaître dans l'app Flutter ni dans le dépôt. Seules `SUPABASE_URL` et `SUPABASE_ANON_KEY` vont dans `.env` côté app.

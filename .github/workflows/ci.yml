@@ -27,10 +27,10 @@ jobs:
 
       - name: Lancer l'évaluation (gate 95% sur le montant)
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           cd eval
-          if [ -f golden_set.json ] && [ -n "$ANTHROPIC_API_KEY" ]; then
+          if [ -f golden_set.json ] && [ -n "$GEMINI_API_KEY" ]; then
             echo "Golden set réel + clé API détectés : extraction live."
             python3 run_extraction.py golden_set.json predictions.json
             python3 evaluate.py golden_set.json predictions.json --gate 0.95

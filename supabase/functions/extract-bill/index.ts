@@ -1,7 +1,8 @@
 // Supabase Edge Function : extract-bill
 // Pipeline : image facture -> LLM vision -> JSON structuré -> validation -> écriture `bills`
 // Déploiement : supabase functions deploy extract-bill
-// Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY
+// Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY
+//   GEMINI_API_KEY = clé Google AI Studio (generativelanguage.googleapis.com, palier gratuit).
 //
 // Voir docs/01_moteur_extraction.md (contrat JSON v1.0) et docs/02_schema_base_de_donnees.md.
 
@@ -50,7 +51,7 @@ type Bill = z.infer<typeof BillSchema>;
 
 // ---------- Prompt système (cf. doc 01) ----------
 const SYSTEM_PROMPT = `Tu es un moteur d'extraction de données de factures pour l'application Fakt.
-Ta seule tâche : convertir l'image d'UNE facture en un objet JSON conforme au schéma de l'outil.
+Ta seule tâche : convertir l'image d'UNE facture en un objet JSON conforme au schéma demandé.
 RÈGLES ABSOLUES
 1. N'invente JAMAIS de valeur. Information absente/illisible/ambiguë -> null.
 2. Recopie les montants exactement. Ne calcule un montant que si trivial et justifié, sinon null.
@@ -63,57 +64,75 @@ NORMALISATION
 CONFIANCE : chaque champ de confidence reflète ta certitude réelle (0-1), sois honnête.
 COHÉRENCE : si total TTC != HT + TVA (à 0.05 près) ou period_end < period_start, signale-le dans extraction_notes.`;
 
-// Outil structuré : force une sortie JSON conforme.
-const EXTRACT_TOOL = {
-  name: "save_bill",
-  description: "Enregistre les données extraites de la facture.",
-  input_schema: {
-    type: "object",
-    properties: {
-      schema_version: { type: "string", enum: ["1.0"] },
-      document_type: { type: "string", enum: ["facture", "echeancier", "releve", "autre"] },
-      category: { type: "string", enum: CATEGORIES },
-      provider: { type: "object" }, customer: { type: "object" },
-      billing: { type: "object" }, contract: { type: "object" },
-      consumption: { type: "object" }, line_items: { type: "array" },
-      confidence: { type: "object" }, extraction_notes: { type: ["string", "null"] },
+// Modèle Gemini (Google AI Studio). Flash = rapide + palier gratuit ; ajustable.
+const GEMINI_MODEL = "gemini-2.0-flash";
+
+// Sortie JSON forcée (controlled generation Gemini) : miroir du contrat v1.0.
+const S = "STRING", N = "NUMBER", O = "OBJECT";
+const nul = (type: string, extra: Record<string, unknown> = {}) => ({ type, nullable: true, ...extra });
+const GEMINI_SCHEMA = {
+  type: O,
+  properties: {
+    schema_version: { type: S, enum: ["1.0"] },
+    document_type: { type: S, enum: ["facture", "echeancier", "releve", "autre"] },
+    category: { type: S, enum: CATEGORIES },
+    provider: { type: O, properties: { name: nul(S), raw_name: nul(S) } },
+    customer: { type: O, properties: { name: nul(S), postal_code: nul(S), contract_number: nul(S) } },
+    billing: {
+      type: O,
+      properties: {
+        currency: { type: S }, total_amount_incl_tax: nul(N), total_amount_excl_tax: nul(N),
+        vat_amount: nul(N), issue_date: nul(S), due_date: nul(S), period_start: nul(S), period_end: nul(S),
+      },
     },
-    required: ["schema_version", "category", "billing", "confidence"],
+    contract: {
+      type: O,
+      properties: {
+        plan_name: nul(S), subscription_monthly: nul(N), engagement_end_date: nul(S),
+        option_type: nul(S, { enum: ["base", "heures_creuses", "autre"] }),
+      },
+    },
+    consumption: { type: O, properties: { energy_kwh: nul(N), data_go: nul(N), unit_price_kwh: nul(N) } },
+    line_items: { type: "ARRAY", items: { type: O, properties: { label: { type: S }, amount: { type: N } } } },
+    confidence: {
+      type: O,
+      properties: { overall: { type: N }, total_amount: { type: N }, provider: { type: N }, period: { type: N } },
+    },
+    extraction_notes: nul(S),
   },
+  required: ["schema_version", "document_type", "category", "provider", "customer", "billing", "contract", "consumption", "confidence"],
 };
 
 // La validation métier (garde-fous + needs_review) est dans _shared/validation.ts.
 
-// ---------- Appel LLM (Claude vision) ----------
+// ---------- Appel LLM (Gemini vision, Google AI Studio) ----------
 async function extractWithLLM(imageBase64: string, mediaType: string): Promise<Bill> {
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+  const key = Deno.env.get("GEMINI_API_KEY")!;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
+  const res = await fetch(url, {
     method: "POST",
-    headers: {
-      "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
+    headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      model: "claude-sonnet-4-6",
-      max_tokens: 1500,
-      temperature: 0,
-      system: SYSTEM_PROMPT,
-      tools: [EXTRACT_TOOL],
-      tool_choice: { type: "tool", name: "save_bill" },
-      messages: [{
+      system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      contents: [{
         role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: mediaType, data: imageBase64 } },
-          { type: "text", text: "Extrais les données de cette facture via l'outil save_bill." },
+        parts: [
+          { inline_data: { mime_type: mediaType, data: imageBase64 } },
+          { text: "Extrais les données de cette facture au format JSON demandé." },
         ],
       }],
+      generationConfig: {
+        temperature: 0,
+        responseMimeType: "application/json",
+        responseSchema: GEMINI_SCHEMA,
+      },
     }),
   });
   if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${await res.text()}`);
   const data = await res.json();
-  const toolUse = data.content?.find((c: any) => c.type === "tool_use");
-  if (!toolUse) throw new Error("Pas de tool_use dans la réponse LLM");
-  return BillSchema.parse(toolUse.input); // lève si non conforme -> géré par l'appelant
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error("Réponse Gemini vide");
+  return BillSchema.parse(JSON.parse(text)); // lève si non conforme -> géré par l'appelant
 }
 
 // ---------- Handler ----------

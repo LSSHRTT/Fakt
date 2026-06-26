@@ -18,7 +18,7 @@ Photo facture
 [2] Upload Storage privé + ligne `documents`              → scan_repository
    │
    ▼
-[3] Extraction LLM VISION (image → Claude + tool-use)     → JSON structuré + confiance
+[3] Extraction LLM VISION (image → Gemini, JSON forcé)    → JSON structuré + confiance
    │     Edge Function extract-bill — PAS d'étape OCR séparée
    ▼
 [4] Validation & normalisation (code, pas LLM)            → JSON propre + flags (needs_review)
@@ -27,7 +27,7 @@ Photo facture
 [5] Stockage (table `bills`) + écran résultat
 ```
 
-> **Choix d'implémentation** : l'**image est envoyée directement** à un modèle vision (Claude), qui lit et structure en un seul appel `tool-use` — on ne passe pas par un OCR séparé (Google Vision/Textract). Cela simplifie le pipeline et la latence (§5). L'OCR-puis-LLM reste une alternative si la lecture vision plafonne un jour.
+> **Choix d'implémentation** : l'**image est envoyée directement** à un modèle vision (**Google Gemini**), qui lit et structure en un seul appel à **sortie JSON forcée** (`responseSchema`) — on ne passe pas par un OCR séparé (Google Vision/Textract). Cela simplifie le pipeline et la latence (§5). L'OCR-puis-LLM reste une alternative si la lecture vision plafonne un jour. Le modèle est interchangeable (Gemini / GPT-4o / Claude) — l'éval (§7) sert à arbitrer.
 
 Règle d'or : le LLM **extrait et normalise**, le **code valide** (`_shared/validation.ts`). On ne fait jamais confiance aveuglément à la sortie du modèle — on revérifie montants, dates et cohérence côté serveur.
 
@@ -94,7 +94,7 @@ Principes :
 
 ## 3. Le prompt d'extraction
 
-À envoyer en `system`, **l'image** de la facture en `user` (mode vision). **tool-use forcé** (outil `save_bill`) pour garantir un JSON valide — l'outil enforce le schéma, d'où l'absence de règle « réponds uniquement en JSON » dans la version implémentée.
+À envoyer en `system_instruction`, **l'image** de la facture en `user` (mode vision). **Sortie JSON forcée** (`responseMimeType: application/json` + `responseSchema`) pour garantir un JSON valide — le schéma enforce la structure, d'où l'absence de règle « réponds uniquement en JSON » dans la version implémentée.
 
 > **Source de vérité** : le prompt et l'outil réellement exécutés sont dans `supabase/functions/extract-bill/index.ts`. L'orchestrateur d'évaluation `eval/run_extraction.py` en est le **miroir exact** (à garder synchronisés). Le texte ci-dessous est la version « conception » (OCR-texte) — équivalente sur le fond.
 
@@ -195,7 +195,7 @@ function validate(extracted):
 ## 5. Coût & latence (à surveiller pour le MVP)
 
 - Préférer **un seul appel LLM** par facture (extraction). La catégorisation est incluse, pas un appel séparé.
-- OCR avant LLM réduit fortement les tokens vs envoyer l'image directement à un modèle vision — mais tester les deux : un modèle vision (GPT-4o / Claude) peut parfois lire la facture **sans OCR séparé** et simplifier le pipeline. À benchmarker sur 30–50 vraies factures.
+- On envoie l'image directement à un modèle vision (**Gemini**, ce qu'on utilise ; ou GPT-4o/Claude) qui lit la facture **sans OCR séparé** — pipeline plus simple. Gemini Flash est rapide et a un **palier gratuit** (Google AI Studio). À benchmarker sur 30–50 vraies factures (éval §7).
 - Mettre en cache : ne jamais ré-extraire deux fois le même document (hash de l'image).
 
 ---
@@ -203,7 +203,7 @@ function validate(extracted):
 ## 6. Confidentialité (rappel critique)
 
 - Anonymiser avant envoi au LLM quand possible : masquer nom complet, adresse précise, n° de contrat (les remplacer par des placeholders, les ré-injecter côté app). Le **code postal** suffit pour la comparaison marché — pas besoin de l'adresse complète.
-- Activer l'option « pas d'entraînement sur les données » des fournisseurs d'API (OpenAI/Anthropic le proposent en usage API/entreprise).
+- Activer l'option « pas d'entraînement sur les données » du fournisseur d'API. **Le moteur utilise Google Gemini** (Google AI Studio) : sur l'API payante / Vertex AI, Google n'utilise pas les données pour entraîner ses modèles — à confirmer selon l'offre (le palier gratuit AI Studio peut différer).
 - Stocker l'image chiffrée, accès via RLS (voir schéma BDD).
 
 ---

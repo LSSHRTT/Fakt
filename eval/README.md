@@ -28,7 +28,7 @@ prompt et le même outil structuré** que l'Edge Function `extract-bill`, et éc
 les prédictions sous la clé `predictions`.
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
+export GEMINI_API_KEY=...   # clé Google AI Studio (aistudio.google.com)
 python3 run_extraction.py golden_set.json predictions.json --base-dir .
 python3 evaluate.py golden_set.json predictions.json --gate 0.95
 
