@@ -75,6 +75,16 @@ void main() {
     expect(signedOut, isTrue);
   });
 
+  testWidgets('« Passer à Premium » déclenche le callback', (tester) async {
+    var premium = false;
+    await _pump(tester, SettingsScreen(onPremium: () => premium = true));
+
+    await tester.tap(find.text('Passer à Premium'));
+    await tester.pumpAndSettle();
+
+    expect(premium, isTrue);
+  });
+
   testWidgets('exporter mes données déclenche le callback', (tester) async {
     var exported = false;
     await _pump(

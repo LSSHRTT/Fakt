@@ -233,7 +233,11 @@
             <div class="o">30,00 €</div>
             <div style="margin-top:14px; color:#888;">N° client 4815xxxx</div>
           </div>
-          <button class="btn btn-ghost" id="scan-blurry" style="position:absolute; top:10px; left:50%; transform:translateX(-50%); width:auto; font-size:12px; padding:7px 14px; background:rgba(255,255,255,.06); border-radius:20px;">Simuler une facture mal lue</button>
+          <div style="position:absolute; top:10px; left:50%; transform:translateX(-50%); display:flex; gap:8px;">
+            <button class="btn btn-ghost" id="scan-blurry-photo" style="width:auto; font-size:11.5px; padding:6px 11px; background:rgba(255,255,255,.06); border-radius:20px;"><i class="ti ti-photo-off"></i> Photo floue</button>
+            <button class="btn btn-ghost" id="scan-blurry" style="width:auto; font-size:11.5px; padding:6px 11px; background:rgba(255,255,255,.06); border-radius:20px;"><i class="ti ti-alert-circle"></i> Lecture incertaine</button>
+          </div>
+          <div id="legible-chip" style="position:absolute; bottom:108px; left:50%; transform:translateX(-50%); background:rgba(52,211,153,.16); color:var(--accent); font-size:12px; font-weight:600; padding:6px 12px; border-radius:20px; display:flex; align-items:center; gap:6px;"><i class="ti ti-eye-check"></i> Facture lisible</div>
           <div class="shutter" id="do-scan" title="Prendre la photo"></div>
         </div>
       </section>
@@ -400,6 +404,14 @@
         <div class="muted" style="font-size:13px;">Lecture du montant, du fournisseur et de la période.</div>
       </div>
 
+      <!-- reprise de photo (illisible) -->
+      <div class="overlay" id="retake-overlay">
+        <i class="ti ti-camera-off" style="font-size:46px; color:#efb008;"></i>
+        <div style="color:var(--text); font-size:16px; font-weight:700;">Photo peu lisible</div>
+        <div class="muted" style="font-size:13px; max-width:240px;">Pose la facture à plat, bien éclairée, sans reflet — puis reprends-la.</div>
+        <button class="btn btn-accent" id="retake-btn" style="width:auto; padding:12px 22px;"><i class="ti ti-camera"></i> Reprendre la photo</button>
+      </div>
+
       <div class="toast" id="toast"></div>
     </div>
   </div>
@@ -492,6 +504,8 @@
     setTimeout(()=>{ ov.classList.remove('show'); fn(); }, ms);
   }
   $('#do-scan').onclick = ()=> analyzeThen(()=>showResult('mobile_orange'), 1700);
+  $('#scan-blurry-photo').onclick = ()=> analyzeThen(()=>$('#retake-overlay').classList.add('show'), 1100);
+  $('#retake-btn').onclick = ()=> $('#retake-overlay').classList.remove('show');
   $('#scan-blurry').onclick = ()=> analyzeThen(()=>go('s-correction'), 1500);
   $('#corr-validate').onclick = ()=> analyzeThen(()=>showResult('mobile_orange'), 900);
 

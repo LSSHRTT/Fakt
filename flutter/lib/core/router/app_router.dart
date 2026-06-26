@@ -9,6 +9,7 @@ import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/premium/presentation/paywall_screen.dart';
 import '../../features/scan/presentation/scan_screen.dart';
 import '../../features/history/presentation/history_screen.dart';
 
@@ -43,7 +44,7 @@ GoRouter buildRouter() {
       GoRoute(path: '/history', builder: (_, __) => const HistoryScreen()),
       GoRoute(
         path: '/settings',
-        builder: (_, __) {
+        builder: (context, __) {
           final account = AccountRepository();
           final export = ExportRepository();
           // signOut/deleteAccount déclenchent un changement d'état auth -> le
@@ -53,8 +54,20 @@ GoRouter buildRouter() {
             onSignOut: account.signOut,
             onDeleteAccount: account.deleteAccount,
             onExportData: export.exportMyData,
+            onPremium: () => context.push('/premium'),
           );
         },
+      ),
+      GoRoute(
+        path: '/premium',
+        builder: (context, __) => PaywallScreen(
+          onSubscribe: (plan) async {
+            // TODO: brancher in_app_purchase / RevenueCat. Démo pour l'instant.
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Premium bientôt disponible — merci de ton intérêt !')),
+            );
+          },
+        ),
       ),
     ],
   );

@@ -175,7 +175,7 @@ Manque de conformité **bloquant pour l'App Store** (toute app avec compte doit 
 * **`docs/08_securite_conformite.md`** créé (comble le trou 07→09) : posture sécurité + conformité RGPD/Apple + check-list de soumission.
 
 ### État couverture de tests
-Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) · **harnais d'éval Python (7 tests ✅** : `eval/test_evaluate.py`, KPI #1) · parsing Bill · interprétation scan · **export RGPD (logique pure)** · écrans Résultat/Lettre/Auth/Onboarding/**Réglages** · templates lettres. **8 fichiers de tests Flutter** (exécutés en CI via `flutter test`).
+Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) · **harnais d'éval Python (7 tests ✅** : `eval/test_evaluate.py`, KPI #1) · parsing Bill · interprétation scan · **export RGPD (logique pure)** · écrans Résultat/Lettre/Auth/Onboarding/**Réglages** · templates lettres · **qualité scan** · **paywall**. **10 fichiers de tests Flutter** (exécutés en CI via `flutter test`).
 
 ### Décisions d'architecture actées
 * Moteur LLM **côté serveur** (Supabase Edge Function) — jamais de clé API dans le binaire mobile. **Fournisseur : Google Gemini** (vision + JSON forcé), modèle interchangeable.
@@ -204,6 +204,13 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 * Préparer les captures d'écran App Store (écran « économie » en avant) + vidéo de prévisualisation.
 
 **Fait récemment** (ne plus reprendre) : MVP UI complet (home, auth, onboarding, scan, result, history, lettre, correction, **réglages**) · redirection `/onboarding` si profil incomplet ✅ · **suppression de compte (RGPD/Apple) ✅** · déconnexion ✅ · migrations 0001→0005 ✅ · projet Supabase lié ✅.
+
+### Report design Flutter + lisibilité du scan (maj 2026-06-26)
+* **Thème Flutter refait** (`core/theme/app_theme.dart`) : palette précise (bg profond, menthe, cyan, or Premium, danger), `AppColors.brandGradient`, thèmes composants (AppBar, FilledButton/OutlinedButton arrondis, champs `filled`, Divider, SnackBar), échelle typo. Source unique du design.
+* **Paywall Flutter** (`features/premium/presentation/paywall_screen.dart`) : hero Premium dégradé, 5 avantages, offres mensuel/annuel (toggle), CTA essai 7 j. Route `/premium` + entrée « Passer à Premium » dans les réglages. Piloté par callback `onSubscribe` (à brancher sur in_app_purchase/RevenueCat). **3 tests widget**.
+* **Lisibilité du scan** (`features/scan/domain/scan_quality.dart`, **pur + 5 tests**) : `assessScanQuality()` → `ok` / `review` (à vérifier) / `retake` (illisible → recadrer), à partir de la **taille** (pré-upload) et des **confiances** du modèle (post-analyse). Câblé dans `scan_screen` : photo trop petite ou illisible → message « recadre… » + « Réessayer », sinon correction ou résultat.
+* **Prototype** : flux de lisibilité démontré (indicateur « Facture lisible », bouton « Photo floue » → écran « Reprendre la photo », « Lecture incertaine » → correction). Vérifié dans l'aperçu.
+* ⚠️ Flutter non compilable ici (SDK absent) ; code idiomatique, tests en CI.
 
 ### Refonte design v1 du prototype (maj 2026-06-26)
 Direction : fintech sombre + vert menthe, chaleureuse et ludique. Tout dans `prototype/index.html` :

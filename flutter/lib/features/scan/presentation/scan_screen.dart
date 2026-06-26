@@ -8,6 +8,7 @@ import '../../extraction/presentation/correction_screen.dart';
 import '../../result/presentation/result_screen.dart';
 import '../data/scan_repository.dart';
 import '../domain/analysis_outcome.dart';
+import '../domain/scan_quality.dart';
 
 /// Parcours scan : capture (détection de bords) -> upload -> analyse -> résultat.
 /// Vise les TAP 1/2 du parcours < 3 clics ; l'analyse est ensuite automatique.
@@ -42,8 +43,16 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Future<void> _process(File image) async {
-    setState(() { _busy = true; _status = 'Envoi de la facture…'; });
+    setState(() { _busy = true; _status = 'Vérification de la photo…'; });
     try {
+      // Pré-contrôle de lisibilité (taille) — évite de gaspiller une analyse.
+      final pre = assessScanQuality(imageBytes: await image.length());
+      if (pre.verdict == ScanVerdict.retake) {
+        setState(() { _busy = false; _status = pre.message; });
+        return;
+      }
+
+      setState(() => _status = 'Envoi de la facture…');
       final docId = await _repo.uploadDocument(image);
       setState(() => _status = 'Analyse en cours…');
       final result = await _repo.analyze(docId);
@@ -55,8 +64,19 @@ class _ScanScreenState extends State<ScanScreen> {
 
       if (!mounted) return;
 
+      // Lisibilité post-analyse : le modèle indique s'il a vraiment pu lire.
+      final quality = assessScanQuality(
+        overallConfidence: bill.confidence.overall,
+        amountConfidence: bill.confidence.totalAmount,
+      );
+      if (quality.verdict == ScanVerdict.retake) {
+        setState(() { _busy = false; _status = quality.message; });
+        return;
+      }
+      final needsReview = outcome.needsReview || quality.verdict == ScanVerdict.review;
+
       // Faible confiance -> on propose d'abord la correction.
-      if (outcome.needsReview && billId != null) {
+      if (needsReview && billId != null) {
         final corrected = await Navigator.of(context).push<bool>(MaterialPageRoute(
           builder: (_) => CorrectionScreen(billId: billId, bill: bill),
         ));

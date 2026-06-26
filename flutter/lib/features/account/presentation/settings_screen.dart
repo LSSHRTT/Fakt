@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 /// Écran Réglages : compte, déconnexion et suppression de compte.
 /// La suppression (exigence Apple App Store + RGPD art.17) passe par une
 /// confirmation explicite pour éviter tout effacement accidentel.
@@ -11,6 +13,7 @@ class SettingsScreen extends StatefulWidget {
   final Future<void> Function()? onSignOut;
   final Future<void> Function()? onDeleteAccount;
   final Future<void> Function()? onExportData;
+  final VoidCallback? onPremium;
 
   const SettingsScreen({
     super.key,
@@ -18,6 +21,7 @@ class SettingsScreen extends StatefulWidget {
     this.onSignOut,
     this.onDeleteAccount,
     this.onExportData,
+    this.onPremium,
   });
 
   @override
@@ -87,6 +91,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: const Text('Compte'),
               subtitle: Text(widget.email!),
             ),
+          ListTile(
+            leading: const Icon(Icons.star_rounded, color: AppColors.accent),
+            title: const Text('Passer à Premium'),
+            subtitle: const Text('Scans illimités, alertes prix, et plus.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: widget.onPremium,
+          ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.download_outlined),
