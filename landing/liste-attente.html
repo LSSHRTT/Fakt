@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fakt — Rejoins la liste d'attente</title>
+  <meta name="description" content="Bientôt disponible : scanne tes factures, découvre tes économies. Inscris-toi pour être prévenu au lancement." />
+  <style>
+    :root{
+      --bg:#0e1116;--surface:#161b22;--text:#e7edf3;--muted:#9aa7b4;
+      --accent:#34d399;--accent-2:#22d3ee;--border:#222a33;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;display:flex;flex-direction:column}
+    a{color:inherit}
+    .wrap{max-width:560px;margin:0 auto;padding:0 24px;width:100%}
+    main{flex:1;display:flex;align-items:center;padding:64px 0;
+      background:radial-gradient(900px 400px at 50% -10%,rgba(52,211,153,.16),transparent 60%)}
+    .logo{font-weight:800;font-size:1.6rem;text-align:center;margin-bottom:8px}
+    .logo span{color:var(--accent)}
+    .badge{display:block;text-align:center;font-size:.8rem;color:var(--accent);margin-bottom:24px}
+    h1{font-size:clamp(2rem,6vw,2.8rem);line-height:1.1;letter-spacing:-.03em;font-weight:800;text-align:center}
+    h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent-2));
+      -webkit-background-clip:text;background-clip:text;color:transparent}
+    .sub{color:var(--muted);text-align:center;margin:18px auto 0;font-size:1.1rem;max-width:440px}
+    form{margin-top:32px;display:flex;gap:10px;flex-wrap:wrap}
+    input[type=email]{flex:1;min-width:200px;padding:.9rem 1rem;border-radius:12px;border:1px solid var(--border);
+      background:var(--surface);color:var(--text);font-size:1rem}
+    input[type=email]:focus{outline:none;border-color:var(--accent)}
+    button{padding:.9rem 1.4rem;border-radius:12px;border:none;background:var(--accent);color:#04130c;
+      font-weight:700;font-size:1rem;cursor:pointer;white-space:nowrap}
+    button:disabled{opacity:.6;cursor:default}
+    .msg{margin-top:14px;text-align:center;font-size:.95rem;min-height:1.2em}
+    .msg.ok{color:var(--accent)}
+    .msg.err{color:#f87171}
+    .steps{margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}
+    .step{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 10px}
+    .step .n{color:var(--accent);font-weight:800}
+    .step .t{font-size:.85rem;color:var(--muted);margin-top:4px}
+    .privacy{margin-top:28px;text-align:center;color:var(--muted);font-size:.82rem}
+    footer{padding:24px 0;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--border)}
+    @media(max-width:520px){.steps{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="wrap">
+      <div class="logo">Fakt<span>.</span></div>
+      <span class="badge">🚀 Bientôt sur l'App Store</span>
+      <h1>Scanne tes factures,<br/><em>récupère ton argent</em></h1>
+      <p class="sub">Photographie une facture, découvre en 10 secondes si tu paies trop cher. Inscris-toi pour être prévenu·e dès le lancement.</p>
+
+      <form id="waitlist" novalidate>
+        <input type="email" id="email" placeholder="ton@email.com" autocomplete="email" required />
+        <button type="submit" id="submit">Je m'inscris</button>
+      </form>
+      <div class="msg" id="msg"></div>
+
+      <div class="steps">
+        <div class="step"><div class="n">1</div><div class="t">Scanne</div></div>
+        <div class="step"><div class="n">2</div><div class="t">Analyse</div></div>
+        <div class="step"><div class="n">3</div><div class="t">Économise</div></div>
+      </div>
+
+      <p class="privacy">🔒 On t'écrit seulement pour le lancement. Données jamais revendues.</p>
+    </div>
+  </main>
+
+  <footer>
+    © <span id="year"></span> Fakt · <a href="confidentialite.html">Confidentialité</a>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // --- Capture e-mail ---
+    // Brancher SUPABASE_URL + ANON_KEY pour insérer dans une table `waitlist (email text, created_at)`.
+    // Tant que non configuré, on simule un succès local pour ne pas bloquer la page.
+    const SUPABASE_URL = "";      // ex: https://xxxx.supabase.co
+    const SUPABASE_ANON_KEY = ""; // clé anon publique
+
+    const form = document.getElementById('waitlist');
+    const emailInput = document.getElementById('email');
+    const msg = document.getElementById('msg');
+    const submit = document.getElementById('submit');
+
+    function setMsg(text, ok){ msg.textContent = text; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = emailInput.value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setMsg('Adresse e-mail invalide.', false); return; }
+      submit.disabled = true; setMsg('', true);
+      try {
+        if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/waitlist`, {
+            method: 'POST',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Content-Type': 'application/json',
+              'Prefer': 'return-minimal'
+            },
+            body: JSON.stringify({ email })
+          });
+          if (!res.ok) throw new Error('insert failed');
+        }
+        form.reset();
+        setMsg('Merci ! On te prévient au lancement 🎉', true);
+      } catch (err) {
+        setMsg('Oups, réessaie dans un instant.', false);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

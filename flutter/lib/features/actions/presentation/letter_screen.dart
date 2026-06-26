@@ -1,0 +1,158 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:printing/printing.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../extraction/domain/bill.dart';
+import '../data/letter_repository.dart';
+import '../data/letter_templates.dart';
+
+/// Écran de génération de lettre de résiliation.
+/// Pré-remplit depuis la facture, demande les champs manquants, génère le PDF.
+class LetterScreen extends StatefulWidget {
+  final Bill bill;
+  final String? billId;
+  final String? customerName;
+  const LetterScreen({super.key, required this.bill, this.billId, this.customerName});
+
+  @override
+  State<LetterScreen> createState() => _LetterScreenState();
+}
+
+class _LetterScreenState extends State<LetterScreen> {
+  final _repo = LetterRepository();
+  late final LetterKind _kind = LetterTemplates.kindFor(widget.bill.category);
+
+  late final _name = TextEditingController(text: widget.customerName ?? widget.bill.customer?.name ?? '');
+  final _address = TextEditingController();
+  late final _city = TextEditingController();
+  late final _postal = TextEditingController(text: widget.bill.customer?.postalCode ?? '');
+  late final _contract = TextEditingController(text: widget.bill.customer?.contractNumber ?? '');
+  final _providerAddress = TextEditingController();
+  bool _generating = false;
+
+  String get _effectiveDate {
+    final d = DateTime.now().add(Duration(days: LetterTemplates.noticeDays(_kind)));
+    return DateFormat('dd/MM/yyyy').format(d);
+  }
+
+  /// Hamon et résiliation infra-annuelle n'ouvrent le droit qu'**après 1 an** de
+  /// contrat (docs/05 §6). On ne connaît pas toujours la date de souscription :
+  /// on avertit explicitement plutôt que d'affirmer à tort « souscrit depuis +1 an ».
+  bool get _needsOneYear =>
+      _kind == LetterKind.assuranceHamon || _kind == LetterKind.mutuelleInfraAnnuelle;
+
+  Map<String, String> get _vars => {
+        'customer_name': _name.text,
+        'customer_address': _address.text,
+        'postal_code': _postal.text,
+        'city': _city.text,
+        'provider_name': widget.bill.provider?.name ?? widget.bill.provider?.rawName ?? '',
+        'provider_address': _providerAddress.text,
+        'contract_number': _contract.text,
+        'plan_name': widget.bill.contract?.planName ?? '',
+        'today': DateFormat('dd/MM/yyyy').format(DateTime.now()),
+        'effective_date': _effectiveDate,
+      };
+
+  Future<void> _generate() async {
+    setState(() => _generating = true);
+    try {
+      final pdf = await _repo.buildPdf(_kind, _vars);
+      await _repo.recordGeneratedLetter(kind: _kind, billId: widget.billId);
+      await Printing.sharePdf(bytes: pdf, filename: 'resiliation_fakt.pdf');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur génération PDF : $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _generating = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(LetterTemplates.title(_kind))),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.surface, borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              'Prise d\'effet estimée : $_effectiveDate '
+              '(préavis ${LetterTemplates.noticeDays(_kind)} j). '
+              'Pour les assurances, privilégie l\'envoi en recommandé.',
+              style: TextStyle(color: AppColors.muted, fontSize: 13),
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (_needsOneYear) ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF3A2E12),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFB8860B)),
+              ),
+              child: const Row(children: [
+                Icon(Icons.warning_amber_rounded, color: Color(0xFFEFB008), size: 20),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Ce cadre n\'est valable qu\'après 1 an de contrat. '
+                    'Vérifie l\'ancienneté de ton contrat avant d\'envoyer.',
+                    style: TextStyle(color: Color(0xFFEAD9A0), fontSize: 12.5),
+                  ),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+          ],
+          _field(_name, 'Nom et prénom'),
+          _field(_address, 'Adresse'),
+          Row(children: [
+            Expanded(flex: 2, child: _field(_postal, 'Code postal')),
+            const SizedBox(width: 12),
+            Expanded(flex: 3, child: _field(_city, 'Ville')),
+          ]),
+          _field(_contract, 'N° de contrat / client'),
+          _field(_providerAddress, 'Adresse du fournisseur (optionnel)'),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: _generating ? null : _generate,
+            icon: _generating
+                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.picture_as_pdf),
+            label: const Text('Générer et partager le PDF'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              backgroundColor: AppColors.accent,
+              foregroundColor: const Color(0xFF04130C),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Fakt fournit un modèle. Vérifie ta situation contractuelle avant envoi — '
+            'ceci n\'est pas un conseil juridique.',
+            style: TextStyle(color: AppColors.muted, fontSize: 12),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _field(TextEditingController c, String label) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+          controller: c,
+          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+        ),
+      );
+}

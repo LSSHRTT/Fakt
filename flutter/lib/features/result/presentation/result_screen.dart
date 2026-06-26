@@ -1,0 +1,216 @@
+// Écran Résultat — "Vous payez X / Moyenne Y / Économie Z" (docs/03 §4, docs/04).
+// L'analyse s'affiche automatiquement (0 clic), l'action est à 1 tap.
+
+import 'package:flutter/material.dart';
+import '../../extraction/domain/bill.dart';
+
+class ResultScreen extends StatelessWidget {
+  final Bill bill;
+  final ComparisonResult comparison;
+  final VoidCallback? onGenerateLetter;
+  final VoidCallback? onChangeProvider;
+
+  const ResultScreen({
+    super.key,
+    required this.bill,
+    required this.comparison,
+    this.onGenerateLetter,
+    this.onChangeProvider,
+  });
+
+  String _eur(num? v) => v == null ? '—' : '${v.round()} €';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = comparison;
+    final hasComparison = c.comparisonAvailable;
+    final wellPositioned = c.isWellPositioned;
+    final savings = c.savingsVsAvg ?? 0;
+
+    final accent = wellPositioned ? const Color(0xFF22D3EE) : const Color(0xFF34D399);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(bill.provider?.name ?? bill.provider?.rawName ?? 'Votre facture'),
+        centerTitle: true,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          // --- Carte économie (le héros de l'écran) ---
+          if (hasComparison)
+            _SavingsHero(
+              accent: accent,
+              wellPositioned: wellPositioned,
+              savings: savings,
+              eur: _eur,
+            )
+          else
+            _InfoBanner(
+              icon: Icons.info_outline,
+              text: "Comparaison indisponible pour ce profil. "
+                  "Voici l'analyse de votre facture.",
+            ),
+
+          const SizedBox(height: 20),
+
+          // --- Détail chiffré ---
+          if (hasComparison) ...[
+            _CompareRow(label: 'Vous payez', value: _eur(c.annualCostUser), strong: true),
+            _CompareRow(label: 'Moyenne du marché', value: _eur(c.marketAvgAnnual)),
+            if (c.savingsVsBest != null)
+              _CompareRow(label: 'Avec la meilleure offre', value: '− ${_eur(c.savingsVsBest)}/an'),
+            if (c.basis != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(c.basis!, style: Theme.of(context).textTheme.bodySmall),
+              ),
+            const SizedBox(height: 24),
+          ],
+
+          // --- Récap facture ---
+          Text('Votre facture', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _FactRow('Montant', _eur(bill.billing.totalAmountInclTax)),
+          if (bill.contract?.planName != null) _FactRow('Offre', bill.contract!.planName!),
+          if (bill.consumption?.energyKwh != null)
+            _FactRow('Consommation', '${bill.consumption!.energyKwh!.round()} kWh'),
+          _FactRow('Période', _period(bill.billing)),
+
+          // Avertissement faible confiance -> proposer correction
+          if (bill.confidence.totalAmount < 0.6)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: _InfoBanner(
+                icon: Icons.warning_amber_rounded,
+                text: "Lecture incertaine du montant. Vérifiez-le pour une analyse fiable.",
+              ),
+            ),
+
+          const SizedBox(height: 28),
+
+          // --- Actions (1 tap) ---
+          if (hasComparison && !wellPositioned) ...[
+            FilledButton.icon(
+              onPressed: onChangeProvider,
+              icon: const Icon(Icons.swap_horiz),
+              label: Text('Changer et économiser ~${_eur(savings)}/an'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52), backgroundColor: accent,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          OutlinedButton.icon(
+            onPressed: onGenerateLetter,
+            icon: const Icon(Icons.description_outlined),
+            label: const Text('Générer ma lettre de résiliation'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _period(Billing b) {
+    String f(DateTime? d) => d == null
+        ? '?'
+        : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+    if (b.periodStart == null && b.periodEnd == null) return '—';
+    return '${f(b.periodStart)} → ${f(b.periodEnd)}';
+  }
+}
+
+class _SavingsHero extends StatelessWidget {
+  final Color accent;
+  final bool wellPositioned;
+  final num savings;
+  final String Function(num?) eur;
+  const _SavingsHero({
+    required this.accent, required this.wellPositioned,
+    required this.savings, required this.eur,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          colors: [accent.withOpacity(.18), accent.withOpacity(.04)],
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+        ),
+        border: Border.all(color: accent.withOpacity(.35)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            wellPositioned ? 'Vous êtes déjà bien placé 👍' : 'Économie potentielle',
+            style: TextStyle(color: accent, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            wellPositioned ? 'Rien à changer' : '${eur(savings)} / an',
+            style: Theme.of(context).textTheme.displaySmall
+                ?.copyWith(fontWeight: FontWeight.w800),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompareRow extends StatelessWidget {
+  final String label, value;
+  final bool strong;
+  const _CompareRow({required this.label, required this.value, this.strong = false});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label),
+            Text(value, style: TextStyle(
+              fontWeight: strong ? FontWeight.w800 : FontWeight.w500, fontSize: strong ? 18 : 15)),
+          ],
+        ),
+      );
+}
+
+class _FactRow extends StatelessWidget {
+  final String label, value;
+  const _FactRow(this.label, this.value);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: TextStyle(color: Theme.of(context).hintColor)),
+            Flexible(child: Text(value, textAlign: TextAlign.right)),
+          ],
+        ),
+      );
+}
+
+class _InfoBanner extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _InfoBanner({required this.icon, required this.text});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text)),
+        ]),
+      );
+}

@@ -1,0 +1,37 @@
+{
+  "_comment": "Sorties du moteur d'extraction (contrat v1.0) à évaluer, indexées par id du golden set. En réel, ce fichier est généré en faisant tourner extract-bill sur chaque facture du golden set. Ici des données d'exemple, avec quelques erreurs volontaires pour illustrer les métriques.",
+  "predictions": {
+    "edf_elec_001": {
+      "category": "electricite",
+      "provider": { "name": "EDF" },
+      "billing": { "total_amount_incl_tax": 128.47, "period_start": "2026-01-01", "period_end": "2026-02-28" },
+      "contract": { "plan_name": "Tarif Bleu" },
+      "consumption": { "energy_kwh": 542 },
+      "confidence": { "overall": 0.92, "total_amount": 0.97 }
+    },
+    "engie_gaz_001": {
+      "category": "gaz",
+      "provider": { "name": "Engie" },
+      "billing": { "total_amount_incl_tax": 89.90, "period_start": "2026-03-01", "period_end": "2026-03-31" },
+      "contract": { "plan_name": null },
+      "consumption": { "energy_kwh": 410 },
+      "confidence": { "overall": 0.88, "total_amount": 0.9 }
+    },
+    "orange_mobile_001": {
+      "category": "telecom_mobile",
+      "provider": { "name": "Orange" },
+      "billing": { "total_amount_incl_tax": 24.9 },
+      "contract": { "plan_name": "Forfait 100 Go", "subscription_monthly": 24.9 },
+      "consumption": { "data_go": 100 },
+      "confidence": { "overall": 0.8, "total_amount": 0.85 }
+    },
+    "maif_auto_001": {
+      "category": "assurance_habitation",
+      "provider": { "name": "MAIF" },
+      "billing": { "total_amount_incl_tax": 62.30 },
+      "contract": { "subscription_monthly": 62.30, "plan_name": null },
+      "consumption": {},
+      "confidence": { "overall": 0.45, "total_amount": 0.5 }
+    }
+  }
+}

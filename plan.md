@@ -1,0 +1,209 @@
+# Projet : Fakt (anciennement « OptiFacture »)
+
+> **Nom officiel : Fakt** — application disponible sur l'App Store.
+
+## 1. Vision du Projet
+L'objectif est de créer une application mobile "Photomath pour factures" qui permet aux utilisateurs de scanner leurs factures (Énergie, Télécoms, Assurances, etc.) pour obtenir instantanément :
+1. Une analyse de leurs coûts.
+2. Une comparaison avec le marché.
+3. Des actions concrètes pour économiser (résiliation, changement de contrat, réclamation).
+
+## 2. Public Cible & Problème
+* **Problème :** Les factures sont illisibles, les clients paient trop cher par manque de comparaison, les démarches de changement de contrat sont perçues comme trop complexes.
+* **Solution :** Un outil simple : "Snap -> Analyse -> Économie".
+
+## 3. Parcours Utilisateur (MVP)
+1.  **Onboarding :** Inscription simplifiée.
+2.  **Scan :** L'utilisateur prend en photo sa facture.
+3.  **Analyse IA :** Extraction des données (Fournisseur, montant, type de contrat, période).
+4.  **Résultat :** L'app affiche : "Vous payez X. Le prix moyen pour votre profil est Y. Vous pouvez économiser Z."
+5.  **Action :** Bouton "Générer modèle de lettre de résiliation" ou "Lien d'affiliation pour changer de fournisseur".
+
+## 4. Stack Technique Recommandée
+* **Frontend :** Flutter (pour une application cross-platform iOS/Android avec une seule base de code).
+* **Backend :** Firebase ou Supabase (pour l'authentification et la base de données rapide).
+* **IA & Extraction (Le Cœur du moteur) :**
+    * OCR : Google Vision API ou AWS Textract.
+    * Traitement : GPT-4o ou Claude 3.5 Sonnet (via API) pour transformer le texte brut de l'OCR en données structurées (JSON).
+* **Stockage :** Stockage sécurisé des documents (Cloud Storage).
+
+## 5. Fonctionnalités Clés (MVP)
+* **Scanner intelligent :** Détection des bords, recadrage automatique, optimisation de l'image.
+* **Moteur d'extraction (Prompt Engineering) :** Une logique qui envoie le texte extrait à l'IA pour extraire : `montant`, `date`, `fournisseur`, `type_energie`, `consommation`.
+* **Moteur de comparaison :** Une base de données simple ou une API externe pour comparer les prix.
+* **Générateur de documents :** Création de PDF basés sur des templates (lettres de résiliation).
+
+## 6. Sécurité & Confidentialité (Critique)
+* Chiffrement des données en transit (HTTPS/TLS) et au repos.
+* Anonymisation des données avant traitement par l'IA (si possible).
+* Politique claire sur la non-utilisation des données pour l'entraînement des modèles tiers.
+
+## 7. Instructions pour l'IA (Claude)
+Agis comme un architecte logiciel senior et développeur full-stack. 
+1. Aide-moi à structurer l'arborescence du projet Flutter.
+2. Propose un prompt efficace pour que l'IA extraie les données JSON de manière fiable à partir du texte de la facture.
+3. Aide-moi à concevoir la base de données (Schéma).
+4. Priorise la rapidité de développement (MVP).
+
+---
+*Note : Priorité maximale sur l'ergonomie (UX) : l'utilisateur ne doit pas faire plus de 3 clics entre le scan et l'affichage des économies potentielles.*
+
+---
+
+## 8. Avancement & Documentation technique (maj 2026-06-25)
+
+Documents de conception créés dans `docs/` :
+
+1. **`docs/01_moteur_extraction.md`** — Pipeline OCR→JSON, prompt d'extraction complet, schéma JSON de sortie (contrat v1.0), validation serveur, anti-hallucination, scoring de confiance, golden set.
+2. **`docs/02_schema_base_de_donnees.md`** — Schéma SQL Supabase/Postgres (8 tables) + politiques RLS.
+3. **`docs/03_arborescence_flutter.md`** — Architecture feature-first, packages, modèle `Bill`, parcours « < 3 clics ».
+4. **`docs/04_moteur_comparaison.md`** — Comparaison facture↔marché (`market_prices`), calcul d'économie annuelle, Edge Function `compare-bill`, garde-fous.
+5. **`docs/05_lettres_resiliation.md`** — Templates de lettres par cadre légal (Hamon, infra-annuelle, Chatel, énergie sans préavis), génération PDF Flutter.
+6. **`docs/06_politique_confidentialite.md`** — Politique de confidentialité RGPD/CNIL (à compléter par l'éditeur) + étiquettes App Privacy Apple.
+7. **`docs/07_fiche_app_store_aso.md`** — Nom, sous-titre, mots-clés, description, texte promo (longueurs Apple vérifiées) + conseils ASO.
+8. **`docs/08_securite_conformite.md`** — Sécurité & conformité RGPD/Apple : auth lien magique, RLS, Storage privé, traitement IA, **suppression de compte (art.17)**, droits RGPD, **check-list de soumission App Store**.
+9. **`docs/09_plan_lancement_marketing.md`** — Brief de campagne complet (objectifs SMART, audience, messages, canaux, calendrier S-2→S6, assets, KPI, budget, risques) pour le lancement France.
+
+Contenus de lancement (`marketing/`) :
+* **`01_scripts_videos.md`** — 8 scripts TikTok/Reels (hooks variés) + variantes A/B + checklist tournage.
+* **`02_sequence_email_lancement.md`** — Séquence de 5 e-mails (J-7→J+7), copy complète, objets A/B, flux et branchements, benchmarks.
+* **`03_kit_presse.md`** — Communiqué FR + pitch, chiffres, citations, angles, FAQ, liste de diffusion.
+* **`seo/article_resiliation.md`** — Guide SEO résiliation (énergie/assurance/mobile), faits légaux vérifiés, CTA Fakt.
+* **`seo/article_electricite.md`** — Guide SEO « payer moins cher l'électricité » (7 leviers), CTA Fakt.
+* **`landing/liste-attente.html`** — Page liste d'attente avec capture e-mail (branchée sur table Supabase `waitlist`).
+* **`marketing/04_calendrier_publication_sociale.md`** — Calendrier social détaillé S-2→S6 (plateformes, formats, réf. scripts, moments réactifs).
+* **`supabase/migrations/0002_waitlist.sql`** — Table `waitlist` + RLS (insert anonyme, lecture réservée au back-office) + dédup e-mail.
+
+Code & site :
+* **`landing/index.html`** — Page d'atterrissage Fakt (hero, parcours 3 étapes, bénéfices, confidentialité, CTA App Store).
+* **`landing/confidentialite.html`** — Politique de confidentialité en HTML (URL publique requise par Apple).
+* **`supabase/functions/extract-bill/index.ts`** — Edge Function (Deno) : image→LLM vision→validation Zod→écriture `bills`. Implémente le contrat JSON v1.0.
+* **`supabase/functions/compare-bill/index.ts`** — Edge Function : annualisation + comparaison `market_prices`, calcul d'économie, création `savings_action` si > 50 €/an.
+* **`supabase/migrations/0001_init.sql`** — Schéma complet exécutable (tables, enums, index, RLS).
+* **`supabase/migrations/0003_market_prices_seed.sql`** — Références de marché **sourcées** (élec TRVE, gaz prix repère CRE, mobile ARCEP T4 2025). Internet box + assurances laissés `À RENSEIGNER` (règle « ne jamais inventer »).
+* **`supabase/migrations/0004_storage_policies.sql`** — Politiques Storage bucket privé `bills` (chaque utilisateur n'accède qu'à `bills/<uid>/`).
+* **`supabase/migrations/0005_providers_seed.sql`** — Fournisseurs FR par catégorie pour la recommandation (`affiliate_url` = site officiel pour le MVP, à remplacer par de vrais liens d'affiliation).
+* **Projet Supabase lié** (`supabase/.temp/`, ignoré par git) — ref `oekfkpqxacliyzxzisbm`.
+* **`eval/golden_set.json`** (réel, gitignoré) — 6 cas dont une vraie facture Free Mobile 5G+ avec image (`eval/images/`).
+* **`flutter/lib/features/extraction/domain/bill.dart`** — Modèles freezed `Bill` + `ComparisonResult` alignés sur les contrats JSON.
+* **`flutter/lib/features/result/presentation/result_screen.dart`** — Écran « Vous payez / Moyenne / Économie » + CTA (lettre / changement).
+* **App shell** : `pubspec.yaml`, `.env.example`, `lib/main.dart`, `lib/app.dart`, `core/config/supabase_client.dart`, `core/theme/app_theme.dart`, `core/router/app_router.dart`.
+* **Écrans** : `home`, `auth/login` (lien magique), `auth/onboarding` (code postal), `scan` (capture→upload→analyse), `history`. Repos : `auth_repository`, `scan_repository`.
+* **Lettres** : `actions/data/letter_templates.dart` (cadres Hamon/infra-annuelle/Chatel/énergie + calcul préavis), `actions/data/letter_repository.dart` (PDF + trace `generated_letters`), `actions/presentation/letter_screen.dart` (champs + aperçu/partage PDF).
+* **Correction** : `extraction/presentation/correction_screen.dart` (factures `needs_review` : montant/fournisseur/catégorie → relance `compare-bill`).
+* **Câblage** : `scan_screen` route vers correction si confiance faible, puis vers le résultat avec CTA lettre branchés.
+* **`README.md`** (racine) — Guide de déploiement pas-à-pas (Supabase, bucket, Edge Functions + secrets, deep link auth, Flutter/build_runner, landing, App Store) + checklist prod.
+* **`eval/`** — Harnais d'évaluation de l'extraction (KPI #1) : `golden_set.example.json`, `predictions.example.json`, `evaluate.py` (métriques + barrière de non-régression `--gate`), `run_extraction.py` (orchestre l'extraction sur le golden set, miroir d'`extract-bill`, mode `--mock`), `README.md`. Testé bout-en-bout : orchestration → évaluation → gate (codes retour OK).
+* **`.github/workflows/ci.yml`** — CI GitHub Actions : 4 jobs (éval extraction avec gate, tests Edge Functions `node --test`, `flutter analyze` + `flutter test` + build_runner, validation migrations SQL sur Postgres). Déclenché sur push main + PR. YAML validé.
+
+### Robustesse / tests (maj 2026-06-25)
+* **`supabase/functions/_shared/comparison.ts`** + **`comparison.test.ts`** — logique de comparaison extraite, pure et testée (calcul d'économie, garde-fous).
+* **`supabase/functions/_shared/validation.ts`** + **`validation.test.ts`** — validation métier de l'extraction (needs_review, TVA, période, montant aberrant).
+* `compare-bill` et `extract-bill` refactorés pour importer ces modules. **17 tests unitaires passants** (node --test).
+* **`flutter/test/letter_templates_test.dart`** — tests des templates de lettres (cadre légal, préavis, rendu) pour `flutter test`.
+* Routeur Flutter : redirection vers `/onboarding` si profil incomplet (gap corrigé).
+* **`extract-bill`** : statut `documents.status='failed'` en cas d'erreur (plus de document bloqué en `processing`).
+* **`scan_repository`** : retry réseau (backoff) sur extract/compare + comparaison best-effort (l'échec de `compare-bill` n'empêche plus l'affichage de l'extraction).
+* **`flutter/test/bill_parsing_test.dart`** — tests de `Bill.fromJson` et `ComparisonResult.fromJson` (mapping contrat v1.0, valeurs nulles, défauts).
+* **`scan_repository`** : validation image (format, taille max 10 Mo, vide) + erreurs typées `ScanException` (messages clairs : format, quota Storage, connexion).
+* **`flutter/test/result_screen_test.dart`** — tests widget de l'écran Résultat : économie positive (montant + CTA), bien placé (pas de CTA), comparaison indisponible, avertissement faible confiance, déclenchement du callback lettre.
+* **`flutter/test/letter_screen_test.dart`** — tests widget écran Lettre : préavis correct selon catégorie (Chatel 10 j / Hamon 30 j), champs pré-remplis depuis la facture, avertissement juridique.
+* **`flutter/test/auth_validation_test.dart`** — tests widget validation Login (e-mail) et Onboarding (code postal) sur les chemins d'erreur (sans réseau).
+* **`flutter/lib/features/scan/domain/analysis_outcome.dart`** — logique pure `parseAnalysis()` (réponse analyze → Bill/Comparison/needsReview) extraite de `scan_screen` ; **`flutter/test/analysis_outcome_test.dart`** la couvre (raw_extraction présent/absent, needs_review par statut/confiance, comparaison disponible/absente).
+
+### Suppression de compte & RGPD (maj 2026-06-25)
+Manque de conformité **bloquant pour l'App Store** (toute app avec compte doit permettre sa suppression) **et RGPD art.17** (droit à l'effacement) — désormais comblé :
+* **`supabase/functions/delete-account/index.ts`** — Edge Function : identifie l'appelant **par son JWT** (jamais un id du body), purge ses fichiers Storage (`bills/<uid>/`), puis `auth.admin.deleteUser` → **cascade** sur toutes les tables. CORS + OPTIONS.
+* **`supabase/functions/_shared/account.ts`** + **`account.test.ts`** — logique pure (parse Bearer, chemins Storage) **6 tests node** (→ **23 tests node au total ✅**).
+* **`flutter/lib/features/account/data/account_repository.dart`** — `signOut()` + `deleteAccount()` (invoke Edge Function puis déconnexion), erreurs typées `AccountException`.
+* **`flutter/lib/features/account/presentation/settings_screen.dart`** — écran **Réglages** : e-mail du compte, déconnexion, **suppression protégée par confirmation explicite** (dialogue irréversible). Auparavant l'app n'avait **aucun moyen de se déconnecter** — corrigé.
+* **Câblage** : route `/settings` (le changement d'état auth après suppression/déconnexion redirige vers `/login`), bouton ⚙️ dans l'accueil.
+* **`flutter/test/settings_screen_test.dart`** — tests widget : la suppression **ne part jamais sans confirmation** (annuler ≠ supprimer, confirmer = supprimer), déconnexion.
+* **CI** : `account.test.ts` ajouté au job Node ; job `sql-check` complété d'un **stub `storage`** (`storage.objects` + `storage.foldername`) pour que `0004_storage_policies.sql` valide (la CI cassait dessus sinon).
+* **Sécurité** : `passwordsql.txt` (mot de passe en clair) ajouté à `.gitignore`.
+* **README** : déploiement `delete-account` documenté.
+
+### Données de marché internet/assurances + correctifs (maj 2026-06-25)
+* **`supabase/migrations/0006_market_prices_internet_assurance.sql`** — complète `0003` (catégories qui étaient « À RENSEIGNER ») avec des valeurs **sourcées juin 2026** :
+  * `telecom_internet` : 44,40 €/mois TTC (ARCEP 2025 : 37 €/mois HT box HD/THD, converti ×1,20).
+  * `assurance_habitation` : 17,00 €/mois (≈ 204 €/an, moyenne nationale 2025).
+  * `assurance_auto` : 62,50 €/mois (≈ 751 €/an, **fourchette haute** Assurland 2025 — choix **conservateur**, le prix seul ne reflète pas les garanties, cf. docs/04 §1).
+  * **Base TTC** assumée explicitement : les réfs stockées en TTC pour ne **jamais surévaluer** l'économie (la facture utilisateur est TTC).
+* **`supabase/migrations/0007_market_prices_mobile_ttc.sql`** — audit du `telecom_mobile` de `0003` : l'ARCEP publie en **HT** (17,88 €/mois) → corrigé en **TTC ×1,20 = 21,46 €/mois** (cohérence avec internet, jamais de surévaluation).
+* **Politique de confidentialité corrigée** (`docs/06` §2 + `landing/confidentialite.html`) : auth = **lien magique**, suppression de la mention erronée « mot de passe (haché) ».
+* **Tests** : 3 cas ajoutés à `comparison.test.ts` (internet box, assurance habitation bien placée, assurance auto via total annualisé) → **26 tests node ✅**.
+* Effet : la comparaison fonctionne désormais pour **internet et assurances** (avant : « comparaison indisponible » faute de référence), et le mobile ne surévalue plus l'économie.
+
+### Prototype web cliquable (maj 2026-06-25)
+* **`prototype/index.html`** — maquette **interactive** du parcours Fakt complet : login → **onboarding (code postal)** → accueil → scan simulé → résultat → offres/lettre, **+ chemin de correction** (« facture mal lue » → vérification montant/fournisseur/catégorie → résultat) → **historique cliquable** → réglages/suppression. Aux vraies couleurs du thème, fidèle aux écrans Flutter. Démo sans Mac ni App Store (le scan caméra réel n'existe qu'en natif).
+* **Résultat data-driven** : chaque facture de l'historique (mobile/élec/gaz/assurance) ouvre **son** résultat. Démontre la comparaison sur **toutes les catégories** (dont internet/assurance ajoutés en `0006`) et l'**honnêteté** de l'app : affiche « tu es déjà bien placé » (sans bouton « changer ») quand il n'y a pas d'économie (élec EDF, auto MAIF), pas de fausse promesse.
+* **`.claude/launch.json`** — config d'aperçu (serveur statique Python sur le port 8123) pour l'outil de preview navigateur.
+* But : permettre de **voir et cliquer** l'app immédiatement (l'app iOS native exige macOS pour être compilée ; TestFlight = compte Apple Developer 99 €/an).
+
+### Conformité (durées, mineurs, tracking) + tests éval (maj 2026-06-25)
+* **Politique de confidentialité** (`docs/06` + `landing/confidentialite.html`) : durées de conservation renseignées (défauts CNIL : factures **36 mois** d'inactivité, diagnostics **13 mois**, post-suppression **immédiat** + sauvegardes **30 j**), âge mineur fixé à **15 ans** (RGPD art. 8), mention suppression in-app. Restent uniquement les champs d'**identité éditeur** (`[raison sociale]`, contacts…).
+* **Tracking = « Non »** confirmé (annexe `docs/06` + check-list `docs/08` §7) : **aucun SDK de suivi** dans `pubspec.yaml` (vérifié).
+* **`eval/test_evaluate.py`** créé : **7 tests** du harnais KPI #1 (amounts_match, values_equal, get, evaluate totals/par-catégorie…). Branché en CI (job extraction-eval). Tous verts.
+
+### Renfort légal écran lettre + audit ASO/landing (maj 2026-06-25)
+* **`letter_screen.dart`** : avertissement explicite **« valable qu'après 1 an de contrat »** affiché pour les cadres Hamon et infra-annuelle (docs/05 §6) — on n'affirme plus à tort « souscrit depuis +1 an » sans prévenir. Tests ajoutés (`letter_screen_test.dart` : présent pour Hamon, absent pour télécom).
+* **docs/07 (ASO)** audité : cohérent avec « Fakt » et les fonctionnalités réelles (suppression de compte, lettres, catégories), longueurs Apple exactes — **aucune correction nécessaire**.
+* **`landing/index.html`** : le CTA « Télécharger sur l'App Store » pointait vers `#` (lien mort, app non publiée). Pré-lancement → redirigé vers `liste-attente.html` (« Rejoindre la liste d'attente »), avec note HTML pour basculer sur l'URL App Store au lancement.
+
+### Audit extraction (docs/01 ↔ extract-bill ↔ éval) (maj 2026-06-25)
+* **Éval réalignée sur la prod** (`eval/run_extraction.py`) : le prompt système et l'outil `save_bill` étaient **dérivés** de `extract-bill` (prompt condensé différent ; outil sans `document_type`/`customer`/`line_items`). Or l'éval doit être le **miroir exact** de la prod pour mesurer le KPI #1. Corrigé : prompt + outil + texte utilisateur identiques à `extract-bill`. Vérifié (`--mock` → éval OK).
+* **docs/01 mis en phase** : §1 (pipeline = **vision directe** image→Claude+tool-use, **pas d'OCR séparé** ; renvoie à `extract-bill`/`validation.ts`), §3 (image en `user`, tool-use enforce le JSON, pointeur « source de vérité » + miroir éval).
+* Le **contrat JSON §2** correspondait déjà exactement au schéma Zod de `extract-bill` ✅ (rien à corriger).
+
+### Audit lettres ↔ code + correctif juridique (maj 2026-06-25)
+* **Bug de justesse juridique corrigé** (`letter_templates.dart`) : `eau` générait une lettre « énergie » (L.224-15) et `banque`/`autre` une lettre « télécom Chatel » (préavis 10 j) — **faux**. Ajout d'un cadre **`generique`** (lettre neutre, n'invoque **aucune loi inapplicable**, s'en remet au préavis contractuel, buffer 30 j). `eau`/`banque`/`autre` y sont reroutés.
+* **Tests** (`letter_templates_test.dart`) : reroutage vérifié (eau/banque/autre → générique), exhaustivité des cadres (title/body/noticeDays), et la lettre générique **ne contient ni L.224-15, ni Hamon, ni « 10 jours »**.
+* **docs/05** mis en phase : §1 (ligne Eau/Banque/Autre + note d'implémentation), §5 (préavis générique), §6 (la règle « < 1 an » Hamon n'est pas dans les templates → avertissement UI).
+
+### Export de données — portabilité RGPD (maj 2026-06-25)
+* **`flutter/lib/features/account/domain/data_export.dart`** — `buildDataExport()` **pur** : assemble un JSON versionné (compte, profil, factures, documents, actions, lettres + compteurs).
+* **`flutter/lib/features/account/data/export_repository.dart`** — `exportMyData()` : requêtes Supabase (scopées par RLS) → JSON indenté → fichier temp → **partage** via `share_plus` (`Share.shareXFiles`).
+* **Réglages** : tuile « Exporter mes données » (câblée dans le routeur), pilotée par callback `onExportData`.
+* **`pubspec.yaml`** : ajout `share_plus: ^7.2.2` (API `Share.shareXFiles`).
+* **Tests** : `flutter/test/data_export_test.dart` (structure + compteurs + défauts) et cas ajouté à `settings_screen_test.dart` (la tuile déclenche le callback).
+* **docs/08** §6/§8 mis à jour (portabilité = exposée). ⚠️ Non vérifiable hors-ligne (SDK Flutter absent) ; logique pure testée, version exacte de `share_plus` à confirmer au build.
+
+### Documentation remise en phase avec le code (maj 2026-06-25)
+* **`docs/04`** §4 : le seed « a_renseigner » obsolète remplacé par l'**état réel sourcé** (migrations `0003/0006/0007`, tableau des valeurs, **règle de base TTC**) ; §1 clarifié (métrique `monthly_avg` vs champ facture).
+* **`docs/02`** : notes ajoutées sur les politiques Storage (`0004`) et la **cascade de suppression** de compte.
+* **`docs/03`** : arborescence Flutter complétée (feature `account` = réglages + suppression, écran de correction).
+* **`docs/08_securite_conformite.md`** créé (comble le trou 07→09) : posture sécurité + conformité RGPD/Apple + check-list de soumission.
+
+### État couverture de tests
+Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) · **harnais d'éval Python (7 tests ✅** : `eval/test_evaluate.py`, KPI #1) · parsing Bill · interprétation scan · **export RGPD (logique pure)** · écrans Résultat/Lettre/Auth/Onboarding/**Réglages** · templates lettres. **8 fichiers de tests Flutter** (exécutés en CI via `flutter test`).
+
+### Décisions d'architecture actées
+* Moteur LLM **côté serveur** (Supabase Edge Function) — jamais de clé API dans le binaire mobile.
+* Conservation du JSON brut (`bills.raw_extraction`) pour re-traiter d'anciennes factures sans rescan.
+* `numeric` (pas `float`) pour tous les montants ; cohérence vérifiée entre schéma JSON, enum SQL et modèle Flutter.
+* Comparaison : économie **jamais surévaluée**, masquée si référence marché absente.
+
+### Reste à faire (pistes)
+
+**Données / back-office**
+* `market_prices` : énergie/gaz/mobile ✅ (`0003`, mobile corrigé TTC par `0007`), internet/assurances ✅ (`0006`). Reste : rafraîchir les valeurs périodiquement (TRVE fév/août, prix repère gaz mensuel, observatoires ARCEP/assurance).
+* Remplacer les `affiliate_url` de `0005_providers_seed.sql` (sites officiels) par de **vrais liens d'affiliation** avant la prod.
+* Étoffer le golden set (objectif 30→200 vraies factures anonymisées) ; 6 cas dont 1 image réelle aujourd'hui. Brancher `evaluate.py --gate 0.95` en CI **live** (secret `ANTHROPIC_API_KEY` + `golden_set.json` présent).
+
+**Déploiement (infra — nécessite réseau/secrets, non faisable hors-ligne)**
+* Déployer les 3 Edge Functions (`extract-bill`, `compare-bill`, `delete-account`) + `supabase secrets set ANTHROPIC_API_KEY`.
+* Créer le bucket Storage privé `bills` (policies dans `0004`) + configurer le deep link `io.fakt://login-callback`.
+* Générer le code freezed (`dart run build_runner build --delete-conflicting-outputs`) — nécessite le SDK Flutter (absent de cet environnement).
+
+**Conformité / juridique**
+* Compléter les champs `[…]` de la politique de confidentialité (raison sociale, contacts, durées) et la faire relire par un juriste. (§2 « lien magique » déjà corrigé.)
+* Héberger la politique de confidentialité à une URL publique (requise par Apple).
+
+**Lancement / store**
+* Brancher la landing aux vrais liens App Store + déployer.
+* Préparer les captures d'écran App Store (écran « économie » en avant) + vidéo de prévisualisation.
+
+**Fait récemment** (ne plus reprendre) : MVP UI complet (home, auth, onboarding, scan, result, history, lettre, correction, **réglages**) · redirection `/onboarding` si profil incomplet ✅ · **suppression de compte (RGPD/Apple) ✅** · déconnexion ✅ · migrations 0001→0005 ✅ · projet Supabase lié ✅.
+
+### Outillage dev
+* **RTK (Rust Token Killer) v0.42.4 installé** (26/06/2026) — proxy CLI qui compresse les sorties de commandes avant le contexte LLM. Binaire natif Windows dans `~/.local/bin/rtk.exe` (ajouté au PATH utilisateur). Hook PreToolUse `rtk hook claude` configuré dans `~/.claude/settings.json` (global) → réécriture transparente des commandes Bash (`git status` → `rtk git status`). Vérifié fonctionnel sur Windows natif. Suivi des gains : `rtk gain`. Désinstallation : `rtk init -g --uninstall`.

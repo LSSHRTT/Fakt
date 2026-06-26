@@ -1,0 +1,58 @@
+{
+  "_comment": "Golden set d'évaluation de l'extraction (docs/01 §7). Chaque entrée = une vraie facture annotée à la main. 'id' identifie le document ; 'expected' contient la vérité terrain (sous-ensemble du contrat v1.0, on n'annote que les champs qui comptent). Vise 30 à 200 entrées, équilibrées par catégorie.",
+  "cases": [
+    {
+      "id": "edf_elec_001",
+      "category": "electricite",
+      "source": "facture réelle anonymisée",
+      "expected": {
+        "category": "electricite",
+        "provider_name": "EDF",
+        "total_amount_incl_tax": 128.47,
+        "period_start": "2026-01-01",
+        "period_end": "2026-02-28",
+        "energy_kwh": 542,
+        "plan_name": "Tarif Bleu"
+      }
+    },
+    {
+      "id": "engie_gaz_001",
+      "category": "gaz",
+      "source": "facture réelle anonymisée",
+      "expected": {
+        "category": "gaz",
+        "provider_name": "Engie",
+        "total_amount_incl_tax": 89.90,
+        "period_start": "2026-03-01",
+        "period_end": "2026-03-31",
+        "energy_kwh": 410,
+        "plan_name": null
+      }
+    },
+    {
+      "id": "orange_mobile_001",
+      "category": "telecom_mobile",
+      "source": "facture réelle anonymisée",
+      "expected": {
+        "category": "telecom_mobile",
+        "provider_name": "Orange",
+        "total_amount_incl_tax": 24.99,
+        "subscription_monthly": 24.99,
+        "data_go": 100,
+        "plan_name": "Forfait 100 Go"
+      }
+    },
+    {
+      "id": "maif_auto_001",
+      "category": "assurance_auto",
+      "source": "échéancier réel anonymisé",
+      "expected": {
+        "category": "assurance_auto",
+        "provider_name": "MAIF",
+        "total_amount_incl_tax": 62.30,
+        "subscription_monthly": 62.30,
+        "plan_name": null
+      }
+    }
+  ]
+}
