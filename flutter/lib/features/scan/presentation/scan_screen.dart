@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/fakt_brand.dart';
 import '../../actions/presentation/letter_screen.dart';
 import '../../extraction/presentation/correction_screen.dart';
 import '../../result/presentation/result_screen.dart';
@@ -115,6 +116,8 @@ class _ScanScreenState extends State<ScanScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (_busy) ...[
+                const BobbingMascot(size: 120),
+                const SizedBox(height: 24),
                 const CircularProgressIndicator(color: AppColors.accent),
                 const SizedBox(height: 20),
               ],

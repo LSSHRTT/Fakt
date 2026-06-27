@@ -1,6 +1,8 @@
 // Écran Résultat — "Vous payez X / Moyenne Y / Économie Z" (docs/03 §4, docs/04).
 // L'analyse s'affiche automatiquement (0 clic), l'action est à 1 tap.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../extraction/domain/bill.dart';
 
@@ -121,7 +123,11 @@ class ResultScreen extends StatelessWidget {
   }
 }
 
-class _SavingsHero extends StatelessWidget {
+// Carte « héros » de l'économie. Quand il y a une économie à réaliser, le
+// montant monte de 0 à sa valeur (compteur animé) et un éclat de confettis +
+// un halo qui pulse célèbrent le gain — repris du prototype web (countUp +
+// celebrate). « Bien placé » reste statique (rien à célébrer).
+class _SavingsHero extends StatefulWidget {
   final Color accent;
   final bool wellPositioned;
   final num savings;
@@ -132,34 +138,152 @@ class _SavingsHero extends StatelessWidget {
   });
 
   @override
+  State<_SavingsHero> createState() => _SavingsHeroState();
+}
+
+class _SavingsHeroState extends State<_SavingsHero>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _celebrate;
+  late final List<_Spark> _sparks;
+
+  bool get _celebrating => !widget.wellPositioned && widget.savings > 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _celebrate = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1100));
+    final rnd = math.Random();
+    // 9 confettis projetés vers le haut, comme le prototype (dx ∈ [-70,70],
+    // dy ∈ [-120,-20]).
+    _sparks = List.generate(9, (_) => _Spark(
+          dx: rnd.nextDouble() * 140 - 70,
+          dy: rnd.nextDouble() * -100 - 20,
+        ));
+    if (_celebrating) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _celebrate.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _celebrate.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
+    final accent = widget.accent;
+    final hero = Container(
       padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
-          colors: [accent.withValues(alpha:.18), accent.withValues(alpha:.04)],
+          colors: [accent.withValues(alpha: .18), accent.withValues(alpha: .04)],
           begin: Alignment.topLeft, end: Alignment.bottomRight,
         ),
-        border: Border.all(color: accent.withValues(alpha:.35)),
+        border: Border.all(color: accent.withValues(alpha: .35)),
       ),
       child: Column(
         children: [
           Text(
-            wellPositioned ? 'Vous êtes déjà bien placé 👍' : 'Économie potentielle',
+            widget.wellPositioned
+                ? 'Vous êtes déjà bien placé 👍'
+                : 'Économie potentielle',
             style: TextStyle(color: accent, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
-          Text(
-            wellPositioned ? 'Rien à changer' : '${eur(savings)} / an',
-            style: Theme.of(context).textTheme.displaySmall
-                ?.copyWith(fontWeight: FontWeight.w800),
-            textAlign: TextAlign.center,
-          ),
+          if (widget.wellPositioned)
+            Text(
+              'Rien à changer',
+              style: Theme.of(context).textTheme.displaySmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+              textAlign: TextAlign.center,
+            )
+          else
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: widget.savings.toDouble()),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOut,
+              builder: (_, v, __) => Text(
+                '${widget.eur(v)} / an',
+                style: Theme.of(context).textTheme.displaySmall
+                    ?.copyWith(fontWeight: FontWeight.w800),
+                textAlign: TextAlign.center,
+              ),
+            ),
         ],
       ),
     );
+
+    if (!_celebrating) return hero;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Halo qui pulse autour de la carte (pulseGlow du prototype).
+        AnimatedBuilder(
+          animation: _celebrate,
+          builder: (context, child) {
+            final t = Curves.easeOut.transform(_celebrate.value);
+            return Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: accent.withValues(alpha: (1 - t) * .5),
+                    spreadRadius: t * 26,
+                  ),
+                ],
+              ),
+              child: child,
+            );
+          },
+          child: hero,
+        ),
+        // Confettis projetés depuis le centre de la carte.
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _celebrate,
+              builder: (_, __) => CustomPaint(
+                painter: _ConfettiPainter(_sparks, _celebrate.value, accent),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
+}
+
+class _Spark {
+  final double dx, dy;
+  const _Spark({required this.dx, required this.dy});
+}
+
+class _ConfettiPainter extends CustomPainter {
+  final List<_Spark> sparks;
+  final double t; // progression 0 → 1
+  final Color color;
+  _ConfettiPainter(this.sparks, this.t, this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0 || t >= 1) return;
+    final eased = Curves.easeOut.transform(t);
+    final center = Offset(size.width / 2, size.height * .42);
+    final paint = Paint()..color = color.withValues(alpha: (1 - t).clamp(0.0, 1.0));
+    for (final s in sparks) {
+      final pos = center + Offset(s.dx * eased, s.dy * eased);
+      canvas.drawCircle(pos, 3.5 * (1 - .8 * t), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConfettiPainter old) => old.t != t || old.color != color;
 }
 
 class _CompareRow extends StatelessWidget {

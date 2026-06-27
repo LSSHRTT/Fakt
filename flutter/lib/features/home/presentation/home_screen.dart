@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/fakt_brand.dart';
 
 /// Accueil : le bouton "Scanner" est le TAP 1 du parcours < 3 clics.
 class HomeScreen extends StatelessWidget {
@@ -31,7 +32,7 @@ class HomeScreen extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.document_scanner_outlined, size: 72, color: AppColors.accent),
+            const Center(child: BobbingMascot(size: 132)),
             const SizedBox(height: 24),
             Text(
               'Scanne une facture,\ndécouvre tes économies',
