@@ -26,10 +26,15 @@ Fakt/
 │   │                            marché · 0004 policies Storage · 0005 providers
 │   └── functions/
 │       ├── _shared/             logique pure testée (node --test)
-│       ├── extract-bill/        Image → JSON → bills (vision + tool-use)
+│       ├── extract-bill/        Image → JSON → bills (vision Gemini + JSON forcé)
 │       ├── compare-bill/        Calcul d'économie
 │       └── delete-account/      Suppression compte + données (RGPD/Apple)
-├── flutter/                     # App mobile iOS/Android (lib/ + test/)
+├── flutter/                     # App mobile iOS/Android (Flutter 3.44)
+│   ├── lib/core/                theme · router · widgets (logo + mascotte CustomPaint)
+│   ├── lib/features/            auth · scan (+ lisibilité) · extraction · result ·
+│   │                            actions · history · account · premium (paywall)
+│   ├── test/                    52 tests · flutter analyze 0 issue
+│   └── android/  ios/           cibles natives (flutter create)
 ├── eval/                        # Harnais d'évaluation de l'extraction (KPI #1)
 ├── landing/                     # Atterrissage + politique + liste d'attente
 ├── marketing/                   # Scripts vidéos, e-mails, presse, SEO

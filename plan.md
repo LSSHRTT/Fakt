@@ -166,7 +166,7 @@ Manque de conformité **bloquant pour l'App Store** (toute app avec compte doit 
 * **Réglages** : tuile « Exporter mes données » (câblée dans le routeur), pilotée par callback `onExportData`.
 * **`pubspec.yaml`** : ajout `share_plus: ^7.2.2` (API `Share.shareXFiles`).
 * **Tests** : `flutter/test/data_export_test.dart` (structure + compteurs + défauts) et cas ajouté à `settings_screen_test.dart` (la tuile déclenche le callback).
-* **docs/08** §6/§8 mis à jour (portabilité = exposée). ⚠️ Non vérifiable hors-ligne (SDK Flutter absent) ; logique pure testée, version exacte de `share_plus` à confirmer au build.
+* **docs/08** §6/§8 mis à jour (portabilité = exposée). Validé depuis : Flutter 3.44 installé, `share_plus` 7.2.2 résout bien, `flutter test` OK.
 
 ### Documentation remise en phase avec le code (maj 2026-06-25)
 * **`docs/04`** §4 : le seed « a_renseigner » obsolète remplacé par l'**état réel sourcé** (migrations `0003/0006/0007`, tableau des valeurs, **règle de base TTC**) ; §1 clarifié (métrique `monthly_avg` vs champ facture).
@@ -193,7 +193,7 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 **Déploiement (infra — nécessite réseau/secrets, non faisable hors-ligne)**
 * Déployer les 3 Edge Functions (`extract-bill`, `compare-bill`, `delete-account`) + `supabase secrets set GEMINI_API_KEY`.
 * Créer le bucket Storage privé `bills` (policies dans `0004`) + configurer le deep link `io.fakt://login-callback`.
-* Générer le code freezed (`dart run build_runner build --delete-conflicting-outputs`) — nécessite le SDK Flutter (absent de cet environnement).
+* Build local **OK** (Flutter 3.44 installé) : `flutter create .` (android/ios générés), `build_runner` + `flutter analyze` (0 issue) + `flutter test` (52 ✅) — voir « App rendue buildable ». Reste : **lancer sur un vrai appareil / build cloud** (pas de Mac).
 
 **Conformité / juridique**
 * Compléter les champs `[…]` de la politique de confidentialité (raison sociale, contacts, durées) et la faire relire par un juriste. (§2 « lien magique » déjà corrigé.)
@@ -205,10 +205,19 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 
 **Fait récemment** (ne plus reprendre) : MVP UI complet (home, auth, onboarding, scan, result, history, lettre, correction, **réglages**) · redirection `/onboarding` si profil incomplet ✅ · **suppression de compte (RGPD/Apple) ✅** · déconnexion ✅ · migrations 0001→0005 ✅ · projet Supabase lié ✅.
 
+### App rendue buildable (`flutter create .`) + animations résultat (maj 2026-06-27)
+* **`flutter create .` exécuté** (org `io` → applicationId/bundle `io.fakt`) : dossiers natifs **`android/`** et **`ios/`** générés. L'app est désormais *lançable* (plus seulement compilable en tests). `lib/` intact.
+* **Nettoyage post-create** : `test/widget_test.dart` (test compteur par défaut référençant un `MyApp` inexistant) **supprimé** (il aurait cassé `flutter test`). `analysis_options.yaml` (créé par flutter create, active `flutter_lints`) configuré pour **désactiver les règles de style `info`** (`prefer_const_constructors`, `prefer_interpolation_to_compose_strings`, `prefer_const_literals…`, **`constant_identifier_names`** — les enums snake_case `telecom_mobile`/`assurance_auto`… sont délibérés, miroir du contrat JSON/SQL). → `flutter analyze` reste à **0 issue**.
+* **Config native pour un lancement fonctionnel** : deep link **`io.fakt://login-callback`** (retour du lien magique Supabase) ajouté à `AndroidManifest.xml` (intent-filter VIEW/BROWSABLE) et `ios/Info.plist` (`CFBundleURLTypes`) ; **`NSCameraUsageDescription` + `NSPhotoLibraryUsageDescription`** ajoutés (iOS crashe au scan sans elles).
+* **Animations portées sur l'écran résultat** (`features/result/presentation/result_screen.dart`, repris du prototype) : `_SavingsHero` passé en **StatefulWidget**. Quand il y a une économie (`!wellPositioned && savings>0`) : **compteur animé** (0 → montant, `TweenAnimationBuilder` 700 ms easeOut), **halo qui pulse** (`pulseGlow`) et **9 confettis** projetés depuis le centre (`CustomPainter` `_ConfettiPainter`, contrôleur 1100 ms). Cas « bien placé » reste statique. **Zéro dépendance ajoutée**.
+* **Validation réelle** : `flutter analyze` = **0 issue**, `flutter test` = **52 ✅** (dont les 5 tests de l'écran résultat — animations finies, `pumpAndSettle` OK).
+* ⚠️ **Lancement appareil bloqué localement** : `flutter doctor` → **Android SDK absent** + **Visual Studio absent**. Chrome dispo (web) mais `cunning_document_scanner` est mobile-only (scan KO sur web). Pour tourner sur un vrai téléphone : installer **Android Studio** (SDK Android) ou compiler iOS sur **Mac**.
+* **Mascotte étendue à l'accueil + au scan** : `BobbingMascot` (idle animé, déjà dans `core/widgets/fakt_brand.dart`) remplace l'icône générique de [home_screen.dart](flutter/lib/features/home/presentation/home_screen.dart) et s'affiche pendant l'analyse de [scan_screen.dart](flutter/lib/features/scan/presentation/scan_screen.dart) (au-dessus du spinner, comme l'overlay du prototype). Avant elle n'était que sur login/paywall. `flutter analyze` 0 issue, **52 tests ✅**.
+
 ### Flutter installé + validation réelle + logo/mascotte portés (maj 2026-06-27)
 * **Flutter 3.44.4 installé** (`C:\Users\LS\flutter`). Première compilation réelle : `flutter analyze` = **0 issue**, `flutter test` = **52 ✅**, `build_runner` OK.
 * **Bugs latents corrigés** (jamais compilés avant) : `FileOptions` masqué par un `show` (`scan_repository`), collision `ComparisonResult`/`flutter_test` (2 tests → `hide`), `withOpacity`→`withValues`, `anonKey` déprécié (ignore + note).
-* **Logo + mascotte portés en CustomPaint** (`core/widgets/fakt_brand.dart`, **zéro dépendance**, « € » via `TextPainter`) : `FaktLogo` (loupe + €), `FaktMascot` (personnage menthe), `BobbingMascot` (idle animé), `FaktWordmark`. Intégrés à l'écran de connexion (mascotte animée + mot-symbole) et au paywall.
+* **Logo + mascotte portés en CustomPaint** (`core/widgets/fakt_brand.dart`, **zéro dépendance**, « € » via `TextPainter`) : `FaktLogo` (loupe + €), `FaktMascot` (personnage menthe), `BobbingMascot` (idle animé), `FaktWordmark`. Intégrés à l'écran de connexion (mascotte animée + mot-symbole), au paywall, à l'**accueil** et à l'**écran de scan** (mascotte pendant l'analyse).
 * **Rendu vérifié visuellement** via un golden jetable (puis supprimé) : formes confirmées (mascotte mignonne, logo net) ; le texte apparaît en rectangles **uniquement en test** (police Ahem) — OK en vrai.
 * Paywall passé en `SingleChildScrollView` (tout construit) + tests ajustés (`ensureVisible`), login test en `pump()` (animation en boucle).
 

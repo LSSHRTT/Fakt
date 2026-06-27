@@ -89,7 +89,7 @@ lib/
     └── models/                   # modèles partagés entre features
 ```
 
-> **Cible vs implémenté** : l'arborescence ci-dessus est la **structure cible**. L'implémentation actuelle est volontairement plus simple — pas (encore) de couche `application/` Riverpod (les écrans appellent directement les `*_repository`), config dans `core/config/supabase_client.dart`, thème + couleurs dans `core/theme/app_theme.dart` (`AppColors`), et pas encore de `core/errors/`, `core/widgets/` ni `shared/`. Features réelles : `auth`, `onboarding` (dans `auth`), `scan`, `extraction` (modèle `Bill` + `correction_screen`), `result`, `actions` (lettres), `history`, `account` (réglages + suppression + export RGPD).
+> **Cible vs implémenté** : l'arborescence ci-dessus est la **structure cible**. L'implémentation actuelle est plus simple — pas (encore) de couche `application/` Riverpod (les écrans appellent directement les `*_repository`), config dans `core/config/supabase_client.dart`, thème dans `core/theme/app_theme.dart` (`AppColors`), pas de `core/errors/` ni `shared/`. **`core/widgets/fakt_brand.dart`** existe (logo + mascotte + animations en CustomPaint). Features réelles : `auth` (+ `onboarding`), `scan` (+ lisibilité `scan_quality`), `extraction` (`Bill` + `correction_screen`), `result`, `actions` (lettres), `history`, `account` (réglages + suppression + export RGPD), **`premium`** (paywall). Cibles natives `android/` + `ios/` générées (`flutter create`). Validé : `flutter analyze` 0 issue, `flutter test` **52 ✅** (Flutter 3.44).
 
 ---
 
