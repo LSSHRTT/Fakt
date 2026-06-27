@@ -25,6 +25,7 @@ void main() {
       PaywallScreen(onSubscribe: (plan) async => chosen = plan),
     );
 
+    await tester.ensureVisible(find.text('Essai gratuit de 7 jours'));
     await tester.tap(find.text('Essai gratuit de 7 jours'));
     await tester.pumpAndSettle();
 
@@ -38,8 +39,10 @@ void main() {
       PaywallScreen(onSubscribe: (plan) async => chosen = plan),
     );
 
+    await tester.ensureVisible(find.text('2,99 €'));
     await tester.tap(find.text('2,99 €'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Essai gratuit de 7 jours'));
     await tester.tap(find.text('Essai gratuit de 7 jours'));
     await tester.pumpAndSettle();
 

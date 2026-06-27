@@ -205,6 +205,13 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 
 **Fait récemment** (ne plus reprendre) : MVP UI complet (home, auth, onboarding, scan, result, history, lettre, correction, **réglages**) · redirection `/onboarding` si profil incomplet ✅ · **suppression de compte (RGPD/Apple) ✅** · déconnexion ✅ · migrations 0001→0005 ✅ · projet Supabase lié ✅.
 
+### Flutter installé + validation réelle + logo/mascotte portés (maj 2026-06-27)
+* **Flutter 3.44.4 installé** (`C:\Users\LS\flutter`). Première compilation réelle : `flutter analyze` = **0 issue**, `flutter test` = **52 ✅**, `build_runner` OK.
+* **Bugs latents corrigés** (jamais compilés avant) : `FileOptions` masqué par un `show` (`scan_repository`), collision `ComparisonResult`/`flutter_test` (2 tests → `hide`), `withOpacity`→`withValues`, `anonKey` déprécié (ignore + note).
+* **Logo + mascotte portés en CustomPaint** (`core/widgets/fakt_brand.dart`, **zéro dépendance**, « € » via `TextPainter`) : `FaktLogo` (loupe + €), `FaktMascot` (personnage menthe), `BobbingMascot` (idle animé), `FaktWordmark`. Intégrés à l'écran de connexion (mascotte animée + mot-symbole) et au paywall.
+* **Rendu vérifié visuellement** via un golden jetable (puis supprimé) : formes confirmées (mascotte mignonne, logo net) ; le texte apparaît en rectangles **uniquement en test** (police Ahem) — OK en vrai.
+* Paywall passé en `SingleChildScrollView` (tout construit) + tests ajustés (`ensureVisible`), login test en `pump()` (animation en boucle).
+
 ### Report design Flutter + lisibilité du scan (maj 2026-06-26)
 * **Thème Flutter refait** (`core/theme/app_theme.dart`) : palette précise (bg profond, menthe, cyan, or Premium, danger), `AppColors.brandGradient`, thèmes composants (AppBar, FilledButton/OutlinedButton arrondis, champs `filled`, Divider, SnackBar), échelle typo. Source unique du design.
 * **Paywall Flutter** (`features/premium/presentation/paywall_screen.dart`) : hero Premium dégradé, 5 avantages, offres mensuel/annuel (toggle), CTA essai 7 j. Route `/premium` + entrée « Passer à Premium » dans les réglages. Piloté par callback `onSubscribe` (à brancher sur in_app_purchase/RevenueCat). **3 tests widget**.

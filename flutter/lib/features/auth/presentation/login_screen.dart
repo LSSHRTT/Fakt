@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/fakt_brand.dart';
 import '../data/auth_repository.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -42,12 +43,13 @@ class _LoginScreenState extends State<LoginScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Fakt', textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: AppColors.accent)),
-              const SizedBox(height: 8),
+              const Center(child: BobbingMascot(size: 112)),
+              const SizedBox(height: 14),
+              const Center(child: FaktWordmark(fontSize: 34)),
+              const SizedBox(height: 6),
               Text('Reprends le contrôle de tes dépenses',
                   textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
-              const SizedBox(height: 40),
+              const SizedBox(height: 36),
               if (_sent) ...[
                 const Icon(Icons.mark_email_read_outlined, size: 56, color: AppColors.accent),
                 const SizedBox(height: 16),

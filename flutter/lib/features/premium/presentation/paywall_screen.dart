@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/fakt_brand.dart';
 
 /// Écran Premium (paywall). Piloté par callback `onSubscribe` -> testable
 /// sans store ni achat intégré (à brancher plus tard sur in_app_purchase).
@@ -29,9 +30,11 @@ class _PaywallScreenState extends State<PaywallScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Fakt Premium')),
-      body: ListView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-        children: [
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
@@ -43,6 +46,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
               border: Border.all(color: AppColors.accent.withValues(alpha:.4)),
             ),
             child: Column(children: [
+              const FaktMascot(size: 56),
+              const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
@@ -86,7 +91,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
           Text('Puis 19,99 €/an. Sans engagement, annulable à tout moment.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted, fontSize: 11)),
-        ],
+          ],
+        ),
       ),
     );
   }

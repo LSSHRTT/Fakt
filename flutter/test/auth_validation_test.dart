@@ -8,7 +8,9 @@ import 'package:fakt/features/auth/presentation/onboarding_screen.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpWidget(MaterialApp(home: child));
-  await tester.pumpAndSettle();
+  // pump() et non pumpAndSettle : l'écran login a une animation en boucle
+  // (mascotte) qui ne « se stabilise » jamais.
+  await tester.pump();
 }
 
 void main() {
