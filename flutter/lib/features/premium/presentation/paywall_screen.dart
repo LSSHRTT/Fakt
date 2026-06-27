@@ -36,11 +36,11 @@ class _PaywallScreenState extends State<PaywallScreen> {
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: [
-                AppColors.accent.withOpacity(.20),
-                AppColors.accent2.withOpacity(.10),
+                AppColors.accent.withValues(alpha:.20),
+                AppColors.accent2.withValues(alpha:.10),
               ]),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.accent.withOpacity(.4)),
+              border: Border.all(color: AppColors.accent.withValues(alpha:.4)),
             ),
             child: Column(children: [
               Container(
@@ -107,7 +107,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
         decoration: BoxDecoration(
-          color: active ? AppColors.accent.withOpacity(.10) : Colors.transparent,
+          color: active ? AppColors.accent.withValues(alpha:.10) : Colors.transparent,
           border: Border.all(color: active ? AppColors.accent : AppColors.border, width: 1.5),
           borderRadius: BorderRadius.circular(14),
         ),

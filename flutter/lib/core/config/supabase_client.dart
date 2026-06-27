@@ -6,6 +6,9 @@ Future<void> initSupabase() async {
   await dotenv.load(fileName: '.env');
   await Supabase.initialize(
     url: dotenv.env['SUPABASE_URL']!,
+    // anonKey reste fonctionnel ; migrer vers `publishableKey` (clé sb_publishable_…)
+    // lors de l'adoption du nouveau format de clés Supabase.
+    // ignore: deprecated_member_use
     anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
 }

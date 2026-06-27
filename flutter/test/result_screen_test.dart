@@ -1,7 +1,7 @@
 // Tests widget de l'écran Résultat (docs/03 §4).
 // Exécuter : flutter test
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide ComparisonResult;
 import 'package:fakt/features/extraction/domain/bill.dart';
 import 'package:fakt/features/result/presentation/result_screen.dart';
 

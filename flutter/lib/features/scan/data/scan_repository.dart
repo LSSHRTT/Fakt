@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:crypto/crypto.dart' show sha256;
-import 'package:supabase_flutter/supabase_flutter.dart' show StorageException;
+import 'package:supabase_flutter/supabase_flutter.dart' show StorageException, FileOptions;
 import '../../../core/config/supabase_client.dart';
 
 /// Erreur métier du scan, avec un message présentable à l'utilisateur.

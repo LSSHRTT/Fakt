@@ -138,10 +138,10 @@ class _SavingsHero extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
-          colors: [accent.withOpacity(.18), accent.withOpacity(.04)],
+          colors: [accent.withValues(alpha:.18), accent.withValues(alpha:.04)],
           begin: Alignment.topLeft, end: Alignment.bottomRight,
         ),
-        border: Border.all(color: accent.withOpacity(.35)),
+        border: Border.all(color: accent.withValues(alpha:.35)),
       ),
       child: Column(
         children: [

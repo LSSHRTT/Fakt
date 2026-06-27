@@ -1,6 +1,6 @@
 // Tests de parsing du modèle Bill (contrat JSON v1.0, docs/01).
 // Exécuter : flutter test
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide ComparisonResult;
 import 'package:fakt/features/extraction/domain/bill.dart';
 
 void main() {
