@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../core/theme/bill_category_style.dart';
 import '../../extraction/domain/bill.dart';
 
 class ResultScreen extends StatelessWidget {
@@ -39,6 +40,10 @@ class ResultScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          // --- Chip catégorie : repère visuel immédiat de la facture ---
+          Center(child: _CategoryChip(style: BillCategoryStyle.of(bill.category))),
+          const SizedBox(height: 16),
+
           // --- Carte économie (le héros de l'écran) ---
           if (hasComparison)
             _SavingsHero(
@@ -284,6 +289,29 @@ class _ConfettiPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ConfettiPainter old) => old.t != t || old.color != color;
+}
+
+class _CategoryChip extends StatelessWidget {
+  final BillCategoryStyle style;
+  const _CategoryChip({required this.style});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: style.color.withValues(alpha: .14),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: style.color.withValues(alpha: .35)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(style.icon, color: style.color, size: 18),
+            const SizedBox(width: 8),
+            Text(style.label,
+                style: TextStyle(color: style.color, fontWeight: FontWeight.w700, fontSize: 13)),
+          ],
+        ),
+      );
 }
 
 class _CompareRow extends StatelessWidget {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/fakt_brand.dart';
 import '../data/auth_repository.dart';
 
 /// Onboarding minimal : on demande seulement le code postal (suffit à la
@@ -41,7 +42,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            const Center(child: BobbingMascot(size: 96)),
+            const SizedBox(height: 24),
             Text('Ton code postal', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             Text('Il nous sert uniquement à comparer tes factures aux prix de ta région.',

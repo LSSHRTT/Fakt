@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/config/supabase_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/bill_category_style.dart';
 import '../domain/bill.dart';
 
 /// Correction manuelle d'une facture marquée `needs_review`.
@@ -23,16 +24,6 @@ class _CorrectionScreenState extends State<CorrectionScreen> {
   late BillCategory _category = widget.bill.category;
   bool _saving = false;
   String? _error;
-
-  static const _labels = {
-    BillCategory.electricite: 'Électricité', BillCategory.gaz: 'Gaz',
-    BillCategory.energie_duale: 'Énergie (duale)',
-    BillCategory.telecom_mobile: 'Mobile', BillCategory.telecom_internet: 'Internet',
-    BillCategory.assurance_auto: 'Assurance auto',
-    BillCategory.assurance_habitation: 'Assurance habitation',
-    BillCategory.assurance_sante: 'Mutuelle', BillCategory.banque: 'Banque',
-    BillCategory.eau: 'Eau', BillCategory.autre: 'Autre',
-  };
 
   Future<void> _save() async {
     final amount = double.tryParse(_amount.text.replaceAll(',', '.'));
@@ -89,8 +80,15 @@ class _CorrectionScreenState extends State<CorrectionScreen> {
             initialValue: _category,
             decoration: const InputDecoration(
               labelText: 'Catégorie', border: OutlineInputBorder()),
-            items: _labels.entries
-                .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+            items: BillCategoryStyle.all
+                .map((e) => DropdownMenuItem(
+                      value: e.key,
+                      child: Row(children: [
+                        Icon(e.value.icon, color: e.value.color, size: 20),
+                        const SizedBox(width: 10),
+                        Text(e.value.label),
+                      ]),
+                    ))
                 .toList(),
             onChanged: (v) => setState(() => _category = v ?? _category),
           ),

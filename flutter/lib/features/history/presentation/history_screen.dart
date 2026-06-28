@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/config/supabase_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/bill_category_style.dart';
 
 /// Historique des factures scannées.
 class HistoryScreen extends StatefulWidget {
@@ -27,13 +28,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
         .order('created_at', ascending: false);
     return List<Map<String, dynamic>>.from(rows);
   }
-
-  static const _labels = {
-    'electricite': 'Électricité', 'gaz': 'Gaz', 'energie_duale': 'Énergie',
-    'telecom_mobile': 'Mobile', 'telecom_internet': 'Internet',
-    'assurance_auto': 'Assurance auto', 'assurance_habitation': 'Assurance habitation',
-    'assurance_sante': 'Mutuelle', 'banque': 'Banque', 'eau': 'Eau', 'autre': 'Autre',
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -76,15 +70,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 final b = items[i];
                 final date = DateTime.tryParse(b['created_at'] ?? '');
                 final amount = b['total_amount_incl_tax'];
+                final style = BillCategoryStyle.fromKey(b['category']);
                 return Container(
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: ListTile(
+                    leading: style.avatar(),
                     title: Text(b['provider_raw_name'] ?? 'Fournisseur inconnu'),
                     subtitle: Text([
-                      _labels[b['category']] ?? b['category'],
+                      style.label,
                       if (date != null) DateFormat('dd/MM/yyyy').format(date),
                     ].join(' · ')),
                     trailing: Text(

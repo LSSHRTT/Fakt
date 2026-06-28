@@ -255,5 +255,15 @@ Raison : démarrer **sans budget** (palier gratuit Google AI Studio + 300 $ de c
 ### Versionnement (maj 2026-06-26)
 * **Dépôt git réparé et poussé** : le `.git` était incomplet (pas d'`objects`) → réinitialisé sur `main`, **commit initial `9e24946`** (81 fichiers). `.gitignore` durci (secrets, données réelles d'éval, caches Python). **Poussé sur GitHub** : `origin` = https://github.com/LSSHRT/Fakt.git (le snapshot distant obsolète « Add files via upload » a été remplacé par force-with-lease). La CI GitHub Actions s'exécute désormais à chaque push.
 
+### Design finalisé — identité visuelle par catégorie (maj 2026-06-29)
+Dernière passe de design : donner une **identité visuelle cohérente** à chaque type de facture (avant : libellés gris dupliqués dans plusieurs écrans).
+* **Source unique** `core/theme/bill_category_style.dart` : `BillCategoryStyle` = **libellé + icône + couleur** par catégorie (électricité ⚡ or, gaz 🔥 corail, mobile 📱 cyan, internet 📶 bleu, assurances 🚗🏠 violet/teal, mutuelle ❤️ rose, banque 🏦 indigo, eau 💧 bleu clair…). Accès par clé Postgres (`fromKey`) **ou** enum app (`of`). Helper `avatar()` (pastille ronde teintée) + liste `all` pour les menus.
+* **Historique** : cartes avec **avatar coloré** par catégorie + bordure ; libellé issu de la source unique (suppression de la map locale dupliquée).
+* **Résultat** : **chip catégorie** (icône + couleur) en tête d'écran → repère immédiat de la facture analysée.
+* **Correction** : menu déroulant catégorie **avec icônes colorées** ; suppression de la 2ᵉ map de libellés dupliquée.
+* **Onboarding** : mascotte animée (`BobbingMascot`) en tête → cohérence de marque avec login/accueil/scan.
+* **Compteur d'économie animé + confettis/halo** : déjà portés du prototype vers `result_screen.dart` (TweenAnimationBuilder + `_ConfettiPainter`).
+* **Validé** : `flutter analyze` **0 issue**, `flutter test` **55 ✅** (+3 tests `bill_category_style_test.dart` : couverture de toutes les valeurs de l'enum, repli sûr sur clé inconnue, ordre `all`).
+
 ### Outillage dev
 * **RTK (Rust Token Killer) v0.42.4 installé** (26/06/2026) — proxy CLI qui compresse les sorties de commandes avant le contexte LLM. Binaire natif Windows dans `~/.local/bin/rtk.exe` (ajouté au PATH utilisateur). Hook PreToolUse `rtk hook claude` configuré dans `~/.claude/settings.json` (global) → réécriture transparente des commandes Bash (`git status` → `rtk git status`). Vérifié fonctionnel sur Windows natif. Suivi des gains : `rtk gain`. Désinstallation : `rtk init -g --uninstall`.

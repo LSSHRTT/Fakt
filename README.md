@@ -30,10 +30,10 @@ Fakt/
 │       ├── compare-bill/        Calcul d'économie
 │       └── delete-account/      Suppression compte + données (RGPD/Apple)
 ├── flutter/                     # App mobile iOS/Android (Flutter 3.44)
-│   ├── lib/core/                theme · router · widgets (logo + mascotte CustomPaint)
+│   ├── lib/core/                theme (+ styles catégories) · router · widgets (logo + mascotte)
 │   ├── lib/features/            auth · scan (+ lisibilité) · extraction · result ·
 │   │                            actions · history · account · premium (paywall)
-│   ├── test/                    52 tests · flutter analyze 0 issue
+│   ├── test/                    55 tests · flutter analyze 0 issue
 │   └── android/  ios/           cibles natives (flutter create)
 ├── eval/                        # Harnais d'évaluation de l'extraction (KPI #1)
 ├── landing/                     # Atterrissage + politique + liste d'attente
