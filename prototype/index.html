@@ -79,6 +79,7 @@
   .cmp{width:100%; border-collapse:collapse; margin:6px 0 4px;}
   .cmp th,.cmp td{padding:9px 6px; font-size:12.5px; border-bottom:1px solid var(--border); text-align:center;}
   .cmp th:first-child,.cmp td:first-child{text-align:left; color:var(--muted); font-weight:500;}
+  .cmp tbody td{color:var(--muted);}
   .cmp thead th{color:var(--text); font-weight:800; font-size:12px;}
   .cmp thead th.pcol{color:var(--premium);}
   .cmp .yes{color:var(--accent); font-size:16px;}
@@ -114,9 +115,11 @@
   .nudge .chev{color:var(--premium); font-size:18px;}
 
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  body{margin:0; min-height:100vh; background:#05070a;
+  body{margin:0; min-height:100vh; background:#05070a; color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px 12px;}
+  /* le menu natif d'un <select> s'affiche avec les couleurs système : on force du sombre lisible */
+  select.field option{background:var(--surface); color:var(--text);}
   .hint{color:#6b7785; font-size:13px; text-align:center; max-width:390px; line-height:1.5;}
   .device{width:390px; max-width:100%; height:800px; max-height:90vh; background:var(--bg);
     border:10px solid #1b212a; border-radius:46px; overflow:hidden; position:relative;
@@ -178,6 +181,8 @@
   .av-cat{width:42px; height:42px; flex:0 0 auto; border-radius:12px; display:flex; align-items:center; justify-content:center;}
   .av-cat i{font-size:21px; width:auto;}
   .hist-row{display:flex; align-items:center; gap:13px; padding:13px 16px; margin:0 10px 10px; background:var(--surface); border:1px solid var(--border); border-radius:14px;}
+  .hist-row .t{font-size:15px; font-weight:600; color:var(--text);}
+  .hist-row .s{font-size:12.5px; color:var(--muted); margin-top:2px;}
   .hist-row .amt{font-weight:800; font-size:15px; color:var(--text);}
   .hist-row .sav{font-size:11px; font-weight:700;}
   /* bill card in scan */
@@ -235,19 +240,39 @@
       <line x1="59" y1="59" x2="79" y2="79" stroke="#04130c" stroke-width="9" stroke-linecap="round"/>
     </symbol>
     <symbol id="mascot" viewBox="0 0 120 120">
-      <ellipse cx="60" cy="110" rx="26" ry="5" fill="#000" opacity=".18"/>
-      <path d="M60 16 C84 16 96 34 96 60 C96 88 82 102 60 102 C38 102 24 88 24 60 C24 34 36 16 60 16 Z" fill="#34d399"/>
-      <ellipse cx="60" cy="68" rx="22" ry="20" fill="#eafff6"/>
-      <circle cx="50" cy="52" r="6.5" fill="#0e1116"/>
-      <circle cx="70" cy="52" r="6.5" fill="#0e1116"/>
-      <circle cx="52.2" cy="49.5" r="2" fill="#fff"/>
-      <circle cx="72.2" cy="49.5" r="2" fill="#fff"/>
-      <circle cx="41" cy="62" r="4.5" fill="#ff8aa0" opacity=".5"/>
-      <circle cx="79" cy="62" r="4.5" fill="#ff8aa0" opacity=".5"/>
-      <path d="M52 64 q8 8 16 0" fill="none" stroke="#0e1116" stroke-width="3" stroke-linecap="round"/>
-      <text x="60" y="86" text-anchor="middle" font-size="16" font-weight="800" fill="#0f6e56" font-family="Arial,sans-serif">€</text>
-      <ellipse cx="49" cy="103" rx="8" ry="5" fill="#0f6e56"/>
-      <ellipse cx="71" cy="103" rx="8" ry="5" fill="#0f6e56"/>
+      <ellipse cx="60" cy="113" rx="27" ry="5" fill="#000" opacity=".15"/>
+      <!-- pousse : l'épargne qui grandit -->
+      <rect x="58" y="20" width="4" height="11" rx="2" fill="#1f9d76"/>
+      <path d="M60 24 C60 14 52 9 44 11 C45 21 52 25 60 25 Z" fill="#9be7c6"/>
+      <path d="M60 24 C60 15 68 11 76 13 C75 22 68 25 60 25 Z" fill="#7ed9b4"/>
+      <!-- petits bras -->
+      <ellipse cx="21" cy="69" rx="8" ry="11" fill="#23a87d" transform="rotate(20 21 69)"/>
+      <ellipse cx="99" cy="69" rx="8" ry="11" fill="#23a87d" transform="rotate(-20 99 69)"/>
+      <!-- corps tout rond -->
+      <path d="M60 27 C87 27 99 46 99 65 C99 91 83 105 60 105 C37 105 21 91 21 65 C21 46 33 27 60 27 Z" fill="#34d399"/>
+      <!-- ventre clair -->
+      <ellipse cx="60" cy="73" rx="25" ry="23" fill="#eafff6"/>
+      <!-- sourcils mignons -->
+      <path d="M40 45 q7 -4 13 -0.5" fill="none" stroke="#0e1116" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M67 44.5 q6 -3.5 13 0.5" fill="none" stroke="#0e1116" stroke-width="2.4" stroke-linecap="round"/>
+      <!-- grands yeux pétillants -->
+      <circle cx="47" cy="56" r="9" fill="#0e1116"/>
+      <circle cx="73" cy="56" r="9" fill="#0e1116"/>
+      <circle cx="50" cy="52.5" r="3" fill="#fff"/>
+      <circle cx="76" cy="52.5" r="3" fill="#fff"/>
+      <circle cx="44" cy="59" r="1.5" fill="#fff" opacity=".85"/>
+      <circle cx="70" cy="59" r="1.5" fill="#fff" opacity=".85"/>
+      <!-- grosses joues roses -->
+      <circle cx="35" cy="66" r="6" fill="#ff8aa0" opacity=".55"/>
+      <circle cx="85" cy="66" r="6" fill="#ff8aa0" opacity=".55"/>
+      <!-- sourire ouvert tout content -->
+      <path d="M52 65 Q60 76 68 65 Z" fill="#0e1116"/>
+      <path d="M55.5 70.5 Q60 73.5 64.5 70.5 Z" fill="#ff8aa0"/>
+      <!-- € sur le ventre -->
+      <text x="60" y="92" text-anchor="middle" font-size="15" font-weight="800" fill="#0f6e56" font-family="Arial,sans-serif">€</text>
+      <!-- pieds -->
+      <ellipse cx="49" cy="105" rx="8.5" ry="5" fill="#0f6e56"/>
+      <ellipse cx="71" cy="105" rx="8.5" ry="5" fill="#0f6e56"/>
     </symbol>
   </svg>
   <div class="notch"></div>

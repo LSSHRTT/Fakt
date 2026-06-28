@@ -273,5 +273,10 @@ Refonte du `prototype/index.html` pour **pousser à l'achat** (mécaniques de co
 * **Historique** repensé en cartes avec **avatars catégories colorés** (miroir de l'app).
 * ⚠️ Chiffres de preuve sociale **illustratifs** (prototype) — à remplacer par de vraies données avant prod (les fausses stats sont contraires aux règles App Store).
 
+### Polish design v3 — mascotte mignonne + correction texte noir (maj 2026-06-29)
+* **Bug texte noir corrigé (cause racine)** : aucune couleur de texte par défaut n'était posée → tout élément sans `color` explicite retombait sur le noir du navigateur (noms d'historique, valeurs de facture sur le résultat, colonne « Gratuit » du comparatif **illisibles** sur fond sombre). Fix : `body{color:var(--text)}` + règles dédiées (`.hist-row .t/.s`, `.cmp tbody td` atténué, `select option` sombre). Vérifié à l'écran (historique, paywall) : tout est lisible.
+* **Mascotte plus mignonne** (prototype SVG **et** app Flutter `_MascotPainter`, en parité) : grands yeux pétillants (double reflet), sourcils, **grosses joues roses**, **petits bras**, sourire ouvert + langue, et une **pousse sur la tête** (métaphore : l'épargne qui grandit). Vérifié visuellement (login).
+* Validé : prototype 0 erreur console ; app Flutter `flutter analyze` 0 issue, `flutter test` **55 ✅**.
+
 ### Outillage dev
 * **RTK (Rust Token Killer) v0.42.4 installé** (26/06/2026) — proxy CLI qui compresse les sorties de commandes avant le contexte LLM. Binaire natif Windows dans `~/.local/bin/rtk.exe` (ajouté au PATH utilisateur). Hook PreToolUse `rtk hook claude` configuré dans `~/.claude/settings.json` (global) → réécriture transparente des commandes Bash (`git status` → `rtk git status`). Vérifié fonctionnel sur Windows natif. Suivi des gains : `rtk gain`. Désinstallation : `rtk init -g --uninstall`.
