@@ -265,5 +265,13 @@ Dernière passe de design : donner une **identité visuelle cohérente** à chaq
 * **Compteur d'économie animé + confettis/halo** : déjà portés du prototype vers `result_screen.dart` (TweenAnimationBuilder + `_ConfettiPainter`).
 * **Validé** : `flutter analyze` **0 issue**, `flutter test` **55 ✅** (+3 tests `bill_category_style_test.dart` : couverture de toutes les valeurs de l'enum, repli sûr sur clé inconnue, ordre `all`).
 
+### Prototype v2 — design poussé + orientation conversion (maj 2026-06-29)
+Refonte du `prototype/index.html` pour **pousser à l'achat** (mécaniques de conversion) et hausser le niveau de design. Vérifié dans l'aperçu navigateur (screenshots), 0 erreur console.
+* **Accueil = tableau de bord** : carte « Économies trouvées » avec **compteur animé** (166 €/an) + barre de progression, bannière premium dorée à **effet de brillance** (`promo-shine`), CTA scan proéminent, accès rapides (historique/réglages/premium).
+* **Résultat enrichi** : **chip catégorie coloré** (cohérent avec `bill_category_style.dart` de l'app), sous-titre de cadrage mensuel (« soit 8,50 € chaque mois dans ta poche »), **nudge premium** verrouillé (« Garde cette économie à vie — Premium surveille ce prix »).
+* **Paywall optimisé conversion** : titre **aversion à la perte** (« Tu laisses filer 166 € par an »), pastille **urgence** (offre −67% limitée), **preuve sociale** (4,8★ / +12 000 utilisateurs / 2,1 M€ économisés), **témoignage** client, **comparatif gratuit vs Premium** (5 lignes), sélecteur de plans avec ruban **« MEILLEURE OFFRE −67% »** et **cadrage prix/mois** (1,66 €/mois facturé 19,99 €/an), bandeau **ROI** (« se rembourse dès ta 1ʳᵉ résiliation »), CTA doré **essai 7 j**, ligne de **réduction de risque** (paiement sécurisé · rappel avant fin d'essai · sans engagement). Le sélecteur de plan met à jour la ligne de prix sous le CTA.
+* **Historique** repensé en cartes avec **avatars catégories colorés** (miroir de l'app).
+* ⚠️ Chiffres de preuve sociale **illustratifs** (prototype) — à remplacer par de vraies données avant prod (les fausses stats sont contraires aux règles App Store).
+
 ### Outillage dev
 * **RTK (Rust Token Killer) v0.42.4 installé** (26/06/2026) — proxy CLI qui compresse les sorties de commandes avant le contexte LLM. Binaire natif Windows dans `~/.local/bin/rtk.exe` (ajouté au PATH utilisateur). Hook PreToolUse `rtk hook claude` configuré dans `~/.claude/settings.json` (global) → réécriture transparente des commandes Bash (`git status` → `rtk git status`). Vérifié fonctionnel sur Windows natif. Suivi des gains : `rtk gain`. Désinstallation : `rtk init -g --uninstall`.
