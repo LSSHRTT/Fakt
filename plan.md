@@ -286,5 +286,14 @@ Retours utilisateur appliqués (ne rien afficher de faux, clarifier la source de
 * **Doublons de boutons supprimés** : l'accueil avait à la fois les icônes barre (historique/réglages) **et** des pastilles « Historique/Réglages/Premium ». Pastilles retirées (historique/réglages via la barre, Premium via la bannière). CSS mort nettoyé (`.quick`, `.social`, `.quote`, `.stars`).
 * Vérifié à l'écran (accueil sans doublon, paywall sans faux, feuille d'offres). 0 erreur console.
 
+### Prototype v4 — montée en gamme pro (maj 2026-06-29)
+Demande : « plus professionnel, plus attirant, plus structuré, plus d'animation, plus poussé ». Refonte du `prototype/index.html`, vérifiée à l'écran (screenshots), 0 erreur console.
+* **Typo pro** : police **Inter** (Google Fonts), antialiasing, letter-spacing serré, fond du body en dégradé radial.
+* **Structure = barre d'onglets** (navigation principale, pattern mobile standard) : Accueil · Factures · **bouton scan central flottant (FAB)** · Premium · Réglages, avec onglet actif animé + masquage auto sur les écrans « poussés » (scan/résultat/lettre/correction/login/onboarding). Supprime définitivement les doublons (les icônes barre + chevrons « retour » des écrans-onglets sont retirés).
+* **Animations** : (1) **entrée en cascade** des éléments à chaque changement d'écran (`triggerReveal`), (2) **ligne de scan lumineuse** qui balaie la facture + coins qui pulsent, (3) **jauge circulaire d'économie animée** sur le résultat (anneau dégradé `stroke-dashoffset` + compteur « −28% moins cher »), (4) **ambiance d'orbes floutées** dérivant lentement (vert sur l'accueil, or sur le paywall), (5) micro-interactions (survol/pression sur cartes, plans, boutons), (6) compteur d'économies + barre déjà présents.
+* **Profondeur pro** : ombres colorées douces sous les cartes/boutons (hero, dash, premium-hero, CTA), reliefs `inset`, hover lift sur les lignes d'historique/plans.
+* **Accueil** épuré : barre réduite au wordmark « Fakt. », navigation déléguée aux onglets.
+* Validé : 0 erreur console ; jauge/onglets/cascade/scanline OK aux captures.
+
 ### Outillage dev
 * **RTK (Rust Token Killer) v0.42.4 installé** (26/06/2026) — proxy CLI qui compresse les sorties de commandes avant le contexte LLM. Binaire natif Windows dans `~/.local/bin/rtk.exe` (ajouté au PATH utilisateur). Hook PreToolUse `rtk hook claude` configuré dans `~/.claude/settings.json` (global) → réécriture transparente des commandes Bash (`git status` → `rtk git status`). Vérifié fonctionnel sur Windows natif. Suivi des gains : `rtk gain`. Désinstallation : `rtk init -g --uninstall`.
