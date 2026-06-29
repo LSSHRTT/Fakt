@@ -304,6 +304,11 @@ La vraie app reprend désormais la structure du prototype (barre d'onglets + jau
 * **Paywall conversion** (`paywall_screen.dart` réécrit) : accroche **aversion à la perte basée sur les vraies économies** (`savingsFound`, sinon accroche neutre — honnête), comparatif Gratuit/Premium, plans 4,99 €/mois vs 1,66 €/mois (19,99 €/an, ruban « MEILLEURE OFFRE »), bandeau ROI, réduction de risque ; drapeau `embedded` (onglet sans flèche retour). Le shell injecte `savingsFound` réel dans l'onglet Premium.
 * Validé : `flutter analyze` **0 issue**, `flutter test` **56 ✅** (test paywall mis à jour aux nouveaux prix + test surface haute pour le résultat).
 
+### Icône d'app (maj 2026-06-29)
+* Logo fourni par l'utilisateur (mascotte + « MyFakt. » + slogan) → conservé en `flutter/assets/icon/logo_full.png` (usage marketing/landing).
+* **Icône d'app = mascotte seule, sans texte** (recadrée du logo, 1024×1024 RGB **sans alpha** — exigence Apple, texte illisible en petit). Source : `flutter/assets/icon/app_icon.png`.
+* **`flutter_launcher_icons`** configuré dans `pubspec.yaml` (`remove_alpha_ios: true`) → toutes les tailles iOS + Android générées (`dart run flutter_launcher_icons`). Remplace l'icône Flutter par défaut.
+
 ### Renommage « Fakt » → « MyFakt » + bundle id (maj 2026-06-29)
 « Fakt » est **déjà pris sur l'App Store** → nom commercial retenu : **MyFakt**.
 * **Nom affiché** : iOS `CFBundleDisplayName` + Android `android:label` → **MyFakt** ; `MaterialApp.title` → MyFakt ; wordmark `FaktWordmark` → « MyFakt. » ; textes de marque (paywall, bannière surveillance, lettre, export, JSON d'export + son test) → MyFakt.

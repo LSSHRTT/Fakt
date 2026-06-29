@@ -1,5 +1,5 @@
 name: fakt
-description: Fakt — scanne tes factures, paie moins cher.
+description: MyFakt — scanne tes factures, paie moins cher.
 publish_to: "none"
 version: 1.0.0+1
 
@@ -30,8 +30,18 @@ dev_dependencies:
   build_runner: ^2.15.0
   freezed: ^3.2.5
   json_serializable: ^6.14.0
+  flutter_launcher_icons: ^0.14.1
 
 flutter:
   uses-material-design: true
   assets:
     - .env
+
+# Icône de l'app (mascotte MyFakt, sans texte). Générer avec :
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  min_sdk_android: 21
