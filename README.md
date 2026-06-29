@@ -79,6 +79,9 @@ create policy "own_files_write" on storage.objects for insert
 ### 3. Edge Functions
 ```bash
 # Secrets (côté serveur, jamais dans l'app) — choisir UN moteur :
+# Option 0 — Passerelle compatible OpenAI (ex. kimchi.dev) — prioritaire si défini :
+supabase secrets set OPENAI_API_KEY=... OPENAI_BASE_URL=https://llm.kimchi.dev/openai/v1 OPENAI_MODEL=kimi-k2.7
+# (le modèle DOIT supporter la vision : kimi-k2.7 ou minimax-m3)
 # Option A — Vertex AI (utilise les crédits Google Cloud, pas de réutilisation des données) :
 supabase secrets set GCP_SERVICE_ACCOUNT_JSON="$(cat service-account.json)"
 supabase secrets set GCP_PROJECT_ID=<id-projet> GCP_LOCATION=us-central1

@@ -1,7 +1,11 @@
 // Supabase Edge Function : extract-bill
 // Pipeline : image facture -> LLM vision -> JSON structuré -> validation -> écriture `bills`
 // Déploiement : supabase functions deploy extract-bill
-// Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY + UN des deux moteurs :
+// Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY + UN des moteurs :
+//   • Compatible OpenAI (ex. kimchi.dev / autre passerelle) — prioritaire si défini :
+//       OPENAI_API_KEY  = clé du fournisseur
+//       OPENAI_BASE_URL = ex. https://llm.kimchi.dev/openai/v1
+//       OPENAI_MODEL    = modèle VISION (ex. kimi-k2.7 ou minimax-m3)
 //   • Vertex AI (utilise les crédits Google Cloud, pas de réutilisation des données) :
 //       GCP_SERVICE_ACCOUNT_JSON = contenu du fichier JSON du compte de service
 //       GCP_PROJECT_ID           = id du projet Google Cloud
@@ -176,8 +180,65 @@ async function getAccessToken(saJson: string): Promise<string> {
   return data.access_token;
 }
 
-// ---------- Appel LLM (Vertex AI si compte de service, sinon clé AI Studio) ----------
+// ---------- Dispatcher : OpenAI-compatible > Vertex > AI Studio ----------
 async function extractWithLLM(imageBase64: string, mediaType: string): Promise<Bill> {
+  if (Deno.env.get("OPENAI_API_KEY")) return extractOpenAICompatible(imageBase64, mediaType);
+  return extractGemini(imageBase64, mediaType);
+}
+
+// Structure JSON attendue (le mode OpenAI ne force pas le schéma : on la donne au prompt).
+const JSON_TEMPLATE = `Réponds UNIQUEMENT avec un objet JSON valide (aucun texte autour, pas de \`\`\`), `
+  + `conforme EXACTEMENT à cette structure (null si absent) :
+{"schema_version":"1.0","document_type":"facture|echeancier|releve|autre",`
+  + `"category":"electricite|gaz|energie_duale|telecom_mobile|telecom_internet|assurance_auto|assurance_habitation|assurance_sante|banque|eau|autre",`
+  + `"provider":{"name":null,"raw_name":null},"customer":{"name":null,"postal_code":null,"contract_number":null},`
+  + `"billing":{"currency":"EUR","total_amount_incl_tax":null,"total_amount_excl_tax":null,"vat_amount":null,"issue_date":null,"due_date":null,"period_start":null,"period_end":null},`
+  + `"contract":{"plan_name":null,"subscription_monthly":null,"engagement_end_date":null,"option_type":null},`
+  + `"consumption":{"energy_kwh":null,"data_go":null,"unit_price_kwh":null},`
+  + `"line_items":[],"confidence":{"overall":0,"total_amount":0,"provider":0,"period":0},"extraction_notes":null}`;
+
+// Extrait le 1er objet JSON d'un texte (au cas où le modèle ajoute du blabla ou des ```).
+function extractJsonObject(text: string): string {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start === -1 || end === -1 || end < start) throw new Error("Pas de JSON dans la réponse");
+  return text.slice(start, end + 1);
+}
+
+// ---------- Appel via une passerelle compatible OpenAI (chat/completions, vision) ----------
+async function extractOpenAICompatible(imageBase64: string, mediaType: string): Promise<Bill> {
+  const base = (Deno.env.get("OPENAI_BASE_URL") ?? "").replace(/\/$/, "");
+  const key = Deno.env.get("OPENAI_API_KEY")!;
+  const model = Deno.env.get("OPENAI_MODEL") ?? "kimi-k2.7";
+  if (!base) throw new Error("OPENAI_BASE_URL manquant (mode compatible OpenAI)");
+  const res = await fetch(`${base}/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model,
+      temperature: 0,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: `${SYSTEM_PROMPT}\n\n${JSON_TEMPLATE}` },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Extrais les données de cette facture au format JSON demandé." },
+            { type: "image_url", image_url: { url: `data:${mediaType};base64,${imageBase64}` } },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  const text = data.choices?.[0]?.message?.content;
+  if (!text) throw new Error("Réponse LLM vide");
+  return BillSchema.parse(JSON.parse(extractJsonObject(text)));
+}
+
+// ---------- Appel Gemini (Vertex AI si compte de service, sinon clé AI Studio) ----------
+async function extractGemini(imageBase64: string, mediaType: string): Promise<Bill> {
   const body = JSON.stringify(buildRequestBody(imageBase64, mediaType));
   const headers: Record<string, string> = { "content-type": "application/json" };
   let url: string;
