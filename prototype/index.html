@@ -53,28 +53,12 @@
   .promo .promo-shine{position:absolute; top:0; left:-60%; width:40%; height:100%;
     background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent); animation:shine 3.4s ease-in-out infinite;}
   @keyframes shine{0%{left:-60%;}55%,100%{left:130%;}}
-  .quick{display:flex; gap:10px; margin-top:14px;}
-  .quick-item{flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 6px;
-    background:var(--surface); border:1px solid var(--border); border-radius:14px; color:var(--text); font-size:12.5px; cursor:pointer;}
-  .quick-item i{font-size:21px; color:var(--accent);}
-
   /* --- Paywall : conversion --- */
   .premium-hero{position:relative; overflow:hidden; background:linear-gradient(160deg, rgba(251,191,36,.18), rgba(52,211,153,.08)); border:1px solid rgba(251,191,36,.4); border-radius:18px; padding:18px; text-align:center;}
   .crown{display:inline-block; background:linear-gradient(135deg,var(--premium),#f59e0b); color:#1a1303; font-weight:800; font-size:11px; padding:5px 13px; border-radius:20px; letter-spacing:.06em;}
   .loss-head{font-size:22px; font-weight:800; color:var(--text); margin:12px 0 4px; line-height:1.25;}
   .loss-head b{color:var(--premium);}
   .urgency{display:inline-flex; align-items:center; gap:6px; background:rgba(251,191,36,.14); color:var(--premium); font-size:11.5px; font-weight:700; padding:5px 11px; border-radius:20px; margin-top:10px;}
-  .social{display:flex; align-items:stretch; justify-content:center; gap:0; margin:16px 0 6px;
-    background:var(--surface); border:1px solid var(--border); border-radius:14px; overflow:hidden;}
-  .social .stat{flex:1; text-align:center; padding:11px 4px;}
-  .social .stat + .stat{border-left:1px solid var(--border);}
-  .social .stat b{display:block; color:var(--text); font-size:15px; font-weight:800;}
-  .social .stat span{font-size:10px; color:var(--muted);}
-  .stars{color:var(--premium); letter-spacing:1px; font-size:12px;}
-  .quote{display:flex; gap:10px; align-items:flex-start; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:13px 14px; margin:12px 0;}
-  .quote .av{width:34px; height:34px; border-radius:50%; flex:0 0 auto; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; color:var(--on-accent); font-weight:800; font-size:13px;}
-  .quote .qt{color:var(--text); font-size:13px; line-height:1.5;}
-  .quote .qa{color:var(--muted); font-size:11px; margin-top:4px;}
   /* comparatif gratuit vs premium */
   .cmp{width:100%; border-collapse:collapse; margin:6px 0 4px;}
   .cmp th,.cmp td{padding:9px 6px; font-size:12.5px; border-bottom:1px solid var(--border); text-align:center;}
@@ -289,8 +273,7 @@
         <div class="center">
           <div class="pop-in"><svg class="mascot" viewBox="0 0 120 120"><use href="#mascot"/></svg></div>
           <div class="brand pop-in d1" style="margin-top:12px;">Fakt<span class="dot">.</span></div>
-          <div class="sub pop-in d1" style="margin-top:6px;">Scanne tes factures,<br>paie moins cher.</div>
-          <div class="stars pop-in d1" style="margin-bottom:18px;">★★★★★ <span class="muted" style="font-size:12px;">4,8 · noté par 12 000 utilisateurs</span></div>
+          <div class="sub pop-in d1" style="margin-top:6px; margin-bottom:18px;">Scanne tes factures,<br>paie moins cher.</div>
           <input class="field pop-in d2" id="email" type="email" placeholder="ton@email.com" value="valentin@example.com">
           <button class="btn btn-accent pop-in d2" id="login-send"><i class="ti ti-mail"></i> Recevoir le lien magique</button>
           <button class="btn btn-ghost pop-in d3" id="login-demo" style="margin-top:12px;">Entrer en mode démo →</button>
@@ -341,12 +324,7 @@
 
           <div style="height:18px;"></div>
           <button class="btn btn-accent btn-lg" id="go-scan"><i class="ti ti-camera"></i> Scanner une facture</button>
-
-          <div class="quick">
-            <div class="quick-item" id="home-go-history"><i class="ti ti-history"></i> Historique</div>
-            <div class="quick-item" id="home-go-settings"><i class="ti ti-settings"></i> Réglages</div>
-            <div class="quick-item" id="home-go-premium"><i class="ti ti-star"></i> Premium</div>
-          </div>
+          <div class="muted" style="text-align:center; font-size:12px; margin-top:12px;">Énergie, télécom, assurance… analyse en quelques secondes.</div>
         </div>
       </section>
 
@@ -410,9 +388,13 @@
           <button class="btn btn-outline" id="go-letter"><i class="ti ti-file-text"></i> Générer ma lettre de résiliation</button>
         </div>
         <div class="sheet" id="sheet-prov">
-          <h3>Offres moins chères</h3>
+          <h3>Offres à comparer</h3>
           <div id="sheet-list"></div>
-          <div style="height:14px;"></div>
+          <div class="muted" style="font-size:11px; margin-top:12px; line-height:1.5;">
+            <i class="ti ti-info-circle" style="font-size:13px; vertical-align:-1px;"></i>
+            Prix <b>indicatifs</b>, issus de références publiques (ARCEP, CRE, tarifs officiels) mises à jour régulièrement. Vérifie le tarif exact sur le site du fournisseur avant de souscrire.
+          </div>
+          <div style="height:12px;"></div>
           <button class="btn btn-outline" id="sheet-close">Fermer</button>
         </div>
       </section>
@@ -513,21 +495,7 @@
             <div style="margin-top:2px;"><span class="crown">★ PREMIUM</span></div>
             <div class="loss-head">Tu laisses filer <b>166 €</b> par an</div>
             <div class="muted" style="font-size:13px;">Fakt a déjà repéré ces économies. Premium t'aide à les empocher — et à les garder.</div>
-            <div class="urgency"><i class="ti ti-flame"></i> Offre de lancement −67% · se termine bientôt</div>
-          </div>
-
-          <div class="social">
-            <div class="stat"><b class="stars">★★★★★</b><span>4,8 / 5</span></div>
-            <div class="stat"><b>+12 000</b><span>utilisateurs</span></div>
-            <div class="stat"><b>2,1 M€</b><span>économisés</span></div>
-          </div>
-
-          <div class="quote">
-            <div class="av">L</div>
-            <div>
-              <div class="qt">« En 2 minutes, Fakt m'a fait économiser 240 € sur mon assurance. Plié. »</div>
-              <div class="qa">Léa M. · ★★★★★ · vérifié</div>
-            </div>
+            <div class="urgency"><i class="ti ti-discount-2"></i> −67% avec l'abonnement annuel</div>
           </div>
 
           <table class="cmp">
@@ -616,7 +584,7 @@
   </div>
 </div>
 
-<div class="hint">Prototype cliquable de Fakt · démo des écrans. Le « scan » est simulé. Chiffres de preuve sociale illustratifs.</div>
+<div class="hint">Prototype cliquable de Fakt · démo des écrans. Le « scan » est simulé. Prix de comparaison indicatifs (références publiques).</div>
 
 <script>
   const $ = (s)=>document.querySelector(s);
@@ -649,9 +617,6 @@
   $('#go-scan').onclick = ()=> go('s-scan');
   $('#go-settings').onclick = ()=> go('s-settings');
   $('#go-history').onclick = ()=> go('s-history');
-  $('#home-go-history').onclick = ()=> go('s-history');
-  $('#home-go-settings').onclick = ()=> go('s-settings');
-  $('#home-go-premium').onclick = ()=> go('s-paywall');
   $('#home-premium').onclick = ()=> go('s-paywall');
 
   // Données de démo par facture (cohérentes avec le moteur de comparaison réel :

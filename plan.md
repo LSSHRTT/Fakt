@@ -278,5 +278,13 @@ Refonte du `prototype/index.html` pour **pousser à l'achat** (mécaniques de co
 * **Mascotte plus mignonne** (prototype SVG **et** app Flutter `_MascotPainter`, en parité) : grands yeux pétillants (double reflet), sourcils, **grosses joues roses**, **petits bras**, sourire ouvert + langue, et une **pousse sur la tête** (métaphore : l'épargne qui grandit). Vérifié visuellement (login).
 * Validé : prototype 0 erreur console ; app Flutter `flutter analyze` 0 issue, `flutter test` **55 ✅**.
 
+### Honnêteté & UX — suppression du faux + dédoublonnage (maj 2026-06-29)
+Retours utilisateur appliqués (ne rien afficher de faux, clarifier la source des offres, pas de doublons) :
+* **Fausse preuve sociale supprimée** : retrait des étoiles « 4,8 · 12 000 utilisateurs » (login), de la barre de stats bidon (4,8/5 · +12 000 · 2,1 M€) et du **faux témoignage** « Léa M. ». Le paywall s'appuie désormais uniquement sur des leviers **honnêtes** : aversion à la perte basée sur **les vraies économies calculées** de l'utilisateur (166 €), comparatif gratuit/Premium, ROI, réduction de risque (essai 7 j, annulable). Conforme aux règles App Store.
+* **Fausse urgence retirée** : « Offre de lancement −67% · se termine bientôt » → « **−67% avec l'abonnement annuel** » (chiffre réel = 19,99 €/an vs 4,99 €/mois, sans fausse échéance).
+* **Offres après scan = honnêtes sur la source** : la feuille « Offres à comparer » précise que les prix sont **indicatifs, issus de références publiques (ARCEP, CRE, tarifs officiels), à vérifier chez le fournisseur**. (Mécanisme réel : tables `market_prices` + `providers` seedées de sources publiques, à rafraîchir périodiquement — pas de flux temps réel ; une vraie API de comparaison/affiliation viendra plus tard, cf. docs/04 & README §6.)
+* **Doublons de boutons supprimés** : l'accueil avait à la fois les icônes barre (historique/réglages) **et** des pastilles « Historique/Réglages/Premium ». Pastilles retirées (historique/réglages via la barre, Premium via la bannière). CSS mort nettoyé (`.quick`, `.social`, `.quote`, `.stars`).
+* Vérifié à l'écran (accueil sans doublon, paywall sans faux, feuille d'offres). 0 erreur console.
+
 ### Outillage dev
 * **RTK (Rust Token Killer) v0.42.4 installé** (26/06/2026) — proxy CLI qui compresse les sorties de commandes avant le contexte LLM. Binaire natif Windows dans `~/.local/bin/rtk.exe` (ajouté au PATH utilisateur). Hook PreToolUse `rtk hook claude` configuré dans `~/.claude/settings.json` (global) → réécriture transparente des commandes Bash (`git status` → `rtk git status`). Vérifié fonctionnel sur Windows natif. Suivi des gains : `rtk gain`. Désinstallation : `rtk init -g --uninstall`.
