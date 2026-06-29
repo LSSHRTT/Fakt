@@ -1,0 +1,166 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../account/data/account_repository.dart';
+import '../../account/data/export_repository.dart';
+import '../../account/presentation/settings_screen.dart';
+import '../../history/presentation/history_screen.dart';
+import '../../home/data/dashboard_repository.dart';
+import '../../home/presentation/home_screen.dart';
+import '../../premium/presentation/paywall_screen.dart';
+
+/// Coque principale : navigation par onglets (Accueil · Factures · Premium ·
+/// Réglages) avec un bouton scan central flottant. Les écrans « poussés »
+/// (scan, résultat, lettre…) s'ouvrent par-dessus, sans barre d'onglets.
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  final _dash = DashboardRepository();
+  final _account = AccountRepository();
+  final _export = ExportRepository();
+  int _index = 0;
+  DashboardSummary? _summary;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final s = await _dash.fetch();
+      if (mounted) setState(() => _summary = s);
+    } catch (_) {/* hors-ligne / non connecté : on garde l'état précédent */}
+  }
+
+  void _select(int i) => setState(() => _index = i);
+
+  Future<void> _openScan() async {
+    await context.push('/scan');
+    _load(); // de retour du scan : rafraîchir les économies
+  }
+
+  Future<void> _subscribe(String plan) async {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Premium bientôt disponible — merci de ton intérêt !')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2)),
+      const HistoryScreen(),
+      PaywallScreen(
+        embedded: true,
+        savingsFound: _summary?.totalSavings.round(),
+        onSubscribe: _subscribe,
+      ),
+      SettingsScreen(
+        email: _account.email,
+        onSignOut: _account.signOut,
+        onDeleteAccount: _account.deleteAccount,
+        onExportData: _export.exportMyData,
+        onPremium: () => _select(2),
+      ),
+    ];
+
+    return Scaffold(
+      body: IndexedStack(index: _index, children: pages),
+      bottomNavigationBar: _FaktTabBar(
+        index: _index,
+        onSelect: _select,
+        onScan: _openScan,
+      ),
+    );
+  }
+}
+
+class _FaktTabBar extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onScan;
+  const _FaktTabBar({required this.index, required this.onSelect, required this.onScan});
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).padding.bottom;
+    return Container(
+      padding: EdgeInsets.only(top: 8, bottom: 10 + bottom),
+      decoration: const BoxDecoration(
+        color: AppColors.bg,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          _tab(0, Icons.home_rounded, 'Accueil'),
+          _tab(1, Icons.receipt_long_rounded, 'Factures'),
+          _scanFab(),
+          _tab(2, Icons.star_rounded, 'Premium'),
+          _tab(3, Icons.settings_rounded, 'Réglages'),
+        ],
+      ),
+    );
+  }
+
+  Widget _tab(int i, IconData icon, String label) {
+    final active = index == i;
+    final color = active ? AppColors.accent : AppColors.muted;
+    return Expanded(
+      child: InkWell(
+        onTap: () => onSelect(i),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 24),
+              const SizedBox(height: 3),
+              Text(label,
+                  style: TextStyle(
+                      color: color, fontSize: 10.5, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _scanFab() {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onScan,
+        child: Transform.translate(
+          offset: const Offset(0, -22),
+          child: Center(
+            child: Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                gradient: AppColors.brandGradient,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.accent.withValues(alpha: .55),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: const Icon(Icons.camera_alt, color: AppColors.onAccent, size: 26),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

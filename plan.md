@@ -295,5 +295,14 @@ Demande : « plus professionnel, plus attirant, plus structuré, plus d'animatio
 * **Accueil** épuré : barre réduite au wordmark « Fakt. », navigation déléguée aux onglets.
 * Validé : 0 erreur console ; jauge/onglets/cascade/scanline OK aux captures.
 
+### App Flutter — portage de la structure pro du prototype (maj 2026-06-29)
+La vraie app reprend désormais la structure du prototype (barre d'onglets + jauge + animations + paywall conversion).
+* **Coque à onglets** `features/shell/presentation/main_shell.dart` : `IndexedStack` (Accueil · Factures · Premium · Réglages) + **barre d'onglets custom avec bouton scan central flottant** ; les écrans poussés (scan/résultat/lettre) s'ouvrent par-dessus sans barre. Routeur simplifié : `/` → `MainShell`, routes `/history` & `/settings` supprimées (devenues onglets), `/scan` & `/premium` conservées (push).
+* **Accueil = tableau de bord** (`home_screen.dart` réécrit) : synthèse **réelle** via `dashboard_repository.dart` (somme `savings_actions.estimated_savings` + nb de factures), compteur animé, barre de progression, bannière premium dorée, CTA scan. Plus d'icônes de nav en doublon (déléguées aux onglets).
+* **Jauge circulaire animée** `core/widgets/savings_gauge.dart` (CustomPaint + AnimationController, anneau dégradé `SweepGradient` + compteur « −X% moins cher ») intégrée au hero du résultat (pct = économie / coût annuel).
+* **Animations d'entrée** `core/widgets/reveal.dart` (`FadeSlideIn` + `staggered()`) appliquées en cascade sur l'accueil.
+* **Paywall conversion** (`paywall_screen.dart` réécrit) : accroche **aversion à la perte basée sur les vraies économies** (`savingsFound`, sinon accroche neutre — honnête), comparatif Gratuit/Premium, plans 4,99 €/mois vs 1,66 €/mois (19,99 €/an, ruban « MEILLEURE OFFRE »), bandeau ROI, réduction de risque ; drapeau `embedded` (onglet sans flèche retour). Le shell injecte `savingsFound` réel dans l'onglet Premium.
+* Validé : `flutter analyze` **0 issue**, `flutter test` **56 ✅** (test paywall mis à jour aux nouveaux prix + test surface haute pour le résultat).
+
 ### Outillage dev
 * **RTK (Rust Token Killer) v0.42.4 installé** (26/06/2026) — proxy CLI qui compresse les sorties de commandes avant le contexte LLM. Binaire natif Windows dans `~/.local/bin/rtk.exe` (ajouté au PATH utilisateur). Hook PreToolUse `rtk hook claude` configuré dans `~/.claude/settings.json` (global) → réécriture transparente des commandes Bash (`git status` → `rtk git status`). Vérifié fonctionnel sur Windows natif. Suivi des gains : `rtk gain`. Désinstallation : `rtk init -g --uninstall`.

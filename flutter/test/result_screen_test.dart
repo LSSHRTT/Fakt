@@ -14,6 +14,14 @@ Bill _bill({double? amount, double conf = 0.9, String? plan}) => Bill(
     );
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
+  // Surface haute : tout le contenu (jauge incluse) tient sans scroll, ce qui
+  // évite la construction paresseuse du ListView de masquer les boutons du bas.
+  tester.view.physicalSize = const Size(1200, 2800);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(() {
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
   await tester.pumpWidget(MaterialApp(home: child));
   await tester.pumpAndSettle();
 }

@@ -10,20 +10,22 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 }
 
 void main() {
-  testWidgets('affiche les avantages et les deux offres', (tester) async {
+  testWidgets('affiche le comparatif et les deux offres', (tester) async {
     await _pump(tester, const PaywallScreen());
-    expect(find.text('Scans illimités'), findsOneWidget);
-    expect(find.text('2,99 €'), findsOneWidget);
-    expect(find.text('19,99 €'), findsOneWidget);
+    expect(find.text('Surveillance 24/7'), findsOneWidget);
+    expect(find.text('4,99 €'), findsOneWidget);
+    expect(find.text('1,66 €'), findsOneWidget);
     expect(find.text('Essai gratuit de 7 jours'), findsOneWidget);
+  });
+
+  testWidgets('headline d\'aversion à la perte basée sur les vraies économies', (tester) async {
+    await _pump(tester, const PaywallScreen(savingsFound: 166));
+    expect(find.textContaining('166', findRichText: true), findsWidgets);
   });
 
   testWidgets('le CTA déclenche l\'abonnement avec le plan annuel par défaut', (tester) async {
     String? chosen;
-    await _pump(
-      tester,
-      PaywallScreen(onSubscribe: (plan) async => chosen = plan),
-    );
+    await _pump(tester, PaywallScreen(onSubscribe: (plan) async => chosen = plan));
 
     await tester.ensureVisible(find.text('Essai gratuit de 7 jours'));
     await tester.tap(find.text('Essai gratuit de 7 jours'));
@@ -34,13 +36,10 @@ void main() {
 
   testWidgets('choisir l\'offre mensuelle change le plan souscrit', (tester) async {
     String? chosen;
-    await _pump(
-      tester,
-      PaywallScreen(onSubscribe: (plan) async => chosen = plan),
-    );
+    await _pump(tester, PaywallScreen(onSubscribe: (plan) async => chosen = plan));
 
-    await tester.ensureVisible(find.text('2,99 €'));
-    await tester.tap(find.text('2,99 €'));
+    await tester.ensureVisible(find.text('4,99 €'));
+    await tester.tap(find.text('4,99 €'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Essai gratuit de 7 jours'));
     await tester.tap(find.text('Essai gratuit de 7 jours'));

@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../../../core/theme/bill_category_style.dart';
+import '../../../core/widgets/savings_gauge.dart';
 import '../../extraction/domain/bill.dart';
 
 class ResultScreen extends StatelessWidget {
@@ -50,6 +51,9 @@ class ResultScreen extends StatelessWidget {
               accent: accent,
               wellPositioned: wellPositioned,
               savings: savings,
+              percent: (c.annualCostUser != null && c.annualCostUser! > 0)
+                  ? (savings / c.annualCostUser! * 100).round().clamp(0, 99)
+                  : 0,
               eur: _eur,
             )
           else
@@ -136,10 +140,11 @@ class _SavingsHero extends StatefulWidget {
   final Color accent;
   final bool wellPositioned;
   final num savings;
+  final int percent;
   final String Function(num?) eur;
   const _SavingsHero({
     required this.accent, required this.wellPositioned,
-    required this.savings, required this.eur,
+    required this.savings, required this.percent, required this.eur,
   });
 
   @override
@@ -207,7 +212,11 @@ class _SavingsHeroState extends State<_SavingsHero>
                   ?.copyWith(fontWeight: FontWeight.w800),
               textAlign: TextAlign.center,
             )
-          else
+          else ...[
+            if (widget.percent > 0) ...[
+              SavingsGauge(percent: widget.percent),
+              const SizedBox(height: 8),
+            ],
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: widget.savings.toDouble()),
               duration: const Duration(milliseconds: 700),
@@ -219,6 +228,7 @@ class _SavingsHeroState extends State<_SavingsHero>
                 textAlign: TextAlign.center,
               ),
             ),
+          ],
         ],
       ),
     );
