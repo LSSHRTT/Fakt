@@ -48,9 +48,17 @@ workflows:
         script: dart run build_runner build --delete-conflicting-outputs
       - name: Signature iOS (crée certificat + profil App Store via l'API)
         script: |
+          set -e
           keychain initialize
+          # Le certificat de distribution présent chez Apple n'a plus sa clé
+          # privée (« Cannot save Signing Certificates without certificate
+          # private key » — la machine de build précédente est détruite). On
+          # génère une clé neuve et on crée un NOUVEAU certificat rattaché à
+          # cette clé, que Codemagic maîtrise → le .p12 peut être assemblé.
+          openssl genrsa -out /tmp/dist_key.pem 2048
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
+            --certificate-key=@file:/tmp/dist_key.pem \
             --create
           keychain add-certificates
           xcode-project use-profiles
