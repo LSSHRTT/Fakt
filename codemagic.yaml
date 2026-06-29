@@ -44,8 +44,14 @@ workflows:
         script: flutter pub get
       - name: Générer le code (freezed / json_serializable)
         script: dart run build_runner build --delete-conflicting-outputs
-      - name: Configurer la signature dans le projet Xcode
-        script: xcode-project use-profiles
+      - name: Signature iOS (récupère ou crée certificat + profil App Store)
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain initialize
+          keychain add-certificates
+          xcode-project use-profiles
       - name: Build IPA (release, signé App Store)
         script: |
           flutter build ipa --release \
