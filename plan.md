@@ -304,6 +304,14 @@ La vraie app reprend désormais la structure du prototype (barre d'onglets + jau
 * **Paywall conversion** (`paywall_screen.dart` réécrit) : accroche **aversion à la perte basée sur les vraies économies** (`savingsFound`, sinon accroche neutre — honnête), comparatif Gratuit/Premium, plans 4,99 €/mois vs 1,66 €/mois (19,99 €/an, ruban « MEILLEURE OFFRE »), bandeau ROI, réduction de risque ; drapeau `embedded` (onglet sans flèche retour). Le shell injecte `savingsFound` réel dans l'onglet Premium.
 * Validé : `flutter analyze` **0 issue**, `flutter test` **56 ✅** (test paywall mis à jour aux nouveaux prix + test surface haute pour le résultat).
 
+### Déploiement backend Supabase (maj 2026-06-29)
+Projet lié `oekfkpqxacliyzxzisbm`. **Backend en production** :
+* Migrations `0001→0007` appliquées (schéma, RLS, prix marché, providers, policies Storage).
+* Edge Functions déployées : `extract-bill`, `compare-bill`, `delete-account` (upload via API, sans Docker).
+* **Moteur IA** : passerelle **compatible OpenAI kimchi.dev** (secrets `OPENAI_API_KEY` / `OPENAI_BASE_URL=https://llm.kimchi.dev/openai/v1` / `OPENAI_MODEL=minimax-m3`, vision). Choix provisoire faute de budget (Google bloque les clés SA via `iam.disableServiceAccountKeyCreation` ; Vertex+crédits 300€ à activer plus tard quand la règle d'org sera levée — code déjà prêt). ⚠️ RGPD : tiers sans DPA connu → OK test, à remplacer avant vrais utilisateurs.
+* Bucket `bills` (privé) créé ; redirect URL `io.fakt://login-callback` ajoutée.
+* Restent avant soumission App Store : **build cloud (Codemagic)** + **landing/politique de confidentialité hébergées**.
+
 ### Icône d'app (maj 2026-06-29)
 * Logo fourni par l'utilisateur (mascotte + « MyFakt. » + slogan) → conservé en `flutter/assets/icon/logo_full.png` (usage marketing/landing).
 * **Icône d'app = mascotte seule, sans texte** (recadrée du logo, 1024×1024 RGB **sans alpha** — exigence Apple, texte illisible en petit). Source : `flutter/assets/icon/app_icon.png`.
