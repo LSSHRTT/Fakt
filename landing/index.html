@@ -263,6 +263,54 @@
     .foot-links{display:flex;gap:18px;flex-wrap:wrap}
     .foot-links a{color:var(--muted)}.foot-links a:hover{color:var(--accent)}
 
+    /* ===== Cursor spotlight (hero) ===== */
+    .spot{position:fixed;width:620px;height:620px;border-radius:50%;pointer-events:none;z-index:1;opacity:0;
+      transform:translate(-50%,-50%);transition:opacity .4s;mix-blend-mode:screen;
+      background:radial-gradient(circle,rgba(52,211,153,.12),rgba(34,211,238,.05) 35%,transparent 62%)}
+
+    /* ===== Shimmer headline ===== */
+    .hero h1 .grad{background:linear-gradient(100deg,#34D399 0%,#22D3EE 30%,#A7F3D0 50%,#22D3EE 70%,#34D399 100%);
+      background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 7s linear infinite}
+    @keyframes shimmer{to{background-position:220% center}}
+
+    /* ===== Animated gradient border (feature tile) ===== */
+    .b.feature::after{content:"";position:absolute;inset:0;border-radius:var(--radius);padding:1px;pointer-events:none;
+      background:conic-gradient(from var(--a,0deg),transparent 0deg,rgba(52,211,153,.6) 60deg,transparent 140deg,transparent 220deg,rgba(34,211,238,.6) 300deg,transparent 360deg);
+      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+      mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:rotateborder 6s linear infinite}
+    @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+    @keyframes rotateborder{to{--a:360deg}}
+
+    /* ===== Stat band ===== */
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:34px}
+    .stat{text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px 14px;
+      transition:transform .25s,border-color .25s}
+    .stat:hover{transform:translateY(-4px);border-color:var(--border2)}
+    .stat .n{font-family:"Space Grotesk";font-size:2.1rem;font-weight:700;line-height:1;
+      background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .stat .l{color:var(--muted);font-size:.84rem;margin-top:8px}
+
+    /* ===== Comparison ===== */
+    .cmp{margin-top:54px;background:linear-gradient(180deg,var(--surface),rgba(20,26,34,.35));border:1px solid var(--border);
+      border-radius:28px;padding:44px;display:grid;grid-template-columns:.9fr 1.1fr;gap:44px;align-items:center}
+    .cmp-txt .tag{display:inline-block;font-size:.74rem;color:var(--premium);border:1px solid rgba(251,191,36,.3);
+      background:rgba(251,191,36,.08);padding:.35rem .8rem;border-radius:999px;font-weight:600;margin-bottom:14px}
+    .cmp-txt h3{font-size:1.6rem;margin-bottom:10px}
+    .cmp-txt p{color:var(--muted);font-size:.98rem}
+    .cmp-txt .delta{font-family:"Space Grotesk";font-size:2.4rem;font-weight:700;color:var(--accent);margin-top:14px}
+    .cmp-bars{display:flex;align-items:flex-end;justify-content:center;gap:40px;height:260px;
+      background:repeating-linear-gradient(0deg,var(--border) 0 1px,transparent 1px 52px);border-radius:14px;padding:0 10px}
+    .barcol{display:flex;flex-direction:column;align-items:center;gap:12px;height:100%;justify-content:flex-end}
+    .bar{width:92px;border-radius:14px 14px 0 0;height:0;position:relative;transition:height 1.3s cubic-bezier(.2,.8,.25,1)}
+    .bar.you{background:linear-gradient(180deg,#FB7185,#b04555)}
+    .bar.ref{background:var(--grad);box-shadow:0 0 30px rgba(52,211,153,.3)}
+    .bar .amt{position:absolute;top:-30px;left:50%;transform:translateX(-50%);font-family:"Space Grotesk";font-weight:700;font-size:1.05rem;white-space:nowrap}
+    .barlbl{font-size:.84rem;color:var(--muted);text-align:center}
+    .cmp.visible .bar.you{height:82%}
+    .cmp.visible .bar.ref{height:60%}
+
+    @media(max-width:920px){.stats{grid-template-columns:repeat(2,1fr)}.cmp{grid-template-columns:1fr;gap:30px;padding:28px}}
+
     /* ===== Reveal ===== */
     .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s cubic-bezier(.2,.8,.25,1),transform .7s cubic-bezier(.2,.8,.25,1)}
     .reveal.visible{opacity:1;transform:none}
@@ -295,6 +343,7 @@
   <div class="progress" id="prog"></div>
   <div class="bg"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
   <div class="grain"></div>
+  <div class="spot" id="spot"></div>
 
   <!-- SVG defs -->
   <svg style="display:none">
@@ -420,6 +469,14 @@
           <!-- dupliqué par JS pour la boucle -->
         </div>
       </div></div>
+
+      <!-- Stat band -->
+      <div class="wrap"><div class="stats">
+        <div class="stat reveal"><div class="n"><span class="count" data-to="3">3</span></div><div class="l">étapes, du scan à l'économie</div></div>
+        <div class="stat reveal"><div class="n"><span class="count" data-to="6">6</span></div><div class="l">catégories de factures analysées</div></div>
+        <div class="stat reveal"><div class="n"><span class="count" data-to="100">100</span>%</div><div class="l">prix de référence publics</div></div>
+        <div class="stat reveal"><div class="n">0 €</div><div class="l">pour scanner &amp; analyser</div></div>
+      </div></div>
     </section>
 
     <!-- ===== STEPS ===== -->
@@ -434,6 +491,26 @@
           <div class="step reveal tilt"><div class="step-n">1</div><h3>Scanne</h3><p>Prends ta facture en photo. Détection des bords et recadrage automatiques — même froissée.</p></div>
           <div class="step reveal tilt"><div class="step-n">2</div><h3>Analyse</h3><p>MyFakt extrait le fournisseur, le montant, ton offre et ta consommation en quelques secondes.</p></div>
           <div class="step reveal tilt"><div class="step-n">3</div><h3>Économise</h3><p>Tu vois ce que tu paies, le prix de référence pour ton profil, et combien tu peux récupérer.</p></div>
+        </div>
+
+        <!-- Comparaison animée -->
+        <div class="cmp reveal">
+          <div class="cmp-txt">
+            <span class="tag">Exemple illustratif</span>
+            <h3>Tu vois l'écart, en clair</h3>
+            <p>MyFakt place ta facture face au prix de référence de ton profil. Ici, une facture d'électricité comparée au tarif réglementé.</p>
+            <div class="delta">−17 %</div>
+          </div>
+          <div class="cmp-bars">
+            <div class="barcol">
+              <div class="bar you"><span class="amt" style="color:#FB7185">94 €</span></div>
+              <div class="barlbl">Ta facture</div>
+            </div>
+            <div class="barcol">
+              <div class="bar ref"><span class="amt" style="color:var(--accent)">78 €</span></div>
+              <div class="barlbl">Prix de référence</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -628,6 +705,49 @@
         if(!open){ qa.classList.add('open'); a.style.maxHeight = a.scrollHeight + 'px'; }
       });
     });
+
+    if(!RM){
+      // Cursor spotlight (visible only over the hero)
+      const spot = document.getElementById('spot');
+      const hero = document.querySelector('.hero');
+      window.addEventListener('pointermove', e => {
+        spot.style.left = e.clientX + 'px'; spot.style.top = e.clientY + 'px';
+        const r = hero.getBoundingClientRect();
+        spot.style.opacity = (e.clientY > r.top && e.clientY < r.bottom) ? '1' : '0';
+      }, {passive:true});
+
+      // Phone 3D parallax (suit le curseur dans le hero)
+      const phone = document.querySelector('.phone');
+      if(phone){
+        hero.addEventListener('pointermove', e => {
+          const r = hero.getBoundingClientRect();
+          const px = (e.clientX - r.left)/r.width - .5, py = (e.clientY - r.top)/r.height - .5;
+          phone.style.transform = `rotateY(${-13 + px*16}deg) rotateX(${5 - py*14}deg)`;
+        });
+        hero.addEventListener('pointerleave', () => { phone.style.transform = ''; });
+      }
+
+      // Magnetic buttons
+      document.querySelectorAll('.btn-primary,.nav-cta').forEach(b => {
+        b.addEventListener('pointermove', e => {
+          const r = b.getBoundingClientRect();
+          b.style.transform = `translate(${(e.clientX-r.left-r.width/2)*.25}px,${(e.clientY-r.top-r.height/2)*.35}px)`;
+        });
+        b.addEventListener('pointerleave', () => { b.style.transform = ''; });
+      });
+    }
+
+    // Count-up des stats au scroll
+    const cio = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if(!e.isIntersecting) return;
+        const el = e.target, to = +el.dataset.to, dur = RM?0:1100, t0 = performance.now();
+        (function tick(t){ const p = Math.min(1,(t-t0)/(dur||1));
+          el.textContent = Math.round(to*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(tick); else el.textContent = to; })(t0);
+        cio.unobserve(el);
+      });
+    }, {threshold:.6});
+    document.querySelectorAll('.count').forEach(el => cio.observe(el));
   </script>
 </body>
 </html>
