@@ -8,7 +8,7 @@ class FaktApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Fakt',
+      title: 'MyFakt',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       routerConfig: buildRouter(),

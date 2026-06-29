@@ -45,7 +45,7 @@ class ExportRepository {
 
       await Share.shareXFiles(
         [XFile(file.path, mimeType: 'application/json')],
-        subject: 'Mes données Fakt',
+        subject: 'Mes données MyFakt',
       );
     } on ExportException {
       rethrow;

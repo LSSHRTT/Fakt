@@ -182,7 +182,7 @@ class _PromoBanner extends StatelessWidget {
                   const Text('Active la surveillance auto',
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                   const SizedBox(height: 2),
-                  Text('Fakt veille 24/7 et t\'alerte si un prix grimpe.',
+                  Text('MyFakt veille 24/7 et t\'alerte si un prix grimpe.',
                       style: TextStyle(color: AppColors.muted, fontSize: 12)),
                 ],
               ),

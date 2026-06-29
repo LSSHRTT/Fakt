@@ -19,7 +19,7 @@ void main() {
     );
 
     expect(e['schema_version'], dataExportSchemaVersion);
-    expect(e['app'], 'Fakt');
+    expect(e['app'], 'MyFakt');
     expect(e['generated_at'], '2026-06-25T10:00:00Z');
     expect((e['account'] as Map)['email'], 'u@example.com');
     expect((e['profile'] as Map)['postal_code'], '49000');

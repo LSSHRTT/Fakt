@@ -240,7 +240,7 @@ class FaktWordmark extends StatelessWidget {
           color: AppColors.text,
         ),
         children: const [
-          TextSpan(text: 'Fakt'),
+          TextSpan(text: 'MyFakt'),
           TextSpan(text: '.', style: TextStyle(color: AppColors.accent)),
         ],
       ),

@@ -304,5 +304,12 @@ La vraie app reprend désormais la structure du prototype (barre d'onglets + jau
 * **Paywall conversion** (`paywall_screen.dart` réécrit) : accroche **aversion à la perte basée sur les vraies économies** (`savingsFound`, sinon accroche neutre — honnête), comparatif Gratuit/Premium, plans 4,99 €/mois vs 1,66 €/mois (19,99 €/an, ruban « MEILLEURE OFFRE »), bandeau ROI, réduction de risque ; drapeau `embedded` (onglet sans flèche retour). Le shell injecte `savingsFound` réel dans l'onglet Premium.
 * Validé : `flutter analyze` **0 issue**, `flutter test` **56 ✅** (test paywall mis à jour aux nouveaux prix + test surface haute pour le résultat).
 
+### Renommage « Fakt » → « MyFakt » + bundle id (maj 2026-06-29)
+« Fakt » est **déjà pris sur l'App Store** → nom commercial retenu : **MyFakt**.
+* **Nom affiché** : iOS `CFBundleDisplayName` + Android `android:label` → **MyFakt** ; `MaterialApp.title` → MyFakt ; wordmark `FaktWordmark` → « MyFakt. » ; textes de marque (paywall, bannière surveillance, lettre, export, JSON d'export + son test) → MyFakt.
+* **Identifiant de lot aligné** sur l'App ID du compte développeur : iOS `PRODUCT_BUNDLE_IDENTIFIER` (Runner + RunnerTests) et Android `applicationId` passés de `io.fakt` → **`com.valentindelaunay.fakt`** (le `namespace` Android interne et le package Kotlin restent `io.fakt`, sans impact). Le scheme deep link **reste `io.fakt://login-callback`** (indépendant du bundle id, déjà configuré côté Supabase — ne pas changer).
+* ⚠️ Restent à mettre au nom MyFakt (hors app) : prototype, landing, docs, fiche App Store.
+* Validé : `flutter analyze` 0 issue, `flutter test` 56 ✅.
+
 ### Outillage dev
 * **RTK (Rust Token Killer) v0.42.4 installé** (26/06/2026) — proxy CLI qui compresse les sorties de commandes avant le contexte LLM. Binaire natif Windows dans `~/.local/bin/rtk.exe` (ajouté au PATH utilisateur). Hook PreToolUse `rtk hook claude` configuré dans `~/.claude/settings.json` (global) → réécriture transparente des commandes Bash (`git status` → `rtk git status`). Vérifié fonctionnel sur Windows natif. Suivi des gains : `rtk gain`. Désinstallation : `rtk init -g --uninstall`.

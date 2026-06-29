@@ -42,7 +42,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Fakt Premium'),
+        title: const Text('MyFakt Premium'),
         automaticallyImplyLeading: !widget.embedded,
       ),
       body: SingleChildScrollView(
@@ -145,8 +145,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
         const SizedBox(height: 6),
         Text(
           hasSavings
-              ? 'Fakt a déjà repéré ces économies. Premium t\'aide à les empocher — et à les garder.'
-              : 'Débloque tout le potentiel de Fakt.',
+              ? 'MyFakt a déjà repéré ces économies. Premium t\'aide à les empocher — et à les garder.'
+              : 'Débloque tout le potentiel de MyFakt.',
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.muted, fontSize: 13),
         ),

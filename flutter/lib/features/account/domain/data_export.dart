@@ -18,7 +18,7 @@ Map<String, dynamic> buildDataExport({
 }) {
   return {
     'schema_version': dataExportSchemaVersion,
-    'app': 'Fakt',
+    'app': 'MyFakt',
     'generated_at': generatedAt,
     'account': {'email': userEmail},
     'profile': profile,

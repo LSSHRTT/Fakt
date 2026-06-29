@@ -138,7 +138,7 @@ class _LetterScreenState extends State<LetterScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Fakt fournit un modèle. Vérifie ta situation contractuelle avant envoi — '
+            'MyFakt fournit un modèle. Vérifie ta situation contractuelle avant envoi — '
             'ceci n\'est pas un conseil juridique.',
             style: TextStyle(color: AppColors.muted, fontSize: 12),
             textAlign: TextAlign.center,
