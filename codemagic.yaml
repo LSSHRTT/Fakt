@@ -28,6 +28,7 @@ workflows:
       cocoapods: default
       groups:
         - supabase            # SUPABASE_URL, SUPABASE_ANON_KEY
+        - ios_signing         # IOS_DISTRIBUTION_PRIVATE_KEY (clé privée fixe, base64)
       vars:
         BUNDLE_ID: "com.valentindelaunay.fakt"
     # ⚠️ Pas de bloc `ios_signing` ici : il déclencherait la signature
@@ -50,12 +51,12 @@ workflows:
         script: |
           set -e
           keychain initialize
-          # Le certificat de distribution présent chez Apple n'a plus sa clé
-          # privée (« Cannot save Signing Certificates without certificate
-          # private key » — la machine de build précédente est détruite). On
-          # génère une clé neuve et on crée un NOUVEAU certificat rattaché à
-          # cette clé, que Codemagic maîtrise → le .p12 peut être assemblé.
-          openssl genrsa -out /tmp/dist_key.pem 2048
+          # Clé privée de distribution FIXE (secret Codemagic, base64) réutilisée
+          # à chaque build : Apple limite à 2 certificats de distribution, donc on
+          # ne doit PAS en recréer un nouveau à chaque fois. Avec une clé stable,
+          # `fetch-signing-files` retrouve le même certificat (créé au 1er build)
+          # et le réutilise → jamais d'erreur 409 « already have a certificate ».
+          echo "$IOS_DISTRIBUTION_PRIVATE_KEY" | base64 --decode > /tmp/dist_key.pem
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
             --certificate-key=@file:/tmp/dist_key.pem \
