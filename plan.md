@@ -326,3 +326,11 @@ Projet lié `oekfkpqxacliyzxzisbm`. **Backend en production** :
 
 ### Outillage dev
 * **RTK (Rust Token Killer) v0.42.4 installé** (26/06/2026) — proxy CLI qui compresse les sorties de commandes avant le contexte LLM. Binaire natif Windows dans `~/.local/bin/rtk.exe` (ajouté au PATH utilisateur). Hook PreToolUse `rtk hook claude` configuré dans `~/.claude/settings.json` (global) → réécriture transparente des commandes Bash (`git status` → `rtk git status`). Vérifié fonctionnel sur Windows natif. Suivi des gains : `rtk gain`. Désinstallation : `rtk init -g --uninstall`.
+
+### Landing hébergée sur Cloudflare Pages (maj 2026-06-29)
+Objectif : héberger la landing **gratuitement** avec un **nom de domaine custom**, sans limites de bande passante (meilleur choix vs GitHub Pages/Netlify pour une app qui peut devenir virale).
+* **Hébergeur retenu : Cloudflare Pages** — bande passante **illimitée**, CDN global (le plus rapide), HTTPS automatique, domaine custom gratuit, build minutes illimitées. Choix motivé par le zéro budget + durabilité (pas de plafond qui interrompt le service si le trafic monte).
+* **Fichiers de config créés** dans `landing/` : `_headers` (cache 1 h) et `_redirects` (en-têtes de sécurité : `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`). Commit `de65c90`.
+* **Déploiement** : projet Cloudflare Pages connecté au repo GitHub `LSSHRT/Fakt` (branche `main`, build output directory = `landing`, pas de framework, pas de commande de build). Site en ligne sur `*.pages.dev`.
+* **Domaine custom** : à connecter via Custom domains dans Cloudflare Pages (CNAME vers `*.pages.dev` ou gestion auto si domaine déjà chez Cloudflare). HTTPS fourni automatiquement.
+* **Formulaire liste d'attente** : la page `liste-attente.html` reste en mode dégradé (succès local simulé) tant que `SUPABASE_URL` et `SUPABASE_ANON_KEY` ne sont pas renseignés — le backend Supabase (`waitlist` table + RLS) est déjà prêt (`0002_waitlist.sql`).
