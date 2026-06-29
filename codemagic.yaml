@@ -65,7 +65,12 @@ workflows:
           xcode-project use-profiles
       - name: Build IPA (release, signé App Store)
         script: |
+          # `$BUILD_NUMBER` = compteur auto-incrémenté de Codemagic → chaque
+          # envoi a un numéro plus élevé que le précédent (Apple refuse les
+          # doublons : « bundle version must be higher than the previously
+          # uploaded version »). Le nom de version (1.0.0) reste celui du pubspec.
           flutter build ipa --release \
+            --build-number=$BUILD_NUMBER \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       # `working_directory: flutter` → les chemins relatifs partent de `flutter/`.
