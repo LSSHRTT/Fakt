@@ -67,8 +67,14 @@ workflows:
           flutter build ipa --release \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
+      # `working_directory: flutter` → les chemins relatifs partent de `flutter/`.
+      # On liste les deux variantes (avec et sans préfixe) pour garantir que
+      # l'IPA est ramassé quelle que soit la règle de résolution : sans IPA dans
+      # les artifacts, l'étape « Publishing » ne trouve rien à envoyer.
+      - build/ios/ipa/*.ipa
       - flutter/build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+      - build/ios/archive/*.xcarchive
       - flutter/build/ios/archive/*.xcarchive
     publishing:
       app_store_connect:
