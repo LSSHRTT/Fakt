@@ -30,9 +30,11 @@ workflows:
         - supabase            # SUPABASE_URL, SUPABASE_ANON_KEY
       vars:
         BUNDLE_ID: "com.valentindelaunay.fakt"
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.valentindelaunay.fakt
+    # ⚠️ Pas de bloc `ios_signing` ici : il déclencherait la signature
+    # automatique de Codemagic, qui cherche un profil dans le magasin LOCAL
+    # (vide) et échoue « No matching profiles found » AVANT les scripts, sans
+    # jamais appeler Apple. Ce sont les scripts ci-dessous qui créent le
+    # certificat + profil via l'API (intégration « MyFakt ASC API key »).
     scripts:
       - name: "Créer le fichier .env (asset déclaré dans pubspec)"
         script: |
@@ -44,12 +46,12 @@ workflows:
         script: flutter pub get
       - name: Générer le code (freezed / json_serializable)
         script: dart run build_runner build --delete-conflicting-outputs
-      - name: Signature iOS (récupère ou crée certificat + profil App Store)
+      - name: Signature iOS (crée certificat + profil App Store via l'API)
         script: |
+          keychain initialize
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
             --create
-          keychain initialize
           keychain add-certificates
           xcode-project use-profiles
       - name: Build IPA (release, signé App Store)
