@@ -1,12 +1,24 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/supabase_client.dart';
 
-/// Authentification par lien magique (OTP e-mail) — pas de mot de passe à gérer.
+/// Authentification par code à 6 chiffres (OTP e-mail) — pas de mot de passe,
+/// pas de lien magique fragile (rebond Safari / localhost sur mobile).
 class AuthRepository {
-  Future<void> sendMagicLink(String email) async {
+  /// Envoie un code de connexion à 6 chiffres par e-mail.
+  Future<void> sendCode(String email) async {
     await supabase.auth.signInWithOtp(
       email: email,
-      emailRedirectTo: 'io.fakt://login-callback',
+      // Pas d'`emailRedirectTo` : on veut un code, pas un lien à cliquer.
+      shouldCreateUser: true,
+    );
+  }
+
+  /// Vérifie le code saisi par l'utilisateur et ouvre la session.
+  Future<void> verifyCode(String email, String code) async {
+    await supabase.auth.verifyOTP(
+      email: email,
+      token: code.trim(),
+      type: OtpType.email,
     );
   }
 
