@@ -1,8 +1,14 @@
 // Supabase Edge Function : extract-bill
 // Pipeline : image facture -> LLM vision -> JSON structuré -> validation -> écriture `bills`
 // Déploiement : supabase functions deploy extract-bill
-// Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY
-//   GEMINI_API_KEY = clé Google AI Studio (generativelanguage.googleapis.com, palier gratuit).
+// Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY + UN des deux moteurs :
+//   • Vertex AI (utilise les crédits Google Cloud, pas de réutilisation des données) :
+//       GCP_SERVICE_ACCOUNT_JSON = contenu du fichier JSON du compte de service
+//       GCP_PROJECT_ID           = id du projet Google Cloud
+//       GCP_LOCATION             = région Vertex (ex. us-central1, europe-west1) — défaut us-central1
+//   • Google AI Studio (clé simple, palier gratuit), en repli :
+//       GEMINI_API_KEY           = clé generativelanguage.googleapis.com
+//   GEMINI_MODEL (optionnel) surcharge le modèle (défaut gemini-2.0-flash).
 //
 // Voir docs/01_moteur_extraction.md (contrat JSON v1.0) et docs/02_schema_base_de_donnees.md.
 
@@ -64,8 +70,8 @@ NORMALISATION
 CONFIANCE : chaque champ de confidence reflète ta certitude réelle (0-1), sois honnête.
 COHÉRENCE : si total TTC != HT + TVA (à 0.05 près) ou period_end < period_start, signale-le dans extraction_notes.`;
 
-// Modèle Gemini (Google AI Studio). Flash = rapide + palier gratuit ; ajustable.
-const GEMINI_MODEL = "gemini-2.0-flash";
+// Modèle Gemini (commun Vertex / AI Studio). Flash = rapide ; surchargeable.
+const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.0-flash";
 
 // Sortie JSON forcée (controlled generation Gemini) : miroir du contrat v1.0.
 const S = "STRING", N = "NUMBER", O = "OBJECT";
@@ -105,33 +111,96 @@ const GEMINI_SCHEMA = {
 
 // La validation métier (garde-fous + needs_review) est dans _shared/validation.ts.
 
-// ---------- Appel LLM (Gemini vision, Google AI Studio) ----------
-async function extractWithLLM(imageBase64: string, mediaType: string): Promise<Bill> {
-  const key = Deno.env.get("GEMINI_API_KEY")!;
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
-  const res = await fetch(url, {
+// Corps de requête commun (camelCase : accepté par AI Studio ET Vertex).
+function buildRequestBody(imageBase64: string, mediaType: string) {
+  return {
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: [{
+      role: "user",
+      parts: [
+        { inlineData: { mimeType: mediaType, data: imageBase64 } },
+        { text: "Extrais les données de cette facture au format JSON demandé." },
+      ],
+    }],
+    generationConfig: {
+      temperature: 0,
+      responseMimeType: "application/json",
+      responseSchema: GEMINI_SCHEMA,
+    },
+  };
+}
+
+// ---------- Auth Vertex : compte de service -> access token OAuth (RS256/JWT) ----------
+let _tokenCache: { token: string; exp: number } | null = null;
+function _b64url(bytes: Uint8Array): string {
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function _pemToDer(pem: string): ArrayBuffer {
+  const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const bin = atob(body);
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+}
+async function getAccessToken(saJson: string): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  if (_tokenCache && _tokenCache.exp - 60 > now) return _tokenCache.token;
+  const sa = JSON.parse(saJson);
+  const enc = (o: unknown) => _b64url(new TextEncoder().encode(JSON.stringify(o)));
+  const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
+    iss: sa.client_email,
+    scope: "https://www.googleapis.com/auth/cloud-platform",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600,
+  })}`;
+  const key = await crypto.subtle.importKey(
+    "pkcs8", _pemToDer(sa.private_key),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"],
+  );
+  const sig = new Uint8Array(
+    await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)),
+  );
+  const jwt = `${unsigned}.${_b64url(sig)}`;
+  const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{
-        role: "user",
-        parts: [
-          { inline_data: { mime_type: mediaType, data: imageBase64 } },
-          { text: "Extrais les données de cette facture au format JSON demandé." },
-        ],
-      }],
-      generationConfig: {
-        temperature: 0,
-        responseMimeType: "application/json",
-        responseSchema: GEMINI_SCHEMA,
-      },
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: jwt,
     }),
   });
+  if (!res.ok) throw new Error(`OAuth token HTTP ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  _tokenCache = { token: data.access_token, exp: now + (data.expires_in ?? 3600) };
+  return data.access_token;
+}
+
+// ---------- Appel LLM (Vertex AI si compte de service, sinon clé AI Studio) ----------
+async function extractWithLLM(imageBase64: string, mediaType: string): Promise<Bill> {
+  const body = JSON.stringify(buildRequestBody(imageBase64, mediaType));
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  let url: string;
+
+  const saJson = Deno.env.get("GCP_SERVICE_ACCOUNT_JSON");
+  if (saJson) {
+    const project = Deno.env.get("GCP_PROJECT_ID");
+    if (!project) throw new Error("GCP_PROJECT_ID manquant (mode Vertex)");
+    const location = Deno.env.get("GCP_LOCATION") ?? "us-central1";
+    headers["authorization"] = `Bearer ${await getAccessToken(saJson)}`;
+    const host = location === "global" ? "aiplatform.googleapis.com" : `${location}-aiplatform.googleapis.com`;
+    url = `https://${host}/v1/projects/${project}/locations/${location}/publishers/google/models/${GEMINI_MODEL}:generateContent`;
+  } else {
+    const key = Deno.env.get("GEMINI_API_KEY");
+    if (!key) throw new Error("Aucun moteur configuré : définir GCP_SERVICE_ACCOUNT_JSON (Vertex) ou GEMINI_API_KEY (AI Studio)");
+    url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
+  }
+
+  const res = await fetch(url, { method: "POST", headers, body });
   if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${await res.text()}`);
   const data = await res.json();
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error("Réponse Gemini vide");
+  if (!text) throw new Error("Réponse LLM vide");
   return BillSchema.parse(JSON.parse(text)); // lève si non conforme -> géré par l'appelant
 }
 

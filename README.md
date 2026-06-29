@@ -78,8 +78,12 @@ create policy "own_files_write" on storage.objects for insert
 
 ### 3. Edge Functions
 ```bash
-# Secrets (côté serveur, jamais dans l'app)
-supabase secrets set GEMINI_API_KEY=AIza...   # clé Google AI Studio
+# Secrets (côté serveur, jamais dans l'app) — choisir UN moteur :
+# Option A — Vertex AI (utilise les crédits Google Cloud, pas de réutilisation des données) :
+supabase secrets set GCP_SERVICE_ACCOUNT_JSON="$(cat service-account.json)"
+supabase secrets set GCP_PROJECT_ID=<id-projet> GCP_LOCATION=us-central1
+# Option B — Google AI Studio (clé simple, palier gratuit) :
+supabase secrets set GEMINI_API_KEY=AIza...
 # SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont injectés automatiquement.
 
 # Déploiement
