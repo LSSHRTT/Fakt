@@ -1,4 +1,4 @@
-# Fakt — Schéma de base de données (Supabase / PostgreSQL)
+# MyFakt — Schéma de base de données (Supabase / PostgreSQL)
 
 > Conçu pour le MVP : simple, mais prêt pour la comparaison de prix et la génération de lettres. Sécurité par **Row Level Security (RLS)** : chaque utilisateur ne voit que ses données. `auth.users` est géré par Supabase Auth.
 

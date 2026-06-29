@@ -1,8 +1,8 @@
-# Fakt
+# MyFakt
 
 ![CI](https://github.com/LSSHRT/Fakt/actions/workflows/ci.yml/badge.svg)
 
-Le « Photomath des factures » : scanne une facture (énergie, télécom, assurance…), Fakt l'analyse, la compare au marché et te dit comment économiser. **Scan → Analyse → Économie.**
+Le « Photomath des factures » : scanne une facture (énergie, télécom, assurance…), MyFakt l'analyse, la compare au marché et te dit comment économiser. **Scan → Analyse → Économie.**
 
 > 👀 **Aperçu sans rien installer** : ouvre `prototype/index.html` dans un navigateur — maquette cliquable du parcours complet (accueil → scan → résultat → lettre/réglages).
 

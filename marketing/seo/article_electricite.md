@@ -3,7 +3,7 @@ title: "Comment payer moins cher son électricité : 7 leviers concrets (2026)"
 meta_description: "Facture d'électricité trop élevée ? Découvrez 7 façons concrètes de payer moins cher : comparer les offres, ajuster la puissance, heures creuses, et plus."
 slug: payer-moins-cher-electricite
 mots_cles: ["payer moins cher électricité", "réduire facture électricité", "comparer offres électricité", "économiser énergie", "changer fournisseur électricité"]
-cta: "Scanne ta facture d'électricité avec Fakt pour savoir si tu paies trop cher."
+cta: "Scanne ta facture d'électricité avec MyFakt pour savoir si tu paies trop cher."
 ---
 
 # Comment payer moins cher son électricité en 2026
@@ -57,6 +57,6 @@ En comparant le prix de votre kWh et votre abonnement aux offres du marché, pou
 
 ---
 
-*Pas envie de tout comparer à la main ? **Scannez votre facture avec Fakt** : l'app lit votre offre, la compare au marché et vous dit en quelques secondes si vous payez trop cher — et comment changer.*
+*Pas envie de tout comparer à la main ? **Scannez votre facture avec MyFakt** : l'app lit votre offre, la compare au marché et vous dit en quelques secondes si vous payez trop cher — et comment changer.*
 
 > Article informatif. Les conditions et tarifs évoluent : vérifiez les offres en vigueur au moment de votre décision.

@@ -308,7 +308,7 @@ La vraie app reprend désormais la structure du prototype (barre d'onglets + jau
 « Fakt » est **déjà pris sur l'App Store** → nom commercial retenu : **MyFakt**.
 * **Nom affiché** : iOS `CFBundleDisplayName` + Android `android:label` → **MyFakt** ; `MaterialApp.title` → MyFakt ; wordmark `FaktWordmark` → « MyFakt. » ; textes de marque (paywall, bannière surveillance, lettre, export, JSON d'export + son test) → MyFakt.
 * **Identifiant de lot aligné** sur l'App ID du compte développeur : iOS `PRODUCT_BUNDLE_IDENTIFIER` (Runner + RunnerTests) et Android `applicationId` passés de `io.fakt` → **`com.valentindelaunay.fakt`** (le `namespace` Android interne et le package Kotlin restent `io.fakt`, sans impact). Le scheme deep link **reste `io.fakt://login-callback`** (indépendant du bundle id, déjà configuré côté Supabase — ne pas changer).
-* ⚠️ Restent à mettre au nom MyFakt (hors app) : prototype, landing, docs, fiche App Store.
+* **Harmonisation complète** : prototype, landing (`index`, `confidentialite`, `liste-attente`), README, docs (01-09) et marketing passés à MyFakt. Les **URLs/chemins du dépôt restent `Fakt`** (`github.com/LSSHRT/Fakt`, dossier racine, `Fakt.git`) et le **scheme `io.fakt://`** est conservé — seul le nom **commercial** change.
 * Validé : `flutter analyze` 0 issue, `flutter test` 56 ✅.
 
 ### Outillage dev

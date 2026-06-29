@@ -3,7 +3,7 @@ title: "Comment résilier un contrat (énergie, assurance, mobile) : le guide 20
 meta_description: "Énergie, assurance, mobile : découvrez quand et comment résilier sans frais, les préavis à connaître et un modèle de lettre. Guide clair et à jour."
 slug: comment-resilier-contrat
 mots_cles: ["résiliation", "résilier contrat", "lettre de résiliation", "loi Hamon", "loi Chatel", "résiliation assurance", "résiliation énergie"]
-cta: "Scanne ta facture avec Fakt et génère ta lettre de résiliation en un geste."
+cta: "Scanne ta facture avec MyFakt et génère ta lettre de résiliation en un geste."
 ---
 
 # Comment résilier un contrat (énergie, assurance, mobile) en 2026
@@ -60,6 +60,6 @@ Pour l'énergie et les assurances, le nouveau fournisseur/assureur peut souvent 
 
 ---
 
-*Et si vous ne savez pas si vous payez trop cher ? **Scannez votre facture avec Fakt** : l'app vous dit en quelques secondes combien vous pourriez économiser et vous génère la lettre de résiliation adaptée.*
+*Et si vous ne savez pas si vous payez trop cher ? **Scannez votre facture avec MyFakt** : l'app vous dit en quelques secondes combien vous pourriez économiser et vous génère la lettre de résiliation adaptée.*
 
 > Cet article est informatif et ne constitue pas un conseil juridique. Vérifiez les conditions de votre contrat.

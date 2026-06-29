@@ -1,4 +1,4 @@
-# Fakt — Fiche App Store & ASO (FR)
+# MyFakt — Fiche App Store & ASO (FR)
 
 > Limites Apple (2026) respectées : **Nom 30**, **Sous-titre 30**, **Mots-clés 100** (séparés par virgules, sans espace après la virgule), **Texte promotionnel 170**, **Description 4000**. Toutes les longueurs ci-dessous sont vérifiées (voir tableau en fin de doc).
 
@@ -8,12 +8,12 @@
 
 Option recommandée :
 ```
-Fakt : analyse tes factures
+MyFakt : analyse tes factures
 ```
 Alternatives :
 ```
-Fakt – factures & économies
-Fakt : scan & économise
+MyFakt – factures & économies
+MyFakt : scan & économise
 ```
 
 ## 2. Sous-titre (≤ 30)
@@ -47,13 +47,13 @@ Photographiez une facture et découvrez en quelques secondes si vous payez trop 
 ## 5. Description (≤ 4000)
 
 ```
-Fakt, c'est le « Photomath » de vos factures.
+MyFakt, c'est le « Photomath » de vos factures.
 
-Énergie, télécom, assurance, mutuelle… vos factures sont illisibles et vous ne savez jamais si vous payez le juste prix. Fakt règle ça en trois étapes : Scan → Analyse → Économie.
+Énergie, télécom, assurance, mutuelle… vos factures sont illisibles et vous ne savez jamais si vous payez le juste prix. MyFakt règle ça en trois étapes : Scan → Analyse → Économie.
 
 COMMENT ÇA MARCHE
 1. Prenez votre facture en photo.
-2. Fakt extrait automatiquement le fournisseur, le montant, votre offre et votre consommation.
+2. MyFakt extrait automatiquement le fournisseur, le montant, votre offre et votre consommation.
 3. Vous voyez immédiatement combien vous payez, le prix moyen pour un profil comme le vôtre, et ce que vous pourriez économiser.
 
 PASSEZ À L'ACTION EN UN GESTE
@@ -67,9 +67,9 @@ POURQUOI FAKT
 • Concret : des actions réelles, pas seulement des constats.
 
 VOS DONNÉES VOUS APPARTIENNENT
-La confidentialité est au cœur de Fakt. Vos documents sont chiffrés, ne sont jamais vendus, et ne servent pas à entraîner des modèles tiers. Vous pouvez supprimer une facture ou votre compte à tout moment.
+La confidentialité est au cœur de MyFakt. Vos documents sont chiffrés, ne sont jamais vendus, et ne servent pas à entraîner des modèles tiers. Vous pouvez supprimer une facture ou votre compte à tout moment.
 
-Téléchargez Fakt et reprenez le contrôle de vos dépenses.
+Téléchargez MyFakt et reprenez le contrôle de vos dépenses.
 ```
 
 ## 6. Nouveautés / « What's New » (exemple pour une MAJ)
@@ -78,7 +78,7 @@ Téléchargez Fakt et reprenez le contrôle de vos dépenses.
 • Extraction plus fiable des factures d'énergie et d'assurance
 • Nouveaux modèles de lettres de résiliation
 • Améliorations de performance et corrections de bugs
-Merci d'utiliser Fakt ! Vos retours nous aident à progresser.
+Merci d'utiliser MyFakt ! Vos retours nous aident à progresser.
 ```
 
 ---
@@ -97,7 +97,7 @@ Merci d'utiliser Fakt ! Vos retours nous aident à progresser.
 
 | Champ | Contenu retenu | Longueur | Limite | OK |
 |---|---|---|---|---|
-| Nom | Fakt : analyse tes factures | 27 | 30 | ✅ |
+| Nom | MyFakt : analyse tes factures | 27 | 30 | ✅ |
 | Sous-titre | Scanne, compare, économise | 26 | 30 | ✅ |
 | Mots-clés | facture,économie,…,comparateur | 96 | 100 | ✅ |
 | Texte promo | (voir §4) | 161 | 170 | ✅ |

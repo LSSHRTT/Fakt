@@ -1,4 +1,4 @@
-# Fakt — Séquence e-mail de lancement
+# MyFakt — Séquence e-mail de lancement
 
 > **Type** : product launch. **Objectif** : convertir les inscrits de la liste d'attente en téléchargements + 1er scan le jour J, puis activer ceux qui n'ont pas encore agi. **Audience** : inscrits liste d'attente (pré-lancement), grand public FR. **Voix** : claire, complice, rassurante. Tokens : `{{prenom}}`.
 
@@ -8,8 +8,8 @@
 |---|---|---|---|---|---|
 | 1 | Bienvenue 👋 ta facture va enfin parler | Confirmer l'inscription, poser la promesse | J-7 (à l'inscription) | « Voir comment ça marche » | Tous les inscrits |
 | 2 | C'est pour bientôt : prépare ta 1re facture | Teaser, entretenir l'attente | J-2 | « Être prévenu au lancement » | Tous |
-| 3 | 🚀 Fakt est dispo — scanne ta 1re facture | Annonce lancement | J0 (matin) | « Télécharger sur l'App Store » | Tous |
-| 4 | T'as 10 secondes ? Voilà ce que tu peux récupérer | Relance non-ouvreurs / non-cliqueurs | J+3 | « Télécharger Fakt » | N'a pas cliqué l'e-mail 3 |
+| 3 | 🚀 MyFakt est dispo — scanne ta 1re facture | Annonce lancement | J0 (matin) | « Télécharger sur l'App Store » | Tous |
+| 4 | T'as 10 secondes ? Voilà ce que tu peux récupérer | Relance non-ouvreurs / non-cliqueurs | J+3 | « Télécharger MyFakt » | N'a pas cliqué l'e-mail 3 |
 | 5 | La lettre de résiliation, on s'en occupe | Mettre en avant l'action (bénéfice fort) | J+7 | « Économiser maintenant » | A téléchargé mais pas scanné OU non converti |
 
 ---
@@ -26,7 +26,7 @@
 **Corps**
 Salut {{prenom}},
 
-Merci de t'être inscrit·e à Fakt 🙌
+Merci de t'être inscrit·e à MyFakt 🙌
 
 L'idée est simple : tu prends ta facture en photo, et en 10 secondes tu sais **combien tu paies, le prix moyen pour ton profil, et ce que tu peux économiser**. Énergie, mobile, box, assurances…
 
@@ -37,7 +37,7 @@ On te prévient dès que c'est dispo. En attendant, repère une facture qui tra�
 **[Voir comment ça marche]**
 
 À très vite,
-L'équipe Fakt
+L'équipe MyFakt
 
 *PS — Tes données restent à toi : chiffrées, jamais vendues, jamais utilisées pour entraîner des IA tierces.*
 
@@ -55,21 +55,21 @@ L'équipe Fakt
 **Corps**
 {{prenom}}, on y est presque.
 
-Dans **2 jours**, Fakt débarque sur l'App Store. La plupart des gens qui testent découvrent **plusieurs dizaines, voire centaines d'euros** d'économies possibles par an — juste en arrêtant de payer le prix fort sans le savoir.
+Dans **2 jours**, MyFakt débarque sur l'App Store. La plupart des gens qui testent découvrent **plusieurs dizaines, voire centaines d'euros** d'économies possibles par an — juste en arrêtant de payer le prix fort sans le savoir.
 
 Garde une facture sous la main (la plus récente, c'est mieux). Tu seras paré·e dès le jour J.
 
 **[Être prévenu au lancement]**
 
 À dans 2 jours,
-L'équipe Fakt
+L'équipe MyFakt
 
 ---
 
 ## E-mail 3 — Lancement (J0)
 
 **Objets (A/B)**
-- 🚀 Fakt est dispo — scanne ta 1re facture
+- 🚀 MyFakt est dispo — scanne ta 1re facture
 - Ça y est : découvre combien tu peux économiser
 - C'est en ligne. À toi de jouer, {{prenom}}.
 
@@ -78,20 +78,20 @@ L'équipe Fakt
 **Corps**
 C'est le grand jour, {{prenom}} 🎉
 
-**Fakt est disponible gratuitement sur l'App Store.**
+**MyFakt est disponible gratuitement sur l'App Store.**
 
 Voici ton plan en 3 étapes (moins d'1 minute) :
 1. Télécharge l'app.
 2. Prends une facture en photo.
 3. Découvre ce que tu paies vs le juste prix — et comment économiser.
 
-Et si tu veux changer ? Fakt te génère même la **lettre de résiliation** prête à envoyer.
+Et si tu veux changer ? MyFakt te génère même la **lettre de résiliation** prête à envoyer.
 
 **[Télécharger sur l'App Store]**
 
 On a hâte de savoir combien tu récupères. Réponds à ce mail pour nous le dire 👀
 
-L'équipe Fakt
+L'équipe MyFakt
 
 *Tes données : chiffrées, jamais vendues.*
 
@@ -115,9 +115,9 @@ Pas encore eu le temps ? Normal, la vie va vite. Mais là, c'est vraiment l'affa
 
 Beaucoup de premiers utilisateurs ont trouvé de quoi économiser dès la première facture scannée. Ce serait dommage de laisser ça de côté.
 
-**[Télécharger Fakt]**
+**[Télécharger MyFakt]**
 
-L'équipe Fakt
+L'équipe MyFakt
 
 ---
 
@@ -133,7 +133,7 @@ L'équipe Fakt
 **Corps**
 {{prenom}}, savoir qu'on paie trop cher, c'est frustrant. Le vrai soulagement, c'est d'**agir**.
 
-Avec Fakt, après l'analyse tu peux :
+Avec MyFakt, après l'analyse tu peux :
 - générer une **lettre de résiliation** conforme (énergie, assurance, mutuelle, télécom),
 - repérer une offre mieux placée pour changer.
 
@@ -141,7 +141,7 @@ Tout est prêt, tu n'as plus qu'à envoyer. Scanne une facture et va au bout �
 
 **[Économiser maintenant]**
 
-L'équipe Fakt
+L'équipe MyFakt
 
 *Sort de la séquence dès qu'une facture est scannée.*
 
@@ -178,8 +178,8 @@ L'équipe Fakt
 - CTR : 8–15 %. Conversion (téléchargement) : 10–25 % des inscrits. Désinscription : < 0,5 %.
 
 ## A/B tests recommandés
-1. **Objet e-mail 3** : « 🚀 Fakt est dispo » (bénéfice) vs « C'est en ligne, à toi de jouer » (perso). Split 50/50, gagnant = taux d'ouverture.
-2. **CTA e-mail 4** : « Télécharger Fakt » vs « Voir mes économies en 10 s ». Gagnant = CTR.
+1. **Objet e-mail 3** : « 🚀 MyFakt est dispo » (bénéfice) vs « C'est en ligne, à toi de jouer » (perso). Split 50/50, gagnant = taux d'ouverture.
+2. **CTA e-mail 4** : « Télécharger MyFakt » vs « Voir mes économies en 10 s ». Gagnant = CTR.
 3. **Timing e-mail 4** : J+2 vs J+3. Gagnant = conversion.
 
 ## Métriques à suivre

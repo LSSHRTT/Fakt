@@ -1,4 +1,4 @@
-# Fakt — Sécurité & conformité (RGPD / Apple)
+# MyFakt — Sécurité & conformité (RGPD / Apple)
 
 > Les factures contiennent des données personnelles et financières. La confiance est le produit. Ce document récapitule la posture sécurité et conformité **réellement implémentée** dans le code, et la check-list à valider **avant publication**. Base sérieuse, pas un avis juridique : faire relire par un·e juriste (voir doc 06).
 

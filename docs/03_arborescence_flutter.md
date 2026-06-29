@@ -1,4 +1,4 @@
-# Fakt — Architecture Flutter (MVP)
+# MyFakt — Architecture Flutter (MVP)
 
 > Objectif UX rappelé : **< 3 clics entre le scan et l'affichage des économies**. L'architecture sert cette rapidité, pas l'inverse. Approche **feature-first** : on regroupe par fonctionnalité, pas par type de fichier.
 

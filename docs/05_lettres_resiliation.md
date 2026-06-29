@@ -1,4 +1,4 @@
-# Fakt — Lettres de résiliation (templates + génération PDF)
+# MyFakt — Lettres de résiliation (templates + génération PDF)
 
 > L'action concrète qui transforme l'analyse en valeur. Les templates s'appuient sur le bon cadre légal selon la catégorie (vérifié en juin 2026 — voir Sources). Garder les fondements juridiques à jour : c'est un argument de confiance fort.
 
@@ -17,7 +17,7 @@
 
 > **Implémentation** (`letter_templates.dart`) : `eau`, `banque` et `autre` utilisent une lettre **générique neutre** qui **n'invoque aucune loi inapplicable** et s'en remet au préavis du contrat — plutôt qu'un faux courrier « énergie » ou « Chatel ». `energie_duale` suit le cadre énergie.
 
-> Bonus produit : depuis le **1er juin 2023** (décret 2023-182), tout service souscrit **en ligne** doit proposer une **résiliation en 3 clics** depuis l'espace client. Fakt peut donc, selon le cas, **soit générer une lettre, soit rediriger** l'utilisateur vers ce parcours en ligne — souvent plus rapide.
+> Bonus produit : depuis le **1er juin 2023** (décret 2023-182), tout service souscrit **en ligne** doit proposer une **résiliation en 3 clics** depuis l'espace client. MyFakt peut donc, selon le cas, **soit générer une lettre, soit rediriger** l'utilisateur vers ce parcours en ligne — souvent plus rapide.
 
 ---
 
@@ -209,7 +209,7 @@ eau/banque/autre → aujourd'hui + 30 jours (buffer prudent ; respecter le préa
 ## 6. Garde-fous
 - Ne pas proposer la résiliation Hamon/infra-annuelle si le contrat a **moins d'un an** (vérifier via la date d'effet si disponible, sinon avertir l'utilisateur). Note : `letter_templates.dart` ne vérifie pas l'ancienneté du contrat ; l'avertissement juridique est affiché dans `letter_screen.dart` (l'utilisateur reste responsable de sa situation). À renforcer plus tard (contrôle de la date d'effet).
 - Toujours recommander l'**envoi en recommandé avec AR** pour les assurances (preuve de date).
-- Afficher un avertissement : Fakt fournit un **modèle**, l'utilisateur reste responsable de vérifier sa situation contractuelle. Ce n'est pas un conseil juridique.
+- Afficher un avertissement : MyFakt fournit un **modèle**, l'utilisateur reste responsable de vérifier sa situation contractuelle. Ce n'est pas un conseil juridique.
 - Tenir à jour les fondements légaux (les lois évoluent) — idéalement les stocker en base/config plutôt qu'en dur.
 
 ---

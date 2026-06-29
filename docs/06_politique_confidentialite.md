@@ -1,4 +1,4 @@
-# Politique de confidentialité — Fakt
+# Politique de confidentialité — MyFakt
 
 > **À compléter avant publication** : les champs entre crochets `[…]` doivent être renseignés (raison sociale, contact, etc.). Cette politique est requise par l'App Store et par le RGPD. Faire relire par un juriste avant mise en ligne — ce document est une base sérieuse, pas un avis juridique.
 
@@ -8,7 +8,7 @@
 
 ## 1. Qui sommes-nous ?
 
-L'application **Fakt** est éditée par **[Raison sociale / Nom de l'éditeur]**, **[forme juridique]**, dont le siège est situé **[adresse]**, immatriculée sous le n° **[SIREN/SIRET]**.
+L'application **MyFakt** est éditée par **[Raison sociale / Nom de l'éditeur]**, **[forme juridique]**, dont le siège est situé **[adresse]**, immatriculée sous le n° **[SIREN/SIRET]**.
 
 Responsable du traitement : **[nom]**.
 Contact pour toute question relative aux données : **[email, ex. privacy@fakt.app]**.
@@ -106,7 +106,7 @@ Vous pouvez aussi introduire une réclamation auprès de la **CNIL** (www.cnil.f
 
 ## 9. Mineurs
 
-Fakt n'est pas destinée aux personnes de moins de **15 ans** (âge du consentement numérique en France, RGPD art. 8) et nous ne collectons pas sciemment leurs données.
+MyFakt n'est pas destinée aux personnes de moins de **15 ans** (âge du consentement numérique en France, RGPD art. 8) et nous ne collectons pas sciemment leurs données.
 
 ---
 
@@ -128,5 +128,5 @@ Nous pouvons mettre à jour cette politique. En cas de changement important, nou
 
 - **Données liées à vous** : Coordonnées (e-mail), Informations financières (données de factures), Identifiants (compte), Données d'usage, Diagnostics.
 - **Finalités** : Fonctionnalité de l'app, (le cas échéant) Analytics.
-- **Suivi (Tracking)** : **« Non »** — Fakt n'intègre **aucun SDK de suivi publicitaire** (vérifié dans `pubspec.yaml` : pas d'analytics/attribution tiers). À revérifier si un SDK est ajouté.
+- **Suivi (Tracking)** : **« Non »** — MyFakt n'intègre **aucun SDK de suivi publicitaire** (vérifié dans `pubspec.yaml` : pas d'analytics/attribution tiers). À revérifier si un SDK est ajouté.
 - **Chiffrement en transit** : Oui. Possibilité de demander la suppression des données : Oui.

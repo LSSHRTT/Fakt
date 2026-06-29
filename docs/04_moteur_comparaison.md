@@ -1,4 +1,4 @@
-# Fakt — Moteur de comparaison & calcul d'économie
+# MyFakt — Moteur de comparaison & calcul d'économie
 
 > Produit l'écran clé : **« Vous payez X. La moyenne pour votre profil est Y. Vous pouvez économiser Z. »** Le calcul doit être honnête et défendable — un chiffre d'économie gonflé détruit la confiance.
 

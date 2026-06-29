@@ -1,4 +1,4 @@
-# Fakt — Plan de lancement marketing
+# MyFakt — Plan de lancement marketing
 
 > Hypothèses de travail (à ajuster) : lancement **France**, app **B2C grand public**, modèle **freemium**, budget **bootstrap / faible** (quelques centaines à ~2 000 €), équipe réduite. Le plan est conçu pour être réalisable sans gros budget média, en s'appuyant d'abord sur l'owned et l'earned, puis en testant le paid.
 
@@ -7,7 +7,7 @@
 ## 1. Vue d'ensemble
 
 - **Nom de campagne** : « Arrête de payer trop cher » (#PayeMoins)
-- **Résumé** : campagne de lancement de Fakt en France, qui transforme la frustration des factures illisibles en un geste simple — scanner et économiser — via une preuve concrète (« voici ce que tu pourrais récupérer »).
+- **Résumé** : campagne de lancement de MyFakt en France, qui transforme la frustration des factures illisibles en un geste simple — scanner et économiser — via une preuve concrète (« voici ce que tu pourrais récupérer »).
 - **Objectif principal (SMART)** : **3 000 téléchargements** et **40 % d'activation** (au moins une facture scannée) dans les **6 semaines** suivant le lancement.
 - **Objectifs secondaires** : constituer une base e-mail de 1 500 contacts pré-lancement ; obtenir 5 retombées presse/créateurs ; atteindre une note ≥ 4,5 sur l'App Store.
 
@@ -38,7 +38,7 @@
 3. *Passage à l'action* — « On te génère même la lettre de résiliation. » → preuve : modèles conformes (Hamon, Chatel, infra-annuelle).
 4. *Confiance* — « Tes données sont chiffrées, jamais vendues, jamais utilisées pour entraîner des IA tierces. » → preuve : politique de confidentialité publique.
 
-**Hiérarchie** : pourquoi t'en soucier (tu paies sûrement trop) → la solution (scan) → pourquoi Fakt (simple + action + confidentiel) → CTA (télécharge, scanne ta 1re facture).
+**Hiérarchie** : pourquoi t'en soucier (tu paies sûrement trop) → la solution (scan) → pourquoi MyFakt (simple + action + confidentiel) → CTA (télécharge, scanne ta 1re facture).
 
 **Variations de ton** : réseaux = direct, complice, un peu provoc (« Spoiler : ton assurance te prend cher »). Presse/landing = rassurant, factuel, axé confidentialité.
 
@@ -79,7 +79,7 @@ Phase 1 = pré-lancement (S-2, S-1), Phase 2 = lancement (S1), Phase 3 = amplifi
 | S4 | Retargeting visiteurs landing non convertis | Paid | Dépend pixel installé | À faire |
 | S4–S6 | Itérations créa + relance presse de suivi | Tous | Optimiser selon data | À faire |
 
-> Garder ~20 % de créneaux libres pour du contenu réactif (actu énergie, hausses de tarifs = moments parfaits pour Fakt).
+> Garder ~20 % de créneaux libres pour du contenu réactif (actu énergie, hausses de tarifs = moments parfaits pour MyFakt).
 
 ---
 

@@ -1,4 +1,4 @@
-# Fakt — Moteur d'extraction (le cœur du produit)
+# MyFakt — Moteur d'extraction (le cœur du produit)
 
 > Objectif : transformer le texte brut d'OCR d'une facture en JSON structuré, **fiable** et **vérifiable**, sans inventer de données. Tout le reste (comparaison, économies, lettres) dépend de la qualité de cette étape.
 
@@ -99,7 +99,7 @@ Principes :
 > **Source de vérité** : le prompt et l'outil réellement exécutés sont dans `supabase/functions/extract-bill/index.ts`. L'orchestrateur d'évaluation `eval/run_extraction.py` en est le **miroir exact** (à garder synchronisés). Le texte ci-dessous est la version « conception » (OCR-texte) — équivalente sur le fond.
 
 ```
-Tu es un moteur d'extraction de données de factures pour l'application Fakt.
+Tu es un moteur d'extraction de données de factures pour l'application MyFakt.
 Ta seule tâche : convertir le texte OCR brut d'UNE facture en un objet JSON
 conforme au schéma fourni.
 
