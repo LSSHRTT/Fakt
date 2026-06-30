@@ -312,6 +312,9 @@ Projet lié `oekfkpqxacliyzxzisbm`. **Backend en production** :
 * Bucket `bills` (privé) créé ; redirect URL `io.fakt://login-callback` ajoutée.
 * Restent avant soumission App Store : **build cloud (Codemagic)** + **landing/politique de confidentialité hébergées**.
 
+### Bug écrans vides après connexion (maj 2026-06-30)
+Première connexion réussie (OTP) → **tous les onglets noirs** (Accueil/Factures/Premium/Réglages vides, bouton scan au centre). Cause : `MainShell` empilait **4 `Scaffold` complets dans un `IndexedStack`** (`Scaffold > IndexedStack > 4 Scaffold`) — anti-pattern où les Scaffold frères se disputent insets/MediaQuery et rendent tous vides. Fix (commit `44c4ead`) : afficher uniquement l'onglet actif `body: pages[_index]` (un seul Scaffold imbriqué à la fois, pattern supporté). À valider après rebuild.
+
 ### Icône d'app (maj 2026-06-29)
 * Logo fourni par l'utilisateur (mascotte + « MyFakt. » + slogan) → conservé en `flutter/assets/icon/logo_full.png` (usage marketing/landing).
 * **Icône d'app = mascotte seule, sans texte** (recadrée du logo, 1024×1024 RGB **sans alpha** — exigence Apple, texte illisible en petit). Source : `flutter/assets/icon/app_icon.png`.
