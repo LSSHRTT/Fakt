@@ -355,7 +355,10 @@ Deno.serve(async (req) => {
     }
 
     await admin.from("documents").update({ status }).eq("id", documentId);
-    return json({ ok: true, bill_id: inserted.id, status, notes: mergedNotes });
+    // `raw_extraction` : l'app (parseAnalysis) reconstruit la facture à partir
+    // d'ici. Sans ça, `category` arrive null côté Dart -> "A value must be
+    // provided" (erreur d'énum). On renvoie donc le JSON de la facture.
+    return json({ ok: true, bill_id: inserted.id, status, notes: mergedNotes, raw_extraction: bill });
   } catch (e) {
     console.error("extract-bill error:", e);
     // Ne pas laisser le document bloqué en 'processing'.
