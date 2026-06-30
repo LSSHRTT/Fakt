@@ -292,6 +292,22 @@ Deno.serve(async (req) => {
       .from("documents").select("*").eq("id", documentId).single();
     if (docErr || !doc) return json({ error: "document introuvable" }, 404);
 
+    // Anti-doublon : si ce document a déjà une facture extraite, on la renvoie
+    // directement — pas de re-téléchargement (l'image a pu être supprimée du
+    // Storage) ni de nouvel appel IA (économie de coût).
+    const { data: existingBill } = await admin
+      .from("bills").select("id, raw_extraction, extraction_notes")
+      .eq("document_id", documentId).limit(1).maybeSingle();
+    if (existingBill?.raw_extraction) {
+      return json({
+        ok: true,
+        bill_id: existingBill.id,
+        status: doc.status ?? "extracted",
+        notes: existingBill.extraction_notes ?? null,
+        raw_extraction: existingBill.raw_extraction,
+      });
+    }
+
     await admin.from("documents").update({ status: "processing" }).eq("id", documentId);
 
     // Télécharger l'image depuis Storage (bucket privé "bills")
@@ -355,6 +371,14 @@ Deno.serve(async (req) => {
     }
 
     await admin.from("documents").update({ status }).eq("id", documentId);
+
+    // Suppression de l'image du Storage : l'extraction est faite et conservée
+    // en base (`raw_extraction`), l'image ne sert plus -> stockage minimal
+    // (évite le « surstock »). Best-effort : n'échoue jamais le scan.
+    try {
+      await admin.storage.from("bills").remove([doc.storage_path]);
+    } catch (_) { /* best-effort : on ne bloque pas si la suppression rate */ }
+
     // `raw_extraction` : l'app (parseAnalysis) reconstruit la facture à partir
     // d'ici. Sans ça, `category` arrive null côté Dart -> "A value must be
     // provided" (erreur d'énum). On renvoie donc le JSON de la facture.
