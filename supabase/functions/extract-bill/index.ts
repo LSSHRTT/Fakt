@@ -115,6 +115,18 @@ const GEMINI_SCHEMA = {
 
 // La validation métier (garde-fous + needs_review) est dans _shared/validation.ts.
 
+/// Encode des octets en base64 SANS étaler tout le tableau (`...buf`), ce qui
+/// dépasse la pile d'appels sur de grosses images ("Maximum call stack size
+/// exceeded"). On traite par blocs de 32 Ko.
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000; // 32 Ko : sous la limite d'arguments de fromCharCode
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
 // Corps de requête commun (camelCase : accepté par AI Studio ET Vertex).
 function buildRequestBody(imageBase64: string, mediaType: string) {
   return {
@@ -286,7 +298,7 @@ Deno.serve(async (req) => {
     const { data: file, error: dlErr } = await admin.storage.from("bills").download(doc.storage_path);
     if (dlErr || !file) throw new Error("téléchargement image échoué");
     const buf = new Uint8Array(await file.arrayBuffer());
-    const b64 = btoa(String.fromCharCode(...buf));
+    const b64 = bytesToBase64(buf);
     const mediaType = file.type || "image/jpeg";
 
     // Extraction (1 re-try à froid si le JSON est invalide)
