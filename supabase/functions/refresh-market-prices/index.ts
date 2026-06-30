@@ -1,30 +1,27 @@
 // ============================================================================
-// refresh-market-prices — rafraîchit les prix de référence réglementés
-// (électricité TRVE, gaz prix repère CRE) depuis des sources OFFICIELLES, et
-// signale les références périmées. Pensée pour être appelée par un cron mensuel.
+// refresh-market-prices — rafraîchit les prix de référence réglementés depuis
+// les sources OFFICIELLES, et signale les références périmées. Appelé par un
+// cron mensuel (voir supabase/cron_setup.sql).
 //
-// PRINCIPE (règle d'or docs/04 §4 : NE JAMAIS inventer une valeur) :
-//   • La fonction ne fabrique aucun prix : elle FETCH une source publique.
-//   • Chaque valeur récupérée est VALIDÉE (fourchette plausible) avant écriture.
-//   • Fail-safe : si la source échoue / la valeur est aberrante, on NE TOUCHE
-//     À RIEN (l'ancienne valeur, sourcée, reste en place).
+// RÈGLE D'OR (docs/04 §4) : NE JAMAIS inventer une valeur.
+//   • La fonction ne fabrique rien : elle FETCH une source publique officielle.
+//   • Gaz : fichier Open Data CRE (XLSX), feuille "Historique PRVG moyen",
+//     colonne "Prix repère moyen TTC (€/MWh)" -> dernière valeur ÷ 1000 (€/kWh).
+//   • Élec : source €/kWh TTC configurable (JSON { "value": ... }).
+//   • Chaque valeur est VALIDÉE (fourchette plausible) avant écriture.
+//   • Fail-safe : source absente/illisible/aberrante -> on N'ÉCRIT RIEN
+//     (l'ancienne valeur, sourcée, reste en place).
 //
-// CONFIG (secrets Supabase, optionnels) :
-//   GAS_PRICE_SOURCE_URL   -> URL renvoyant un JSON { "value": <€/kWh TTC> }
-//   ELEC_PRICE_SOURCE_URL  -> idem pour l'électricité (€/kWh TTC)
-//   REFRESH_CRON_SECRET    -> si défini, l'appel doit fournir l'en-tête
-//                             `x-cron-secret` identique (protège l'endpoint).
-//   (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY sont injectés automatiquement.)
-//
-// Sans URL configurée, la fonction se contente de SIGNALER les prix périmés
-// (> 180 j) — utile et 100 % sans risque. On branche les URLs quand une source
-// fiable est vérifiée.
+// SECRETS (optionnels) :
+//   GAS_PRICE_SOURCE_URL   -> URL du XLSX CRE (OPEN_DATA_GRDF.xlsx)
+//   ELEC_PRICE_SOURCE_URL  -> URL JSON { "value": <€/kWh TTC> }
+//   REFRESH_CRON_SECRET    -> si défini, en-tête `x-cron-secret` requis.
 // ============================================================================
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import * as XLSX from "https://esm.sh/xlsx@0.18.5";
 
-// Fourchettes de validation (€/kWh TTC) — au-delà, on refuse (anti-aberration).
 const RANGES: Record<string, { min: number; max: number }> = {
-  electricite: { min: 0.10, max: 0.40 },
+  electricite: { min: 0.10, max: 0.40 }, // €/kWh TTC
   gaz: { min: 0.05, max: 0.30 },
 };
 const STALE_DAYS = 180;
@@ -35,15 +32,37 @@ function json(body: unknown, status = 200) {
   });
 }
 
-/// Récupère une valeur numérique depuis une URL renvoyant { value: number }
-/// (ou un nombre brut). Retourne null si indisponible/illisible (fail-safe).
-async function fetchValue(url: string | undefined): Promise<number | null> {
+/// Gaz : parse le XLSX Open Data CRE. Feuille "Historique PRVG moyen",
+/// colonne C = "Prix repère moyen TTC (€/MWh)". Dernière valeur ÷ 1000 -> €/kWh.
+async function fetchGasFromCre(url: string | undefined): Promise<number | null> {
+  if (!url) return null;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const buf = new Uint8Array(await res.arrayBuffer());
+    const wb = XLSX.read(buf, { type: "array" });
+    const sheet = wb.Sheets["Historique PRVG moyen"];
+    if (!sheet) return null;
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 }) as unknown[][];
+    let lastTtc: number | null = null;
+    for (const r of rows) {
+      const ttc = Number(r?.[2]); // colonne C : TTC €/MWh
+      if (Number.isFinite(ttc) && ttc > 0) lastTtc = ttc;
+    }
+    return lastTtc != null ? Number((lastTtc / 1000).toFixed(5)) : null;
+  } catch {
+    return null;
+  }
+}
+
+/// Élec (ou autre) : URL renvoyant { value: number } ou un nombre brut.
+async function fetchJsonValue(url: string | undefined): Promise<number | null> {
   if (!url) return null;
   try {
     const res = await fetch(url, { headers: { accept: "application/json" } });
     if (!res.ok) return null;
     const text = (await res.text()).trim();
-    const parsed = text.startsWith("{") ? (JSON.parse(text).value) : Number(text);
+    const parsed = text.startsWith("{") ? JSON.parse(text).value : Number(text);
     const n = Number(parsed);
     return Number.isFinite(n) ? n : null;
   } catch {
@@ -52,7 +71,6 @@ async function fetchValue(url: string | undefined): Promise<number | null> {
 }
 
 Deno.serve(async (req) => {
-  // Protection optionnelle par secret (le cron envoie l'en-tête).
   const secret = Deno.env.get("REFRESH_CRON_SECRET");
   if (secret && req.headers.get("x-cron-secret") !== secret) {
     return json({ error: "unauthorized" }, 401);
@@ -67,44 +85,38 @@ Deno.serve(async (req) => {
   const updated: string[] = [];
   const skipped: string[] = [];
 
-  // 1) Rafraîchir les prix réglementés depuis leurs sources (si configurées).
-  const sources: Array<{ category: string; url?: string; source: string }> = [
+  const tasks: Array<{ category: string; value: number | null; source: string }> = [
     {
       category: "gaz",
-      url: Deno.env.get("GAS_PRICE_SOURCE_URL"),
-      source: `Prix repère gaz CRE (auto, ${today})`,
+      value: await fetchGasFromCre(Deno.env.get("GAS_PRICE_SOURCE_URL")),
+      source: `Prix repère gaz moyen TTC — Open Data CRE (auto, ${today})`,
     },
     {
       category: "electricite",
-      url: Deno.env.get("ELEC_PRICE_SOURCE_URL"),
+      value: await fetchJsonValue(Deno.env.get("ELEC_PRICE_SOURCE_URL")),
       source: `TRVE EDF option Base (auto, ${today})`,
     },
   ];
 
-  for (const s of sources) {
-    const value = await fetchValue(s.url);
-    const range = RANGES[s.category];
-    if (value == null) { skipped.push(`${s.category}: pas de source/valeur`); continue; }
-    if (value < range.min || value > range.max) {
-      skipped.push(`${s.category}: valeur ${value} hors fourchette [${range.min},${range.max}] -> ignorée`);
+  for (const t of tasks) {
+    const range = RANGES[t.category];
+    if (t.value == null) { skipped.push(`${t.category}: pas de source/valeur`); continue; }
+    if (t.value < range.min || t.value > range.max) {
+      skipped.push(`${t.category}: ${t.value} hors fourchette [${range.min},${range.max}] -> ignoré`);
       continue;
     }
     const { error } = await admin
       .from("market_prices")
-      .update({ avg_value: value, valid_from: today, source: s.source })
-      .eq("category", s.category)
-      .eq("region_code", "FR")
-      .eq("metric", "unit_price_kwh");
-    if (error) { skipped.push(`${s.category}: écriture échouée (${error.message})`); continue; }
-    updated.push(`${s.category} -> ${value} €/kWh`);
+      .update({ avg_value: t.value, valid_from: today, source: t.source })
+      .eq("category", t.category).eq("region_code", "FR").eq("metric", "unit_price_kwh");
+    if (error) { skipped.push(`${t.category}: écriture échouée (${error.message})`); continue; }
+    updated.push(`${t.category} -> ${t.value} €/kWh`);
   }
 
-  // 2) Signaler les références périmées (> STALE_DAYS) — toujours, sans risque.
+  // Signaler les références périmées (toujours, sans risque).
   const cutoff = new Date(Date.now() - STALE_DAYS * 86400_000).toISOString().slice(0, 10);
   const { data: stale } = await admin
-    .from("market_prices")
-    .select("category, metric, valid_from, source")
-    .lt("valid_from", cutoff);
+    .from("market_prices").select("category, metric, valid_from").lt("valid_from", cutoff);
 
   return json({
     ok: true,
