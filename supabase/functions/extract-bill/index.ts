@@ -12,7 +12,7 @@
 //       GCP_LOCATION             = région Vertex (ex. us-central1, europe-west1) — défaut us-central1
 //   • Google AI Studio (clé simple, palier gratuit), en repli :
 //       GEMINI_API_KEY           = clé generativelanguage.googleapis.com
-//   GEMINI_MODEL (optionnel) surcharge le modèle (défaut gemini-2.0-flash).
+//   GEMINI_MODEL (optionnel) surcharge le modèle (défaut gemini-2.5-flash).
 //
 // Voir docs/01_moteur_extraction.md (contrat JSON v1.0) et docs/02_schema_base_de_donnees.md.
 
@@ -75,7 +75,7 @@ CONFIANCE : chaque champ de confidence reflète ta certitude réelle (0-1), sois
 COHÉRENCE : si total TTC != HT + TVA (à 0.05 près) ou period_end < period_start, signale-le dans extraction_notes.`;
 
 // Modèle Gemini (commun Vertex / AI Studio). Flash = rapide ; surchargeable.
-const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.0-flash";
+const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
 
 // Sortie JSON forcée (controlled generation Gemini) : miroir du contrat v1.0.
 const S = "STRING", N = "NUMBER", O = "OBJECT";
