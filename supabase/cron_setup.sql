@@ -1,0 +1,37 @@
+-- ============================================================================
+-- Planification du rafraîchissement automatique des prix de référence.
+-- À exécuter UNE FOIS dans Supabase → SQL Editor, APRÈS avoir activé les
+-- extensions pg_cron et pg_net (Dashboard → Database → Extensions).
+--
+-- Ce job appelle la fonction Edge `refresh-market-prices` le 1er de chaque mois.
+-- La fonction ne fabrique aucun prix : elle FETCH des sources officielles
+-- (configurées via les secrets GAS_PRICE_SOURCE_URL / ELEC_PRICE_SOURCE_URL),
+-- valide les valeurs, et signale les références périmées. Sans source, elle se
+-- contente de surveiller la péremption (sans risque).
+-- ============================================================================
+
+-- 1) Activer les extensions (si pas déjà fait via le Dashboard).
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+-- 2) (Ré)planifier le job mensuel : le 1er du mois à 06:00 UTC.
+select cron.unschedule('refresh-market-prices-monthly')
+  where exists (select 1 from cron.job where jobname = 'refresh-market-prices-monthly');
+
+select cron.schedule(
+  'refresh-market-prices-monthly',
+  '0 6 1 * *',
+  $$
+  select net.http_post(
+    url     := 'https://oekfkpqxacliyzxzisbm.supabase.co/functions/v1/refresh-market-prices',
+    headers := '{"content-type":"application/json"}'::jsonb,
+    body    := '{}'::jsonb
+  );
+  $$
+);
+
+-- Vérifier : select * from cron.job;
+-- Historique : select * from cron.job_run_details order by start_time desc limit 10;
+-- Lancer à la main pour tester : select net.http_post(
+--   url := 'https://oekfkpqxacliyzxzisbm.supabase.co/functions/v1/refresh-market-prices',
+--   headers := '{"content-type":"application/json"}'::jsonb, body := '{}'::jsonb);
