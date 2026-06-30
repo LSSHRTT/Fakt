@@ -19,6 +19,7 @@
 ## 🔁 À rebuild (code déjà poussé, attend un build Codemagic)
 - Correctif **écrans vides** + nouvelle **icône** + **compression**.
 - Correctif **génération PDF** lettre de résiliation (police Unicode + ordre).
+- **UI « Offres à considérer »** sur l'écran résultat (backend + front prêts ✅, dépendance `url_launcher`).
 
 ## 🧑‍💻 À TOI (ne nécessite pas de code)
 - [ ] **Tester l'extraction** sur 2-3 vraies factures (élec, mobile, assurance) → valider la qualité.
@@ -30,7 +31,6 @@
 - [ ] **Liens d'affiliation** : ouvrir des comptes partenaires → remplacer les sites officiels par les vrais liens d'affiliation (`0005_providers_seed`).
 
 ## 🛠️ À coder (sur ton feu vert — nécessitent rebuild + test)
-- **UI « Offres à considérer »** sur l'écran résultat (le backend renvoie déjà les données ✅) — afficher nom + bouton « Voir l'offre » quand économie, avec mention « prix indicatifs, à vérifier ».
 - **Caméra de scan custom MyFakt** aussi performante que le natif (détection de bords) — cf. `plan.md` « Reste à faire ».
 - **Plus de catégories de comparaison** (banque, santé, eau) — quand une source fiable est trouvée (jamais d'invention).
 
