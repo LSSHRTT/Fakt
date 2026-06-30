@@ -185,6 +185,14 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 
 ### Reste à faire (pistes)
 
+**Caméra de scan custom MyFakt (polish — plus tard)** ⭐
+* Objectif : remplacer le scanner **natif Apple** (`cunning_document_scanner` / VisionKit, non personnalisable) par une **caméra in-app aux couleurs MyFakt** (viseur, cadre-guide animé, bouton capture branded — cf. maquette landing), **MAIS aussi performante que le natif**.
+* Contrainte clé : le natif redresse/recadre la facture (perspective + bords) → ça aide beaucoup l'IA. Une caméra custom doit donc **conserver cette qualité** (option « 🅲 ») :
+  - Plugin `camera` pour l'UI custom (CameraPreview + overlay cadre/coins + flash + capture).
+  - **Détection de bords + correction de perspective** : intégrer OpenCV (ex. `opencv_dart`/`scan`/`edge_detection`) ou MLKit document scanner, pour égaler VisionKit. Sinon la lecture IA chute sur photos de travers.
+  - Pipeline conservé : capture → recadrage/redressement → `_compressForUpload` (déjà là) → `uploadDocument`.
+* Décision (2026-06-30) : garder le **natif pour la bêta** (qualité de lecture précieuse, fraîchement débloquée) ; coder la caméra custom **après** validation de l'extraction sur plusieurs factures. Permission `NSCameraUsageDescription` déjà en place.
+
 **Données / back-office**
 * `market_prices` : énergie/gaz/mobile ✅ (`0003`, mobile corrigé TTC par `0007`), internet/assurances ✅ (`0006`). Reste : rafraîchir les valeurs périodiquement (TRVE fév/août, prix repère gaz mensuel, observatoires ARCEP/assurance).
 * Remplacer les `affiliate_url` de `0005_providers_seed.sql` (sites officiels) par de **vrais liens d'affiliation** avant la prod.
