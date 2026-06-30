@@ -1,6 +1,10 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_brand.dart';
@@ -11,8 +15,8 @@ import '../data/scan_repository.dart';
 import '../domain/analysis_outcome.dart';
 import '../domain/scan_quality.dart';
 
-/// Parcours scan : capture (détection de bords) -> upload -> analyse -> résultat.
-/// Vise les TAP 1/2 du parcours < 3 clics ; l'analyse est ensuite automatique.
+/// Parcours scan : capture OU import (PDF/photo déjà enregistrée) -> upload ->
+/// analyse -> résultat. Vise les TAP 1/2 du parcours < 3 clics.
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key});
   @override
@@ -23,14 +27,11 @@ class _ScanScreenState extends State<ScanScreen> {
   final _repo = ScanRepository();
   String _status = '';
   bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startScan());
-  }
+  // Affiche le choix Scanner/Importer au lieu de lancer la caméra direct.
+  bool _choiceMade = false;
 
   Future<void> _startScan() async {
+    setState(() => _choiceMade = true);
     try {
       final images = await CunningDocumentScanner.getPictures();
       if (images == null || images.isEmpty) {
@@ -41,6 +42,49 @@ class _ScanScreenState extends State<ScanScreen> {
     } catch (_) {
       setState(() => _status = 'Scan annulé ou indisponible.');
     }
+  }
+
+  /// Import d'un fichier déjà enregistré (PDF ou photo) — pas besoin
+  /// d'imprimer une facture reçue par e-mail pour la scanner.
+  Future<void> _importFile() async {
+    setState(() => _choiceMade = true);
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'heic'],
+      );
+      final path = picked?.files.single.path;
+      if (path == null) {
+        if (mounted) Navigator.of(context).pop();
+        return;
+      }
+
+      File image;
+      if (path.toLowerCase().endsWith('.pdf')) {
+        setState(() => _status = 'Lecture du PDF…');
+        image = await _firstPageAsImage(File(path));
+      } else {
+        image = File(path);
+      }
+      await _process(image);
+    } catch (e) {
+      setState(() { _busy = false; _status = "Impossible d'importer ce fichier : $e"; });
+    }
+  }
+
+  /// Rendu de la 1ʳᵉ page du PDF en image (l'IA lit une image, pas un PDF).
+  Future<File> _firstPageAsImage(File pdf) async {
+    final bytes = await pdf.readAsBytes();
+    Uint8List? page;
+    await for (final raster in Printing.raster(bytes, pages: [0], dpi: 200)) {
+      page = await raster.toPng();
+      break;
+    }
+    if (page == null) throw Exception('PDF illisible ou vide');
+    final tmp = await getTemporaryDirectory();
+    final out = File('${tmp.path}/import_${DateTime.now().microsecondsSinceEpoch}.png');
+    await out.writeAsBytes(page);
+    return out;
   }
 
   Future<void> _process(File image) async {
@@ -117,27 +161,61 @@ class _ScanScreenState extends State<ScanScreen> {
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (_busy) ...[
-                const BobbingMascot(size: 120),
-                const SizedBox(height: 24),
-                const CircularProgressIndicator(color: AppColors.accent),
-                const SizedBox(height: 20),
-              ],
-              Text(_status, textAlign: TextAlign.center),
-              if (!_busy && _status.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _startScan,
-                  child: const Text('Réessayer'),
-                ),
-              ],
-            ],
-          ),
+          child: !_choiceMade ? _buildChoice() : _buildStatus(),
         ),
       ),
+    );
+  }
+
+  Widget _buildChoice() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const BobbingMascot(size: 120),
+        const SizedBox(height: 28),
+        const Text('Scanne ta facture, ou importe un fichier déjà enregistré',
+            textAlign: TextAlign.center),
+        const SizedBox(height: 28),
+        FilledButton.icon(
+          onPressed: _startScan,
+          icon: const Icon(Icons.camera_alt),
+          label: const Text('Scanner avec l\'appareil photo'),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            backgroundColor: AppColors.accent,
+            foregroundColor: AppColors.onAccent,
+          ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _importFile,
+          icon: const Icon(Icons.upload_file_outlined),
+          label: const Text('Importer un PDF ou une photo'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatus() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (_busy) ...[
+          const BobbingMascot(size: 120),
+          const SizedBox(height: 24),
+          const CircularProgressIndicator(color: AppColors.accent),
+          const SizedBox(height: 20),
+        ],
+        Text(_status, textAlign: TextAlign.center),
+        if (!_busy && _status.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: () => setState(() => _choiceMade = false),
+            child: const Text('Réessayer'),
+          ),
+        ],
+      ],
     );
   }
 }
