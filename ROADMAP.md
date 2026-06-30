@@ -20,6 +20,8 @@
 - Correctif **écrans vides** + nouvelle **icône** + **compression**.
 - Correctif **génération PDF** lettre de résiliation (police Unicode + ordre).
 - **UI « Offres à considérer »** sur l'écran résultat (backend + front prêts ✅, dépendance `url_launcher`).
+- **Fix bouton « Générer ma lettre »** sans effet (contexte de navigation périmé après le scan).
+- **Import PDF/photo** depuis l'écran de scan (en plus de la caméra) — `file_picker` + rendu PDF via `printing`.
 
 ## 🧑‍💻 À TOI (ne nécessite pas de code)
 - [ ] **Tester l'extraction** sur 2-3 vraies factures (élec, mobile, assurance) → valider la qualité.
