@@ -14,7 +14,7 @@
 //
 // SECRETS (optionnels) :
 //   GAS_PRICE_SOURCE_URL   -> URL du XLSX CRE (OPEN_DATA_GRDF.xlsx)
-//   ELEC_PRICE_SOURCE_URL  -> URL JSON { "value": <€/kWh TTC> }
+//   ELEC_PRICE_SOURCE_URL  -> URL du CSV CRE (Option_Base.csv, TRVE résidentiel)
 //   REFRESH_CRON_SECRET    -> si défini, en-tête `x-cron-secret` requis.
 // ============================================================================
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -55,16 +55,29 @@ async function fetchGasFromCre(url: string | undefined): Promise<number | null> 
   }
 }
 
-/// Élec (ou autre) : URL renvoyant { value: number } ou un nombre brut.
-async function fetchJsonValue(url: string | undefined): Promise<number | null> {
+/// Élec : parse le CSV Open Data CRE (Option_Base.csv). Colonnes
+/// DATE_DEBUT;DATE_FIN;P_SOUSCRITE;PART_FIXE_HT;PART_FIXE_TTC;PART_VARIABLE_HT;PART_VARIABLE_TTC
+/// On prend la ligne EN VIGUEUR (DATE_FIN vide) pour la puissance de référence
+/// 6 kVA -> PART_VARIABLE_TTC (€/kWh TTC, décimale française « , »).
+async function fetchElecFromCre(url: string | undefined): Promise<number | null> {
   if (!url) return null;
   try {
-    const res = await fetch(url, { headers: { accept: "application/json" } });
+    const res = await fetch(url);
     if (!res.ok) return null;
-    const text = (await res.text()).trim();
-    const parsed = text.startsWith("{") ? JSON.parse(text).value : Number(text);
-    const n = Number(parsed);
-    return Number.isFinite(n) ? n : null;
+    const text = await res.text();
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    let val: number | null = null;
+    for (const line of lines.slice(1)) {
+      const c = line.split(";");
+      if (c.length < 7) continue;
+      const dateFin = c[1].trim();
+      const puissance = c[2].trim();
+      if (dateFin === "" && puissance === "6") {
+        const n = Number(c[6].replace(",", "."));
+        if (Number.isFinite(n)) val = n;
+      }
+    }
+    return val;
   } catch {
     return null;
   }
@@ -93,8 +106,8 @@ Deno.serve(async (req) => {
     },
     {
       category: "electricite",
-      value: await fetchJsonValue(Deno.env.get("ELEC_PRICE_SOURCE_URL")),
-      source: `TRVE EDF option Base (auto, ${today})`,
+      value: await fetchElecFromCre(Deno.env.get("ELEC_PRICE_SOURCE_URL")),
+      source: `TRVE option Base 6 kVA (part variable TTC) — Open Data CRE (auto, ${today})`,
     },
   ];
 
