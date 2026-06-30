@@ -92,6 +92,7 @@ class _ScanScreenState extends State<ScanScreen> {
         builder: (_) => ResultScreen(
           bill: bill,
           comparison: outcome.comparison,
+          offers: outcome.offers,
           onGenerateLetter: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => LetterScreen(bill: bill, billId: billId),
           )),

@@ -4,13 +4,16 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/savings_gauge.dart';
 import '../../extraction/domain/bill.dart';
+import '../../scan/domain/analysis_outcome.dart' show SuggestedOffer;
 
 class ResultScreen extends StatelessWidget {
   final Bill bill;
   final ComparisonResult comparison;
+  final List<SuggestedOffer> offers;
   final VoidCallback? onGenerateLetter;
   final VoidCallback? onChangeProvider;
 
@@ -18,6 +21,7 @@ class ResultScreen extends StatelessWidget {
     super.key,
     required this.bill,
     required this.comparison,
+    this.offers = const [],
     this.onGenerateLetter,
     this.onChangeProvider,
   });
@@ -112,6 +116,20 @@ class ResultScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
+
+          // --- Offres à considérer (renvoyées par compare-bill) ---
+          if (offers.isNotEmpty) ...[
+            Text('Offres à considérer', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              "Prix indicatifs — vérifie l'offre et les conditions chez le fournisseur avant de changer.",
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 10),
+            ...offers.map((o) => _OfferRow(offer: o)),
+            const SizedBox(height: 18),
+          ],
+
           OutlinedButton.icon(
             onPressed: onGenerateLetter,
             icon: const Icon(Icons.description_outlined),
@@ -374,5 +392,44 @@ class _InfoBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(child: Text(text)),
         ]),
+      );
+}
+
+/// Ligne d'offre fournisseur : nom + « Voir l'offre » (ouvre le site officiel).
+class _OfferRow extends StatelessWidget {
+  final SuggestedOffer offer;
+  const _OfferRow({required this.offer});
+
+  Future<void> _open() async {
+    final u = offer.url;
+    if (u == null) return;
+    final uri = Uri.tryParse(u);
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(offer.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            ),
+            if (offer.url != null)
+              TextButton.icon(
+                onPressed: _open,
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: const Text("Voir l'offre"),
+              ),
+          ],
+        ),
       );
 }
