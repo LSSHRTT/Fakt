@@ -15,7 +15,8 @@
   <meta name="twitter:title" content="MyFakt — Scanne tes factures, paie moins cher" />
   <meta name="twitter:description" content="Scan → Analyse → Économie. Le Photomath de tes factures." />
   <!-- Favicon -->
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='26' fill='%2334d399'/%3E%3Ccircle cx='44' cy='44' r='21' fill='none' stroke='%2304130c' stroke-width='7'/%3E%3Ctext x='44' y='53' text-anchor='middle' font-size='24' font-weight='800' fill='%2304130c' font-family='Arial'%3E%E2%82%AC%3C/text%3E%3Cline x1='59' y1='59' x2='79' y2='79' stroke='%2304130c' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -66,6 +67,8 @@
     .logo{display:flex;align-items:center;gap:10px;font-family:"Space Grotesk";font-weight:700;font-size:1.4rem}
     .logo svg{width:32px;height:32px;transition:transform .4s cubic-bezier(.2,.8,.25,1)}
     .logo:hover svg{transform:rotate(-8deg) scale(1.08)}
+    .logo-img{width:34px;height:34px;border-radius:10px;display:block;transition:transform .4s cubic-bezier(.2,.8,.25,1)}
+    .logo:hover .logo-img{transform:rotate(-6deg) scale(1.08)}
     .logo .dot{color:var(--accent)}
     .nav-links{display:flex;gap:30px;align-items:center}
     .nav-links a.lnk{color:var(--muted);font-size:.92rem;font-weight:500;transition:color .15s;position:relative}
@@ -137,9 +140,10 @@
     .appbar .av{width:30px;height:30px;border-radius:50%;background:rgba(52,211,153,.12);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:.85rem}
     /* pile d'écrans */
     .scr-stack{position:relative;flex:1;overflow:hidden}
-    .scr{position:absolute;inset:0;padding:8px 18px 6px;display:flex;flex-direction:column;opacity:0;background:#0B0E13;
-      transform:translateY(10px) scale(.99);transition:opacity .45s,transform .45s;z-index:1}
-    .scr.active{opacity:1;transform:none;z-index:2}
+    .scr{position:absolute;inset:0;padding:8px 18px 6px;display:flex;flex-direction:column;background:#0B0E13;
+      transform:translateY(100%);transition:transform .55s cubic-bezier(.65,0,.25,1);z-index:1}
+    .scr.active{transform:translateY(0);z-index:2}
+    .scr.prev{transform:translateY(-100%);z-index:1}
     /* barre d'onglets */
     .tabbar{display:flex;align-items:center;justify-content:space-around;padding:8px 14px 4px;
       border-top:1px solid rgba(255,255,255,.06);background:rgba(11,14,19,.55);backdrop-filter:blur(8px)}
@@ -433,7 +437,7 @@
 
   <header id="hdr">
     <div class="wrap nav">
-      <a href="#top" class="logo"><svg viewBox="0 0 100 100"><use href="#logo-mark"/></svg> MyFakt<span class="dot">.</span></a>
+      <a href="#top" class="logo"><img src="favicon.png" class="logo-img" alt="MyFakt"> MyFakt<span class="dot">.</span></a>
       <nav class="nav-links" id="menu">
         <a class="lnk" href="#comment">Comment ça marche</a>
         <a class="lnk" href="#atouts">Atouts</a>
@@ -696,7 +700,7 @@
 
   <footer>
     <div class="wrap foot">
-      <div class="logo" style="font-size:1.15rem"><svg viewBox="0 0 100 100" style="width:24px;height:24px"><use href="#logo-mark"/></svg> MyFakt<span class="dot">.</span></div>
+      <div class="logo" style="font-size:1.15rem"><img src="favicon.png" class="logo-img" style="width:24px;height:24px;border-radius:7px" alt=""> MyFakt<span class="dot">.</span></div>
       <div class="foot-links">
         <a href="confidentialite.html">Confidentialité</a>
         <a href="cgu.html">CGU</a>
@@ -739,10 +743,21 @@
     document.querySelectorAll('.reveal:not(.visible)').forEach(el => io.observe(el));
 
     // Phone screen cycle
-    if(!RM){
-      const scrs = document.querySelectorAll('.phone .scr'); let cur = 0;
-      setInterval(() => { scrs[cur].classList.remove('active'); cur=(cur+1)%scrs.length; scrs[cur].classList.add('active'); }, 2600);
-    } else { document.querySelectorAll('.phone .scr').forEach(s=>s.classList.add('active')); }
+    {
+      const scrs = document.querySelectorAll('.phone .scr');
+      if(!RM){
+        let cur = 0;
+        setInterval(() => {
+          const old = cur; scrs[old].classList.remove('active'); scrs[old].classList.add('prev');
+          cur = (cur+1) % scrs.length; scrs[cur].classList.add('active');
+          setTimeout(() => scrs[old].classList.remove('prev'), 560);
+        }, 2800);
+      } else {
+        // mouvement réduit : on fige l'écran résultat (le plus parlant)
+        scrs.forEach(s => s.classList.remove('active'));
+        scrs[scrs.length-1].classList.add('active');
+      }
+    }
 
     // Card spotlight (steps)
     document.querySelectorAll('.tilt').forEach(card => {
