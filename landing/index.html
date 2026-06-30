@@ -159,7 +159,7 @@
     .appbar .av{width:30px;height:30px;border-radius:50%;background:rgba(52,211,153,.12);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:.85rem}
     /* pile d'écrans */
     .scr-stack{position:relative;flex:1;overflow:hidden}
-    .scr{position:absolute;inset:0;padding:8px 18px 6px;display:flex;flex-direction:column;background:#0B0E13;
+    .scr{position:absolute;inset:0;padding:6px 18px 16px;display:flex;flex-direction:column;background:#0B0E13;
       transform:translateY(100%);transition:transform .55s cubic-bezier(.65,0,.25,1);z-index:1}
     .scr.active{transform:translateY(0);z-index:2}
     .scr.prev{transform:translateY(-100%);z-index:1}
@@ -199,16 +199,16 @@
     .ana-v{font-size:.86rem;font-weight:700;color:var(--text)}
     /* screen 3 : result */
     .gauge-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-    .gauge{position:relative;width:170px;height:170px}
+    .gauge{position:relative;width:148px;height:148px}
     .gauge svg{transform:rotate(-90deg)}
     .gauge .ring-bg{stroke:#1d2733;stroke-width:13;fill:none}
     .gauge .ring{stroke:url(#gg);stroke-width:13;fill:none;stroke-linecap:round;
       stroke-dasharray:471;stroke-dashoffset:471;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.25,1)}
     .scr.active .gauge .ring{stroke-dashoffset:160}
     .gauge-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-    .gauge-pct{font-family:"Space Grotesk";font-size:2.5rem;font-weight:700;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+    .gauge-pct{font-family:"Space Grotesk";font-size:2.1rem;font-weight:700;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
     .gauge-l{font-size:.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
-    .save-pill{margin-top:20px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);border-radius:14px;
+    .save-pill{margin-top:12px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);border-radius:14px;
       padding:13px 18px;width:100%}
     .save-pill .s1{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
     .save-pill .s2{font-family:"Space Grotesk";font-size:1.5rem;font-weight:700;color:var(--accent)}
@@ -231,7 +231,7 @@
     /* résultat */
     .res-cat{align-self:flex-start;font-size:.72rem;font-weight:700;color:var(--accent);background:rgba(52,211,153,.12);
       border:1px solid rgba(52,211,153,.25);border-radius:999px;padding:5px 12px;margin-bottom:4px}
-    .res-cta{margin-top:14px;width:100%;padding:12px;border-radius:13px;border:0;background:var(--grad);color:#04130c;
+    .res-cta{margin-top:10px;width:100%;padding:11px;border-radius:13px;border:0;background:var(--grad);color:#04130c;
       font-family:inherit;font-weight:800;font-size:.85rem;cursor:pointer}
     /* floating chips */
     .chip{position:absolute;background:rgba(20,26,34,.92);border:1px solid var(--border2);border-radius:13px;
@@ -240,7 +240,7 @@
     .chip .d{width:9px;height:9px;border-radius:50%}
     .chip-1{top:60px;left:-26px;animation-delay:.4s}
     .chip-2{bottom:130px;right:-34px;animation-delay:1.2s}
-    .chip-3{bottom:36px;left:-18px;animation-delay:2s}
+    .chip-3{bottom:108px;left:-18px;animation-delay:2s}
 
     /* ===== Marquee ===== */
     .marquee{margin-top:20px;padding:26px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);
@@ -681,7 +681,7 @@
                   <div class="res-cat" data-res-cat>⚡ Électricité · EDF</div>
                   <div class="gauge-wrap">
                     <div class="gauge">
-                      <svg width="160" height="160" viewBox="0 0 170 170">
+                      <svg width="148" height="148" viewBox="0 0 170 170">
                         <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
                         <circle class="ring-bg" cx="85" cy="85" r="75"/>
                         <circle class="ring" cx="85" cy="85" r="75"/>
