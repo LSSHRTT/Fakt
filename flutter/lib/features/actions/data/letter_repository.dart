@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart' show PdfGoogleFonts;
 
 import '../../../core/config/supabase_client.dart';
 import 'letter_templates.dart';
@@ -9,6 +10,13 @@ import 'letter_templates.dart';
 class LetterRepository {
   Future<Uint8List> buildPdf(LetterKind kind, Map<String, String> vars) async {
     final text = LetterTemplates.render(LetterTemplates.body(kind), vars);
+    // Police Unicode : gère TOUT caractère saisi/extrait (apostrophes courbes,
+    // tirets longs, symboles…). La police PDF par défaut (Helvetica) plante sur
+    // les caractères hors WinAnsi -> on charge une TTF, avec repli si hors-ligne.
+    pw.Font? font;
+    try {
+      font = await PdfGoogleFonts.openSansRegular();
+    } catch (_) {/* hors-ligne : police standard en repli */}
     final doc = pw.Document();
     doc.addPage(
       pw.Page(
@@ -16,7 +24,7 @@ class LetterRepository {
         margin: const pw.EdgeInsets.all(48),
         build: (_) => pw.Text(
           text,
-          style: const pw.TextStyle(fontSize: 11, lineSpacing: 4),
+          style: pw.TextStyle(font: font, fontSize: 11, lineSpacing: 4),
         ),
       ),
     );

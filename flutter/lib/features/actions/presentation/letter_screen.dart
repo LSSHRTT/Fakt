@@ -59,12 +59,16 @@ class _LetterScreenState extends State<LetterScreen> {
     setState(() => _generating = true);
     try {
       final pdf = await _repo.buildPdf(_kind, _vars);
-      await _repo.recordGeneratedLetter(kind: _kind, billId: widget.billId);
-      await Printing.sharePdf(bytes: pdf, filename: 'resiliation_fakt.pdf');
+      // Le partage du PDF est l'essentiel -> on le fait AVANT la trace en base.
+      await Printing.sharePdf(bytes: pdf, filename: 'resiliation_myfakt.pdf');
+      // Trace best-effort : ne doit JAMAIS empêcher la génération du PDF.
+      try {
+        await _repo.recordGeneratedLetter(kind: _kind, billId: widget.billId);
+      } catch (_) {/* trace optionnelle */}
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur génération PDF : $e')),
+          SnackBar(content: Text('Impossible de générer le PDF : $e')),
         );
       }
     } finally {
