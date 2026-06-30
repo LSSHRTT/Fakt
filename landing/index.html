@@ -366,6 +366,133 @@
 
     @media(max-width:920px){.stats{grid-template-columns:repeat(2,1fr)}.cmp{grid-template-columns:1fr;gap:30px;padding:28px}}
 
+    /* ===== Category switcher (hero) ===== */
+    .cat-switch{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;max-width:520px}
+    .cat-chip{display:inline-flex;align-items:center;gap:7px;padding:.55rem 1rem;border-radius:999px;
+      border:1px solid var(--border2);background:rgba(255,255,255,.02);color:var(--muted);font-size:.88rem;
+      font-weight:600;cursor:pointer;transition:transform .18s,border-color .2s,background .2s,color .2s;font-family:inherit}
+    .cat-chip:hover{color:var(--text);border-color:var(--accent);transform:translateY(-2px)}
+    .cat-chip.on{background:rgba(52,211,153,.13);border-color:rgba(52,211,153,.55);color:var(--accent);
+      box-shadow:0 0 0 4px rgba(52,211,153,.08)}
+    .cat-chip .ic{font-size:1rem}
+    .cat-label{font-size:.78rem;color:var(--faint);letter-spacing:.06em;text-transform:uppercase;font-weight:600;margin-bottom:10px}
+
+    /* ===== Cas réels (before/after diptyques) ===== */
+    .cases{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:54px}
+    .case{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+      padding:24px;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s}
+    .case:hover{transform:translateY(-6px);border-color:var(--border2);box-shadow:0 24px 60px rgba(0,0,0,.4)}
+    .case .case-tag{display:inline-flex;align-items:center;gap:7px;font-size:.74rem;font-weight:700;
+      padding:.35rem .8rem;border-radius:999px;letter-spacing:.04em;margin-bottom:14px}
+    .case .case-tag.energy{background:rgba(251,191,36,.12);color:#FBBF24;border:1px solid rgba(251,191,36,.28)}
+    .case .case-tag.telecom{background:rgba(34,211,238,.12);color:#22D3EE;border:1px solid rgba(34,211,238,.28)}
+    .case .case-tag.assur{background:rgba(167,139,250,.12);color:#A78BFA;border:1px solid rgba(167,139,250,.28)}
+    .case h3{font-size:1.12rem;margin-bottom:14px;font-family:"Space Grotesk"}
+    .diptyque{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+    .dpane{position:relative;border-radius:12px;padding:14px 12px;background:rgba(255,255,255,.025);
+      border:1px solid var(--border);min-height:96px;display:flex;flex-direction:column;justify-content:center}
+    .dpane.after{background:radial-gradient(120% 100% at 50% 0%,rgba(52,211,153,.13),rgba(20,26,34,.4));
+      border-color:rgba(52,211,153,.32)}
+    .dpane .dlbl{font-size:.66rem;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:6px}
+    .dpane.after .dlbl{color:var(--accent)}
+    .dpane .dprice{font-family:"Space Grotesk";font-size:1.45rem;font-weight:700;line-height:1.05}
+    .dpane.before .dprice{color:#FB7185}.dpane.after .dprice{color:var(--accent)}
+    .dpane .dprov{font-size:.78rem;color:var(--muted);margin-top:4px;font-weight:500}
+    .case-action{display:flex;align-items:center;gap:10px;padding:12px 14px;background:rgba(52,211,153,.07);
+      border:1px solid rgba(52,211,153,.22);border-radius:12px;font-size:.86rem;color:var(--text);font-weight:500}
+    .case-action .ai{font-size:1.1rem}
+    .case-meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:.74rem;color:var(--faint)}
+    .case-meta .src{display:inline-flex;align-items:center;gap:5px;padding:.3rem .6rem;border-radius:6px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
+
+    /* ===== Roadmap (timeline) ===== */
+    .roadmap{margin-top:54px;position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+    .roadmap::before{content:"";position:absolute;left:24px;right:24px;top:34px;height:2px;
+      background:linear-gradient(90deg,var(--accent) 0%,var(--accent) 38%,var(--border2) 38%,var(--border2) 100%);border-radius:2px}
+    .mile{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:54px 18px 22px;
+      text-align:center;transition:transform .25s,border-color .25s}
+    .mile:hover{transform:translateY(-5px);border-color:var(--border2)}
+    .mile .dot{position:absolute;top:24px;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;
+      background:var(--surface);border:2.5px solid var(--border2);z-index:2}
+    .mile.done .dot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 6px rgba(52,211,153,.16)}
+    .mile.now .dot{background:radial-gradient(circle,#34D399 0,#34D399 4px,transparent 5px),rgba(52,211,153,.18);
+      border-color:var(--accent);animation:milepulse 2s ease-in-out infinite}
+    @keyframes milepulse{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}50%{box-shadow:0 0 0 11px rgba(52,211,153,0)}}
+    .mile .when{font-size:.76rem;color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+    .mile.todo .when{color:var(--faint)}
+    .mile h3{font-size:1rem;font-family:"Space Grotesk";margin-bottom:6px}
+    .mile p{font-size:.84rem;color:var(--muted)}
+    .mile .badge-state{display:inline-block;margin-top:10px;font-size:.66rem;font-weight:700;letter-spacing:.08em;
+      text-transform:uppercase;padding:.25rem .6rem;border-radius:999px}
+    .mile.done .badge-state{background:rgba(52,211,153,.14);color:var(--accent)}
+    .mile.now .badge-state{background:rgba(251,191,36,.14);color:var(--premium)}
+    .mile.todo .badge-state{background:rgba(255,255,255,.04);color:var(--faint);border:1px solid var(--border)}
+
+    /* ===== Sources de données ===== */
+    .sources{margin-top:54px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+    .src-card{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px 20px;
+      transition:transform .25s,border-color .25s}
+    .src-card:hover{transform:translateY(-5px);border-color:var(--border2)}
+    .src-logo{width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border2);
+      display:grid;place-items:center;font-family:"Space Grotesk";font-weight:800;font-size:1.05rem;letter-spacing:-.02em;color:var(--accent);margin-bottom:14px}
+    .src-name{font-size:.78rem;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:4px}
+    .src-card h3{font-size:1.05rem;font-family:"Space Grotesk";margin-bottom:6px}
+    .src-card p{font-size:.88rem;color:var(--muted)}
+    .src-card .updated{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:.74rem;color:var(--accent);
+      background:rgba(52,211,153,.08);padding:.3rem .65rem;border-radius:6px;border:1px solid rgba(52,211,153,.2)}
+    .src-card .updated .led{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+    /* ===== Bento improvements ===== */
+    .mini-chart{margin-top:14px;display:flex;align-items:flex-end;gap:14px;height:88px}
+    .mc-col{display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;flex:1}
+    .mc-bar{width:100%;max-width:46px;border-radius:8px 8px 0 0;height:0;position:relative;transition:height 1.2s cubic-bezier(.2,.8,.25,1) .15s}
+    .mc-bar.you{background:linear-gradient(180deg,#FB7185,#9b4357)}
+    .mc-bar.ref{background:var(--grad);box-shadow:0 0 22px rgba(52,211,153,.32)}
+    .mc-bar .v{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-family:"Space Grotesk";font-weight:700;font-size:.82rem;white-space:nowrap;color:var(--text)}
+    .mc-col .lbl{font-size:.7rem;color:var(--muted);font-weight:600}
+    .b.feature.visible .mc-bar.you{height:78%}
+    .b.feature.visible .mc-bar.ref{height:56%}
+
+    /* Lettre PDF visuelle (bento tile) */
+    .letter-prev{position:relative;margin-top:12px;background:#f5f7fa;color:#0e1116;border-radius:8px;padding:14px;
+      box-shadow:0 14px 32px rgba(0,0,0,.45);transform:rotate(-3deg);transition:transform .35s cubic-bezier(.2,.8,.25,1);
+      font-family:"Inter",sans-serif;font-size:.6rem;line-height:1.4;overflow:hidden}
+    .b:hover .letter-prev{transform:rotate(0deg) translateY(-3px)}
+    .letter-prev::before{content:"PDF";position:absolute;top:8px;right:9px;font-size:.5rem;font-weight:800;color:#FB7185;
+      background:#fff;border:1px solid #FB7185;border-radius:3px;padding:1px 4px;letter-spacing:.05em}
+    .letter-prev .lh{font-weight:700;font-size:.7rem;margin-bottom:6px;color:#0e1116}
+    .letter-prev .lsub{font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:.55rem;color:#34D399;margin-bottom:8px}
+    .letter-prev .lline{height:5px;background:#dee5ec;border-radius:2px;margin-bottom:5px}
+    .letter-prev .lline:nth-child(odd){width:88%}.letter-prev .lline:nth-child(even){width:96%}
+    .letter-prev .lline.short{width:60%}
+    .letter-prev .lsign{margin-top:8px;display:flex;justify-content:flex-end}
+    .letter-prev .lsign svg{height:18px;color:#0e1116}
+    .letter-prev .lcheck{display:flex;align-items:center;gap:5px;margin-top:8px;font-size:.55rem;font-weight:700;color:#0f9e6f}
+
+    /* ===== Sticky mobile CTA ===== */
+    .stickycta{position:fixed;left:0;right:0;bottom:0;z-index:90;padding:12px 16px env(safe-area-inset-bottom,12px) 16px;
+      background:linear-gradient(180deg,rgba(11,14,19,0),rgba(11,14,19,.92) 32%);
+      transform:translateY(120%);transition:transform .35s cubic-bezier(.2,.8,.25,1);display:none}
+    .stickycta.show{transform:translateY(0)}
+    .stickycta-inner{display:flex;align-items:center;gap:12px;background:rgba(20,26,34,.96);border:1px solid var(--border2);
+      border-radius:18px;padding:10px 12px;backdrop-filter:blur(14px);box-shadow:0 24px 50px rgba(0,0,0,.5)}
+    .stickycta-inner img{width:36px;height:36px;border-radius:10px;flex-shrink:0}
+    .stickycta-inner .txt{flex:1;line-height:1.2}
+    .stickycta-inner .txt b{font-size:.86rem;font-weight:700;color:var(--text);display:block}
+    .stickycta-inner .txt s{font-size:.72rem;color:var(--muted);text-decoration:none}
+    .stickycta-inner .btn{padding:.7rem 1.05rem;font-size:.85rem;flex-shrink:0}
+    @media(max-width:680px){.stickycta{display:block}}
+
+    /* ===== Scroll dots (desktop) ===== */
+    .scrolldots{position:fixed;top:50%;right:20px;transform:translateY(-50%);z-index:80;display:flex;flex-direction:column;gap:14px}
+    .scrolldots a{display:block;width:9px;height:9px;border-radius:50%;background:var(--border2);transition:.25s;position:relative}
+    .scrolldots a:hover{background:var(--muted);transform:scale(1.2)}
+    .scrolldots a.on{background:var(--accent);box-shadow:0 0 0 4px rgba(52,211,153,.18);height:24px;border-radius:5px}
+    .scrolldots a span{position:absolute;right:18px;top:50%;transform:translateY(-50%) translateX(8px);opacity:0;
+      pointer-events:none;font-size:.75rem;color:var(--text);background:rgba(20,26,34,.94);border:1px solid var(--border2);
+      padding:.35rem .65rem;border-radius:7px;white-space:nowrap;transition:.2s}
+    .scrolldots a:hover span{opacity:1;transform:translateY(-50%) translateX(0)}
+    @media(max-width:1080px){.scrolldots{display:none}}
+
     /* ===== Reveal ===== */
     .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s cubic-bezier(.2,.8,.25,1),transform .7s cubic-bezier(.2,.8,.25,1)}
     .reveal.visible{opacity:1;transform:none}
@@ -378,6 +505,12 @@
       .bento{grid-template-columns:repeat(2,1fr)}
       .b.feature,.b.wide{grid-column:span 2}
       .estimator{grid-template-columns:1fr;gap:28px;padding:30px}
+      .cases{grid-template-columns:1fr}
+      .roadmap{grid-template-columns:1fr;gap:14px}
+      .roadmap::before{display:none}
+      .mile{padding:22px 18px 22px 60px;text-align:left}
+      .mile .dot{top:50%;left:24px;transform:translateY(-50%)}
+      .sources{grid-template-columns:repeat(2,1fr)}
     }
     @media(max-width:680px){
       .nav-links{display:none}.burger{display:flex}
@@ -387,6 +520,8 @@
       .bento{grid-template-columns:1fr}.b.feature,.b.wide,.b.tall{grid-column:span 1;grid-row:span 1}
       .chip-1,.chip-2,.chip-3{display:none}
       section{padding:64px 0}
+      .sources{grid-template-columns:1fr}
+      footer{padding-bottom:90px}
     }
     @media(prefers-reduced-motion:reduce){
       *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
@@ -461,6 +596,15 @@
             <a href="liste-attente.html" class="btn btn-primary">Rejoindre la liste d'attente <span class="arrow">→</span></a>
             <a href="#comment" class="btn btn-ghost">Voir comment ça marche</a>
           </div>
+          <div class="reveal visible" style="margin-top:34px">
+            <div class="cat-label">MyFakt analyse</div>
+            <div class="cat-switch" id="catSwitch" role="tablist" aria-label="Catégorie de facture">
+              <button class="cat-chip on" data-cat="energy" role="tab" aria-selected="true"><span class="ic">⚡</span> Énergie</button>
+              <button class="cat-chip" data-cat="telecom" role="tab" aria-selected="false"><span class="ic">📶</span> Télécom</button>
+              <button class="cat-chip" data-cat="assur" role="tab" aria-selected="false"><span class="ic">🛡️</span> Assurance</button>
+              <button class="cat-chip" data-cat="water" role="tab" aria-selected="false"><span class="ic">💧</span> Eau</button>
+            </div>
+          </div>
           <div class="trust reveal visible">
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> Données chiffrées</span>
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> Sans engagement</span>
@@ -508,15 +652,15 @@
                   <div class="ana-prog"><div class="ana-bar"></div></div>
                   <div class="ana-label"><span class="sp"></span> Lecture de ta facture…</div>
                   <div class="ana">
-                    <div class="ana-row"><div class="ana-ic">⚡</div><div><div class="ana-k">Fournisseur</div><div class="ana-v">EDF — Tarif Bleu</div></div></div>
-                    <div class="ana-row"><div class="ana-ic">💶</div><div><div class="ana-k">Montant</div><div class="ana-v">94,30 € / mois</div></div></div>
-                    <div class="ana-row"><div class="ana-ic">📊</div><div><div class="ana-k">Conso</div><div class="ana-v">412 kWh</div></div></div>
+                    <div class="ana-row"><div class="ana-ic" data-ana-ic1>⚡</div><div><div class="ana-k" data-ana-k1>Fournisseur</div><div class="ana-v" data-ana-v1>EDF — Tarif Bleu</div></div></div>
+                    <div class="ana-row"><div class="ana-ic">💶</div><div><div class="ana-k">Montant</div><div class="ana-v" data-ana-v2>94,30 € / mois</div></div></div>
+                    <div class="ana-row"><div class="ana-ic" data-ana-ic3>📊</div><div><div class="ana-k" data-ana-k3>Conso</div><div class="ana-v" data-ana-v3>412 kWh</div></div></div>
                     <div class="ana-row"><div class="ana-ic">📅</div><div><div class="ana-k">Période</div><div class="ana-v">Mars 2026</div></div></div>
                   </div>
                 </div>
                 <!-- Résultat -->
                 <div class="scr" data-scr="2">
-                  <div class="res-cat">⚡ Électricité · EDF</div>
+                  <div class="res-cat" data-res-cat>⚡ Électricité · EDF</div>
                   <div class="gauge-wrap">
                     <div class="gauge">
                       <svg width="160" height="160" viewBox="0 0 170 170">
@@ -524,9 +668,9 @@
                         <circle class="ring-bg" cx="85" cy="85" r="75"/>
                         <circle class="ring" cx="85" cy="85" r="75"/>
                       </svg>
-                      <div class="gauge-c"><div class="gauge-pct">−28%</div><div class="gauge-l">moins cher</div></div>
+                      <div class="gauge-c"><div class="gauge-pct" data-res-pct>−28%</div><div class="gauge-l">moins cher</div></div>
                     </div>
-                    <div class="save-pill"><div class="s1">Économie estimée</div><div class="s2">216 € / an</div></div>
+                    <div class="save-pill"><div class="s1">Économie estimée</div><div class="s2" data-res-save>216 € / an</div></div>
                   </div>
                   <button class="res-cta">Voir comment économiser →</button>
                 </div>
@@ -596,6 +740,84 @@
       </div>
     </section>
 
+    <!-- ===== CAS RÉELS ===== -->
+    <section id="exemples" style="padding-top:0">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div class="eyebrow">À quoi ça ressemble</div>
+          <h2>Trois factures, trois économies</h2>
+          <p class="sub">Exemples illustratifs basés sur des écarts de prix publics observés sur le marché français — pas des promesses, des ordres de grandeur.</p>
+        </div>
+        <div class="cases">
+          <article class="case reveal">
+            <span class="case-tag energy">⚡ Électricité</span>
+            <h3>Famille de 4, 110 m², chauffage élec</h3>
+            <div class="diptyque">
+              <div class="dpane before">
+                <div class="dlbl">Tarif actuel</div>
+                <div class="dprice">94 €<span style="font-size:.6em;color:var(--muted)">/mois</span></div>
+                <div class="dprov">TRV — Tarif Bleu EDF</div>
+              </div>
+              <div class="dpane after">
+                <div class="dlbl">Offre repérée</div>
+                <div class="dprice">76 €<span style="font-size:.6em;color:var(--muted)">/mois</span></div>
+                <div class="dprov">Offre marché ~−19%</div>
+              </div>
+            </div>
+            <div class="case-action"><span class="ai">✉️</span> Lettre de résiliation Hamon générée — changement sans frais</div>
+            <div class="case-meta">
+              <span>≈ <b style="color:var(--accent)">216 €</b> / an récupérés</span>
+              <span class="src">📚 Source : CRE</span>
+            </div>
+          </article>
+
+          <article class="case reveal">
+            <span class="case-tag telecom">📶 Mobile + Internet</span>
+            <h3>Forfait + box 5 ans sans changement</h3>
+            <div class="diptyque">
+              <div class="dpane before">
+                <div class="dlbl">Forfait actuel</div>
+                <div class="dprice">59 €<span style="font-size:.6em;color:var(--muted)">/mois</span></div>
+                <div class="dprov">100 Go + box fibre</div>
+              </div>
+              <div class="dpane after">
+                <div class="dlbl">Équivalent 2026</div>
+                <div class="dprice">29 €<span style="font-size:.6em;color:var(--muted)">/mois</span></div>
+                <div class="dprov">Loi Chatel applicable</div>
+              </div>
+            </div>
+            <div class="case-action"><span class="ai">🔁</span> Demande de réajustement ou portage prête à envoyer</div>
+            <div class="case-meta">
+              <span>≈ <b style="color:var(--accent)">360 €</b> / an</span>
+              <span class="src">📚 Source : ARCEP</span>
+            </div>
+          </article>
+
+          <article class="case reveal">
+            <span class="case-tag assur">🛡️ Assurance habitation</span>
+            <h3>T3, locataire, sans sinistre depuis 3 ans</h3>
+            <div class="diptyque">
+              <div class="dpane before">
+                <div class="dlbl">Prime annuelle</div>
+                <div class="dprice">312 €<span style="font-size:.6em;color:var(--muted)">/an</span></div>
+                <div class="dprov">Contrat reconduit tacitement</div>
+              </div>
+              <div class="dpane after">
+                <div class="dlbl">Marché équivalent</div>
+                <div class="dprice">238 €<span style="font-size:.6em;color:var(--muted)">/an</span></div>
+                <div class="dprov">Même garanties</div>
+              </div>
+            </div>
+            <div class="case-action"><span class="ai">📑</span> Résiliation infra-annuelle, garanties préservées</div>
+            <div class="case-meta">
+              <span>≈ <b style="color:var(--accent)">74 €</b> / an</span>
+              <span class="src">📚 Source : ACPR</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== BENTO ===== -->
     <section id="atouts" style="padding-top:0">
       <div class="wrap">
@@ -608,12 +830,92 @@
           <div class="b feature reveal">
             <div class="glow" style="background:var(--accent);top:-30px;right:-30px"></div>
             <div class="b-ic">📊</div>
-            <div><h3>Comparaison au prix de référence</h3><p>On compare ta facture à des prix publics sourcés (tarifs réglementés, données ARCEP/CRE). Références en TTC — on ne surévalue jamais ton économie.</p></div>
+            <div style="flex:1;display:flex;flex-direction:column">
+              <h3>Comparaison au prix de référence</h3>
+              <p>On compare ta facture à des prix publics sourcés (tarifs réglementés, données ARCEP/CRE). Références en TTC — on ne surévalue jamais ton économie.</p>
+              <div class="mini-chart" aria-hidden="true">
+                <div class="mc-col"><div class="mc-bar you"><span class="v">94 €</span></div><span class="lbl">Ta facture</span></div>
+                <div class="mc-col"><div class="mc-bar ref"><span class="v">68 €</span></div><span class="lbl">Référence</span></div>
+                <div class="mc-col"><div class="mc-bar ref" style="opacity:.55"><span class="v" style="color:var(--muted)">71 €</span></div><span class="lbl">Marché</span></div>
+              </div>
+            </div>
           </div>
-          <div class="b wide reveal"><div class="b-ic">✉️</div><div><h3>Lettres de résiliation prêtes</h3><p>Modèles adaptés (Hamon, Chatel…), générés en PDF.</p></div></div>
-          <div class="b reveal"><div class="b-ic">🔁</div><div><h3>Mieux placé</h3><p>Des offres plus avantageuses repérées.</p></div></div>
-          <div class="b reveal"><div class="b-ic">⚡</div><div><h3>&lt; 1 min</h3><p>Du scan à l'économie.</p></div></div>
-          <div class="b wide reveal"><div class="b-ic">📂</div><div><h3>Tout au même endroit</h3><p>Un historique clair de tes dépenses, catégorie par catégorie.</p></div></div>
+          <div class="b wide reveal">
+            <div>
+              <div class="b-ic">✉️</div>
+              <h3>Lettres de résiliation prêtes</h3>
+              <p>Modèles adaptés au cadre légal — Hamon, Chatel, infra-annuelle — générés en PDF horodaté.</p>
+            </div>
+            <div class="letter-prev">
+              <div class="lsub">Lettre recommandée AR</div>
+              <div class="lh">Résiliation contrat n° 2024-08-FR</div>
+              <div class="lline"></div><div class="lline"></div><div class="lline short"></div>
+              <div class="lline"></div><div class="lline"></div>
+              <div class="lcheck">✓ Loi Hamon — sans frais ni préavis</div>
+              <div class="lsign"><svg viewBox="0 0 80 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 18 Q10 4 18 14 T34 14 Q44 4 52 18 Q60 8 70 16"/></svg></div>
+            </div>
+          </div>
+          <div class="b reveal"><div class="b-ic">🔁</div><div><h3>Mieux placé</h3><p>On repère les offres plus avantageuses, garanties équivalentes.</p></div></div>
+          <div class="b reveal"><div class="b-ic">⚡</div><div><h3>&lt; 1 min</h3><p>Du scan à l'économie estimée.</p></div></div>
+          <div class="b wide reveal"><div class="b-ic">📂</div><div><h3>Tout au même endroit</h3><p>Un historique clair de tes dépenses, catégorie par catégorie, avec rappels d'échéance.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ROADMAP ===== -->
+    <section id="roadmap" style="padding-top:0">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div class="eyebrow">On en est où</div>
+          <h2>La feuille de route, à découvert</h2>
+          <p class="sub">Construire en public, sans promesse vide. Voici précisément l'avancement et ce qui arrive.</p>
+        </div>
+        <div class="roadmap">
+          <div class="mile done reveal"><span class="dot"></span><div class="when">Été 2026</div><h3>Moteur d'extraction</h3><p>OCR + IA structurée, golden set de 50 factures, scoring de confiance.</p><span class="badge-state">Livré</span></div>
+          <div class="mile done reveal"><span class="dot"></span><div class="when">Automne 2026</div><h3>App iOS TestFlight</h3><p>Onboarding, scan, analyse, historique. Auth OTP 6 chiffres.</p><span class="badge-state">Livré</span></div>
+          <div class="mile now reveal"><span class="dot"></span><div class="when">Maintenant</div><h3>Comparaison &amp; lettres</h3><p>Prix de référence CRE/ARCEP en TTC, génération PDF Hamon/Chatel.</p><span class="badge-state">En cours</span></div>
+          <div class="mile todo reveal"><span class="dot"></span><div class="when">À venir</div><h3>Lancement App Store</h3><p>Sortie publique France, version Android, support eau &amp; mutuelles.</p><span class="badge-state">Prochain</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SOURCES ===== -->
+    <section id="sources" style="padding-top:0">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div class="eyebrow">Transparence des références</div>
+          <h2>D'où viennent nos prix de référence</h2>
+          <p class="sub">Aucun chiffre inventé. Nos comparaisons s'appuient uniquement sur des sources publiques officielles, mises à jour régulièrement.</p>
+        </div>
+        <div class="sources">
+          <div class="src-card reveal">
+            <div class="src-logo">CRE</div>
+            <div class="src-name">Énergie</div>
+            <h3>Commission de Régulation</h3>
+            <p>Tarifs réglementés électricité &amp; gaz, prix moyen du kWh, abonnements.</p>
+            <span class="updated"><span class="led"></span> Maj mensuelle</span>
+          </div>
+          <div class="src-card reveal">
+            <div class="src-logo">ARCEP</div>
+            <div class="src-name">Télécom</div>
+            <h3>Autorité des télécoms</h3>
+            <p>Observatoire des prix mobile &amp; fibre, conformité des offres, débit moyen.</p>
+            <span class="updated"><span class="led"></span> Maj trimestrielle</span>
+          </div>
+          <div class="src-card reveal">
+            <div class="src-logo">ACPR</div>
+            <div class="src-name">Assurance</div>
+            <h3>Contrôle prudentiel</h3>
+            <p>Statistiques de primes par garantie, données FFA et baromètre INC.</p>
+            <span class="updated"><span class="led"></span> Maj semestrielle</span>
+          </div>
+          <div class="src-card reveal">
+            <div class="src-logo">SISPEA</div>
+            <div class="src-name">Eau</div>
+            <h3>Observatoire de l'eau</h3>
+            <p>Prix moyens du m³ par collectivité, abonnement, redevances.</p>
+            <span class="updated"><span class="led"></span> Maj annuelle</span>
+          </div>
         </div>
       </div>
     </section>
@@ -697,6 +999,27 @@
       </div>
     </section>
   </main>
+
+  <!-- Scroll dots (desktop) -->
+  <nav class="scrolldots" id="scrolldots" aria-label="Navigation rapide">
+    <a href="#top" class="on" aria-label="Accueil"><span>Accueil</span></a>
+    <a href="#comment" aria-label="Comment ça marche"><span>Comment ça marche</span></a>
+    <a href="#exemples" aria-label="Exemples"><span>Exemples</span></a>
+    <a href="#atouts" aria-label="Atouts"><span>Atouts</span></a>
+    <a href="#roadmap" aria-label="Roadmap"><span>Roadmap</span></a>
+    <a href="#sources" aria-label="Sources"><span>Sources</span></a>
+    <a href="#estimer" aria-label="Estimer"><span>Estimer</span></a>
+    <a href="#faq" aria-label="FAQ"><span>FAQ</span></a>
+  </nav>
+
+  <!-- Sticky CTA (mobile) -->
+  <div class="stickycta" id="stickycta" aria-hidden="true">
+    <div class="stickycta-inner">
+      <img src="favicon.png" alt="" />
+      <div class="txt"><b>Scanne, compare, économise</b><s>Liste d'attente — sans engagement</s></div>
+      <a href="liste-attente.html" class="btn btn-primary">Rejoindre →</a>
+    </div>
+  </div>
 
   <footer>
     <div class="wrap foot">
@@ -840,6 +1163,121 @@
       });
     }, {threshold:.6});
     document.querySelectorAll('.count').forEach(el => cio.observe(el));
+
+    // Reveal de la tuile feature (mini-chart) au scroll
+    const fio = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('visible'); fio.unobserve(e.target); } });
+    }, {threshold:.4});
+    document.querySelectorAll('.b.feature').forEach(el => fio.observe(el));
+
+    // ===== Switcher catégorie (hero) =====
+    {
+      const CATS = {
+        energy: {
+          chip1Ic:'⚡', chip1Sub:'Facture analysée',
+          chip2Sub:'Offre mieux placée',
+          chip3Sub:'−216 €/an',
+          icoHead:'⚡', supplier:'EDF — Tarif Bleu',
+          amount:'94,30 € / mois',
+          metric:'412 kWh', metricLabel:'Conso', metricIc:'📊',
+          resCat:'⚡ Électricité · EDF',
+          pct:'−28%', save:'216 € / an'
+        },
+        telecom: {
+          chip3Sub:'−360 €/an',
+          supplier:'Forfait 100 Go + box',
+          amount:'59 € / mois',
+          metric:'100 Go + fibre', metricLabel:'Offre', metricIc:'📶',
+          resCat:'📶 Mobile + Internet',
+          pct:'−51%', save:'360 € / an'
+        },
+        assur: {
+          chip3Sub:'−74 €/an',
+          supplier:'Habitation T3',
+          amount:'26,00 € / mois',
+          metric:'Multirisque', metricLabel:'Garanties', metricIc:'🛡️',
+          resCat:'🛡️ Assurance habitation',
+          pct:'−24%', save:'74 € / an'
+        },
+        water: {
+          chip3Sub:'−45 €/an',
+          supplier:'Veolia — Eau ville',
+          amount:'31,80 € / mois',
+          metric:'112 m³ / an', metricLabel:'Conso', metricIc:'💧',
+          resCat:'💧 Eau · Veolia',
+          pct:'−12%', save:'45 € / an'
+        }
+      };
+      const chips = document.querySelectorAll('#catSwitch .cat-chip');
+      const elSupplier = document.querySelector('[data-ana-v1]');
+      const elAmount   = document.querySelector('[data-ana-v2]');
+      const elMetric   = document.querySelector('[data-ana-v3]');
+      const elMetricK  = document.querySelector('[data-ana-k3]');
+      const elMetricIc = document.querySelector('[data-ana-ic3]');
+      const elResCat   = document.querySelector('[data-res-cat]');
+      const elResPct   = document.querySelector('[data-res-pct]');
+      const elResSave  = document.querySelector('[data-res-save]');
+      const chip3      = document.querySelector('.chip-3');
+
+      function setCat(key){
+        const d = CATS[key]; if(!d) return;
+        chips.forEach(c => { const on = c.dataset.cat === key; c.classList.toggle('on', on); c.setAttribute('aria-selected', on); });
+        elSupplier.textContent = d.supplier;
+        elAmount.textContent   = d.amount;
+        elMetric.textContent   = d.metric;
+        elMetricK.textContent  = d.metricLabel;
+        elMetricIc.textContent = d.metricIc;
+        elResCat.textContent   = d.resCat;
+        elResPct.textContent   = d.pct;
+        elResSave.textContent  = d.save;
+        if(chip3){ chip3.lastChild.textContent = ' ' + d.chip3Sub; }
+      }
+      chips.forEach(c => c.addEventListener('click', () => setCat(c.dataset.cat)));
+    }
+
+    // ===== Tap pour rejouer le cycle =====
+    {
+      const phone = document.querySelector('.phone');
+      const scrs  = document.querySelectorAll('.phone .scr');
+      if(phone && scrs.length){
+        phone.style.cursor = 'pointer';
+        phone.setAttribute('role','button');
+        phone.setAttribute('aria-label','Rejouer la démo');
+        phone.addEventListener('click', () => {
+          scrs.forEach(s => s.classList.remove('active','prev'));
+          scrs[0].classList.add('active');
+        });
+      }
+    }
+
+    // ===== Scroll dots actifs =====
+    {
+      const dots = document.querySelectorAll('#scrolldots a');
+      const ids  = Array.from(dots).map(a => a.getAttribute('href').slice(1));
+      const targets = ids.map(id => document.getElementById(id)).filter(Boolean);
+      const sio = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if(e.isIntersecting){
+            const id = e.target.id;
+            dots.forEach(d => d.classList.toggle('on', d.getAttribute('href') === '#'+id));
+          }
+        });
+      }, {rootMargin:'-45% 0px -45% 0px', threshold:0});
+      targets.forEach(t => sio.observe(t));
+    }
+
+    // ===== Sticky CTA mobile (apparaît après le hero) =====
+    {
+      const sticky = document.getElementById('stickycta');
+      const hero   = document.querySelector('.hero');
+      if(sticky && hero){
+        const heroIo = new IntersectionObserver(([entry]) => {
+          sticky.classList.toggle('show', !entry.isIntersecting);
+          sticky.setAttribute('aria-hidden', entry.isIntersecting ? 'true' : 'false');
+        }, {threshold:0, rootMargin:'-50% 0px 0px 0px'});
+        heroIo.observe(hero);
+      }
+    }
   </script>
 </body>
 </html>

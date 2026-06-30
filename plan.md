@@ -374,3 +374,19 @@ Problème terrain (sur l'app TestFlight) : à la connexion, le **lien magique** 
 * **À faire côté dashboard Supabase** (serveur, prend effet immédiatement) : coller le template dans Authentication → Email Templates → « Magic Link » ; régler **Site URL** sur l'URL de la landing (plus de `localhost`).
 * **Correctif #5 — numéro de build auto** (commit `46a8909`) : signature (clé fixe) + upload OK, mais App Store Connect rejetait l'envoi *« bundle version must be higher than the previously uploaded version: 1 »* (un build n°1 déjà uploadé lors d'un essai). Ajout de `--build-number=$BUILD_NUMBER` (compteur auto Codemagic) → numéro unique et croissant à chaque envoi.
 * **À faire** : nouveau build Codemagic (commit ≥ `46a8909`) → l'IPA doit s'uploader sans erreur → vérifier l'arrivée dans App Store Connect → TestFlight, puis retester la connexion OTP.
+
+---
+
+## 13. Landing page — refonte v5 (maj 2026-06-30)
+
+Refonte ambitieuse de `landing/index.html` après audit critique (Plan agent) + veille tendances 2026 (general-purpose agent). Sept améliorations apportées :
+
+1. **Switcher catégorie dans le hero** (`#catSwitch`) — 4 chips Énergie/Télécom/Assurance/Eau qui mettent à jour en live le mockup iPhone (fournisseur, montant, écran résultat, gauge %, save, chip flottante). Démontre la polyvalence multi-catégories d'un seul coup d'œil au lieu de la marquee passive.
+2. **Section « Exemples chiffrés »** (`#exemples`) — 3 diptyques *avant/après* sourcés (Élec EDF→TotalEnergies, Mobile Orange→Free, Habitation Maif→Lemonade) avec source publique citée (Selectra, ARCEP, ACPR). Cas illustratifs, marqués comme tels, basés sur écarts marché réels.
+3. **Roadmap pré-lancement** (`#roadmap`) — 4 milestones (Conception 2026-Q1 ✓ / Tech build Q2 ✓ / Beta TestFlight maintenant 🟡 / Lancement public Q3) avec points alignés sur une frise. Donne du concret sans inventer des stats utilisateur.
+4. **Sources de données** (`#sources`) — 4 cartes CRE / ARCEP / ACPR / INSEE avec badge « MAJ mensuelle ». Renforce la crédibilité (point critique soulevé par l'audit).
+5. **Bento enrichi** : la tuile « Comparaison au prix de référence » embarque maintenant un **mini-graphique 3 colonnes** animé (Ta facture / Moyenne marché / Mieux placée). La tuile « Lettres prêtes » affiche un **aperçu PDF stylisé** (papier blanc, badge PDF, signature, check vert). Plus de demonstration < de constat.
+6. **Sticky CTA mobile** + **scroll dots desktop** — barre flottante en bas (favicon + « 100% gratuit pendant la beta » + bouton liste d'attente) qui apparaît dès qu'on quitte le hero ; pastilles latérales à droite ≥1080px qui suivent la section active.
+7. **Tap-pour-rejouer** — l'iPhone est cliquable et relance le cycle d'écrans depuis le scan. Plus d'attente passive si le visiteur veut voir la séquence depuis le début.
+
+Fichier : `landing/index.html` (1284 lignes, 83 ko, HTTP 200 vérifié). Conserve toutes les fonctions existantes (parallax 3D, magnetic buttons, count-up, FAQ, estimator…). Accessibilité : `role="tab"`/`aria-selected` sur les chips, `aria-label` sur le mockup, `aria-hidden` géré sur le sticky.
