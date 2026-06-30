@@ -72,8 +72,12 @@ class _MainShellState extends State<MainShell> {
       ),
     ];
 
+    // On n'affiche QUE l'onglet actif : empiler plusieurs Scaffold complets dans
+    // un IndexedStack fait que chacun se bat pour la mise en page (insets,
+    // MediaQuery) et rend une page vide. Un seul Scaffold imbriqué à la fois
+    // est le pattern supporté.
     return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
+      body: pages[_index],
       bottomNavigationBar: _FaktTabBar(
         index: _index,
         onSelect: _select,
