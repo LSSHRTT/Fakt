@@ -42,24 +42,32 @@ Deno.serve(async (req) => {
     const result = computeComparison(bill as BillLike, ref);
     if (!result.comparison_available) return json(result);
 
-    // --- Création d'une action si pertinent ---
+    // --- Création d'une action + offres à considérer si pertinent ---
     let actionId: string | null = null;
+    let suggestedProviders: Array<{ name: string; url: string | null }> = [];
     const savingsAvg = result.savings_vs_avg ?? 0;
     if (savingsAvg >= SAVINGS_THRESHOLD) {
-      const rec = await recommendProvider(admin, bill.category);
+      // Offres à considérer (sites officiels vérifiés). Affichées seulement
+      // quand il y a une vraie économie -> on ne pousse rien si « bien placé ».
+      suggestedProviders = await listProviders(admin, bill.category);
+      const recId = suggestedProviders.length
+        ? (await recommendProvider(admin, bill.category))?.id ?? null
+        : null;
       const { data: act } = await admin.from("savings_actions").insert({
         bill_id: bill.id,
         user_id: bill.user_id,
         action_type: "changement",
         title: `Changez et économisez ~${round(savingsAvg)} €/an`,
         estimated_savings: round(savingsAvg),
-        recommended_provider_id: rec?.id ?? null,
+        recommended_provider_id: recId,
         status: "suggested",
       }).select("id").single();
       actionId = act?.id ?? null;
     }
 
-    return json({ ...result, action_id: actionId });
+    // `suggested_providers` : nom + lien officiel (prix indicatifs, à vérifier
+    // chez le fournisseur — jamais d'URL inventée, cf. 0005_providers_seed).
+    return json({ ...result, action_id: actionId, suggested_providers: suggestedProviders });
   } catch (e) {
     console.error("compare-bill error:", e);
     return json({ error: String(e instanceof Error ? e.message : e) }, 500);
@@ -83,6 +91,14 @@ async function recommendProvider(admin: any, category: string) {
     .select("id, name, affiliate_url").eq("category", category)
     .not("affiliate_url", "is", null).limit(1).maybeSingle();
   return data;
+}
+
+/// Jusqu'à 4 fournisseurs de la catégorie (offres à considérer). On renvoie le
+/// lien d'affiliation s'il existe, sinon le site officiel (jamais inventé).
+async function listProviders(admin: any, category: string) {
+  const { data } = await admin.from("providers")
+    .select("name, website, affiliate_url").eq("category", category).limit(4);
+  return (data ?? []).map((p: any) => ({ name: p.name, url: p.affiliate_url ?? p.website ?? null }));
 }
 
 function json(body: unknown, status = 200) {

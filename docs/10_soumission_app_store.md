@@ -86,8 +86,19 @@ Aucune donnée de facture réelle requise : une photo de facture quelconque suff
 
 ## 8. Captures d'écran (obligatoires)
 - Tailles requises : **6,7"** (iPhone 15/16 Pro Max) et **6,5"** ; idéalement aussi **5,5"**.
-- **Ordre** : mettre l'écran **« économie »** (Vous payez X / Moyenne Y / Rien à changer ou Économie Z) en **1ʳᵉ**, puis Scan, Analyse, Lettre de résiliation, Accueil.
 - Bonus conversion : **App Preview** (vidéo 15-30 s du parcours scan→résultat).
+
+**Ordre + bandeaux marketing (texte à incruster en haut de chaque capture)** — la 1ʳᵉ et la 2ᵉ sont décisives :
+
+| # | Écran | Titre (gros) | Sous-titre (petit) |
+|---|---|---|---|
+| 1 | **Résultat / économie** | `Tu paies trop ? Vois-le en 1 photo` | `Ta facture comparée au prix du marché` |
+| 2 | **Scan** | `Scanne ta facture` | `Une photo, c'est tout` |
+| 3 | **Analyse** | `L'IA lit tout pour toi` | `Fournisseur, montant, offre, conso` |
+| 4 | **Lettre de résiliation** | `Change en 1 clic` | `Lettre de résiliation prête à envoyer` |
+| 5 | **Accueil / tableau de bord** | `Tes économies, au même endroit` | `Reprends le contrôle de tes dépenses` |
+
+> Règle : bandeau court, fort contraste, garde le vert menthe MyFakt. Montre de **vraies données plausibles** (pas de chiffres mirobolants → cohérence avec « jamais surévaluer »).
 
 ---
 
