@@ -337,6 +337,9 @@ Fonction Edge **`refresh-market-prices`** (déployée) + planification cron mens
 * `79fe2fc` — **suppression de l'image après extraction** (stockage minimal, anti-surstock) + **court-circuit anti-doublon** (si une facture existe déjà pour le document, on la renvoie sans re-télécharger l'image supprimée ni rappeler l'IA).
 * **Facturation IA** : pot « crédits prépayés Gemini » distinct des 258 € de crédits Cloud (qui ne s'appliquent qu'à Vertex, bloqué par règle org SA key). 10 € de prépaiement ajoutés sur le projet `gen-lang-client-0711640727` → débloque les appels (429 résolu).
 
+### Fix génération PDF lettre de résiliation (maj 2026-06-30)
+Le bouton « Générer le PDF » pouvait échouer (commit `8d56816`). Deux causes traitées : (1) la **police PDF par défaut (Helvetica) plante** sur un caractère hors WinAnsi présent dans un champ saisi/extrait → on charge une **TTF Unicode** (`PdfGoogleFonts.openSansRegular`) avec repli hors-ligne ; (2) `recordGeneratedLetter` (écriture DB) était appelé **avant** `sharePdf` → si l'écriture ratait, le PDF n'était jamais partagé → on **partage d'abord**, on trace en best-effort (try/catch). Message d'erreur amélioré pour diagnostiquer si ça persiste. **Nécessite un rebuild.**
+
 ### Compression des images avant upload (maj 2026-06-30)
 Pour économiser le stockage Supabase (1 Go gratuit) ET le coût IA (jetons), `scan_repository.dart` compresse l'image **avant** l'upload : `_compressForUpload` (isolate via `compute`) borne le plus grand côté à **2000 px** + JPEG qualité **85**. Choix clé : 2000 px est **au-dessus** de ce qu'un modèle de vision exploite (~1500 px en interne) → **zéro perte de compréhension**, mais fichier 5–8× plus léger. Dépendance ajoutée : `image: ^4.2.0`. Capacité multipliée par ~5-8 sur le plan gratuit. À valider au prochain build.
 
