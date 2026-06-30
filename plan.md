@@ -316,6 +316,14 @@ Projet lié `oekfkpqxacliyzxzisbm`. **Backend en production** :
 Au scan, `extract-bill` renvoyait **500 « Maximum call stack size exceeded »** : `btoa(String.fromCharCode(...buf))` (ligne 289) étalait **tous les octets de l'image** comme arguments → dépasse la pile sur les grosses images. Fix (commit `b5894c3`, déployé) : `bytesToBase64()` encode par **blocs de 32 Ko**. Effet **immédiat côté serveur** (pas de rebuild). Combiné à la compression app (à venir au rebuild), double sécurité.
 * **Moteur IA confirmé** : Gemini AI Studio palier **payant** (RGPD ok), clé sur projet `gen-lang-client-0711640727` avec **258 €** de crédits (valides jusqu'au 24/09/2026). Modèle `gemini-2.0-flash` (~0,0003 €/scan). Modèles récents dispo si besoin : `gemini-2.5-flash` (meilleur raisonnement) / `gemini-2.5-flash-lite` (le moins cher, pensé pour le volume) — surchargeables via secret `GEMINI_MODEL`.
 
+### Tunnel scan complet validé + débogage moteur (maj 2026-06-30)
+**Premier scan réussi de bout en bout** : scan → compression → Gemini → catégorie → comparaison → écran économie. Suite de fixes serveur (tous déployés, **sans rebuild app**) :
+* `b5894c3` — encodage base64 par blocs (stack overflow grosses images).
+* `749bf1d` — modèle défaut `gemini-2.5-flash` (2.0-flash retiré par Google → 404). Secret `GEMINI_MODEL` à unset/aligner.
+* `bee2edf` — `extract-bill` renvoie `raw_extraction` (l'app reconstruit la facture depuis ce champ ; sans lui `category` arrivait null → erreur d'énum « A value must be provided »).
+* `79fe2fc` — **suppression de l'image après extraction** (stockage minimal, anti-surstock) + **court-circuit anti-doublon** (si une facture existe déjà pour le document, on la renvoie sans re-télécharger l'image supprimée ni rappeler l'IA).
+* **Facturation IA** : pot « crédits prépayés Gemini » distinct des 258 € de crédits Cloud (qui ne s'appliquent qu'à Vertex, bloqué par règle org SA key). 10 € de prépaiement ajoutés sur le projet `gen-lang-client-0711640727` → débloque les appels (429 résolu).
+
 ### Compression des images avant upload (maj 2026-06-30)
 Pour économiser le stockage Supabase (1 Go gratuit) ET le coût IA (jetons), `scan_repository.dart` compresse l'image **avant** l'upload : `_compressForUpload` (isolate via `compute`) borne le plus grand côté à **2000 px** + JPEG qualité **85**. Choix clé : 2000 px est **au-dessus** de ce qu'un modèle de vision exploite (~1500 px en interne) → **zéro perte de compréhension**, mais fichier 5–8× plus léger. Dépendance ajoutée : `image: ^4.2.0`. Capacité multipliée par ~5-8 sur le plan gratuit. À valider au prochain build.
 
