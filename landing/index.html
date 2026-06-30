@@ -111,8 +111,15 @@
 
     /* ===== Phone mockup ===== */
     .phone-stage{position:relative;display:flex;justify-content:center;perspective:1400px}
-    .phone{position:relative;width:300px;height:614px;border-radius:50px;background:linear-gradient(150deg,#2b3340,#0c1117);
-      padding:11px;box-shadow:0 50px 100px rgba(0,0,0,.6),0 0 0 2px rgba(255,255,255,.05) inset,0 0 0 7px #05080c;
+    /* halo lumineux ambiant derrière le téléphone (profondeur premium) */
+    .phone-stage::before{content:"";position:absolute;top:50%;left:50%;width:420px;height:580px;
+      transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;filter:blur(60px);
+      background:radial-gradient(circle,rgba(52,211,153,.24),rgba(34,211,238,.10) 46%,transparent 72%)}
+    .phone{position:relative;z-index:1;width:300px;height:614px;border-radius:50px;
+      background:linear-gradient(155deg,#3c4656 0%,#1b2330 32%,#0c1117 100%);
+      padding:12px;border:1px solid rgba(255,255,255,.08);
+      box-shadow:0 54px 120px rgba(0,0,0,.66),0 0 0 2px rgba(255,255,255,.06) inset,
+        0 1px 0 rgba(255,255,255,.14) inset,0 0 0 7px #05080c;
       transform:rotateY(-13deg) rotateX(5deg);transition:transform .4s cubic-bezier(.2,.8,.25,1);animation:floaty 6s ease-in-out infinite}
     @keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -14px}}
     /* boutons latéraux du châssis */
@@ -121,6 +128,14 @@
     .phone::after{content:"";position:absolute;right:-3px;top:168px;width:3px;height:84px;border-radius:0 3px 3px 0;background:#1b2330}
     .screen{position:relative;width:100%;height:100%;border-radius:40px;overflow:hidden;display:flex;flex-direction:column;
       background:radial-gradient(130% 60% at 50% -8%,#123128,#0B0E13 52%)}
+    /* reflet de verre (donne l'impression d'une vraie dalle) */
+    .screen::after{content:"";position:absolute;inset:0;z-index:40;pointer-events:none;border-radius:40px;
+      background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,0) 28%,rgba(255,255,255,0) 70%,rgba(255,255,255,.05))}
+    /* balayage lumineux périodique */
+    .screen::before{content:"";position:absolute;top:-60%;left:-55%;width:45%;height:220%;z-index:41;pointer-events:none;
+      transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent);
+      animation:sheen 8s ease-in-out infinite}
+    @keyframes sheen{0%,15%{left:-55%}55%,100%{left:165%}}
     /* dynamic island */
     .island{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:98px;height:28px;background:#000;border-radius:16px;z-index:30}
     .island::after{content:"";position:absolute;right:11px;top:9px;width:10px;height:10px;border-radius:50%;
