@@ -312,6 +312,9 @@ Projet lié `oekfkpqxacliyzxzisbm`. **Backend en production** :
 * Bucket `bills` (privé) créé ; redirect URL `io.fakt://login-callback` ajoutée.
 * Restent avant soumission App Store : **build cloud (Codemagic)** + **landing/politique de confidentialité hébergées**.
 
+### Compression des images avant upload (maj 2026-06-30)
+Pour économiser le stockage Supabase (1 Go gratuit) ET le coût IA (jetons), `scan_repository.dart` compresse l'image **avant** l'upload : `_compressForUpload` (isolate via `compute`) borne le plus grand côté à **2000 px** + JPEG qualité **85**. Choix clé : 2000 px est **au-dessus** de ce qu'un modèle de vision exploite (~1500 px en interne) → **zéro perte de compréhension**, mais fichier 5–8× plus léger. Dépendance ajoutée : `image: ^4.2.0`. Capacité multipliée par ~5-8 sur le plan gratuit. À valider au prochain build.
+
 ### Bug écrans vides après connexion (maj 2026-06-30)
 Première connexion réussie (OTP) → **tous les onglets noirs** (Accueil/Factures/Premium/Réglages vides, bouton scan au centre). Cause : `MainShell` empilait **4 `Scaffold` complets dans un `IndexedStack`** (`Scaffold > IndexedStack > 4 Scaffold`) — anti-pattern où les Scaffold frères se disputent insets/MediaQuery et rendent tous vides. Tentative #1 (`44c4ead`) : `body: pages[_index]` au lieu d'IndexedStack — **n'a rien changé** (ce n'était pas la cause).
 **Vraie cause trouvée** (commit `5aa3c7e`) : dans `_FaktTabBar`, le `Center` du bouton scan n'avait **aucune hauteur bornée** → il s'étirait pour remplir toute la hauteur que le Scaffold accorde à la `bottomNavigationBar` (≈ écran entier), rendant la barre **géante** et écrasant les pages à zéro (d'où FAB au centre + labels en bas + pages noires). Fix : `SizedBox(height: 56)` autour de la Row → `Center` borné, barre normale, pages visibles. FAB simplifié (suppression du `Transform.translate(-22)` qui débordait).

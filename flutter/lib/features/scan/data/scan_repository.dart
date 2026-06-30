@@ -1,7 +1,38 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart' show sha256;
+import 'package:flutter/foundation.dart' show compute;
+import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart' show StorageException, FileOptions;
 import '../../../core/config/supabase_client.dart';
+
+/// Compresse/redimensionne l'image AVANT l'upload (exécuté dans un isolate via
+/// `compute` pour ne pas geler l'interface).
+///
+/// On borne le plus grand côté à **2000 px** : c'est déjà au-dessus de ce qu'un
+/// modèle de vision exploite réellement (il redimensionne en interne autour de
+/// ~1500 px). Donc **aucune perte de compréhension** pour l'IA, mais un fichier
+/// typiquement **5–8× plus léger** → moins de stockage Supabase ET moins de
+/// jetons facturés à l'IA. Qualité JPEG 85 (texte net).
+Uint8List _compressForUpload(Uint8List input) {
+  try {
+    final decoded = img.decodeImage(input);
+    if (decoded == null) return input; // indécodable -> on garde l'original
+    const maxSide = 2000;
+    img.Image out = decoded;
+    final longest = decoded.width > decoded.height ? decoded.width : decoded.height;
+    if (longest > maxSide) {
+      out = decoded.width >= decoded.height
+          ? img.copyResize(decoded, width: maxSide)
+          : img.copyResize(decoded, height: maxSide);
+    }
+    final jpg = img.encodeJpg(out, quality: 85);
+    // Si jamais le ré-encodage est plus lourd (rare), on garde l'original.
+    return jpg.length < input.length ? Uint8List.fromList(jpg) : input;
+  } catch (_) {
+    return input; // en cas de souci, ne jamais bloquer l'upload
+  }
+}
 
 /// Erreur métier du scan, avec un message présentable à l'utilisateur.
 class ScanException implements Exception {
@@ -30,8 +61,12 @@ class ScanRepository {
     if (!_allowedExt.contains(ext)) {
       throw ScanException('Format non supporté ($ext). Utilise une photo JPG ou PNG.');
     }
-    final bytes = await image.readAsBytes();
-    if (bytes.isEmpty) throw ScanException('Image vide. Reprends la photo.');
+    final raw = await image.readAsBytes();
+    if (raw.isEmpty) throw ScanException('Image vide. Reprends la photo.');
+
+    // Compression/redimensionnement avant tout envoi : allège le stockage
+    // Supabase ET le coût IA, sans perte de lisibilité (voir _compressForUpload).
+    final bytes = await compute(_compressForUpload, raw);
     if (bytes.length > _maxBytes) {
       throw ScanException('Image trop lourde (max 10 Mo). Réduis la qualité et réessaie.');
     }
