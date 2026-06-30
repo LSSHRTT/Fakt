@@ -89,14 +89,18 @@ class _ScanScreenState extends State<ScanScreen> {
 
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(
-        builder: (_) => ResultScreen(
+        // `resCtx` = contexte de l'écran Résultat (valide tant qu'il est
+        // affiché). Indispensable : l'écran de scan est détruit par le
+        // pushReplacement, donc son `context` est périmé -> la navigation des
+        // boutons (lettre / changer) échouait en silence (« rien ne se passe »).
+        builder: (resCtx) => ResultScreen(
           bill: bill,
           comparison: outcome.comparison,
           offers: outcome.offers,
-          onGenerateLetter: () => Navigator.of(context).push(MaterialPageRoute(
+          onGenerateLetter: () => Navigator.of(resCtx).push(MaterialPageRoute(
             builder: (_) => LetterScreen(bill: bill, billId: billId),
           )),
-          onChangeProvider: () => Navigator.of(context).push(MaterialPageRoute(
+          onChangeProvider: () => Navigator.of(resCtx).push(MaterialPageRoute(
             builder: (_) => LetterScreen(bill: bill, billId: billId),
           )),
         ),
