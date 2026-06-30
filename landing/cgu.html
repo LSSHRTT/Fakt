@@ -13,65 +13,18 @@
   <link rel="apple-touch-icon" href="favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <style>
-    :root{
-      --bg:#0E1116;--surface:#161B22;--surface2:#1C2530;
-      --text:#E7EDF3;--muted:#9AA7B4;--accent:#34d399;--accent2:#22d3ee;--border:#222A33;
-    }
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{
-      font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-      background:var(--bg);color:var(--text);line-height:1.7;
-      -webkit-font-smoothing:antialiased;letter-spacing:-.01em;overflow-x:hidden;
-    }
-    a{color:var(--accent)}
-    .orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-    .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.2}
-    .orb-1{width:400px;height:400px;background:#22d3ee;top:-120px;right:-80px;animation:drift 25s ease-in-out infinite}
-    @keyframes drift{0%,100%{transform:translate(0,0);}50%{transform:translate(-50px,30px);}}
-    .wrap{max-width:760px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
-    header{border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;
-      background:rgba(14,17,22,.85);backdrop-filter:blur(16px)}
-    .nav{display:flex;align-items:center;justify-content:space-between;height:64px}
-    .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.35rem;letter-spacing:-.02em}
-    .logo svg{width:30px;height:30px}
-    .logo-img{width:30px;height:30px;border-radius:8px;display:block}
-    .logo .dot{color:var(--accent)}
-    .nav a{text-decoration:none;color:var(--muted);font-size:.95rem;transition:color .15s}
-    .nav a:hover{color:var(--accent)}
-    main{padding:48px 0 80px}
-    h1{font-size:2.2rem;letter-spacing:-.02em;margin-bottom:6px;font-weight:800}
-    .updated{color:var(--muted);font-size:.9rem;margin-bottom:32px}
-    h2{font-size:1.25rem;margin:34px 0 10px;letter-spacing:-.01em;font-weight:700}
-    p,li{color:#cdd6df}
-    ul{margin:8px 0 8px 22px}
-    .note{background:var(--surface);border:1px solid var(--border);border-radius:14px;
-      padding:16px 18px;color:var(--muted);font-size:.92rem;margin:20px 0}
-    footer{border-top:1px solid var(--border);padding:30px 0;color:var(--muted);font-size:.9rem;position:relative;z-index:1}
-    .reveal{opacity:0;transform:translateY(20px);transition:opacity .6s cubic-bezier(.2,.8,.25,1),transform .6s cubic-bezier(.2,.8,.25,1)}
-    .reveal.visible{opacity:1;transform:none}
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="pages.css" />
 </head>
 <body>
-  <div class="orbs"><div class="orb orb-1"></div></div>
+  <div class="progress" id="prog"></div>
+  <div class="bg"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="grain"></div>
 
-  <svg style="display:none">
-    <symbol id="logo-mark" viewBox="0 0 100 100">
-      <rect x="4" y="4" width="92" height="92" rx="26" fill="#34d399"/>
-      <circle cx="44" cy="44" r="21" fill="none" stroke="#04130c" stroke-width="7"/>
-      <text x="44" y="53" text-anchor="middle" font-size="24" font-weight="800" fill="#04130c" font-family="Arial,sans-serif">€</text>
-      <line x1="59" y1="59" x2="79" y2="79" stroke="#04130c" stroke-width="9" stroke-linecap="round"/>
-    </symbol>
-  </svg>
-
-  <header>
+  <header id="hdr">
     <div class="wrap nav">
-      <div class="logo">
-        <img src="favicon.png" class="logo-img" alt="MyFakt">
-        MyFakt<span class="dot">.</span>
-      </div>
-      <a href="index.html">← Retour</a>
+      <a href="index.html" class="logo"><img src="favicon.png" class="logo-img" alt="MyFakt"> MyFakt<span class="dot">.</span></a>
+      <a href="index.html" class="back">← Retour</a>
     </div>
   </header>
 
@@ -123,21 +76,25 @@
   </main>
 
   <footer>
-    <div class="wrap">© <span id="year"></span> MyFakt ·
-      <a href="confidentialite.html">Confidentialité</a> ·
-      <a href="support.html">Support</a> ·
-      <a href="suppression-compte.html">Suppression de compte</a>
+    <div class="wrap">
+      <div>© <span id="year"></span> MyFakt</div>
+      <div class="foot-links">
+        <a href="confidentialite.html">Confidentialité</a>
+        <a href="support.html">Support</a>
+        <a href="suppression-compte.html">Suppression de compte</a>
+      </div>
     </div>
   </footer>
 
   <script>
     document.getElementById('year').textContent=new Date().getFullYear();
+    const prog=document.getElementById('prog'), hdr=document.getElementById('hdr');
+    const onScroll=()=>{const h=document.documentElement;const sc=h.scrollTop/((h.scrollHeight-h.clientHeight)||1);
+      prog.style.width=(sc*100)+'%';hdr.classList.toggle('scrolled',h.scrollTop>10);};
+    document.addEventListener('scroll',onScroll,{passive:true});onScroll();
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e, i) => {
-        if (e.isIntersecting) {
-          setTimeout(() => e.target.classList.add('visible'), i * 80);
-          io.unobserve(e.target);
-        }
+        if (e.isIntersecting) { setTimeout(() => e.target.classList.add('visible'), i * 80); io.unobserve(e.target); }
       });
     }, { threshold: 0.12 });
     document.querySelectorAll('.reveal:not(.visible)').forEach(el => io.observe(el));
