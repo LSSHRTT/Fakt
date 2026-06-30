@@ -11,7 +11,7 @@
 L'application **MyFakt** est éditée par **[Raison sociale / Nom de l'éditeur]**, **[forme juridique]**, dont le siège est situé **[adresse]**, immatriculée sous le n° **[SIREN/SIRET]**.
 
 Responsable du traitement : **[nom]**.
-Contact pour toute question relative aux données : **[email, ex. privacy@fakt.app]**.
+Contact pour toute question relative aux données : **contact@myfakt.fr**.
 **[Le cas échéant : Délégué à la protection des données (DPO) : nom + contact]**.
 
 ---

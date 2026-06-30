@@ -110,7 +110,7 @@ Aucune donnée de facture réelle requise : une photo de facture quelconque suff
 - [ ] Compte de démo + Review Notes OTP renseignés (§7) ← **ne pas oublier**.
 - [ ] Captures d'écran (économie en 1ʳᵉ).
 - [ ] Champs juridiques `[…]` complétés dans `confidentialite.html` / `cgu.html` (raison sociale, SIREN, adresse).
-- [ ] Adresse e-mail de support **réellement relevée** (remplace `support@myfakt.app`).
+- [ ] Adresse e-mail de support **réellement relevée** (désormais `contact@myfakt.fr`).
 - [ ] Qualité d'extraction validée sur plusieurs vraies factures (énergie, mobile, assurance).
 
 ---
