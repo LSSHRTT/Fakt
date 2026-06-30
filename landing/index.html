@@ -115,21 +115,25 @@
     .phone-stage::before{content:"";position:absolute;top:50%;left:50%;width:420px;height:580px;
       transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;filter:blur(60px);
       background:radial-gradient(circle,rgba(52,211,153,.24),rgba(34,211,238,.10) 46%,transparent 72%)}
-    .phone{position:relative;z-index:1;width:300px;height:614px;border-radius:50px;
-      background:linear-gradient(155deg,#3c4656 0%,#1b2330 32%,#0c1117 100%);
-      padding:12px;border:1px solid rgba(255,255,255,.08);
-      box-shadow:0 54px 120px rgba(0,0,0,.66),0 0 0 2px rgba(255,255,255,.06) inset,
-        0 1px 0 rgba(255,255,255,.14) inset,0 0 0 7px #05080c;
+    /* Châssis fin façon titane : arête métal claire -> noir, liseré noir interne */
+    .phone{position:relative;z-index:1;width:296px;height:606px;border-radius:54px;
+      background:linear-gradient(150deg,#5a6576 0%,#2a3340 24%,#0d1219 68%,#04070b 100%);
+      padding:5px;
+      box-shadow:0 56px 120px rgba(0,0,0,.68),
+        0 0 0 1px rgba(255,255,255,.10) inset, 0 2px 1px rgba(255,255,255,.22) inset,
+        0 -3px 5px rgba(0,0,0,.55) inset;
       transform:rotateY(-13deg) rotateX(5deg);transition:transform .4s cubic-bezier(.2,.8,.25,1);animation:floaty 6s ease-in-out infinite}
     @keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -14px}}
-    /* boutons latéraux du châssis */
-    .phone::before{content:"";position:absolute;left:-3px;top:128px;width:3px;height:30px;border-radius:3px 0 0 3px;background:#1b2330;
-      box-shadow:0 44px 0 #1b2330,0 44px 0 0 #1b2330,0 90px 0 #1b2330}
-    .phone::after{content:"";position:absolute;right:-3px;top:168px;width:3px;height:84px;border-radius:0 3px 3px 0;background:#1b2330}
-    .screen{position:relative;width:100%;height:100%;border-radius:40px;overflow:hidden;display:flex;flex-direction:column;
-      background:radial-gradient(130% 60% at 50% -8%,#123128,#0B0E13 52%)}
+    /* boutons latéraux : volume (gauche) + power (droite), bien posés sur l'arête */
+    .phone::before{content:"";position:absolute;left:-2px;top:154px;width:3px;height:34px;border-radius:2px 0 0 2px;
+      background:linear-gradient(90deg,#0c1119,#2a3340);box-shadow:0 50px 0 #0c1119}
+    .phone::after{content:"";position:absolute;right:-2px;top:176px;width:3px;height:66px;border-radius:0 2px 2px 0;
+      background:linear-gradient(270deg,#0c1119,#2a3340)}
+    /* liseré noir (bezel) + dalle */
+    .screen{position:relative;width:100%;height:100%;border-radius:46px;overflow:hidden;display:flex;flex-direction:column;
+      background:radial-gradient(130% 60% at 50% -8%,#123128,#0B0E13 52%);box-shadow:0 0 0 3px #04070b}
     /* reflet de verre (donne l'impression d'une vraie dalle) */
-    .screen::after{content:"";position:absolute;inset:0;z-index:40;pointer-events:none;border-radius:40px;
+    .screen::after{content:"";position:absolute;inset:0;z-index:40;pointer-events:none;border-radius:46px;
       background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,0) 28%,rgba(255,255,255,0) 70%,rgba(255,255,255,.05))}
     /* balayage lumineux périodique */
     .screen::before{content:"";position:absolute;top:-60%;left:-55%;width:45%;height:220%;z-index:41;pointer-events:none;
