@@ -108,15 +108,48 @@
 
     /* ===== Phone mockup ===== */
     .phone-stage{position:relative;display:flex;justify-content:center;perspective:1400px}
-    .phone{position:relative;width:300px;height:610px;border-radius:46px;background:linear-gradient(160deg,#222c38,#10151c);
-      padding:13px;box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.04) inset;
-      transform:rotateY(-13deg) rotateX(5deg);transition:transform .5s cubic-bezier(.2,.8,.25,1);animation:floaty 6s ease-in-out infinite}
-    .phone-stage:hover .phone{transform:rotateY(0) rotateX(0)}
+    .phone{position:relative;width:300px;height:614px;border-radius:50px;background:linear-gradient(150deg,#2b3340,#0c1117);
+      padding:11px;box-shadow:0 50px 100px rgba(0,0,0,.6),0 0 0 2px rgba(255,255,255,.05) inset,0 0 0 7px #05080c;
+      transform:rotateY(-13deg) rotateX(5deg);transition:transform .4s cubic-bezier(.2,.8,.25,1);animation:floaty 6s ease-in-out infinite}
     @keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -14px}}
-    .notch{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:120px;height:26px;background:#0a0d12;border-radius:0 0 16px 16px;z-index:5}
-    .screen{position:relative;width:100%;height:100%;border-radius:34px;overflow:hidden;background:radial-gradient(120% 80% at 50% 0%,#10302a,#0B0E13 60%)}
-    .scr{position:absolute;inset:0;padding:42px 20px 20px;display:flex;flex-direction:column;opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s}
-    .scr.active{opacity:1;transform:none}
+    /* boutons latéraux du châssis */
+    .phone::before{content:"";position:absolute;left:-3px;top:128px;width:3px;height:30px;border-radius:3px 0 0 3px;background:#1b2330;
+      box-shadow:0 44px 0 #1b2330,0 44px 0 0 #1b2330,0 90px 0 #1b2330}
+    .phone::after{content:"";position:absolute;right:-3px;top:168px;width:3px;height:84px;border-radius:0 3px 3px 0;background:#1b2330}
+    .screen{position:relative;width:100%;height:100%;border-radius:40px;overflow:hidden;display:flex;flex-direction:column;
+      background:radial-gradient(130% 60% at 50% -8%,#123128,#0B0E13 52%)}
+    /* dynamic island */
+    .island{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:98px;height:28px;background:#000;border-radius:16px;z-index:30}
+    .island::after{content:"";position:absolute;right:11px;top:9px;width:10px;height:10px;border-radius:50%;
+      background:radial-gradient(circle at 35% 30%,#274a5a,#06121a)}
+    /* barre d'état */
+    .statusbar{display:flex;justify-content:space-between;align-items:center;padding:15px 24px 2px;font-size:.74rem;font-weight:700;color:#fff;z-index:10}
+    .statusbar .ic{display:flex;gap:6px;align-items:center}
+    .statusbar svg{width:16px;height:11px;fill:#fff}
+    .bat{width:22px;height:11px;border:1.4px solid rgba(255,255,255,.85);border-radius:3px;position:relative}
+    .bat::after{content:"";position:absolute;inset:1.6px;width:68%;background:var(--accent);border-radius:1px}
+    .bat::before{content:"";position:absolute;right:-3.2px;top:3.4px;width:2px;height:4px;background:rgba(255,255,255,.85);border-radius:0 1px 1px 0}
+    /* en-tête d'app */
+    .appbar{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 6px}
+    .appbar .brand{display:flex;align-items:center;gap:7px;font-family:"Space Grotesk";font-weight:700;font-size:.98rem}
+    .appbar .brand svg{width:22px;height:22px}
+    .appbar .brand .dot{color:var(--accent)}
+    .appbar .av{width:30px;height:30px;border-radius:50%;background:rgba(52,211,153,.12);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:.85rem}
+    /* pile d'écrans */
+    .scr-stack{position:relative;flex:1;overflow:hidden}
+    .scr{position:absolute;inset:0;padding:8px 18px 6px;display:flex;flex-direction:column;opacity:0;background:#0B0E13;
+      transform:translateY(10px) scale(.99);transition:opacity .45s,transform .45s;z-index:1}
+    .scr.active{opacity:1;transform:none;z-index:2}
+    /* barre d'onglets */
+    .tabbar{display:flex;align-items:center;justify-content:space-around;padding:8px 14px 4px;
+      border-top:1px solid rgba(255,255,255,.06);background:rgba(11,14,19,.55);backdrop-filter:blur(8px)}
+    .tab{color:var(--faint);display:grid;place-items:center}
+    .tab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    .tab.on{color:var(--accent)}
+    .fab{width:50px;height:50px;border-radius:50%;background:var(--grad);display:grid;place-items:center;margin-top:-24px;
+      box-shadow:0 8px 22px rgba(52,211,153,.5),0 0 0 5px rgba(11,14,19,.9)}
+    .fab svg{width:23px;height:23px;stroke:#04130c;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+    .homebar{height:5px;width:118px;background:rgba(255,255,255,.3);border-radius:3px;margin:3px auto 9px}
     .scr-title{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
     /* screen 1 : scan */
     .bill{flex:1;border-radius:16px;background:linear-gradient(180deg,#f6f8fb,#e7edf3);position:relative;overflow:hidden;
@@ -159,6 +192,24 @@
     .scr-dots{display:flex;gap:6px;justify-content:center;margin-top:16px}
     .scr-dots i{width:6px;height:6px;border-radius:50%;background:var(--border2);transition:.3s}
     .scr-dots i.on{background:var(--accent);width:18px;border-radius:3px}
+    /* scan : viseur */
+    .vf{position:relative;flex:1;display:flex;flex-direction:column}
+    .vf-hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:.73rem;color:#eafff6;
+      background:rgba(0,0,0,.3);padding:6px 0;font-weight:600;backdrop-filter:blur(3px);border-radius:8px}
+    .shutter{width:50px;height:50px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.16);
+      margin:12px auto 2px;box-shadow:0 0 0 3px rgba(255,255,255,.14);cursor:pointer}
+    /* analyse : progression */
+    .ana-prog{height:5px;border-radius:99px;background:#1d2733;overflow:hidden;margin-bottom:8px}
+    .ana-bar{height:100%;width:0;background:var(--grad);border-radius:99px;animation:fill 2.4s ease-in-out infinite}
+    @keyframes fill{0%{width:6%}80%,100%{width:100%}}
+    .ana-label{font-size:.74rem;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:7px;font-weight:600}
+    .ana-label .sp{width:12px;height:12px;border:2px solid var(--accent);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    /* résultat */
+    .res-cat{align-self:flex-start;font-size:.72rem;font-weight:700;color:var(--accent);background:rgba(52,211,153,.12);
+      border:1px solid rgba(52,211,153,.25);border-radius:999px;padding:5px 12px;margin-bottom:4px}
+    .res-cta{margin-top:14px;width:100%;padding:12px;border-radius:13px;border:0;background:var(--grad);color:#04130c;
+      font-family:inherit;font-weight:800;font-size:.85rem;cursor:pointer}
     /* floating chips */
     .chip{position:absolute;background:rgba(20,26,34,.92);border:1px solid var(--border2);border-radius:13px;
       padding:10px 14px;display:flex;align-items:center;gap:9px;font-size:.8rem;font-weight:600;
@@ -419,45 +470,71 @@
           <div class="chip chip-2"><span class="d" style="background:var(--accent2)"></span> Offre mieux placée</div>
           <div class="chip chip-3"><span class="d" style="background:var(--premium)"></span> −216 €/an</div>
           <div class="phone">
-            <div class="notch"></div>
             <div class="screen">
-              <!-- Screen 1 : Scan -->
-              <div class="scr active" data-scr="0">
-                <div class="scr-title">① Scan</div>
-                <div class="bill">
-                  <div class="bill-head"></div>
-                  <div class="scanline"></div>
-                  <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
-                </div>
-                <div class="scr-dots"><i class="on"></i><i></i><i></i></div>
+              <div class="island"></div>
+              <div class="statusbar">
+                <span>9:41</span>
+                <span class="ic">
+                  <svg viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="4" width="3" height="8" rx="1"/><rect x="10" y="1.5" width="3" height="10.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".4"/></svg>
+                  <svg viewBox="0 0 18 13"><path d="M9 11.6l1.7-2.1a2.2 2.2 0 00-3.4 0L9 11.6zM9 7a5 5 0 013.8 1.7l1.3-1.6A7 7 0 009 6a7 7 0 00-5.1 2.1l1.3 1.6A5 5 0 019 7zM9 2.5a9.5 9.5 0 016.9 3l1.2-1.5A11.5 11.5 0 009 1 11.5 11.5 0 00.9 4l1.2 1.5A9.5 9.5 0 019 2.5z"/></svg>
+                  <span class="bat"></span>
+                </span>
               </div>
-              <!-- Screen 2 : Analyse -->
-              <div class="scr" data-scr="1">
-                <div class="scr-title">② Analyse</div>
-                <div class="ana">
-                  <div class="ana-row"><div class="ana-ic">⚡</div><div><div class="ana-k">Fournisseur</div><div class="ana-v">EDF — Tarif Bleu</div></div></div>
-                  <div class="ana-row"><div class="ana-ic">💶</div><div><div class="ana-k">Montant</div><div class="ana-v">94,30 € / mois</div></div></div>
-                  <div class="ana-row"><div class="ana-ic">📊</div><div><div class="ana-k">Conso</div><div class="ana-v">412 kWh</div></div></div>
-                  <div class="ana-row"><div class="ana-ic">📅</div><div><div class="ana-k">Période</div><div class="ana-v">Mars 2026</div></div></div>
-                </div>
-                <div class="scr-dots"><i></i><i class="on"></i><i></i></div>
+              <div class="appbar">
+                <span class="brand"><svg viewBox="0 0 100 100"><use href="#logo-mark"/></svg> MyFakt<span class="dot">.</span></span>
+                <span class="av">€</span>
               </div>
-              <!-- Screen 3 : Result -->
-              <div class="scr" data-scr="2">
-                <div class="scr-title">③ Économie</div>
-                <div class="gauge-wrap">
-                  <div class="gauge">
-                    <svg width="170" height="170" viewBox="0 0 170 170">
-                      <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
-                      <circle class="ring-bg" cx="85" cy="85" r="75"/>
-                      <circle class="ring" cx="85" cy="85" r="75"/>
-                    </svg>
-                    <div class="gauge-c"><div class="gauge-pct">−28%</div><div class="gauge-l">moins cher</div></div>
+              <div class="scr-stack">
+                <!-- Scan -->
+                <div class="scr active" data-scr="0">
+                  <div class="scr-title">Scanne ta facture</div>
+                  <div class="vf">
+                    <div class="bill">
+                      <div class="bill-head"></div>
+                      <div class="scanline"></div>
+                      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+                    </div>
+                    <div class="vf-hint">Aligne les bords — capture automatique</div>
                   </div>
-                  <div class="save-pill"><div class="s1">Économie estimée</div><div class="s2">216 € / an</div></div>
+                  <button class="shutter" aria-label="Capturer"></button>
                 </div>
-                <div class="scr-dots"><i></i><i></i><i class="on"></i></div>
+                <!-- Analyse -->
+                <div class="scr" data-scr="1">
+                  <div class="scr-title">Analyse en cours</div>
+                  <div class="ana-prog"><div class="ana-bar"></div></div>
+                  <div class="ana-label"><span class="sp"></span> Lecture de ta facture…</div>
+                  <div class="ana">
+                    <div class="ana-row"><div class="ana-ic">⚡</div><div><div class="ana-k">Fournisseur</div><div class="ana-v">EDF — Tarif Bleu</div></div></div>
+                    <div class="ana-row"><div class="ana-ic">💶</div><div><div class="ana-k">Montant</div><div class="ana-v">94,30 € / mois</div></div></div>
+                    <div class="ana-row"><div class="ana-ic">📊</div><div><div class="ana-k">Conso</div><div class="ana-v">412 kWh</div></div></div>
+                    <div class="ana-row"><div class="ana-ic">📅</div><div><div class="ana-k">Période</div><div class="ana-v">Mars 2026</div></div></div>
+                  </div>
+                </div>
+                <!-- Résultat -->
+                <div class="scr" data-scr="2">
+                  <div class="res-cat">⚡ Électricité · EDF</div>
+                  <div class="gauge-wrap">
+                    <div class="gauge">
+                      <svg width="160" height="160" viewBox="0 0 170 170">
+                        <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+                        <circle class="ring-bg" cx="85" cy="85" r="75"/>
+                        <circle class="ring" cx="85" cy="85" r="75"/>
+                      </svg>
+                      <div class="gauge-c"><div class="gauge-pct">−28%</div><div class="gauge-l">moins cher</div></div>
+                    </div>
+                    <div class="save-pill"><div class="s1">Économie estimée</div><div class="s2">216 € / an</div></div>
+                  </div>
+                  <button class="res-cta">Voir comment économiser →</button>
+                </div>
               </div>
+              <div class="tabbar">
+                <span class="tab on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span>
+                <span class="tab"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+                <span class="fab"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.3"/></svg></span>
+                <span class="tab"><svg viewBox="0 0 24 24"><path d="M3 17l3-9 4 5 2-7 2 7 4-5 3 9z"/></svg></span>
+                <span class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 13a7.6 7.6 0 000-2l1.8-1.4-2-3.4-2.1 1a7.6 7.6 0 00-1.7-1l-.3-2.2H10.9l-.3 2.2a7.6 7.6 0 00-1.7 1l-2.1-1-2 3.4L6.6 11a7.6 7.6 0 000 2l-1.8 1.4 2 3.4 2.1-1a7.6 7.6 0 001.7 1l.3 2.2h2.2l.3-2.2a7.6 7.6 0 001.7-1l2.1 1 2-3.4z"/></svg></span>
+              </div>
+              <div class="homebar"></div>
             </div>
           </div>
         </div>
