@@ -313,7 +313,8 @@ Projet lié `oekfkpqxacliyzxzisbm`. **Backend en production** :
 * Restent avant soumission App Store : **build cloud (Codemagic)** + **landing/politique de confidentialité hébergées**.
 
 ### Bug écrans vides après connexion (maj 2026-06-30)
-Première connexion réussie (OTP) → **tous les onglets noirs** (Accueil/Factures/Premium/Réglages vides, bouton scan au centre). Cause : `MainShell` empilait **4 `Scaffold` complets dans un `IndexedStack`** (`Scaffold > IndexedStack > 4 Scaffold`) — anti-pattern où les Scaffold frères se disputent insets/MediaQuery et rendent tous vides. Fix (commit `44c4ead`) : afficher uniquement l'onglet actif `body: pages[_index]` (un seul Scaffold imbriqué à la fois, pattern supporté). À valider après rebuild.
+Première connexion réussie (OTP) → **tous les onglets noirs** (Accueil/Factures/Premium/Réglages vides, bouton scan au centre). Cause : `MainShell` empilait **4 `Scaffold` complets dans un `IndexedStack`** (`Scaffold > IndexedStack > 4 Scaffold`) — anti-pattern où les Scaffold frères se disputent insets/MediaQuery et rendent tous vides. Tentative #1 (`44c4ead`) : `body: pages[_index]` au lieu d'IndexedStack — **n'a rien changé** (ce n'était pas la cause).
+**Vraie cause trouvée** (commit `5aa3c7e`) : dans `_FaktTabBar`, le `Center` du bouton scan n'avait **aucune hauteur bornée** → il s'étirait pour remplir toute la hauteur que le Scaffold accorde à la `bottomNavigationBar` (≈ écran entier), rendant la barre **géante** et écrasant les pages à zéro (d'où FAB au centre + labels en bas + pages noires). Fix : `SizedBox(height: 56)` autour de la Row → `Center` borné, barre normale, pages visibles. FAB simplifié (suppression du `Transform.translate(-22)` qui débordait).
 
 ### Icône d'app (maj 2026-06-29)
 * Logo fourni par l'utilisateur (mascotte + « MyFakt. » + slogan) → conservé en `flutter/assets/icon/logo_full.png` (usage marketing/landing).
