@@ -97,20 +97,25 @@ class _FaktTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).padding.bottom;
     return Container(
-      padding: EdgeInsets.only(top: 8, bottom: 10 + bottom),
+      padding: EdgeInsets.only(top: 6, bottom: 6 + bottom),
       decoration: const BoxDecoration(
         color: AppColors.bg,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          _tab(0, Icons.home_rounded, 'Accueil'),
-          _tab(1, Icons.receipt_long_rounded, 'Factures'),
-          _scanFab(),
-          _tab(2, Icons.star_rounded, 'Premium'),
-          _tab(3, Icons.settings_rounded, 'Réglages'),
-        ],
+      // ⚠️ Hauteur FIXE indispensable : sans elle, le `Center` du bouton scan
+      // s'étire pour remplir toute la hauteur que le Scaffold accorde à la
+      // barre du bas (≈ l'écran entier), ce qui écrase les pages à zéro.
+      child: SizedBox(
+        height: 56,
+        child: Row(
+          children: [
+            _tab(0, Icons.home_rounded, 'Accueil'),
+            _tab(1, Icons.receipt_long_rounded, 'Factures'),
+            _scanFab(),
+            _tab(2, Icons.star_rounded, 'Premium'),
+            _tab(3, Icons.settings_rounded, 'Réglages'),
+          ],
+        ),
       ),
     );
   }
@@ -143,25 +148,23 @@ class _FaktTabBar extends StatelessWidget {
     return Expanded(
       child: GestureDetector(
         onTap: onScan,
-        child: Transform.translate(
-          offset: const Offset(0, -22),
-          child: Center(
-            child: Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                gradient: AppColors.brandGradient,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.accent.withValues(alpha: .55),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: const Icon(Icons.camera_alt, color: AppColors.onAccent, size: 26),
+        behavior: HitTestBehavior.opaque,
+        child: Center(
+          child: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              gradient: AppColors.brandGradient,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.accent.withValues(alpha: .5),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
+            child: const Icon(Icons.camera_alt, color: AppColors.onAccent, size: 24),
           ),
         ),
       ),
