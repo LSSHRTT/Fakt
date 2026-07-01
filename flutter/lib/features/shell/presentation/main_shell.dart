@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/billing/billing_service.dart';
+import '../../../core/notifications/notification_service.dart';
 import '../../../core/engagement/engagement_nudges.dart';
 import '../../../core/premium/premium_service.dart';
 import '../../../core/usage/usage_limits.dart' show kFreeScansPerMonth;
@@ -37,6 +38,9 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _initBilling();
+    // Demande d'autorisation des notifications à l'ouverture (l'OS ne la
+    // présente qu'une fois : « si pas déjà fait » est géré nativement).
+    NotificationService.instance.requestPermissions();
     _load();
   }
 
