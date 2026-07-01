@@ -237,6 +237,39 @@ Gros lot d'améliorations produit (backend testé node ; Flutter vérifié en CI
 > ⚠️ Environnement de dev sans SDK Flutter : le Dart n'a **pas** été compilé localement — validé par revue + **CI** (`flutter analyze`/`flutter test`/`build_runner`). Backend node re-testé **30 ✅**.
 
 
+### Vague « facturation Premium réelle + alertes de hausse de prix » (maj 2026-07-01)
+
+Branche la **monétisation réelle** (achats intégrés) et une **feature produit** clé du paywall (alertes de hausse de prix). Backend node re-testé **38 ✅** ; migrations rejouées sur Postgres jetable (**OK**) + trigger vérifié fonctionnellement.
+
+**1. Facturation Premium réelle (`in_app_purchase` + webhook)**
+* **Migration `0011_premium_billing.sql`** : colonnes `premium_product_id`, `premium_expires_at`, `premium_platform` sur `profiles` + **garde-fou de sécurité** : trigger `guard_premium_columns` qui **neutralise toute écriture des colonnes premium par un rôle non-`service_role`** (sinon la policy `own_profile` de 0001 laisserait un client s'auto-déclarer premium). Vérifié en base : `authenticated` ne peut PAS s'accorder le premium ; `service_role` oui ; les autres champs (`full_name`) restent éditables sans toucher au premium.
+* **Logique pure `_shared/entitlement.ts`** (+ `entitlement.test.ts`, **8 tests node**) : identifiants produit (`myfakt_premium_monthly`/`_yearly`), `planForProduct`, `parsePurchaseRequest` (valide plateforme/produit/reçu, alias `product_id`/`purchaseToken` tolérés), `addMonths` (débordement fin de mois géré), `entitlementFor` (échéance nominale +1 mois / +1 an), `isActive`.
+* **Edge Function `validate-purchase/index.ts`** : identifie l'appelant par son **JWT** (jamais par le body), valide le corps, (⚠️ `verifyWithStore` = squelette à durcir : vérif crypto Apple/Google en prod), puis bascule `is_premium` via **service_role** (autorisé par le trigger). CORS + pattern identiques à `delete-account`.
+* **Logique pure Dart `core/billing/purchase_logic.dart`** (+ `test/purchase_logic_test.dart`) : miroir des identifiants, `productIdForPlan`/`planForProductId`, `shouldDeliver` (livre seulement un achat/restauration abouti d'un produit connu), `shouldComplete` (finalise tout sauf `pending`).
+* **Service I/O `core/billing/billing_service.dart`** : wrap `InAppPurchase` (query produits, `buyNonConsumable`, `restorePurchases`, écoute du `purchaseStream`). Sur achat abouti → appelle `validate-purchase` → `PremiumService.refresh()` → callback `onPremiumGranted`. Erreurs remontées via `onError`.
+* **Câblage** : `main_shell` démarre le service (`initState`), branche `_subscribe(plan)` sur `buy(plan)` (fin du « Premium bientôt disponible ») + SnackBars succès/erreur, `dispose`. **Bouton « Restaurer mes achats »** ajouté au paywall (exigence Apple), câblé sur les 2 paywalls (onglet + quota). Dep `in_app_purchase: ^3.2.0`.
+
+**2. Alertes de hausse de prix (`core/price_watch/*`)**
+* **Logique pure `price_increase.dart`** (+ `test/price_increase_test.dart`) : `monthlyEquivalent` normalise une facture en **équivalent mensuel** avec sa **base** (`subscription` | `periodNormalized` | `rawTotal`) ; `detectIncrease` compare la facture courante à la **précédente de la même catégorie**, en ne comparant QUE des montants de même base, et n'alerte qu'au-delà de seuils significatifs (**≥ +5 % ET ≥ 1 €/mois**) — pas de fausse alerte sur du bruit. Choisit la facture antérieure la plus récente ; ignore la courante et les postérieures.
+* **Repo I/O `features/price_watch/data/price_watch_repository.dart`** : `historyForCategory` (24 dernières factures de la catégorie, RLS → seulement les siennes).
+* **UI** : `scan_screen` calcule la hausse après analyse (non bloquant) et la passe à `ResultScreen` ; **bannière ambre « Hausse de prix détectée »** (+X €/mois, +Y %, ~X €/an) affichée en tête de résultat. Distinction produit : la **détection au scan** est immédiate ; la **surveillance 24/7** (alertes proactives en fond) reste le palier Premium.
+
+> ⚠️ Non compilé localement (pas de SDK Flutter ici) : Dart validé par revue + **CI**. Vérifié localement : **38 tests node ✅** (dont 8 entitlement), **migrations 0001→0011 appliquées sans erreur** + **trigger premium testé** sur cluster Postgres jetable.
+> À suivre (prod) : durcir `verifyWithStore` (vérif reçu Apple/Google côté serveur) ; créer les produits dans App Store Connect / Play Console ; webhooks store→`validate-purchase` pour les renouvellements/annulations ; surveillance de hausse en tâche de fond (cron + notifications) pour le palier Premium.
+
+**3. Sources d'offres enrichies (`0012_providers_offers_more.sql`)**
+* +26 lignes fournisseurs RÉELS (sites officiels **vérifiés par recherche web**), idempotent (`on conflict (name, category)`), `monthly_price` toujours NULL (règle « jamais inventer »). Total : **77 fournisseurs** (élec 14, mobile 14, gaz 7, internet 6, auto 10, habitation 11, santé 8, banque 7). Ajouts : élec (Engie, Ilek, Wekiwi, Elmy, Enercoop, Iberdrola, EkWateur), gaz (Ilek, Wekiwi), mobile (Orange, SFR, Bouygues, La Poste Mobile, NRJ Mobile, Cdiscount Mobile), assurances (Matmut, Macif, GMF, Groupama, Lemonade). **Vérifié** : migrations 0001→0012 rejouées sans erreur sur Postgres jetable.
+
+**4. Notifications locales (`core/notifications/*`)** — honore la promesse paywall « alerte à chaque hausse » + « surveillance 24/7 »
+* **Logique pure `notification_planner.dart`** (+ `test/notification_planner_test.dart`) : `priceIncreaseNotif` (titre/corps depuis un `PriceIncrease`), `rescanReminderNotif`, `shouldNotifyIncrease` (anti-spam, écart min 7 j), constantes (`kRescanReminderDays=30`).
+* **Service I/O `notification_service.dart`** (`flutter_local_notifications` + `timezone`) : `init` (plugin + fuseau **UTC** — planification inexacte, pas de plugin natif de fuseau, pas de permission « alarmes exactes »), `requestPermissions` (contextuel, iOS + Android 13), `showPriceIncrease` (immédiat), `scheduleRescanReminder` (**rappel « re-scanne » à +30 j, marche app fermée** = surveillance passive), `cancelAll`.
+* **Câblage** : `main` initialise le service ; `scan_screen` demande la permission au 1ᵉʳ scan, (re)programme le rappel à chaque scan, et notifie immédiatement une hausse détectée. `account_repository.signOut` annule les notifs.
+* **Natif** : `POST_NOTIFICATIONS` (AndroidManifest) ; `UNUserNotificationCenter.delegate` (AppDelegate iOS). Deps : `flutter_local_notifications: ^17.2.3`, `timezone: ^0.9.4` (API zonedSchedule/permissions **vérifiée** sur pub.dev 17.x).
+* Honnêteté : la vraie « surveillance 24/7 » côté serveur (push quand un fournisseur augmente ses tarifs) nécessite FCM/APNs + cron — mais MyFakt ne connaît un nouveau prix **que** si l'utilisateur re-scanne, donc le **rappel planifié** de re-scan EST le mécanisme de surveillance pertinent (une push serveur ne remplacerait pas le scan).
+
+> ⚠️ Notifications désormais **en place** (notifications locales). Reste (option future) : push serveur via FCM/APNs pour des relances hors app plus riches.
+
+
 ### Reste à faire (pistes)
 
 **Caméra de scan custom MyFakt (polish — plus tard)** ⭐

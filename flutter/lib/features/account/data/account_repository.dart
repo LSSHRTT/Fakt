@@ -1,4 +1,5 @@
 import '../../../core/config/supabase_client.dart';
+import '../../../core/notifications/notification_service.dart';
 import '../../../core/premium/premium_service.dart';
 
 /// Erreur présentable à l'utilisateur lors d'une opération sur le compte.
@@ -17,6 +18,7 @@ class AccountRepository {
 
   Future<void> signOut() {
     PremiumService.instance.clear();
+    NotificationService.instance.cancelAll(); // pas de rappel après déconnexion
     return supabase.auth.signOut();
   }
 

@@ -8,11 +8,13 @@ import '../../../core/widgets/fakt_brand.dart';
 /// `embedded` : true quand affiché comme onglet (pas de flèche retour).
 class PaywallScreen extends StatefulWidget {
   final Future<void> Function(String plan)? onSubscribe;
+  final Future<void> Function()? onRestore;
   final bool embedded;
   final int? savingsFound;
   const PaywallScreen({
     super.key,
     this.onSubscribe,
+    this.onRestore,
     this.embedded = false,
     this.savingsFound,
   });
@@ -88,6 +90,14 @@ class _PaywallScreenState extends State<PaywallScreen> {
             ),
             const SizedBox(height: 12),
             _trust(),
+            if (widget.onRestore != null) ...[
+              const SizedBox(height: 4),
+              TextButton(
+                onPressed: () => widget.onRestore!(),
+                child: Text('Restaurer mes achats',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12)),
+              ),
+            ],
           ],
         ),
       ),

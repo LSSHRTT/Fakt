@@ -7,10 +7,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/bill_category_style.dart';
 import '../../../core/engagement/engagement_service.dart';
+import '../../../core/notifications/notification_service.dart';
+import '../../../core/price_watch/price_increase.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../actions/presentation/letter_screen.dart';
 import '../../extraction/presentation/correction_screen.dart';
+import '../../price_watch/data/price_watch_repository.dart';
 import '../../result/presentation/result_screen.dart';
 import '../data/scan_repository.dart';
 import '../domain/analysis_outcome.dart';
@@ -26,6 +30,7 @@ class ScanScreen extends StatefulWidget {
 
 class _ScanScreenState extends State<ScanScreen> {
   final _repo = ScanRepository();
+  final _priceWatch = PriceWatchRepository();
   String _status = '';
   bool _busy = false;
   // Affiche le choix Scanner/Importer au lieu de lancer la caméra direct.
@@ -139,6 +144,37 @@ class _ScanScreenState extends State<ScanScreen> {
       final savings = outcome.comparison.savingsVsAvg ?? 0;
       await EngagementService.instance.recordScan(savings: savings.round());
 
+      // Détection de hausse de prix vs l'historique de la même catégorie
+      // (non bloquant : en cas d'échec, on n'affiche simplement pas d'alerte).
+      PriceIncrease? increase;
+      try {
+        final history = await _priceWatch.historyForCategory(bill.category.name);
+        increase = detectIncrease(
+          current: {
+            'id': billId,
+            'category': bill.category.name,
+            'total_amount_incl_tax': bill.billing.totalAmountInclTax,
+            'subscription_monthly': bill.contract?.subscriptionMonthly,
+            'period_start': bill.billing.periodStart?.toIso8601String(),
+            'period_end': bill.billing.periodEnd?.toIso8601String(),
+            'issue_date': bill.billing.issueDate?.toIso8601String(),
+          },
+          history: history,
+        );
+      } catch (_) {/* pas d'alerte plutôt qu'une fausse alerte */}
+
+      // Notifications : demande contextuelle (1er scan), (re)programme la
+      // surveillance passive, et notifie immédiatement une hausse détectée.
+      final notif = NotificationService.instance;
+      await notif.requestPermissions();
+      await notif.scheduleRescanReminder();
+      if (increase != null) {
+        await notif.showPriceIncrease(
+          increase,
+          categoryLabel: BillCategoryStyle.of(bill.category).label,
+        );
+      }
+
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(
         // `resCtx` = contexte de l'écran Résultat (valide tant qu'il est
@@ -150,6 +186,7 @@ class _ScanScreenState extends State<ScanScreen> {
           comparison: outcome.comparison,
           offers: outcome.offers,
           offersFraming: outcome.offersFraming,
+          priceIncrease: increase,
           onGenerateLetter: () => Navigator.of(resCtx).push(MaterialPageRoute(
             builder: (_) => LetterScreen(bill: bill, billId: billId),
           )),

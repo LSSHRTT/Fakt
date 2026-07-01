@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/bill_category_style.dart';
+import '../../../core/price_watch/price_increase.dart';
 import '../../../core/widgets/savings_gauge.dart';
 import '../../extraction/domain/bill.dart';
 import '../../scan/domain/analysis_outcome.dart' show SuggestedOffer, OffersFraming;
@@ -15,6 +16,7 @@ class ResultScreen extends StatelessWidget {
   final ComparisonResult comparison;
   final List<SuggestedOffer> offers;
   final OffersFraming offersFraming;
+  final PriceIncrease? priceIncrease;
   final VoidCallback? onGenerateLetter;
   final VoidCallback? onChangeProvider;
 
@@ -24,6 +26,7 @@ class ResultScreen extends StatelessWidget {
     required this.comparison,
     this.offers = const [],
     this.offersFraming = OffersFraming.info,
+    this.priceIncrease,
     this.onGenerateLetter,
     this.onChangeProvider,
   });
@@ -51,6 +54,12 @@ class ResultScreen extends StatelessWidget {
           Center(child: _CategoryChip(style: BillCategoryStyle.of(bill.category))),
           const SizedBox(height: 16),
 
+          // --- Alerte hausse de prix (vs facture précédente de la catégorie) ---
+          if (priceIncrease != null) ...[
+            _PriceIncreaseBanner(increase: priceIncrease!),
+            const SizedBox(height: 16),
+          ],
+
           // --- Carte économie (le héros de l'écran) ---
           if (hasComparison)
             _SavingsHero(
@@ -70,6 +79,12 @@ class ResultScreen extends StatelessWidget {
             ),
 
           const SizedBox(height: 20),
+
+          // --- Alerte hausse de prix (vs facture précédente même catégorie) ---
+          if (priceIncrease != null) ...[
+            _PriceIncreaseBanner(increase: priceIncrease!),
+            const SizedBox(height: 20),
+          ],
 
           // --- Détail chiffré ---
           if (hasComparison) ...[
@@ -397,6 +412,65 @@ class _FactRow extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// Bannière d'alerte quand une hausse de prix est détectée par rapport à la
+/// facture précédente de la même catégorie. Couleur d'avertissement (ambre).
+class _PriceIncreaseBanner extends StatelessWidget {
+  final PriceIncrease increase;
+  const _PriceIncreaseBanner({required this.increase});
+
+  static const _amber = Color(0xFFF59E0B);
+
+  String _euros(double v) {
+    final r = (v * 10).round() / 10;
+    final s = r == r.roundToDouble()
+        ? r.round().toString()
+        : r.toStringAsFixed(1).replaceAll('.', ',');
+    return '$s €';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = (increase.deltaPct * 100).round();
+    final since = increase.previousDate;
+    final sinceStr = since == null
+        ? ''
+        : ' depuis ${since.month.toString().padLeft(2, '0')}/${since.year}';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _amber.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _amber.withValues(alpha: .4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.trending_up_rounded, color: _amber, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Hausse de prix détectée',
+                  style: TextStyle(
+                      color: _amber, fontWeight: FontWeight.w800, fontSize: 14),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '+${_euros(increase.deltaMonthly)}/mois (+$pct %)$sinceStr, '
+                  'soit ~${_euros(increase.deltaAnnual)}/an de plus.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _InfoBanner extends StatelessWidget {

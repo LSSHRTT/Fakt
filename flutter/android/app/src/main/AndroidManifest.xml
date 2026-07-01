@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Notifications locales (alertes hausse de prix + rappel de surveillance).
+         Requise depuis Android 13 (API 33). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="MyFakt"
         android:name="${applicationName}"

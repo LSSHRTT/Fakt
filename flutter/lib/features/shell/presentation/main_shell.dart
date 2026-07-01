@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/billing/billing_service.dart';
 import '../../../core/engagement/engagement_nudges.dart';
 import '../../../core/premium/premium_service.dart';
 import '../../../core/usage/usage_limits.dart' show kFreeScansPerMonth;
@@ -35,7 +36,32 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    _initBilling();
     _load();
+  }
+
+  /// Démarre l'écoute des achats intégrés. Un achat abouti est validé par le
+  /// webhook (bascule is_premium) puis on rafraîchit l'UI.
+  void _initBilling() {
+    final billing = BillingService.instance;
+    billing.onPremiumGranted = () {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Bienvenue dans Premium ! 🎉 Tout est débloqué.')),
+      );
+      _load(); // relit is_premium + quotas
+    };
+    billing.onError = (msg) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    };
+    billing.start();
+  }
+
+  @override
+  void dispose() {
+    BillingService.instance.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -77,15 +103,17 @@ class _MainShellState extends State<MainShell> {
       builder: (_) => PaywallScreen(
         savingsFound: _summary?.totalSavings.round(),
         onSubscribe: _subscribe,
+        onRestore: BillingService.instance.restore,
       ),
     ));
   }
 
   Future<void> _subscribe(String plan) async {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Premium bientôt disponible — merci de ton intérêt !')),
-    );
+    // Lance l'achat via le store. Le déblocage effectif (is_premium) se fait au
+    // retour du store, via le purchaseStream -> webhook -> onPremiumGranted.
+    final launched = await BillingService.instance.buy(plan);
+    if (!mounted || launched) return;
+    // Si l'achat n'a pas pu être lancé, onError a déjà informé l'utilisateur.
   }
 
   @override
@@ -97,6 +125,7 @@ class _MainShellState extends State<MainShell> {
         embedded: true,
         savingsFound: _summary?.totalSavings.round(),
         onSubscribe: _subscribe,
+        onRestore: BillingService.instance.restore,
       ),
       SettingsScreen(
         email: _account.email,

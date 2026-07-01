@@ -23,6 +23,9 @@
   - **Meilleures offres du moment sur chaque scan** — même quand on est bien placé (discours adapté), avec label/prix/badge. Sources fournisseurs massivement enrichies (dont **banque** + **santé**).
   - **Historique re-consultable (Premium)** : rouvrir n'importe quelle facture (résultat rejoué depuis le JSON conservé) ; upsell pour les comptes gratuits.
   - **Pop-ups de rétention** : célébration 1re économie, upsell premium contextualisé, demande de note (`in_app_review`), rappel « reviens scanner ».
+- **Vague 2026-07-01 (bis)** (poussée, à rebuild + tester) :
+  - **Facturation Premium réelle** : achats intégrés `in_app_purchase` (abonnements mensuel/annuel) + webhook `validate-purchase` qui bascule `profiles.is_premium` via service_role, **protégé par un trigger anti auto-attribution**. Bouton « Restaurer mes achats ». *Reste côté toi : créer les produits App Store Connect / Play Console + durcir la vérif du reçu côté serveur (voir `plan.md`).*
+  - **Alertes de hausse de prix** : détection au scan (bannière si +5 % et +1 €/mois vs facture précédente de la catégorie). Surveillance 24/7 en fond = évolution Premium.
 
 ## 🧑‍💻 À TOI (ne nécessite pas de code)
 - [ ] **Tester l'extraction** sur 2-3 vraies factures (élec, mobile, assurance) → valider la qualité.
@@ -36,7 +39,8 @@
 ## 🛠️ À coder (sur ton feu vert — nécessitent rebuild + test)
 - **Caméra de scan custom MyFakt** aussi performante que le natif (détection de bords) — cf. `plan.md` « Reste à faire ».
 - **Plus de catégories de comparaison** : **santé** ajoutée (réf. mutuelle sourcée) ✅, **banque** = offres banques en ligne sans frais ✅. **Eau** volontairement sans offre de changement (monopole local — on ne promet pas l'impossible). Reste : affiner une métrique dédiée banque (frais annuels) et eau (€/m³).
-- **Facturation Premium** : brancher `in_app_purchase`/RevenueCat + webhook qui bascule `profiles.is_premium` (colonne prête).
+- **Facturation Premium** : `in_app_purchase` branché (abonnements mensuel/annuel) + Edge Function `validate-purchase` (webhook service_role) qui bascule `profiles.is_premium`. Migration `0011` durcit l'écriture (trigger anti auto-attribution). **Reste (toi)** : créer les produits dans App Store Connect / Play Console (`myfakt_premium_monthly`, `myfakt_premium_yearly`), déployer `validate-purchase`, et brancher la vraie vérification de reçu Apple/Google (le squelette est en place).
+- **Alertes de hausse de prix** : détection branchée sur chaque scan (comparaison mensuelle normalisée vs la facture précédente de la même catégorie) → bannière sur l'écran résultat. **Reste (plus tard)** : surveillance automatique en fond (cron + push) pour le discours « Surveillance 24/7 ».
 
 ## 📌 Ordre conseillé
 1. **Rebuild** (écrans + icône + PDF) → app propre.
