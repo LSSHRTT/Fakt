@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/pressable.dart';
 import '../../../core/billing/billing_service.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/engagement/engagement_nudges.dart';
@@ -196,19 +197,41 @@ class _FaktTabBar extends StatelessWidget {
     final active = index == i;
     final color = active ? AppColors.accent : AppColors.muted;
     return Expanded(
-      child: InkWell(
+      child: Pressable(
         onTap: () => onSelect(i),
-        borderRadius: BorderRadius.circular(12),
+        scale: 0.9,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: color, size: 24),
+              AnimatedScale(
+                scale: active ? 1.15 : 1,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                child: Icon(icon, color: color, size: 24),
+              ),
               const SizedBox(height: 3),
-              Text(label,
-                  style: TextStyle(
-                      color: color, fontSize: 10.5, fontWeight: FontWeight.w600)),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 220),
+                style: TextStyle(
+                    color: color,
+                    fontSize: 10.5,
+                    fontWeight: active ? FontWeight.w800 : FontWeight.w600),
+                child: Text(label),
+              ),
+              const SizedBox(height: 3),
+              // Indicateur animé sous l'onglet actif.
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOut,
+                height: 3,
+                width: active ? 18 : 0,
+                decoration: BoxDecoration(
+                  color: AppColors.accent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
             ],
           ),
         ),
@@ -218,9 +241,9 @@ class _FaktTabBar extends StatelessWidget {
 
   Widget _scanFab() {
     return Expanded(
-      child: GestureDetector(
+      child: Pressable(
         onTap: onScan,
-        behavior: HitTestBehavior.opaque,
+        scale: 0.9,
         child: Center(
           child: Container(
             width: 52,
@@ -228,13 +251,7 @@ class _FaktTabBar extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: AppColors.brandGradient,
               borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.accent.withValues(alpha: .5),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              boxShadow: AppShadows.glow(AppColors.accent, strength: .5),
             ),
             child: const Icon(Icons.camera_alt, color: AppColors.onAccent, size: 24),
           ),

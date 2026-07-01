@@ -21,9 +21,54 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  // Ambiance de fond (halo discret derrière les écrans).
+  static const ambientGradient = LinearGradient(
+    colors: [Color(0xFF0E141B), AppColors.bg],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
 }
 
-const double kRadius = 16;
+/// Rayons de bordure standard (cohérence des arrondis).
+abstract class AppRadius {
+  static const double sm = 10;
+  static const double md = 16;
+  static const double lg = 20;
+  static const double xl = 28;
+  static const double pill = 999;
+}
+
+/// Échelle d'espacement (multiples de 4) — marges/paddings cohérents.
+abstract class AppSpace {
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
+  static const double xxl = 32;
+}
+
+/// Ombres réutilisables (douces + halo coloré).
+abstract class AppShadows {
+  static List<BoxShadow> get soft => [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: .35),
+          blurRadius: 24,
+          offset: const Offset(0, 12),
+        ),
+      ];
+
+  static List<BoxShadow> glow(Color color, {double strength = .35}) => [
+        BoxShadow(
+          color: color.withValues(alpha: strength),
+          blurRadius: 30,
+          offset: const Offset(0, 16),
+        ),
+      ];
+}
+
+const double kRadius = AppRadius.md;
 
 ThemeData buildAppTheme() {
   final scheme = ColorScheme.fromSeed(
@@ -85,10 +130,29 @@ ThemeData buildAppTheme() {
       ),
     ),
     dividerTheme: const DividerThemeData(color: Color(0xFF1A212A), thickness: 1),
-    snackBarTheme: const SnackBarThemeData(
+    cardTheme: CardThemeData(
+      color: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: const BorderSide(color: AppColors.border),
+      ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.surfaceHigh,
-      contentTextStyle: TextStyle(color: AppColors.text),
+      contentTextStyle: const TextStyle(color: AppColors.text),
       behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
     ),
   );
 }

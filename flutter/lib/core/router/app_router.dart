@@ -38,8 +38,14 @@ GoRouter buildRouter() {
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       // Coque à onglets : Accueil · Factures · Premium · Réglages.
       GoRoute(path: '/', builder: (_, __) => const MainShell()),
-      GoRoute(path: '/scan', builder: (_, __) => const ScanScreen()),
-      GoRoute(path: '/parrainage', builder: (_, __) => const ReferralScreen()),
+      GoRoute(
+        path: '/scan',
+        pageBuilder: (_, __) => _fadeThrough(const ScanScreen()),
+      ),
+      GoRoute(
+        path: '/parrainage',
+        pageBuilder: (_, __) => _fadeThrough(const ReferralScreen()),
+      ),
       // Paywall poussé en plein écran (depuis le nudge du résultat, p.ex.).
       GoRoute(
         path: '/premium',
@@ -53,6 +59,27 @@ GoRouter buildRouter() {
         ),
       ),
     ],
+  );
+}
+
+/// Transition « fade-through » (fondu + léger zoom/glissement) pour les écrans
+/// poussés — plus fluide et premium que la bascule par défaut.
+CustomTransitionPage<void> _fadeThrough(Widget child) {
+  return CustomTransitionPage<void>(
+    child: child,
+    transitionDuration: const Duration(milliseconds: 320),
+    reverseTransitionDuration: const Duration(milliseconds: 240),
+    transitionsBuilder: (context, animation, secondary, child) {
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero)
+              .animate(curved),
+          child: child,
+        ),
+      );
+    },
   );
 }
 
