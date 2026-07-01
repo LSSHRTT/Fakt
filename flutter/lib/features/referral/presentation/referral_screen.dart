@@ -76,6 +76,14 @@ class _ReferralScreenState extends State<ReferralScreen> {
       );
       return;
     }
+    // Garde-fou immédiat : on ne peut pas utiliser son propre code (le serveur
+    // le refuse aussi, mais autant éviter l'aller-retour).
+    if (_myCode != null && code == normalizeReferralCode(_myCode!)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tu ne peux pas utiliser ton propre code 😉')),
+      );
+      return;
+    }
     setState(() => _redeeming = true);
     try {
       await _repo.redeem(code);
