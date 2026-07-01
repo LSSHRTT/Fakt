@@ -18,7 +18,7 @@ void main() {
     testWidgets('e-mail invalide -> message d\'erreur, pas d\'envoi', (tester) async {
       await _pump(tester, const LoginScreen());
       await tester.enterText(find.byType(TextField), 'pas-un-email');
-      await tester.tap(find.text('Recevoir un lien de connexion'));
+      await tester.tap(find.text('Recevoir mon code'));
       await tester.pump();
       expect(find.text('Adresse e-mail invalide'), findsOneWidget);
     });
@@ -26,7 +26,7 @@ void main() {
     testWidgets('affiche le champ e-mail et le bouton', (tester) async {
       await _pump(tester, const LoginScreen());
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.text('Recevoir un lien de connexion'), findsOneWidget);
+      expect(find.text('Recevoir mon code'), findsOneWidget);
     });
   });
 
