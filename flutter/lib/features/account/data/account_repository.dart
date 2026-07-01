@@ -1,4 +1,5 @@
 import '../../../core/config/supabase_client.dart';
+import '../../../core/premium/premium_service.dart';
 
 /// Erreur présentable à l'utilisateur lors d'une opération sur le compte.
 class AccountException implements Exception {
@@ -14,7 +15,10 @@ class AccountException implements Exception {
 class AccountRepository {
   String? get email => supabase.auth.currentUser?.email;
 
-  Future<void> signOut() => supabase.auth.signOut();
+  Future<void> signOut() {
+    PremiumService.instance.clear();
+    return supabase.auth.signOut();
+  }
 
   /// Supprime définitivement le compte et toutes les données associées,
   /// puis déconnecte l'appareil. Irréversible.

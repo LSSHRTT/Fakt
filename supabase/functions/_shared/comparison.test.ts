@@ -9,6 +9,9 @@ import {
   annualConsumption,
   annualCostUser,
   computeComparison,
+  toOffer,
+  sortOffers,
+  offersFraming,
 } from "./comparison.ts";
 
 test("metricFor : énergie -> unit_price_kwh, reste -> monthly_avg", () => {
@@ -110,4 +113,37 @@ test("computeComparison : assurance auto via total facturé (sans abonnement men
   assert.equal(r.market_avg_annual, 750);
   assert.ok(r.savings_vs_avg != null && r.savings_vs_avg > 200);
   assert.equal(r.is_well_positioned, false);
+});
+
+// ============ Offres du moment ============
+
+test("toOffer : lien affilié prioritaire sur le site officiel", () => {
+  assert.equal(toOffer({ name: "A", website: "https://a.fr", affiliate_url: "https://aff.a" }).url, "https://aff.a");
+  assert.equal(toOffer({ name: "B", website: "https://b.fr", affiliate_url: null }).url, "https://b.fr");
+  assert.equal(toOffer({ name: "C" }).url, null);
+  assert.equal(toOffer({ name: "D", monthly_price: 9.99, offer_label: "Forfait", highlight: true }).monthly_price, 9.99);
+  assert.equal(toOffer({ name: "D", highlight: true }).highlight, true);
+  assert.equal(toOffer({ name: "E" }).highlight, false);
+});
+
+test("sortOffers : mises en avant d'abord, puis prix croissant, prix inconnu en dernier", () => {
+  const rows = [
+    { name: "Cher", monthly_price: 30 },
+    { name: "SansPrix" },
+    { name: "PasCher", monthly_price: 10 },
+    { name: "Star", monthly_price: 25, highlight: true },
+  ];
+  const sorted = sortOffers(rows);
+  assert.deepEqual(sorted.map((o) => o.name), ["Star", "PasCher", "Cher", "SansPrix"]);
+});
+
+test("sortOffers : déduplique par nom", () => {
+  const sorted = sortOffers([{ name: "X" }, { name: "X" }, { name: "Y" }]);
+  assert.equal(sorted.length, 2);
+});
+
+test("offersFraming : économie -> savings, bien placé -> already_good, pas de compa -> info", () => {
+  assert.equal(offersFraming({ comparison_available: true, is_well_positioned: false, savings_vs_avg: 120 }), "savings");
+  assert.equal(offersFraming({ comparison_available: true, is_well_positioned: true, savings_vs_avg: 0 }), "already_good");
+  assert.equal(offersFraming({ comparison_available: false, reason: "no_market_reference" }), "info");
 });

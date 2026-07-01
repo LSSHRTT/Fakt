@@ -183,6 +183,46 @@ Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) 
 * `numeric` (pas `float`) pour tous les montants ; cohérence vérifiée entre schéma JSON, enum SQL et modèle Flutter.
 * Comparaison : économie **jamais surévaluée**, masquée si référence marché absente.
 
+### Vague « offres du moment + rétention + PDF pro + historique premium » (maj 2026-07-01)
+
+Gros lot d'améliorations produit (backend testé node ; Flutter vérifié en CI).
+
+**1. Sources massivement enrichies (`0008_providers_offers.sql`, `0009_market_prices_sante.sql`)**
+* `providers` étendu : colonnes `offer_label`, `monthly_price`, `highlight`, `source`, `updated_at` (idempotent). `monthly_price` laissé NULL tant que non sourcé (règle « jamais inventer » — le pipeline d'affiliation le remplira).
+* Beaucoup plus de fournisseurs réels (sites officiels vérifiés) sur toutes les catégories switchables, **dont deux nouvelles** : `assurance_sante` (Alan, April, Harmonie, MGEN, Malakoff…) et `banque` (BoursoBank, Fortuneo, Hello bank!, Monabanq, BforBank, Revolut, N26).
+* **Décision d'honnêteté** : `eau` = monopole local → **aucune offre « changer »** (non seedée en offres). On analyse mais on ne promet pas un changement impossible.
+* `market_prices` : ajout `assurance_sante` (≈ 50 €/mois, moyenne nationale sourcée, p25 NULL car forte dispersion par âge — choix conservateur). banque/eau : pas de référence numérique (métrique inadaptée → documenté, pas d'invention).
+
+**2. Meilleures offres du moment sur CHAQUE scan (`compare-bill` + `comparison.ts`)**
+* `comparison.ts` : helpers **purs** `toOffer` / `sortOffers` (mise en avant d'abord, puis prix croissant, prix inconnu en dernier, dédup) / `offersFraming` (`savings` | `already_good` | `info`).
+* `compare-bill/index.ts` : renvoie **toujours** `best_offers` (triées, avec label/prix/highlight) + `offers_framing`, même quand l'utilisateur est **bien placé** (discours adapté). `suggested_providers` conservé (compat descendante). La `savings_action` reste gatée au seuil 50 €/an.
+* **Tests** : +4 cas node (`comparison.test.ts`) → **30 tests node ✅** (toOffer, tri, dédup, framing).
+
+**3. Génération PDF de la lettre — vraie lettre commerciale (`letter_templates.dart`, `letter_repository.dart`)**
+* `letter_templates.dart` refactoré : `LetterSpec` (objet, référence, LRAR, paragraphes, formule) exposé via `spec()`. `body()` est désormais **composé** à partir de `spec()` (source de vérité unique) — les sous-chaînes testées (`L.224-15`, `2014-344`, `résilier le contrat`, absence de loi inapplicable pour la générique) sont conservées.
+* `letter_repository.buildPdf` : mise en page pro (bloc expéditeur haut-gauche, bloc destinataire à droite, date, mention **LRAR** en gras/italique le cas échéant, **objet en gras**, référence, corps **justifié** avec interlignage, signature à droite, pied de page discret « Généré avec MyFakt » + puce de marque). Polices Unicode (OpenSans regular+bold) via `ThemeData.withFont`, repli `ThemeData.base()` hors-ligne.
+
+**4. Historique re-consultable — réservé premium (`0010_profiles_premium.sql`, premium/history)**
+* `0010` : `profiles.is_premium` + `premium_since` (basculés plus tard par le webhook de facturation).
+* `core/premium/premium_service.dart` : `isPremium()` (lecture `profiles.is_premium`, cache session, `clear()` à la déconnexion).
+* `features/history/data/history_repository.dart` : `list()` (charge aussi `raw_extraction`) + `replay(billRow)` → reconstruit le `Bill` depuis `raw_extraction` (pas de re-scan, l'image est supprimée) et recalcule comparaison + offres via `compare-bill`.
+* `history_screen.dart` réécrit : items **cliquables** (chevron). Premium → rejeu + `ResultScreen` (avec lettre/offres). Gratuit → **bottom sheet** d'upsell (« re-consulte toutes tes factures ») → `/premium`.
+* `account_repository.signOut` vide le cache premium.
+
+**5. Écran résultat — offres du moment affichées même si bien placé (`analysis_outcome.dart`, `result_screen.dart`)**
+* `SuggestedOffer` enrichi (`label`, `monthlyPrice`, `highlight`) ; `OffersFraming` ; `parseAnalysis` lit `best_offers` (fallback `suggested_providers`) + `offers_framing`.
+* `result_screen` : section « **Meilleures offres du moment** » (titre + note selon framing : économie / déjà bien placé / info), lignes d'offre avec **badge « Populaire »**, label et « dès X €/mois » si sourcé. `scan_screen` passe `offersFraming`.
+
+**6. Notifications & pop-ups de rétention (`core/engagement/*`)**
+* Logique **pure testée** (`engagement_logic.dart` + `test/engagement_logic_test.dart`) : `postScanNudge` (célébration 1re économie → upsell premium → demande de note) et `shouldRemindToScan` (relance si inactif ≥ 14 j, au plus 1×/semaine).
+* `engagement_service.dart` : persistance `shared_preferences` (compteurs scans/lettres, dernière économie, dates, flags note/célébration).
+* `engagement_nudges.dart` : dialogues (célébration 🎉, upsell premium contextualisé) + **demande de note native** (`in_app_review`, no-op propre si indisponible) + **bannière « reviens scanner »** (SnackBar avec action).
+* Câblage : `scan_screen.recordScan(savings)`, `letter_screen.recordLetter()`, `main_shell` déclenche le pop-up post-scan au retour et le rappel au chargement.
+* **Deps** ajoutées : `shared_preferences`, `in_app_review` (pas de config native lourde).
+
+> ⚠️ Environnement de dev sans SDK Flutter : le Dart n'a **pas** été compilé localement — validé par revue + **CI** (`flutter analyze`/`flutter test`/`build_runner`). Backend node re-testé **30 ✅**.
+
+
 ### Reste à faire (pistes)
 
 **Caméra de scan custom MyFakt (polish — plus tard)** ⭐

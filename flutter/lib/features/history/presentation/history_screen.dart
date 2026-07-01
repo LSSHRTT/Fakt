@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/config/supabase_client.dart';
+import '../../../core/premium/premium_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
+import '../../actions/presentation/letter_screen.dart';
+import '../../result/presentation/result_screen.dart';
+import '../data/history_repository.dart';
 
 /// Historique des factures scannées.
+///
+/// Premium : chaque facture est re-consultable (on rejoue le résultat depuis le
+/// JSON conservé). Gratuit : la liste reste visible, mais l'ouverture propose
+/// de passer premium (la re-consultation est incluse dans l'abonnement).
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
   @override
@@ -13,20 +21,118 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
+  final _repo = HistoryRepository();
   late Future<List<Map<String, dynamic>>> _future;
+  bool _opening = false;
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    _future = _repo.list();
+    // Pré-charge le statut premium (met en cache pour l'affichage des cadenas).
+    PremiumService.instance.isPremium();
   }
 
-  Future<List<Map<String, dynamic>>> _load() async {
-    final rows = await supabase
-        .from('bills')
-        .select('id, category, provider_raw_name, total_amount_incl_tax, created_at')
-        .order('created_at', ascending: false);
-    return List<Map<String, dynamic>>.from(rows);
+  Future<void> _onTapBill(Map<String, dynamic> billRow) async {
+    if (_opening) return;
+    final premium = await PremiumService.instance.isPremium();
+    if (!mounted) return;
+
+    if (!premium) {
+      _showPremiumNudge();
+      return;
+    }
+
+    setState(() => _opening = true);
+    try {
+      final outcome = await _repo.replay(billRow);
+      if (!mounted) return;
+      if (outcome == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Détail indisponible pour cette facture.')),
+        );
+        return;
+      }
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (resCtx) => ResultScreen(
+          bill: outcome.bill,
+          comparison: outcome.comparison,
+          offers: outcome.offers,
+          offersFraming: outcome.offersFraming,
+          onGenerateLetter: () => Navigator.of(resCtx).push(MaterialPageRoute(
+            builder: (_) => LetterScreen(bill: outcome.bill, billId: outcome.billId),
+          )),
+          onChangeProvider: () => Navigator.of(resCtx).push(MaterialPageRoute(
+            builder: (_) => LetterScreen(bill: outcome.bill, billId: outcome.billId),
+          )),
+        ),
+      ));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Impossible d\'ouvrir cette facture. Réessaie.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  void _showPremiumNudge() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetCtx) => Padding(
+        padding: const EdgeInsets.fromLTRB(22, 22, 22, 30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.premium.withValues(alpha: .16),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.workspace_premium, color: AppColors.premium, size: 30),
+            ),
+            const SizedBox(height: 14),
+            const Text('Re-consulte toutes tes factures',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Text(
+              'Avec Premium, rouvre n\'importe quelle facture scannée : analyse, '
+              'comparaison à jour et meilleures offres du moment — autant de fois que tu veux.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted, fontSize: 13.5, height: 1.4),
+            ),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.of(sheetCtx).pop();
+                context.push('/premium');
+              },
+              icon: const Icon(Icons.auto_awesome, size: 18),
+              label: const Text('Découvrir Premium'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.premium,
+                foregroundColor: const Color(0xFF1A1303),
+                minimumSize: const Size.fromHeight(50),
+                textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () => Navigator.of(sheetCtx).pop(),
+              child: Text('Plus tard', style: TextStyle(color: AppColors.muted)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -34,66 +140,87 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final euro = NumberFormat.currency(locale: 'fr_FR', symbol: '€', decimalDigits: 0);
     return Scaffold(
       appBar: AppBar(title: const Text('Mes factures')),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _future,
-        builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: AppColors.accent));
-          }
-          if (snap.hasError) {
-            return Center(child: Text('Erreur de chargement.\n${snap.error}', textAlign: TextAlign.center));
-          }
-          final items = snap.data ?? [];
-          if (items.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.inbox_outlined, size: 56, color: AppColors.muted),
-                    const SizedBox(height: 12),
-                    Text('Aucune facture pour l\'instant.\nScanne ta première facture !',
-                        textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
-                  ],
-                ),
-              ),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async => setState(() => _future = _load()),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (_, i) {
-                final b = items[i];
-                final date = DateTime.tryParse(b['created_at'] ?? '');
-                final amount = b['total_amount_incl_tax'];
-                final style = BillCategoryStyle.fromKey(b['category']);
-                return Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: ListTile(
-                    leading: style.avatar(),
-                    title: Text(b['provider_raw_name'] ?? 'Fournisseur inconnu'),
-                    subtitle: Text([
-                      style.label,
-                      if (date != null) DateFormat('dd/MM/yyyy').format(date),
-                    ].join(' · ')),
-                    trailing: Text(
-                      amount == null ? '—' : euro.format(amount),
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+      body: Stack(
+        children: [
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: _future,
+            builder: (context, snap) {
+              if (snap.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator(color: AppColors.accent));
+              }
+              if (snap.hasError) {
+                return Center(child: Text('Erreur de chargement.\n${snap.error}', textAlign: TextAlign.center));
+              }
+              final items = snap.data ?? [];
+              if (items.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.inbox_outlined, size: 56, color: AppColors.muted),
+                        const SizedBox(height: 12),
+                        Text('Aucune facture pour l\'instant.\nScanne ta première facture !',
+                            textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+                      ],
                     ),
                   ),
                 );
-              },
+              }
+              final premium = PremiumService.instance;
+              return RefreshIndicator(
+                onRefresh: () async {
+                  await premium.isPremium(refresh: true);
+                  setState(() => _future = _repo.list());
+                },
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) {
+                    final b = items[i];
+                    final date = DateTime.tryParse(b['created_at'] ?? '');
+                    final amount = b['total_amount_incl_tax'];
+                    final style = BillCategoryStyle.fromKey(b['category']);
+                    return Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: ListTile(
+                        onTap: () => _onTapBill(b),
+                        leading: style.avatar(),
+                        title: Text(b['provider_raw_name'] ?? 'Fournisseur inconnu'),
+                        subtitle: Text([
+                          style.label,
+                          if (date != null) DateFormat('dd/MM/yyyy').format(date),
+                        ].join(' · ')),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              amount == null ? '—' : euro.format(amount),
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.chevron_right, color: AppColors.muted, size: 20),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+          if (_opening)
+            Container(
+              color: Colors.black26,
+              child: const Center(child: CircularProgressIndicator(color: AppColors.accent)),
             ),
-          );
-        },
+        ],
       ),
     );
   }

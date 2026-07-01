@@ -18,10 +18,11 @@
 
 ## 🔁 À rebuild (code déjà poussé, attend un build Codemagic)
 - Correctif **écrans vides** + nouvelle **icône** + **compression**.
-- Correctif **génération PDF** lettre de résiliation (police Unicode + ordre).
-- **UI « Offres à considérer »** sur l'écran résultat (backend + front prêts ✅, dépendance `url_launcher`).
-- **Fix bouton « Générer ma lettre »** sans effet (contexte de navigation périmé après le scan).
-- **Import PDF/photo** depuis l'écran de scan (en plus de la caméra) — `file_picker` + rendu PDF via `printing`.
+- **Vague 2026-07-01** (poussée, à rebuild + tester) :
+  - **Lettre PDF pro** : vraie mise en page commerciale (blocs expéditeur/destinataire, objet gras, LRAR, corps justifié, signature, pied de marque).
+  - **Meilleures offres du moment sur chaque scan** — même quand on est bien placé (discours adapté), avec label/prix/badge. Sources fournisseurs massivement enrichies (dont **banque** + **santé**).
+  - **Historique re-consultable (Premium)** : rouvrir n'importe quelle facture (résultat rejoué depuis le JSON conservé) ; upsell pour les comptes gratuits.
+  - **Pop-ups de rétention** : célébration 1re économie, upsell premium contextualisé, demande de note (`in_app_review`), rappel « reviens scanner ».
 
 ## 🧑‍💻 À TOI (ne nécessite pas de code)
 - [ ] **Tester l'extraction** sur 2-3 vraies factures (élec, mobile, assurance) → valider la qualité.
@@ -34,7 +35,8 @@
 
 ## 🛠️ À coder (sur ton feu vert — nécessitent rebuild + test)
 - **Caméra de scan custom MyFakt** aussi performante que le natif (détection de bords) — cf. `plan.md` « Reste à faire ».
-- **Plus de catégories de comparaison** (banque, santé, eau) — quand une source fiable est trouvée (jamais d'invention).
+- **Plus de catégories de comparaison** : **santé** ajoutée (réf. mutuelle sourcée) ✅, **banque** = offres banques en ligne sans frais ✅. **Eau** volontairement sans offre de changement (monopole local — on ne promet pas l'impossible). Reste : affiner une métrique dédiée banque (frais annuels) et eau (€/m³).
+- **Facturation Premium** : brancher `in_app_purchase`/RevenueCat + webhook qui bascule `profiles.is_premium` (colonne prête).
 
 ## 📌 Ordre conseillé
 1. **Rebuild** (écrans + icône + PDF) → app propre.

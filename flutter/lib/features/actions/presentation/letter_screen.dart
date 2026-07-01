@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/engagement/engagement_service.dart';
 import '../../extraction/domain/bill.dart';
 import '../data/letter_repository.dart';
 import '../data/letter_templates.dart';
@@ -61,6 +62,10 @@ class _LetterScreenState extends State<LetterScreen> {
       final pdf = await _repo.buildPdf(_kind, _vars);
       // Le partage du PDF est l'essentiel -> on le fait AVANT la trace en base.
       await Printing.sharePdf(bytes: pdf, filename: 'resiliation_myfakt.pdf');
+      // Rétention : compte la lettre générée (déclenche la demande de note).
+      try {
+        await EngagementService.instance.recordLetter();
+      } catch (_) {/* non bloquant */}
       // Trace best-effort : ne doit JAMAIS empêcher la génération du PDF.
       try {
         await _repo.recordGeneratedLetter(kind: _kind, billId: widget.billId);

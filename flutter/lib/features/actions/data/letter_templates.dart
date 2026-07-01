@@ -6,6 +6,24 @@ import '../../extraction/domain/bill.dart';
 /// préavis contractuel.
 enum LetterKind { energie, assuranceHamon, mutuelleInfraAnnuelle, telecomChatel, generique }
 
+/// Représentation structurée d'une lettre : permet une mise en page PDF
+/// professionnelle (blocs expéditeur/destinataire, objet, corps, signature)
+/// plutôt qu'un unique bloc de texte. `body()` reste la source de vérité testée.
+class LetterSpec {
+  final String subject; // sans le préfixe « Objet : »
+  final String referenceLabel; // ex. « Référence client »
+  final bool registeredMail; // mention LRAR recommandée
+  final List<String> paragraphs; // corps (variables {{...}} incluses)
+  final String closing; // formule de politesse
+  const LetterSpec({
+    required this.subject,
+    required this.referenceLabel,
+    required this.registeredMail,
+    required this.paragraphs,
+    this.closing = 'Je vous prie d\'agréer, Madame, Monsieur, mes salutations distinguées.',
+  });
+}
+
 class LetterTemplates {
   /// Choisit le bon cadre légal à partir de la catégorie de la facture.
   static LetterKind kindFor(BillCategory category) {
@@ -60,111 +78,73 @@ class LetterTemplates {
     }
   }
 
-  /// Corps de la lettre, variables `{{...}}` à substituer.
-  static String body(LetterKind kind) {
+  /// Contenu structuré de la lettre (objet, référence, corps, signature).
+  /// Source de vérité unique : `body()` et le PDF en dérivent tous les deux.
+  static LetterSpec spec(LetterKind kind) {
     switch (kind) {
       case LetterKind.energie:
-        return _header + '''
-
-Objet : Résiliation de mon contrat de fourniture d'énergie
-Référence client : {{contract_number}}
-
-Madame, Monsieur,
-
-Par la présente, je vous informe de ma décision de résilier mon contrat de
-fourniture d'énergie ({{plan_name}}) référencé ci-dessus.
-
-S'agissant d'un contrat résidentiel sans engagement, cette résiliation
-intervient sans frais ni préavis, conformément à l'article L.224-15 du Code
-de la consommation. Je vous demande de la prendre en compte à la date du
-{{effective_date}}.
-
-Je vous remercie de me transmettre une facture de clôture ainsi que, le cas
-échéant, le remboursement du trop-perçu.
-
-Je vous prie d'agréer, Madame, Monsieur, mes salutations distinguées.
-
-{{customer_name}}''';
-
+        return const LetterSpec(
+          subject: 'Résiliation de mon contrat de fourniture d\'énergie',
+          referenceLabel: 'Référence client',
+          registeredMail: false,
+          paragraphs: [
+            'Par la présente, je vous informe de ma décision de résilier mon contrat de fourniture d\'énergie ({{plan_name}}) référencé ci-dessus.',
+            'S\'agissant d\'un contrat résidentiel sans engagement, cette résiliation intervient sans frais ni préavis, conformément à l\'article L.224-15 du Code de la consommation. Je vous demande de la prendre en compte à la date du {{effective_date}}.',
+            'Je vous remercie de me transmettre une facture de clôture ainsi que, le cas échéant, le remboursement du trop-perçu.',
+          ],
+        );
       case LetterKind.assuranceHamon:
-        return _header + '''
-
-Objet : Résiliation de mon contrat d'assurance (Loi Hamon)
-Numéro de contrat : {{contract_number}}
-Lettre recommandée avec accusé de réception
-
-Madame, Monsieur,
-
-Mon contrat d'assurance {{plan_name}} étant souscrit depuis plus d'un an, je
-souhaite y mettre fin en application de la loi n° 2014-344 du 17 mars 2014
-(loi Hamon), qui autorise la résiliation à tout moment, sans frais ni pénalité.
-
-La résiliation prendra effet un mois après réception de la présente, soit le
-{{effective_date}}. Je vous remercie de me confirmer la date de prise d'effet
-et de me rembourser la fraction de cotisation non courue.
-
-Je vous prie d'agréer, Madame, Monsieur, mes salutations distinguées.
-
-{{customer_name}}''';
-
+        return const LetterSpec(
+          subject: 'Résiliation de mon contrat d\'assurance (Loi Hamon)',
+          referenceLabel: 'Numéro de contrat',
+          registeredMail: true,
+          paragraphs: [
+            'Mon contrat d\'assurance {{plan_name}} étant souscrit depuis plus d\'un an, je souhaite y mettre fin en application de la loi n° 2014-344 du 17 mars 2014 (loi Hamon), qui autorise la résiliation à tout moment, sans frais ni pénalité.',
+            'La résiliation prendra effet un mois après réception de la présente, soit le {{effective_date}}. Je vous remercie de me confirmer la date de prise d\'effet et de me rembourser la fraction de cotisation non courue.',
+          ],
+        );
       case LetterKind.mutuelleInfraAnnuelle:
-        return _header + '''
-
-Objet : Résiliation de mon contrat de complémentaire santé
-Numéro d'adhérent : {{contract_number}}
-Lettre recommandée avec accusé de réception
-
-Madame, Monsieur,
-
-Mon contrat étant souscrit depuis plus d'un an, je vous notifie sa résiliation
-au titre du droit de résiliation infra-annuelle (loi n° 2019-733 du 14 juillet
-2019), à tout moment, sans frais ni pénalité.
-
-La résiliation prendra effet un mois après réception, soit le {{effective_date}}.
-Je vous remercie de m'en confirmer la date et de procéder au remboursement
-éventuel du trop-perçu.
-
-Salutations distinguées,
-{{customer_name}}''';
-
+        return const LetterSpec(
+          subject: 'Résiliation de mon contrat de complémentaire santé',
+          referenceLabel: 'Numéro d\'adhérent',
+          registeredMail: true,
+          paragraphs: [
+            'Mon contrat étant souscrit depuis plus d\'un an, je vous notifie sa résiliation au titre du droit de résiliation infra-annuelle (loi n° 2019-733 du 14 juillet 2019), à tout moment, sans frais ni pénalité.',
+            'La résiliation prendra effet un mois après réception, soit le {{effective_date}}. Je vous remercie de m\'en confirmer la date et de procéder au remboursement éventuel du trop-perçu.',
+          ],
+        );
       case LetterKind.telecomChatel:
-        return _header + '''
-
-Objet : Résiliation de mon abonnement {{plan_name}}
-Numéro de ligne / client : {{contract_number}}
-
-Madame, Monsieur,
-
-Je vous demande de résilier mon abonnement référencé ci-dessus. La résiliation
-prendra effet à l'issue du préavis légal de 10 jours à compter de la réception
-de ce courrier, soit le {{effective_date}}.
-
-Le cas échéant, je vous remercie de m'indiquer le montant des frais de
-résiliation anticipée restant éventuellement dus.
-
-Salutations distinguées,
-{{customer_name}}''';
-
+        return const LetterSpec(
+          subject: 'Résiliation de mon abonnement {{plan_name}}',
+          referenceLabel: 'Numéro de ligne / client',
+          registeredMail: false,
+          paragraphs: [
+            'Je vous demande de résilier mon abonnement référencé ci-dessus. La résiliation prendra effet à l\'issue du préavis légal de 10 jours à compter de la réception de ce courrier, soit le {{effective_date}}.',
+            'Le cas échéant, je vous remercie de m\'indiquer le montant des frais de résiliation anticipée restant éventuellement dus.',
+          ],
+        );
       case LetterKind.generique:
-        return _header + '''
-
-Objet : Résiliation de mon contrat {{plan_name}}
-Référence / numéro de contrat : {{contract_number}}
-Lettre recommandée avec accusé de réception
-
-Madame, Monsieur,
-
-Par la présente, je vous demande de résilier le contrat référencé ci-dessus.
-Je souhaite que la résiliation prenne effet le {{effective_date}}, dans le
-respect du préavis éventuellement prévu par mes conditions contractuelles.
-
-Je vous remercie de me confirmer la date de prise d'effet et, le cas échéant,
-de me rembourser les sommes correspondant à la période non courue.
-
-Je vous prie d'agréer, Madame, Monsieur, mes salutations distinguées.
-
-{{customer_name}}''';
+        return const LetterSpec(
+          subject: 'Résiliation de mon contrat {{plan_name}}',
+          referenceLabel: 'Référence / numéro de contrat',
+          registeredMail: true,
+          paragraphs: [
+            'Par la présente, je vous demande de résilier le contrat référencé ci-dessus. Je souhaite que la résiliation prenne effet le {{effective_date}}, dans le respect du préavis éventuellement prévu par mes conditions contractuelles.',
+            'Je vous remercie de me confirmer la date de prise d\'effet et, le cas échéant, de me rembourser les sommes correspondant à la période non courue.',
+          ],
+        );
     }
+  }
+
+  /// Corps de la lettre en texte brut (variables `{{...}}` à substituer).
+  /// Composé à partir de `spec()` — source de vérité unique. Conservé pour
+  /// compatibilité (aperçu texte, tests) ; le PDF utilise `spec()` directement.
+  static String body(LetterKind kind) {
+    final s = spec(kind);
+    final ref = '$_header\n\nObjet : ${s.subject}\n${s.referenceLabel} : {{contract_number}}'
+        '${s.registeredMail ? '\nLettre recommandée avec accusé de réception' : ''}';
+    final corps = s.paragraphs.join('\n\n');
+    return '$ref\n\nMadame, Monsieur,\n\n$corps\n\n${s.closing}\n\n{{customer_name}}';
   }
 
   static const _header = '''{{customer_name}}

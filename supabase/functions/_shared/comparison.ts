@@ -117,3 +117,73 @@ export function computeComparison(bill: BillLike, ref: MarketRef | null): Compar
     basis: "Estimation sur 12 mois à consommation constante",
   };
 }
+
+// ============ Offres « du moment » (logique pure, testée) ============
+// Objectif produit : proposer les meilleures offres sur CHAQUE scan, même quand
+// l'utilisateur est déjà bien placé — mais en adaptant le discours (on ne pousse
+// pas au changement sans raison). On ne renvoie que de VRAIS fournisseurs
+// (jamais d'URL/tarif inventé, cf. 0005/0008_providers_offers.sql).
+
+export interface ProviderRow {
+  name: string;
+  website?: string | null;
+  affiliate_url?: string | null;
+  offer_label?: string | null;
+  monthly_price?: number | null;
+  highlight?: boolean | null;
+}
+
+export interface OfferOut {
+  name: string;
+  url: string | null;
+  label: string | null;
+  monthly_price: number | null;
+  highlight: boolean;
+}
+
+/** Normalise une ligne provider en offre affichable (lien affilié sinon site officiel). */
+export function toOffer(p: ProviderRow): OfferOut {
+  return {
+    name: p.name,
+    url: p.affiliate_url ?? p.website ?? null,
+    label: p.offer_label ?? null,
+    monthly_price: p.monthly_price != null ? Number(p.monthly_price) : null,
+    highlight: p.highlight === true,
+  };
+}
+
+/**
+ * Trie et normalise les offres : mises en avant d'abord, puis prix croissant
+ * (offres sans prix connu en dernier), puis ordre alphabétique. Déduplique par nom.
+ */
+export function sortOffers(rows: ProviderRow[]): OfferOut[] {
+  const seen = new Set<string>();
+  const offers = rows
+    .map(toOffer)
+    .filter((o) => o.name && !seen.has(o.name) && (seen.add(o.name), true));
+  return offers.sort((a, b) => {
+    if (a.highlight !== b.highlight) return a.highlight ? -1 : 1;
+    const ap = a.monthly_price, bp = b.monthly_price;
+    if (ap != null && bp != null && ap !== bp) return ap - bp;
+    if (ap != null && bp == null) return -1;
+    if (ap == null && bp != null) return 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+export type OffersFraming = "savings" | "already_good" | "info";
+
+/**
+ * Décide comment présenter les offres selon la comparaison :
+ * - "savings"       : économie réelle repérée -> incitation au changement.
+ * - "already_good"  : utilisateur bien placé -> offres « du moment » informatives.
+ * - "info"          : pas de comparaison -> offres du moment à titre indicatif.
+ * On affiche TOUJOURS les offres (show:true) tant qu'il en existe pour la catégorie.
+ */
+export function offersFraming(result: ComparisonOutput): OffersFraming {
+  if (result.comparison_available && !result.is_well_positioned && (result.savings_vs_avg ?? 0) > 0) {
+    return "savings";
+  }
+  if (result.comparison_available && result.is_well_positioned) return "already_good";
+  return "info";
+}

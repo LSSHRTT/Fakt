@@ -26,6 +26,8 @@ dependencies:
   url_launcher: ^6.3.0 # ouvre le site de l'offre fournisseur (écran résultat)
   file_picker: ^8.1.2 # import d'une facture PDF/photo déjà enregistrée (sans réimprimer)
   path_provider: ^2.1.4 # fichier temporaire pour la 1re page rendue d'un PDF importé
+  shared_preferences: ^2.3.2 # persistance des compteurs d'engagement/rétention (pop-ups)
+  in_app_review: ^2.0.9 # demande de note App Store/Play au bon moment (rétention)
 
 dev_dependencies:
   flutter_test:

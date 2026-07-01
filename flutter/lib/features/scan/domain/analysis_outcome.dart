@@ -1,11 +1,34 @@
 import '../../extraction/domain/bill.dart';
 
-/// Une offre à considérer (fournisseur) renvoyée par compare-bill.
-/// Sites officiels vérifiés (prix indicatifs) — jamais d'URL inventée.
+/// Une offre du moment (fournisseur) renvoyée par compare-bill.
+/// Sites officiels vérifiés (prix indicatifs) — jamais d'URL/tarif inventé.
 class SuggestedOffer {
   final String name;
   final String? url;
-  const SuggestedOffer(this.name, this.url);
+  final String? label; // descripteur d'offre (ex. « Forfait 5G »)
+  final double? monthlyPrice; // prix mensuel si sourcé, sinon null
+  final bool highlight; // offre mise en avant
+  const SuggestedOffer(
+    this.name,
+    this.url, {
+    this.label,
+    this.monthlyPrice,
+    this.highlight = false,
+  });
+}
+
+/// Comment présenter les offres selon la comparaison (miroir de comparison.ts).
+enum OffersFraming { savings, alreadyGood, info }
+
+OffersFraming _framingFrom(String? s) {
+  switch (s) {
+    case 'savings':
+      return OffersFraming.savings;
+    case 'already_good':
+      return OffersFraming.alreadyGood;
+    default:
+      return OffersFraming.info;
+  }
 }
 
 /// Résultat interprété d'une analyse de facture, prêt pour l'UI.
@@ -15,6 +38,7 @@ class AnalysisOutcome {
   final ComparisonResult comparison;
   final bool needsReview;
   final List<SuggestedOffer> offers;
+  final OffersFraming offersFraming;
 
   const AnalysisOutcome({
     required this.billId,
@@ -22,6 +46,7 @@ class AnalysisOutcome {
     required this.comparison,
     required this.needsReview,
     this.offers = const [],
+    this.offersFraming = OffersFraming.info,
   });
 }
 
@@ -42,15 +67,24 @@ AnalysisOutcome parseAnalysis(Map<String, dynamic> result) {
       (result['comparison'] as Map?) ?? const {'comparison_available': false});
   final comparison = ComparisonResult.fromJson(compMap);
 
-  // Offres à considérer (renvoyées par compare-bill quand il y a une économie).
-  final offers = ((compMap['suggested_providers'] as List?) ?? const [])
+  // Offres du moment : `best_offers` (nouveau, enrichi) sinon `suggested_providers`
+  // (compat). Renvoyées même quand l'utilisateur est bien placé (framing adapté).
+  final rawOffers = (compMap['best_offers'] as List?) ??
+      (compMap['suggested_providers'] as List?) ??
+      const [];
+  final offers = rawOffers
       .whereType<Map>()
       .map((m) => SuggestedOffer(
             (m['name'] ?? '').toString(),
             (m['url'] as String?)?.isNotEmpty == true ? m['url'] as String : null,
+            label: (m['label'] as String?)?.isNotEmpty == true ? m['label'] as String : null,
+            monthlyPrice: (m['monthly_price'] as num?)?.toDouble(),
+            highlight: m['highlight'] == true,
           ))
       .where((o) => o.name.isNotEmpty)
       .toList();
+
+  final framing = _framingFrom(compMap['offers_framing'] as String?);
 
   final needsReview = extract['status'] == 'needs_review' || bill.confidence.totalAmount < 0.6;
 
@@ -60,5 +94,6 @@ AnalysisOutcome parseAnalysis(Map<String, dynamic> result) {
     comparison: comparison,
     needsReview: needsReview,
     offers: offers,
+    offersFraming: framing,
   );
 }

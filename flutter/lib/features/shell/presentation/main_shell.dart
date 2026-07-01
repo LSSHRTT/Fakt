@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/engagement/engagement_nudges.dart';
 import '../../account/data/account_repository.dart';
 import '../../account/data/export_repository.dart';
 import '../../account/presentation/settings_screen.dart';
@@ -37,6 +38,8 @@ class _MainShellState extends State<MainShell> {
       final s = await _dash.fetch();
       if (mounted) setState(() => _summary = s);
     } catch (_) {/* hors-ligne / non connecté : on garde l'état précédent */}
+    // Rappel doux « reviens scanner » si inactif depuis un moment (max 1×/sem).
+    if (mounted) await EngagementNudges.maybeShowScanReminder(context);
   }
 
   void _select(int i) => setState(() => _index = i);
@@ -44,6 +47,10 @@ class _MainShellState extends State<MainShell> {
   Future<void> _openScan() async {
     await context.push('/scan');
     _load(); // de retour du scan : rafraîchir les économies
+    if (mounted) {
+      // Pop-up de rétention contextualisé (célébration / premium / note).
+      await EngagementNudges.maybeShowPostScan(context);
+    }
   }
 
   Future<void> _subscribe(String plan) async {

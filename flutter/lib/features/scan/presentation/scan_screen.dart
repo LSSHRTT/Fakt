@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/engagement/engagement_service.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../actions/presentation/letter_screen.dart';
 import '../../extraction/presentation/correction_screen.dart';
@@ -132,6 +133,13 @@ class _ScanScreenState extends State<ScanScreen> {
       }
 
       if (!mounted) return;
+
+      // Rétention : mémorise ce scan (compteur + économie du jour) pour les
+      // pop-ups d'engagement affichés au retour sur l'accueil.
+      final savings = outcome.comparison.savingsVsAvg ?? 0;
+      await EngagementService.instance.recordScan(savings: savings.round());
+
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(
         // `resCtx` = contexte de l'écran Résultat (valide tant qu'il est
         // affiché). Indispensable : l'écran de scan est détruit par le
@@ -141,6 +149,7 @@ class _ScanScreenState extends State<ScanScreen> {
           bill: bill,
           comparison: outcome.comparison,
           offers: outcome.offers,
+          offersFraming: outcome.offersFraming,
           onGenerateLetter: () => Navigator.of(resCtx).push(MaterialPageRoute(
             builder: (_) => LetterScreen(bill: bill, billId: billId),
           )),

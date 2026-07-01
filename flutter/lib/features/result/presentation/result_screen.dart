@@ -8,12 +8,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/savings_gauge.dart';
 import '../../extraction/domain/bill.dart';
-import '../../scan/domain/analysis_outcome.dart' show SuggestedOffer;
+import '../../scan/domain/analysis_outcome.dart' show SuggestedOffer, OffersFraming;
 
 class ResultScreen extends StatelessWidget {
   final Bill bill;
   final ComparisonResult comparison;
   final List<SuggestedOffer> offers;
+  final OffersFraming offersFraming;
   final VoidCallback? onGenerateLetter;
   final VoidCallback? onChangeProvider;
 
@@ -22,6 +23,7 @@ class ResultScreen extends StatelessWidget {
     required this.bill,
     required this.comparison,
     this.offers = const [],
+    this.offersFraming = OffersFraming.info,
     this.onGenerateLetter,
     this.onChangeProvider,
   });
@@ -117,16 +119,26 @@ class ResultScreen extends StatelessWidget {
             const SizedBox(height: 12),
           ],
 
-          // --- Offres à considérer (renvoyées par compare-bill) ---
+          // --- Meilleures offres du moment (renvoyées par compare-bill,
+          //     TOUJOURS affichées même si bien placé — discours adapté) ---
           if (offers.isNotEmpty) ...[
-            Text('Offres à considérer', style: Theme.of(context).textTheme.titleMedium),
+            Row(
+              children: [
+                Text(
+                  offersFraming == OffersFraming.savings
+                      ? 'Offres pour économiser'
+                      : 'Meilleures offres du moment',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ],
+            ),
             const SizedBox(height: 4),
             Text(
-              "Prix indicatifs — vérifie l'offre et les conditions chez le fournisseur avant de changer.",
+              _offersNote(offersFraming),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 10),
-            ...offers.map((o) => _OfferRow(offer: o)),
+            ...offers.map((o) => _OfferRow(offer: o, accent: accent)),
             const SizedBox(height: 18),
           ],
 
@@ -139,6 +151,17 @@ class ResultScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _offersNote(OffersFraming f) {
+    switch (f) {
+      case OffersFraming.savings:
+        return "Ces offres pourraient réduire ta facture. Prix indicatifs — vérifie les conditions chez le fournisseur.";
+      case OffersFraming.alreadyGood:
+        return "Tu es déjà bien placé 👍 Voici quand même les offres du moment, au cas où. Prix indicatifs.";
+      case OffersFraming.info:
+        return "Offres du moment à comparer. Prix indicatifs — vérifie les conditions chez le fournisseur.";
+    }
   }
 
   static String _period(Billing b) {
@@ -395,10 +418,12 @@ class _InfoBanner extends StatelessWidget {
       );
 }
 
-/// Ligne d'offre fournisseur : nom + « Voir l'offre » (ouvre le site officiel).
+/// Ligne d'offre fournisseur : nom (+ badge « Populaire »), label d'offre et
+/// prix si connu, avec « Voir l'offre » (ouvre le lien affilié/officiel).
 class _OfferRow extends StatelessWidget {
   final SuggestedOffer offer;
-  const _OfferRow({required this.offer});
+  final Color accent;
+  const _OfferRow({required this.offer, required this.accent});
 
   Future<void> _open() async {
     final u = offer.url;
@@ -412,16 +437,55 @@ class _OfferRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(14),
+          border: offer.highlight
+              ? Border.all(color: accent.withValues(alpha: .45))
+              : null,
         ),
         child: Row(
           children: [
             Expanded(
-              child: Text(offer.name,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(offer.name,
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      ),
+                      if (offer.highlight) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: .18),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text('Populaire',
+                              style: TextStyle(
+                                  color: accent, fontSize: 10, fontWeight: FontWeight.w700)),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (offer.label != null || offer.monthlyPrice != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        [
+                          if (offer.label != null) offer.label!,
+                          if (offer.monthlyPrice != null)
+                            'dès ${offer.monthlyPrice!.toStringAsFixed(2)} €/mois',
+                        ].join(' · '),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                ],
+              ),
             ),
             if (offer.url != null)
               TextButton.icon(

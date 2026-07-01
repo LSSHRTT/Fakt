@@ -8,13 +8,17 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   computeComparison,
   metricFor,
+  offersFraming,
   regionFrom,
   round,
+  sortOffers,
   type BillLike,
   type MarketRef,
+  type ProviderRow,
 } from "../_shared/comparison.ts";
 
-const SAVINGS_THRESHOLD = 50; // €/an : en dessous, pas d'action proposée
+const SAVINGS_THRESHOLD = 50; // €/an : en dessous, pas d'action « changement » créée
+const MAX_OFFERS = 4; // nombre d'offres « du moment » affichées
 
 Deno.serve(async (req) => {
   const admin = createClient(
@@ -40,17 +44,24 @@ Deno.serve(async (req) => {
 
     // Calcul pur (annualisation, garde-fous, économie).
     const result = computeComparison(bill as BillLike, ref);
-    if (!result.comparison_available) return json(result);
 
-    // --- Création d'une action + offres à considérer si pertinent ---
+    // --- Meilleures offres du moment : TOUJOURS renvoyées (même bien placé) ---
+    // On ne pousse au changement que s'il y a une vraie économie, mais on informe
+    // toujours des offres du moment (sauf catégories non switchables → 0 provider).
+    const providerRows = await listProviders(admin, bill.category);
+    const bestOffers = sortOffers(providerRows as ProviderRow[]).slice(0, MAX_OFFERS);
+    const framing = offersFraming(result);
+
+    if (!result.comparison_available) {
+      // Comparaison indisponible : on renvoie quand même les offres du moment.
+      return json({ ...result, offers_framing: framing, best_offers: bestOffers, suggested_providers: bestOffers });
+    }
+
+    // --- Création d'une savings_action si l'économie est significative ---
     let actionId: string | null = null;
-    let suggestedProviders: Array<{ name: string; url: string | null }> = [];
     const savingsAvg = result.savings_vs_avg ?? 0;
     if (savingsAvg >= SAVINGS_THRESHOLD) {
-      // Offres à considérer (sites officiels vérifiés). Affichées seulement
-      // quand il y a une vraie économie -> on ne pousse rien si « bien placé ».
-      suggestedProviders = await listProviders(admin, bill.category);
-      const recId = suggestedProviders.length
+      const recId = bestOffers.length
         ? (await recommendProvider(admin, bill.category))?.id ?? null
         : null;
       const { data: act } = await admin.from("savings_actions").insert({
@@ -65,9 +76,15 @@ Deno.serve(async (req) => {
       actionId = act?.id ?? null;
     }
 
-    // `suggested_providers` : nom + lien officiel (prix indicatifs, à vérifier
-    // chez le fournisseur — jamais d'URL inventée, cf. 0005_providers_seed).
-    return json({ ...result, action_id: actionId, suggested_providers: suggestedProviders });
+    // `best_offers` : nom + label + lien (affilié sinon officiel) + prix si connu
+    // (jamais inventé). `suggested_providers` conservé pour compat descendante.
+    return json({
+      ...result,
+      action_id: actionId,
+      offers_framing: framing,
+      best_offers: bestOffers,
+      suggested_providers: bestOffers,
+    });
   } catch (e) {
     console.error("compare-bill error:", e);
     return json({ error: String(e instanceof Error ? e.message : e) }, 500);
@@ -93,12 +110,15 @@ async function recommendProvider(admin: any, category: string) {
   return data;
 }
 
-/// Jusqu'à 4 fournisseurs de la catégorie (offres à considérer). On renvoie le
-/// lien d'affiliation s'il existe, sinon le site officiel (jamais inventé).
+/// Fournisseurs de la catégorie (offres du moment). On renvoie les colonnes
+/// d'offre (label/prix/mise en avant) ; le tri/normalisation est pur (sortOffers).
+/// Catégories non switchables (eau) : aucun provider seedé -> liste vide.
 async function listProviders(admin: any, category: string) {
   const { data } = await admin.from("providers")
-    .select("name, website, affiliate_url").eq("category", category).limit(4);
-  return (data ?? []).map((p: any) => ({ name: p.name, url: p.affiliate_url ?? p.website ?? null }));
+    .select("name, website, affiliate_url, offer_label, monthly_price, highlight")
+    .eq("category", category)
+    .limit(12);
+  return data ?? [];
 }
 
 function json(body: unknown, status = 200) {
