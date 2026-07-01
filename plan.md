@@ -220,6 +220,12 @@ Gros lot d'améliorations produit (backend testé node ; Flutter vérifié en CI
 * Câblage : `scan_screen.recordScan(savings)`, `letter_screen.recordLetter()`, `main_shell` déclenche le pop-up post-scan au retour et le rappel au chargement.
 * **Deps** ajoutées : `shared_preferences`, `in_app_review` (pas de config native lourde).
 
+**7. Suivi des dépenses + accueil (`home/domain/spending_summary.dart`, home/data, home_screen)**
+* Étaye une promesse du paywall (« Suivi des dépenses ») par une vraie feature.
+* Logique **pure testée** (`spending_summary.dart` + `test/spending_summary_test.dart`) : agrège les factures par catégorie, `annualizeBill` conservateur (abo mensuel ×12 ; total+période extrapolé sur 365 j ; total seul = occurrence, pas d'extrapolation) — jamais d'invention.
+* `DashboardRepository` enrichi : prénom (best-effort depuis `profiles.full_name`) + synthèse dépenses.
+* `home_screen` : **fix prénom codé en dur** (« Salut Valentin » → prénom réel/fallback), carte « Suivi des dépenses » (détail par catégorie pour Premium, **teaser flouté + CTA** pour le gratuit). `main_shell` fournit `isPremium`.
+
 > ⚠️ Environnement de dev sans SDK Flutter : le Dart n'a **pas** été compilé localement — validé par revue + **CI** (`flutter analyze`/`flutter test`/`build_runner`). Backend node re-testé **30 ✅**.
 
 

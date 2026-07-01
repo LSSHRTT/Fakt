@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/engagement/engagement_nudges.dart';
+import '../../../core/premium/premium_service.dart';
 import '../../account/data/account_repository.dart';
 import '../../account/data/export_repository.dart';
 import '../../account/presentation/settings_screen.dart';
@@ -26,6 +27,7 @@ class _MainShellState extends State<MainShell> {
   final _export = ExportRepository();
   int _index = 0;
   DashboardSummary? _summary;
+  bool _isPremium = false;
 
   @override
   void initState() {
@@ -38,6 +40,10 @@ class _MainShellState extends State<MainShell> {
       final s = await _dash.fetch();
       if (mounted) setState(() => _summary = s);
     } catch (_) {/* hors-ligne / non connecté : on garde l'état précédent */}
+    try {
+      final prem = await PremiumService.instance.isPremium();
+      if (mounted) setState(() => _isPremium = prem);
+    } catch (_) {/* non bloquant */}
     // Rappel doux « reviens scanner » si inactif depuis un moment (max 1×/sem).
     if (mounted) await EngagementNudges.maybeShowScanReminder(context);
   }
@@ -63,7 +69,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2)),
+      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium),
       const HistoryScreen(),
       PaywallScreen(
         embedded: true,

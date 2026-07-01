@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/reveal.dart';
 import '../data/dashboard_repository.dart';
+import '../domain/spending_summary.dart';
 
 /// Accueil = tableau de bord. Le bouton « Scanner » reste le TAP 1 du parcours.
 /// La synthèse (économies trouvées, factures) vient de vraies données.
@@ -11,17 +13,21 @@ class HomeScreen extends StatelessWidget {
   final DashboardSummary? summary;
   final VoidCallback onScan;
   final VoidCallback onGoPremium;
+  final bool isPremium;
   const HomeScreen({
     super.key,
     required this.onScan,
     required this.onGoPremium,
     this.summary,
+    this.isPremium = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final savings = (summary?.totalSavings ?? 0).round();
     final bills = summary?.billCount ?? 0;
+    final firstName = summary?.firstName;
+    final spending = summary?.spending;
 
     return Scaffold(
       appBar: AppBar(
@@ -34,12 +40,20 @@ class HomeScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: staggered([
-            Text('Salut Valentin 👋',
+            Text(firstName == null ? 'Salut 👋' : 'Salut $firstName 👋',
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 16),
             _DashCard(savings: savings, bills: bills),
             const SizedBox(height: 14),
+            if (spending != null && !spending.isEmpty) ...[
+              _SpendingCard(
+                spending: spending,
+                isPremium: isPremium,
+                onGoPremium: onGoPremium,
+              ),
+              const SizedBox(height: 14),
+            ],
             _PromoBanner(onTap: onGoPremium),
             const SizedBox(height: 20),
             FilledButton.icon(
@@ -145,6 +159,132 @@ class _DashCard extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Carte « Suivi des dépenses » (fonctionnalité Premium). Premium : détail par
+/// catégorie (estimation annualisée, données réelles). Gratuit : aperçu flouté
+/// + CTA. On n'invente rien — tout vient des factures scannées.
+class _SpendingCard extends StatelessWidget {
+  final SpendingSummary spending;
+  final bool isPremium;
+  final VoidCallback onGoPremium;
+  const _SpendingCard({
+    required this.spending,
+    required this.isPremium,
+    required this.onGoPremium,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final top = spending.byCategory.take(4).toList();
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.pie_chart_outline, color: AppColors.accent2, size: 20),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text('Suivi des dépenses',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              ),
+              if (!isPremium)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.premium.withValues(alpha: .16),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.lock_outline, color: AppColors.premium, size: 12),
+                    SizedBox(width: 4),
+                    Text('Premium',
+                        style: TextStyle(
+                            color: AppColors.premium, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Estimation annualisée à partir de tes factures scannées.',
+            style: TextStyle(color: AppColors.muted, fontSize: 11.5),
+          ),
+          const SizedBox(height: 14),
+          // Le détail est flouté pour les non-premium (teaser honnête).
+          Stack(
+            children: [
+              Column(children: top.map((c) => _row(c)).toList()),
+              if (!isPremium)
+                Positioned.fill(
+                  child: ClipRect(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            AppColors.surface.withValues(alpha: .55),
+                            AppColors.surface.withValues(alpha: .92),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (isPremium) ...[
+            const Divider(height: 22),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Total estimé', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                Text('${spending.totalAnnualized.round()} € / an',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              ],
+            ),
+          ] else ...[
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: onGoPremium,
+              icon: const Icon(Icons.workspace_premium, size: 18),
+              label: const Text('Débloquer le suivi des dépenses'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.premium,
+                foregroundColor: const Color(0xFF1A1303),
+                minimumSize: const Size.fromHeight(46),
+                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _row(CategorySpending c) {
+    final style = BillCategoryStyle.fromKey(c.category);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Icon(style.icon, color: style.color, size: 18),
+          const SizedBox(width: 10),
+          Expanded(child: Text(style.label, style: const TextStyle(fontSize: 13.5))),
+          Text('${c.annualizedEstimate.round()} € / an',
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
         ],
       ),
     );
