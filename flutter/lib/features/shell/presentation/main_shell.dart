@@ -127,7 +127,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft, loyaltyDays: _loyaltyDays),
+      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft, loyaltyDays: _loyaltyDays, onRefresh: _load),
       const HistoryScreen(),
       PaywallScreen(
         embedded: true,

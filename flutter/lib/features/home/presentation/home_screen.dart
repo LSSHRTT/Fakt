@@ -19,6 +19,7 @@ class HomeScreen extends StatelessWidget {
   final bool isPremium;
   final int scansLeft; // -1 = illimité (premium)
   final int loyaltyDays; // jours depuis la 1ʳᵉ ouverture (compteur de fidélité)
+  final Future<void> Function()? onRefresh;
   const HomeScreen({
     super.key,
     required this.onScan,
@@ -27,6 +28,7 @@ class HomeScreen extends StatelessWidget {
     this.isPremium = false,
     this.scansLeft = -1,
     this.loyaltyDays = 0,
+    this.onRefresh,
   });
 
   @override
@@ -44,9 +46,13 @@ class HomeScreen extends StatelessWidget {
       ),
       body: SafeArea(
         top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          children: staggered([
+        child: RefreshIndicator(
+          onRefresh: onRefresh ?? () async {},
+          color: AppColors.accent,
+          backgroundColor: AppColors.surfaceHigh,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            children: staggered([
             Text(firstName == null ? 'Salut 👋' : 'Salut $firstName 👋',
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w800)),
@@ -110,6 +116,7 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ]),
+        ),
         ),
       ),
     );

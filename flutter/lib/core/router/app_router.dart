@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
+import '../billing/billing_service.dart';
 import '../../features/premium/presentation/paywall_screen.dart';
 import '../../features/referral/presentation/referral_screen.dart';
 import '../../features/scan/presentation/scan_screen.dart';
@@ -49,14 +50,12 @@ GoRouter buildRouter() {
       // Paywall poussé en plein écran (depuis le nudge du résultat, p.ex.).
       GoRoute(
         path: '/premium',
-        builder: (context, __) => PaywallScreen(
+        pageBuilder: (context, __) => _fadeThrough(PaywallScreen(
           onSubscribe: (plan) async {
-            // TODO: brancher in_app_purchase / RevenueCat. Démo pour l'instant.
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Premium bientôt disponible — merci de ton intérêt !')),
-            );
+            await BillingService.instance.buy(plan);
           },
-        ),
+          onRestore: BillingService.instance.restore,
+        )),
       ),
     ],
   );

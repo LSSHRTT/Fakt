@@ -279,6 +279,16 @@ Acquisition virale : chaque utilisateur a un **code de parrainage** ; un filleul
 * **Vérifié** : `flutter analyze` clean, **110 tests Flutter ✅**, **46 tests node ✅**.
 * À suivre (prod) : déployer `redeem-referral` ; option deep-link (`io.fakt://parrainage?code=`) pour pré-remplir le code à l'installation.
 
+### Refonte design / UI-UX (maj 2026-07-01)
+
+Refonte progressive **sans changer la palette** (thème landing + mascotte conservés) — on pousse le **mouvement** et la cohérence. Vérifié à chaque phase : `flutter analyze` clean + **110 tests** (SDK Flutter installé dans l'env de dev → compilation Dart réelle).
+* **Phase 1 — Fondations** : tokens `AppRadius`/`AppSpace`/`AppShadows`, thèmes `card`/`bottomSheet`/`snackbar`, gradient d'ambiance. Widgets réutilisables **`Pressable`** (enfoncement + **retour haptique**) et **`Skeleton`** (shimmer de chargement).
+* **Phase 2 — Navigation & accueil** : barre d'onglets animée (icône active agrandie, libellé, **indicateur glissant**, haptique), FAB scan avec halo ; accueil : skeleton du héros au chargement, haptique quota, **pull-to-refresh**.
+* **Phase 3 — Scan → Résultat** : analyse animée (mascotte + **halo qui pulse**, remplace le spinner), statuts en fondu (`AnimatedSwitcher`), **haptique** de succès + de célébration.
+* **Phase 4 — Historique / Paywall / Parrainage** : historique en **skeleton** au chargement + **état vide avec la mascotte** ; sélection d'offre du paywall en `Pressable` ; haptique copier/partager du parrainage.
+* **Phase 5 — Transverses** : transitions de route fade-through (scan/premium/parrainage), **route `/premium` branchée sur le vrai achat** (fin du placeholder « bientôt disponible »), pull-to-refresh accueil.
+* Reste (itérable selon retours visuels) : polish réglages, empty states restants, éventuelle évolution de palette si souhaitée.
+
 
 ### Reste à faire (pistes)
 
