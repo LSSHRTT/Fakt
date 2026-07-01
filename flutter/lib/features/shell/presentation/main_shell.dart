@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/billing/billing_service.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/engagement/engagement_nudges.dart';
+import '../../../core/engagement/engagement_service.dart';
 import '../../../core/premium/premium_service.dart';
 import '../../../core/usage/usage_limits.dart' show kFreeScansPerMonth;
 import '../../../core/usage/usage_service.dart';
@@ -33,6 +34,7 @@ class _MainShellState extends State<MainShell> {
   DashboardSummary? _summary;
   bool _isPremium = false;
   int _scansLeft = kFreeScansPerMonth; // -1 = illimité (premium)
+  int _loyaltyDays = 0; // jours depuis la 1ʳᵉ ouverture (rétention)
 
   @override
   void initState() {
@@ -76,7 +78,8 @@ class _MainShellState extends State<MainShell> {
     try {
       final prem = await PremiumService.instance.isPremium();
       final left = await UsageService.instance.remainingScans();
-      if (mounted) setState(() { _isPremium = prem; _scansLeft = left; });
+      final days = await EngagementService.instance.daysSinceFirstUse();
+      if (mounted) setState(() { _isPremium = prem; _scansLeft = left; _loyaltyDays = days; });
     } catch (_) {/* non bloquant */}
     // Rappel doux « reviens scanner » si inactif depuis un moment (max 1×/sem).
     if (mounted) await EngagementNudges.maybeShowScanReminder(context);
@@ -123,7 +126,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft),
+      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft, loyaltyDays: _loyaltyDays),
       const HistoryScreen(),
       PaywallScreen(
         embedded: true,

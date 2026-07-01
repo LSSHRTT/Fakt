@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../premium/premium_service.dart';
 import 'engagement_logic.dart' as logic;
+import 'retention_counter.dart' as retention;
 
 /// Persiste les compteurs d'engagement (scans, lettres, économies, note) via
 /// shared_preferences, et expose des snapshots pour la logique PURE
@@ -18,8 +19,23 @@ class EngagementService {
   static const _kFirstSavingCelebrated = 'eng_first_saving_celebrated';
   static const _kLastScanMs = 'eng_last_scan_ms';
   static const _kLastReminderMs = 'eng_last_reminder_ms';
+  static const _kFirstUseMs = 'eng_first_use_ms';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
+
+  /// Jours écoulés depuis la 1ʳᵉ ouverture (compteur de fidélité). La date est
+  /// posée une seule fois, au premier appel — donc le compteur démarre à
+  /// l'installation et croît ensuite. Rétention : ancre la relation dans la durée.
+  Future<int> daysSinceFirstUse() async {
+    final p = await _prefs;
+    final now = DateTime.now();
+    var ms = p.getInt(_kFirstUseMs);
+    if (ms == null) {
+      ms = now.millisecondsSinceEpoch;
+      await p.setInt(_kFirstUseMs, ms);
+    }
+    return retention.daysSince(DateTime.fromMillisecondsSinceEpoch(ms), now);
+  }
 
   /// À appeler après un scan réussi (résultat affiché).
   Future<void> recordScan({required int savings}) async {

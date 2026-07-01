@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
+import '../../../core/engagement/retention_counter.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/reveal.dart';
 import '../data/dashboard_repository.dart';
@@ -15,6 +16,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onGoPremium;
   final bool isPremium;
   final int scansLeft; // -1 = illimité (premium)
+  final int loyaltyDays; // jours depuis la 1ʳᵉ ouverture (compteur de fidélité)
   const HomeScreen({
     super.key,
     required this.onScan,
@@ -22,6 +24,7 @@ class HomeScreen extends StatelessWidget {
     this.summary,
     this.isPremium = false,
     this.scansLeft = -1,
+    this.loyaltyDays = 0,
   });
 
   @override
@@ -45,6 +48,8 @@ class HomeScreen extends StatelessWidget {
             Text(firstName == null ? 'Salut 👋' : 'Salut $firstName 👋',
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            _LoyaltyChip(days: loyaltyDays),
             const SizedBox(height: 16),
             _DashCard(savings: savings, bills: bills),
             const SizedBox(height: 14),
@@ -101,6 +106,42 @@ class HomeScreen extends StatelessWidget {
             ],
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// Petit badge de fidélité : « Tu protèges ton budget depuis X jours ».
+/// Ancre la relation dans la durée (rétention) — données locales, honnête.
+class _LoyaltyChip extends StatelessWidget {
+  final int days;
+  const _LoyaltyChip({required this.days});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.accent2.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.accent2.withValues(alpha: .30)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.shield_outlined, color: AppColors.accent2, size: 16),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              loyaltyLabel(days),
+              style: const TextStyle(
+                color: AppColors.accent2,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
