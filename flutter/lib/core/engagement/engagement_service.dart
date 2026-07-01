@@ -1,11 +1,12 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../premium/premium_service.dart';
-import 'engagement_logic.dart';
+import 'engagement_logic.dart' as logic;
 
 /// Persiste les compteurs d'engagement (scans, lettres, économies, note) via
 /// shared_preferences, et expose des snapshots pour la logique PURE
-/// (engagement_logic.dart). Aucune UI ici.
+/// (engagement_logic.dart, importée préfixée `logic` pour éviter toute
+/// collision de noms). Aucune UI ici.
 class EngagementService {
   EngagementService._();
   static final EngagementService instance = EngagementService._();
@@ -44,10 +45,10 @@ class EngagementService {
       (await _prefs).setInt(_kLastReminderMs, DateTime.now().millisecondsSinceEpoch);
 
   /// Snapshot pour la décision post-scan (inclut le statut premium).
-  Future<EngagementSnapshot> snapshot() async {
+  Future<logic.EngagementSnapshot> snapshot() async {
     final p = await _prefs;
     final premium = await PremiumService.instance.isPremium();
-    return EngagementSnapshot(
+    return logic.EngagementSnapshot(
       scanCount: p.getInt(_kScanCount) ?? 0,
       letterCount: p.getInt(_kLetterCount) ?? 0,
       lastSavings: p.getInt(_kLastSavings) ?? 0,
@@ -66,22 +67,10 @@ class EngagementService {
   /// Faut-il afficher la bannière « reviens scanner » sur l'accueil ?
   Future<bool> shouldRemindToScan() async {
     final p = await _prefs;
-    return _shouldRemind(
+    return logic.shouldRemindToScan(
       scanCount: p.getInt(_kScanCount) ?? 0,
       daysSinceLastScan: _daysSince(p.getInt(_kLastScanMs)),
       daysSinceLastReminder: _daysSince(p.getInt(_kLastReminderMs)),
     );
   }
-
-  // Indirection pour rester alignée avec la logique pure testée.
-  bool _shouldRemind({
-    required int scanCount,
-    required int daysSinceLastScan,
-    required int daysSinceLastReminder,
-  }) =>
-      shouldRemindToScan(
-        scanCount: scanCount,
-        daysSinceLastScan: daysSinceLastScan,
-        daysSinceLastReminder: daysSinceLastReminder,
-      );
 }
