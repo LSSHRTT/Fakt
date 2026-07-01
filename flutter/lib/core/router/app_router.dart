@@ -6,6 +6,7 @@ import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/premium/presentation/paywall_screen.dart';
+import '../../features/referral/presentation/referral_screen.dart';
 import '../../features/scan/presentation/scan_screen.dart';
 import '../../features/shell/presentation/main_shell.dart';
 
@@ -38,6 +39,7 @@ GoRouter buildRouter() {
       // Coque à onglets : Accueil · Factures · Premium · Réglages.
       GoRoute(path: '/', builder: (_, __) => const MainShell()),
       GoRoute(path: '/scan', builder: (_, __) => const ScanScreen()),
+      GoRoute(path: '/parrainage', builder: (_, __) => const ReferralScreen()),
       // Paywall poussé en plein écran (depuis le nudge du résultat, p.ex.).
       GoRoute(
         path: '/premium',

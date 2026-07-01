@@ -269,6 +269,16 @@ Branche la **monétisation réelle** (achats intégrés) et une **feature produi
 
 > ⚠️ Notifications désormais **en place** (notifications locales). Reste (option future) : push serveur via FCM/APNs pour des relances hors app plus riches.
 
+### Vague « parrainage » (maj 2026-07-01)
+
+Acquisition virale : chaque utilisateur a un **code de parrainage** ; un filleul le saisit → **+30 j Premium pour les deux** (récompense côté serveur, `service_role`).
+* **Migration `0013_referrals.sql`** : `profiles.referral_code` (unique, généré par trigger `set_referral_code` + backfill des profils existants via `gen_referral_code` = md5/random, 6 hex majuscules), `profiles.referred_by`, table **`referrals`** (1 filleul = 1 parrainage, `unique(referred_id)`) + RLS lecture parrain/filleul (écriture service_role only). **Vérifié** sur Postgres : migrations 0001→0013 OK, codes 6-hex uniques générés à l'insert.
+* **Logique pure `_shared/referral.ts`** (+ `referral.test.ts`, **8 tests node**) : `normalizeCode`, `isValidCodeFormat`, `redeemBlockedReason` (garde-fous : code invalide / inconnu / auto-parrainage / déjà parrainé), `grantReferralPremium` (**prolonge** l'expiration existante, ne raccourcit jamais).
+* **Edge Function `redeem-referral`** : filleul identifié par JWT, garde-fous, insert `referrals` + `referred_by`, récompense les **2 côtés** (prolonge Premium via colonnes premium, autorisé par le trigger de 0011). Récompense = `REFERRAL_REWARD_DAYS` (30, ajustable).
+* **Flutter** : logique pure `core/referral/referral_code.dart` (+ test : normalise/valide/message de partage), `ReferralRepository` (mon code, nb filleuls, `redeem` avec messages d'erreur lisibles), **écran Parrainage** (`/parrainage`) : hero, mon code (copier + partager via `share_plus`), saisie d'un code (si pas déjà parrainé), compteur de filleuls. Entrée **« Parrainer un ami »** dans les Réglages.
+* **Vérifié** : `flutter analyze` clean, **110 tests Flutter ✅**, **46 tests node ✅**.
+* À suivre (prod) : déployer `redeem-referral` ; option deep-link (`io.fakt://parrainage?code=`) pour pré-remplir le code à l'installation.
+
 
 ### Reste à faire (pistes)
 

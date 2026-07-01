@@ -14,6 +14,7 @@ class SettingsScreen extends StatefulWidget {
   final Future<void> Function()? onDeleteAccount;
   final Future<void> Function()? onExportData;
   final VoidCallback? onPremium;
+  final VoidCallback? onReferral;
 
   const SettingsScreen({
     super.key,
@@ -22,6 +23,7 @@ class SettingsScreen extends StatefulWidget {
     this.onDeleteAccount,
     this.onExportData,
     this.onPremium,
+    this.onReferral,
   });
 
   @override
@@ -97,6 +99,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: const Text('Scans illimités, alertes prix, et plus.'),
             trailing: const Icon(Icons.chevron_right),
             onTap: widget.onPremium,
+          ),
+          ListTile(
+            leading: const Icon(Icons.card_giftcard, color: AppColors.premium),
+            title: const Text('Parrainer un ami'),
+            subtitle: const Text('30 jours de Premium offerts pour vous deux.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: widget.onReferral,
           ),
           const Divider(),
           ListTile(

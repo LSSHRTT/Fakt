@@ -140,6 +140,7 @@ class _MainShellState extends State<MainShell> {
         onDeleteAccount: _account.deleteAccount,
         onExportData: _export.exportMyData,
         onPremium: () => _select(2),
+        onReferral: () => context.push('/parrainage'),
       ),
     ];
 
