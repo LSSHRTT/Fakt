@@ -1,8 +1,8 @@
-/// Logique PURE de rétention/engagement (aucune dépendance Flutter/plugin) →
-/// testable en isolation (voir test/engagement_logic_test.dart).
-///
-/// Objectif : maintenir l'utilisateur actif sans le harceler. Chaque pop-up
-/// n'apparaît qu'au bon moment et une seule fois (flags persistés côté service).
+// Logique PURE de rétention/engagement (aucune dépendance Flutter/plugin) →
+// testable en isolation (voir test/engagement_logic_test.dart).
+//
+// Objectif : maintenir l'utilisateur actif sans le harceler. Chaque pop-up
+// n'apparaît qu'au bon moment et une seule fois (flags persistés côté service).
 
 /// Pop-up proposé APRÈS un scan (sur l'écran d'accueil au retour du résultat).
 /// Un seul à la fois, par ordre de priorité.

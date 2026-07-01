@@ -1,10 +1,10 @@
-/// Agrégation PURE des dépenses scannées, par catégorie (aucune dépendance
-/// Flutter/réseau) → testable (voir test/spending_summary_test.dart).
-///
-/// Honnêteté (docs/04) : on n'invente rien. `scannedTotal` = somme réelle des
-/// montants TTC scannés. `annualizedEstimate` = projection 12 mois UNIQUEMENT
-/// quand c'est dérivable (abonnement mensuel connu, ou total + période) ; sinon
-/// on retombe sur le total tel quel (une occurrence), sans extrapoler à l'aveugle.
+// Agrégation PURE des dépenses scannées, par catégorie (aucune dépendance
+// Flutter/réseau) → testable (voir test/spending_summary_test.dart).
+//
+// Honnêteté (docs/04) : on n'invente rien. `scannedTotal` = somme réelle des
+// montants TTC scannés. `annualizedEstimate` = projection 12 mois UNIQUEMENT
+// quand c'est dérivable (abonnement mensuel connu, ou total + période) ; sinon
+// on retombe sur le total tel quel (une occurrence), sans extrapoler à l'aveugle.
 
 class CategorySpending {
   final String category;
