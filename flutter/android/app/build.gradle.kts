@@ -10,6 +10,8 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Requis par flutter_local_notifications 17.x (APIs java.time rétro-portées).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -42,4 +44,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Rétro-portage des APIs java.time (requis par flutter_local_notifications 17.x).
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
