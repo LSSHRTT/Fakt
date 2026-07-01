@@ -57,12 +57,14 @@ class _ReferralScreenState extends State<ReferralScreen> {
   Future<void> _share() async {
     final code = _myCode;
     if (code == null) return;
+    HapticFeedback.selectionClick();
     await Share.share(referralShareMessage(code));
   }
 
   void _copy() {
     final code = _myCode;
     if (code == null) return;
+    HapticFeedback.selectionClick();
     Clipboard.setData(ClipboardData(text: code));
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Code copié !')));

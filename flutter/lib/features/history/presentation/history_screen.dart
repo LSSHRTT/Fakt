@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../core/premium/premium_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
+import '../../../core/widgets/fakt_brand.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../actions/presentation/letter_screen.dart';
 import '../../result/presentation/result_screen.dart';
 import '../data/history_repository.dart';
@@ -146,7 +148,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
             future: _future,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator(color: AppColors.accent));
+                return ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: 6,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (_, __) => Skeleton(
+                    height: 72,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                );
               }
               if (snap.hasError) {
                 return Center(child: Text('Erreur de chargement.\n${snap.error}', textAlign: TextAlign.center));
@@ -159,9 +169,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.inbox_outlined, size: 56, color: AppColors.muted),
-                        const SizedBox(height: 12),
-                        Text('Aucune facture pour l\'instant.\nScanne ta première facture !',
+                        const BobbingMascot(size: 96),
+                        const SizedBox(height: 16),
+                        const Text('Aucune facture pour l\'instant',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        const SizedBox(height: 6),
+                        Text('Scanne ta première facture et je te dis où tu paies trop cher 👀',
                             textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
                       ],
                     ),

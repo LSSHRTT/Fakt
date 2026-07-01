@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_brand.dart';
+import '../../../core/widgets/pressable.dart';
 
 /// Écran Premium (paywall) — orienté conversion, mais honnête : l'accroche
 /// d'aversion à la perte n'utilise que les **vraies** économies déjà repérées
@@ -258,8 +259,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
   Widget _planCard(String id, String price, String per, String billed, String? ribbon) {
     final active = _plan == id;
-    return GestureDetector(
+    return Pressable(
       onTap: () => setState(() => _plan = id),
+      scale: 0.97,
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 16, 10, 13),
         decoration: BoxDecoration(
