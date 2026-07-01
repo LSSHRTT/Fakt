@@ -195,7 +195,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
         SizedBox(width: 64, child: Center(child: Text('Premium', style: TextStyle(color: AppColors.premium, fontWeight: FontWeight.w800, fontSize: 12)))),
       ]),
       const SizedBox(height: 4),
-      row('Scan & analyse', yes, yes),
+      row('Scan & analyse', t('3 / mois'), t('illimité', premium: true)),
       row('Lettres de résiliation', t('1 / mois'), t('illimité', premium: true)),
       row('Alertes hausse de prix', no, yes),
       row('Surveillance 24/7', no, yes),

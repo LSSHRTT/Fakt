@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/engagement/engagement_service.dart';
+import '../../../core/usage/usage_service.dart';
 import '../../extraction/domain/bill.dart';
 import '../data/letter_repository.dart';
 import '../data/letter_templates.dart';
@@ -57,6 +59,13 @@ class _LetterScreenState extends State<LetterScreen> {
       };
 
   Future<void> _generate() async {
+    // Freemium : 1 lettre gratuite / mois, illimité en Premium.
+    final can = await UsageService.instance.canGenerateLetter();
+    if (!mounted) return;
+    if (!can) {
+      context.push('/premium');
+      return;
+    }
     setState(() => _generating = true);
     try {
       final pdf = await _repo.buildPdf(_kind, _vars);

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/engagement/engagement_nudges.dart';
 import '../../../core/premium/premium_service.dart';
+import '../../../core/usage/usage_limits.dart' show kFreeScansPerMonth;
+import '../../../core/usage/usage_service.dart';
 import '../../account/data/account_repository.dart';
 import '../../account/data/export_repository.dart';
 import '../../account/presentation/settings_screen.dart';
@@ -28,6 +30,7 @@ class _MainShellState extends State<MainShell> {
   int _index = 0;
   DashboardSummary? _summary;
   bool _isPremium = false;
+  int _scansLeft = kFreeScansPerMonth; // -1 = illimité (premium)
 
   @override
   void initState() {
@@ -42,7 +45,8 @@ class _MainShellState extends State<MainShell> {
     } catch (_) {/* hors-ligne / non connecté : on garde l'état précédent */}
     try {
       final prem = await PremiumService.instance.isPremium();
-      if (mounted) setState(() => _isPremium = prem);
+      final left = await UsageService.instance.remainingScans();
+      if (mounted) setState(() { _isPremium = prem; _scansLeft = left; });
     } catch (_) {/* non bloquant */}
     // Rappel doux « reviens scanner » si inactif depuis un moment (max 1×/sem).
     if (mounted) await EngagementNudges.maybeShowScanReminder(context);
@@ -51,12 +55,30 @@ class _MainShellState extends State<MainShell> {
   void _select(int i) => setState(() => _index = i);
 
   Future<void> _openScan() async {
+    // Freemium : quota mensuel de scans pour le plan gratuit.
+    final can = await UsageService.instance.canScan();
+    if (!mounted) return;
+    if (!can) {
+      _showScanLimitPaywall();
+      return;
+    }
     await context.push('/scan');
-    _load(); // de retour du scan : rafraîchir les économies
+    _load(); // de retour du scan : rafraîchir les économies + quota
     if (mounted) {
       // Pop-up de rétention contextualisé (célébration / premium / note).
       await EngagementNudges.maybeShowPostScan(context);
     }
+  }
+
+  /// Paywall bloquant quand le quota gratuit de scans est atteint. On y injecte
+  /// les économies déjà repérées (aversion à la perte, honnête).
+  void _showScanLimitPaywall() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => PaywallScreen(
+        savingsFound: _summary?.totalSavings.round(),
+        onSubscribe: _subscribe,
+      ),
+    ));
   }
 
   Future<void> _subscribe(String plan) async {
@@ -69,7 +91,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium),
+      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft),
       const HistoryScreen(),
       PaywallScreen(
         embedded: true,

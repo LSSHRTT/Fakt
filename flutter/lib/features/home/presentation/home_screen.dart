@@ -14,12 +14,14 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onScan;
   final VoidCallback onGoPremium;
   final bool isPremium;
+  final int scansLeft; // -1 = illimité (premium)
   const HomeScreen({
     super.key,
     required this.onScan,
     required this.onGoPremium,
     this.summary,
     this.isPremium = false,
+    this.scansLeft = -1,
   });
 
   @override
@@ -71,6 +73,32 @@ class HomeScreen extends StatelessWidget {
             Text('Énergie, télécom, assurance… analyse en quelques secondes.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.muted, fontSize: 12)),
+            if (!isPremium && scansLeft >= 0) ...[
+              const SizedBox(height: 10),
+              Center(
+                child: GestureDetector(
+                  onTap: scansLeft == 0 ? onGoPremium : null,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: (scansLeft == 0 ? AppColors.premium : AppColors.accent)
+                          .withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      scansLeft == 0
+                          ? 'Quota gratuit atteint · Passe en illimité →'
+                          : 'Il te reste $scansLeft scan${scansLeft > 1 ? 's' : ''} gratuit${scansLeft > 1 ? 's' : ''} ce mois',
+                      style: TextStyle(
+                        color: scansLeft == 0 ? AppColors.premium : AppColors.accent,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ]),
         ),
       ),

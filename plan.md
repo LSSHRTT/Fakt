@@ -226,6 +226,14 @@ Gros lot d'améliorations produit (backend testé node ; Flutter vérifié en CI
 * `DashboardRepository` enrichi : prénom (best-effort depuis `profiles.full_name`) + synthèse dépenses.
 * `home_screen` : **fix prénom codé en dur** (« Salut Valentin » → prénom réel/fallback), carte « Suivi des dépenses » (détail par catégorie pour Premium, **teaser flouté + CTA** pour le gratuit). `main_shell` fournit `isPremium`.
 
+**8. Freemium / monétisation (`core/usage/*`, gating scan + lettres)**
+* Stratégie retenue (conseil produit) : **pas de hard paywall à l'inscription** (la valeur n'est prouvée qu'après le 1er scan → mauvaise conversion + risque Apple 3.1). À la place : **freemium métré + paywall après avoir montré la valeur**.
+* Logique **pure testée** (`usage_limits.dart` + `test/usage_limits_test.dart`) : `kFreeScansPerMonth=3`, `kFreeLettersPerMonth=1`, `canScan`/`canGenerateLetter`/`remaining`.
+* `usage_service.dart` : compte l'usage du **mois calendaire depuis la base** (`bills`/`generated_letters` par `created_at`) → non contournable par réinstallation, lié au compte.
+* Gating : `main_shell._openScan` bloque au quota et pousse le **paywall avec `savingsFound`** (aversion à la perte) ; `letter_screen._generate` renvoie vers `/premium` au-delà d'1 lettre.
+* Accueil : puce « il te reste N scans gratuits ce mois » (→ CTA premium à 0). Paywall : comparatif mis en phase (« 3/mois » vs illimité).
+* À suivre : facturation réelle (`in_app_purchase`/RevenueCat) + webhook → `is_premium` ; alertes de hausse de prix.
+
 > ⚠️ Environnement de dev sans SDK Flutter : le Dart n'a **pas** été compilé localement — validé par revue + **CI** (`flutter analyze`/`flutter test`/`build_runner`). Backend node re-testé **30 ✅**.
 
 
