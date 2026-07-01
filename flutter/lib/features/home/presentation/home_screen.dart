@@ -4,7 +4,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/engagement/retention_counter.dart';
 import '../../../core/widgets/fakt_brand.dart';
+import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../data/dashboard_repository.dart';
 import '../domain/spending_summary.dart';
 
@@ -51,7 +53,10 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 10),
             _LoyaltyChip(days: loyaltyDays),
             const SizedBox(height: 16),
-            _DashCard(savings: savings, bills: bills),
+            if (summary == null)
+              Skeleton(height: 168, borderRadius: BorderRadius.circular(AppRadius.lg))
+            else
+              _DashCard(savings: savings, bills: bills),
             const SizedBox(height: 14),
             if (spending != null && !spending.isEmpty) ...[
               _SpendingCard(
@@ -81,7 +86,7 @@ class HomeScreen extends StatelessWidget {
             if (!isPremium && scansLeft >= 0) ...[
               const SizedBox(height: 10),
               Center(
-                child: GestureDetector(
+                child: Pressable(
                   onTap: scansLeft == 0 ? onGoPremium : null,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
