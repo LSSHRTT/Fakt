@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -176,6 +176,7 @@ class _ScanScreenState extends State<ScanScreen> {
       }
 
       if (!mounted) return;
+      HapticFeedback.mediumImpact(); // petit « pop » de succès avant le résultat
       Navigator.of(context).pushReplacement(MaterialPageRoute(
         // `resCtx` = contexte de l'écran Résultat (valide tant qu'il est
         // affiché). Indispensable : l'écran de scan est détruit par le
@@ -248,12 +249,18 @@ class _ScanScreenState extends State<ScanScreen> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (_busy) ...[
-          const BobbingMascot(size: 120),
+          const _AnalyzingMascot(),
           const SizedBox(height: 24),
-          const CircularProgressIndicator(color: AppColors.accent),
-          const SizedBox(height: 20),
         ],
-        Text(_status, textAlign: TextAlign.center),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: Text(
+            _status,
+            key: ValueKey(_status),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
         if (!_busy && _status.isNotEmpty) ...[
           const SizedBox(height: 20),
           FilledButton(
@@ -262,6 +269,62 @@ class _ScanScreenState extends State<ScanScreen> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Mascotte entourée d'un halo qui pulse pendant l'analyse — remplace le
+/// spinner nu par une attente « vivante » et rassurante.
+class _AnalyzingMascot extends StatefulWidget {
+  const _AnalyzingMascot();
+  @override
+  State<_AnalyzingMascot> createState() => _AnalyzingMascotState();
+}
+
+class _AnalyzingMascotState extends State<_AnalyzingMascot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))
+        ..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Widget _ring(double phase) {
+    final t = (_c.value + phase) % 1.0;
+    final size = 120 + t * 70;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: AppColors.accent.withValues(alpha: (1 - t) * .45),
+          width: 2,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 200,
+      height: 200,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) => Stack(
+          alignment: Alignment.center,
+          children: [
+            _ring(0),
+            _ring(0.5),
+            const BobbingMascot(size: 112),
+          ],
+        ),
+      ),
     );
   }
 }

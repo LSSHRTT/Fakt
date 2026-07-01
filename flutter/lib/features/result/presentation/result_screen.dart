@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/price_watch/price_increase.dart';
@@ -228,7 +229,10 @@ class _SavingsHeroState extends State<_SavingsHero>
         ));
     if (_celebrating) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _celebrate.forward();
+        if (mounted) {
+          HapticFeedback.mediumImpact(); // vibration de célébration à l'apparition
+          _celebrate.forward();
+        }
       });
     }
   }
