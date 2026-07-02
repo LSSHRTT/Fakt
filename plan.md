@@ -549,3 +549,11 @@ Grosse passe UI/UX sur `landing/index.html` suite au constat « la maquette c'es
 14. Nav : lien « Exemples » ajouté.
 
 Vérifié dans le navigateur (serveur `landing`, port 4321) : facture réaliste au scan, bascule télécom OK (BOX / 59,00 €), 3 dots, 5 boutons FAQ `aria-expanded` fonctionnels, `.cmp` absent, aucune erreur console, mobile = titre d'abord. Reste connu : pas d'`og:image` (nécessite une image dédiée + le domaine définitif).
+
+---
+
+## 15. Dépôt git re-réparé + push + état des lieux (maj 2026-07-02)
+
+* **`.git` local avait de nouveau disparu** (2e fois). Re-raccroché à l'historique distant sans perte : `git init -b main` → `remote add origin` → `fetch` → `git reset origin/main` (les fichiers locaux deviennent le diff). Identité locale : `LSSHRT <LSSHRT@users.noreply.github.com>`.
+* **Poussé sur GitHub** (`b51f867..232d945`) : commit `c25d18f` (durcissement store_verify + CI, travail précédemment non commité, 60 tests node ✅) + commit `232d945` (landing v6).
+* **Constat prod (supabase CLI)** : migrations **13/13 synchronisées** ; fonctions déployées = `extract-bill`, `compare-bill`, `delete-account`, `refresh-market-prices`. ⚠️ **`validate-purchase` et `redeem-referral` ne sont PAS déployées** (achat Premium et parrainage inopérants en prod). Secrets manquants : `APPLE_SHARED_SECRET`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
