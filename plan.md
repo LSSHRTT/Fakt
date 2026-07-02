@@ -570,3 +570,18 @@ Pendant la création des abonnements App Store Connect, l'abonnement annuel a é
 * Secrets Supabase **tous posés et vérifiés** (2026-07-02) : `APPLE_SHARED_SECRET` ✅ + `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` ✅ → la vérification serveur des reçus est opérationnelle des deux côtés.
 * Reste côté App Store Connect : localisations (abonnements **et groupe**), prix (4,99 € / 19,99 €), offre d'introduction 7 j gratuits ×2, capture de review. Conseil : mettre les deux abonnements au **même niveau** (niveau 1) dans le groupe.
 * Puis : **rebuild Codemagic** (le build TestFlight actuel demande encore l'ancien ID annuel) → test d'achat sandbox de bout en bout.
+
+---
+
+## 17. Branding launch screens + og:image (maj 2026-07-02)
+
+En attendant la propagation StoreKit (contrat « Applications payantes » signé et actif le jour même, banque + W-8BEN actifs), trois finitions livrées :
+
+* **LaunchScreen iOS débranded → MyFakt** : `LaunchImage` 1x/2x/3x régénérées (tuile arrondie de la mascotte, 132 pt) + fond du storyboard passé de blanc à `#0B0F14`. Corrige l'avertissement Codemagic « default placeholder icon ».
+* **Launch screen Android** : `launch_background.xml` (+ variante v21) → fond `#0B0F14` + mascotte centrée (`mipmap-*/launch_image.png` générés en 5 densités) ; `NormalTheme.windowBackground` forcé sombre dans `values/` et `values-night/` (supprime le flash blanc avant la 1re frame Flutter).
+* **og:image landing** : `landing/og.png` (1200×630, généré par script PIL : halos verts/cyan, titre, tuile mascotte) + balises `og:image`/`og:url`/`twitter:image`/`canonical` pointant sur `https://myfakt.fr/`. Vérifié servi en local (200, image/png).
+* **ROADMAP.md** rafraîchie : l'UI des « offres à considérer » était marquée « à brancher » alors qu'elle est livrée (result_screen : liste d'offres, badge, prix, lien, discours adapté) ; état IAP mis à jour (produits créés, secrets posés, contrat actif — reste le test sandbox).
+
+Constat du test paywall (avant signature du contrat) : « Offre indisponible » venait de `queryProductDetails` vide — cause racine = contrat applications payantes à l'état « Nouveau ». Résolu par : entité juridique + DSA (en cours de vérification, non bloquant pour sandbox) + signature + banque + fiscalité. Prochain essai après propagation.
+
+Généré par `scratchpad/gen_assets.py` (PIL) — script hors dépôt, régénérable à la demande.

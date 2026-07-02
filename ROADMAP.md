@@ -13,7 +13,7 @@
 - **Stockage optimisé** : image supprimée après extraction (anti-surstock).
 - **Compression image** avant upload (capacité ×5-8, coût IA réduit).
 - **Site** : accueil + support + CGU + confidentialité + suppression (myfakt.fr / Cloudflare).
-- **Offres à considérer** : la compa renvoie désormais les fournisseurs (nom + lien officiel) quand il y a une économie — *UI à brancher (voir plus bas)*.
+- **Offres à considérer** : la compa renvoie les fournisseurs (nom + lien officiel) et l'**UI est branchée** (écran résultat : liste d'offres avec badge/prix/lien, discours adapté si déjà bien placé).
 - **Fiches** App Store / ASO / soumission prêtes ([`docs/07`](docs/07_fiche_app_store_aso.md), [`docs/10`](docs/10_soumission_app_store.md)).
 
 ## 🔁 À rebuild (code déjà poussé, attend un build Codemagic)
@@ -24,7 +24,7 @@
   - **Historique re-consultable (Premium)** : rouvrir n'importe quelle facture (résultat rejoué depuis le JSON conservé) ; upsell pour les comptes gratuits.
   - **Pop-ups de rétention** : célébration 1re économie, upsell premium contextualisé, demande de note (`in_app_review`), rappel « reviens scanner ».
 - **Vague 2026-07-01 (bis)** (poussée, à rebuild + tester) :
-  - **Facturation Premium réelle** : achats intégrés `in_app_purchase` (abonnements mensuel/annuel) + webhook `validate-purchase` qui bascule `profiles.is_premium` via service_role, **protégé par un trigger anti auto-attribution**. Bouton « Restaurer mes achats ». *Reste côté toi : créer les produits App Store Connect / Play Console + durcir la vérif du reçu côté serveur (voir `plan.md`).*
+  - **Facturation Premium réelle** : achats intégrés `in_app_purchase` (abonnements mensuel/annuel) + webhook `validate-purchase` qui bascule `profiles.is_premium` via service_role, **protégé par un trigger anti auto-attribution**. Bouton « Restaurer mes achats ». *Fait (2026-07-02)* : produits App Store Connect créés (`myfakt_premium_monthly` / `myfakt_premium_yearly2` — l'ID annuel d'origine a été brûlé par une suppression), vérif de reçu durcie + secrets posés (`APPLE_SHARED_SECRET`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`), fonctions déployées, **contrat « Applications payantes » actif**. *Reste : test d'achat sandbox (attendre la propagation StoreKit ~qq heures) + produits Play Console (Android, plus tard).*
   - **Alertes de hausse de prix** : détection au scan (bannière si +5 % et +1 €/mois vs facture précédente de la catégorie). Surveillance 24/7 en fond = évolution Premium.
 
 ## 🧑‍💻 À TOI (ne nécessite pas de code)
@@ -44,8 +44,8 @@
 - **Alertes de hausse de prix** : détection branchée sur chaque scan (comparaison mensuelle normalisée vs la facture précédente de la même catégorie) → bannière sur l'écran résultat. **Reste (plus tard)** : surveillance automatique en fond (cron + push) pour le discours « Surveillance 24/7 ».
 
 ## 📌 Ordre conseillé
-1. **Rebuild** (écrans + icône + PDF) → app propre.
-2. **Tester** quelques factures.
-3. **Brancher l'UI des offres** (data déjà prête) — gros gain produit.
+1. ~~Rebuild~~ ✅ (fait 2026-07-02) → **valider le test d'achat sandbox** dès la propagation StoreKit.
+2. **Tester** quelques factures réelles avec le nouveau build.
+3. ~~Brancher l'UI des offres~~ ✅ (déjà dans le build).
 4. Préparer **soumission App Store** (démo OTP + captures + juridique).
-5. Polish : **caméra custom**, affiliation.
+5. Polish : **caméra custom**, affiliation. (LaunchScreen brandé ✅ iOS + Android, og:image landing ✅ — au prochain build.)
