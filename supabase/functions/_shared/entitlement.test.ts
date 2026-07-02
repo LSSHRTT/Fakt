@@ -71,6 +71,23 @@ test("entitlementFor annuel -> premium 12 mois", () => {
   assert.equal(e.premium_expires_at, "2027-03-10T12:00:00.000Z");
 });
 
+test("entitlementFor privilégie l'expiration réelle du store si future", () => {
+  const now = new Date("2026-03-10T12:00:00Z");
+  const storeExp = Date.parse("2026-09-01T00:00:00Z"); // > nominal mensuel
+  const e = entitlementFor({ platform: "ios", productId: PRODUCT_MONTHLY, token: "t" }, now, storeExp);
+  assert.equal(e.premium_expires_at, "2026-09-01T00:00:00.000Z");
+});
+
+test("entitlementFor retombe sur le nominal si l'expiration store est absente/passée", () => {
+  const now = new Date("2026-03-10T12:00:00Z");
+  // passée -> ignorée
+  const e1 = entitlementFor({ platform: "ios", productId: PRODUCT_MONTHLY, token: "t" }, now, Date.parse("2026-01-01T00:00:00Z"));
+  assert.equal(e1.premium_expires_at, "2026-04-10T12:00:00.000Z");
+  // absente -> nominal
+  const e2 = entitlementFor({ platform: "ios", productId: PRODUCT_MONTHLY, token: "t" }, now, null);
+  assert.equal(e2.premium_expires_at, "2026-04-10T12:00:00.000Z");
+});
+
 test("isActive vrai avant expiration, faux après / si absent", () => {
   const now = new Date("2026-03-10T00:00:00Z");
   assert.equal(isActive("2026-03-11T00:00:00Z", now), true);

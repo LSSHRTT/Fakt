@@ -80,16 +80,24 @@ export function addMonths(date: Date, months: number): Date {
 }
 
 /**
- * Entitlement nominal déduit du produit et de la date d'achat. L'expiration
- * réelle est fournie par le store (à préférer si disponible) ; ici on calcule
- * une échéance nominale (mensuel = +1 mois, annuel = +1 an) comme repli sûr.
+ * Entitlement déduit du produit et de la date d'achat.
+ *
+ * `storeExpiresAtMs` : expiration RÉELLE renvoyée par le store (Apple/Google)
+ * après vérification du reçu — à préférer quand elle est connue (gère les
+ * essais, renouvellements, remboursements). À défaut, on retombe sur une
+ * échéance nominale (mensuel = +1 mois, annuel = +1 an) comme repli sûr.
  */
 export function entitlementFor(
   req: PurchaseRequest,
   now: Date = new Date(),
+  storeExpiresAtMs?: number | null,
 ): Entitlement {
   const plan = planForProduct(req.productId)!; // produit déjà validé
-  const expires = plan === "year" ? addMonths(now, 12) : addMonths(now, 1);
+  const nominal = plan === "year" ? addMonths(now, 12) : addMonths(now, 1);
+  const useStore = typeof storeExpiresAtMs === "number" &&
+    Number.isFinite(storeExpiresAtMs) &&
+    storeExpiresAtMs > now.getTime();
+  const expires = useStore ? new Date(storeExpiresAtMs as number) : nominal;
   return {
     is_premium: true,
     premium_since: now.toISOString(),
