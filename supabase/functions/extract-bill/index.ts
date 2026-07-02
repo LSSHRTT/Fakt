@@ -74,7 +74,20 @@ NORMALISATION
 - Montants : nombre décimal, point décimal, sans symbole, positif ("1 234,56 €" -> 1234.56).
 - Dates : ISO YYYY-MM-DD.
 - currency : "EUR" par défaut.
-- category : déduite des indices (kWh->énergie, Go/forfait->télécom mobile, m³/assainissement->eau, prime/sinistre->assurance), sinon "autre".
+CATÉGORISATION — choisis avec détermination, "autre" est un DERNIER recours :
+- electricite : électricité seule (kWh, abonnement élec ; EDF, TotalEnergies, Engie élec, Octopus, ekWateur, Enercoop, Mint, Vattenfall, Alpiq, Ohm Énergie, Ilek…).
+- gaz : gaz seul (kWh PCS, GRDF ; Engie, Gaz de Bordeaux…).
+- energie_duale : UNE facture combinant électricité ET gaz.
+- telecom_mobile : forfait mobile seul (Go, appels/SMS ; Orange, SFR, Bouygues, Free Mobile, Sosh, RED, B&You, Prixtel, YouPrice, Lebara, Syma, NRJ Mobile…).
+- telecom_internet : box internet/fibre/ADSL, ou facture combinée box+mobile (Livebox, Freebox, Bbox, SFR Box…).
+- assurance_auto : assurance d'un véhicule (auto, moto, scooter).
+- assurance_habitation : assurance du logement / multirisque habitation (locataire ou propriétaire).
+- assurance_sante : mutuelle / complémentaire santé (Harmonie, MGEN, Alan, Aésio, Malakoff Humanis, April…).
+- banque : frais bancaires — relevé/récapitulatif annuel des frais, cotisation carte, tenue de compte (BNP, Crédit Agricole, Société Générale, CIC, Caisse d'Épargne, Banque Postale, BoursoBank, Fortuneo…).
+- eau : eau / assainissement (m³ ; Veolia, Suez, SAUR, régie des eaux…).
+- autre : SEULEMENT si rien ci-dessus ne convient (loyer, crèche, e-commerce, artisan…).
+Indices : le nom/logo du fournisseur suffit souvent. Un échéancier ou un avis d'échéance appartient à la catégorie du service facturé (échéancier EDF -> electricite, avis d'échéance MAIF habitation -> assurance_habitation).
+- document_type : "echeancier" pour un plan de mensualités, "releve" pour un relevé (ex. frais bancaires), sinon "facture".
 CONFIANCE : chaque champ de confidence reflète ta certitude réelle (0-1), sois honnête.
 COHÉRENCE : si total TTC != HT + TVA (à 0.05 près) ou period_end < period_start, signale-le dans extraction_notes.`;
 

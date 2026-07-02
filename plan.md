@@ -616,3 +616,17 @@ Effet produit : une facture d'eau scannée montre « tu paies X vs 4,69 €/m³ 
 
 * **Fix UX** : `ComparisonResult.reason` ajouté au modèle (freezed régénéré) et l'écran résultat affiche désormais la **cause** au lieu du message générique : catégorie non reconnue → renvoie vers « Facture mal lue ? » ; `insufficient_bill_data` → « il manque la conso/le montant, reprends une photo ou corrige » ; `no_market_reference` → « référence à venir » ; `comparison_failed` → « réessaie depuis l'historique ».
 * À suivre après rebuild : demander quelles catégories sortent sur les factures en échec (si beaucoup d'`autre`, travailler le prompt de catégorisation ; le golden set à étoffer servira à ça).
+
+---
+
+## 20. Prompt de catégorisation armé (« autre » = dernier recours) (maj 2026-07-02, soir)
+
+Objectif utilisateur : « qu'il reconnaisse vraiment tout ». Le prompt d'extraction ne consacrait qu'UNE ligne à la catégorisation → enrichi d'une section CATÉGORISATION complète (déployée, **effet immédiat** — pas de rebuild app nécessaire) :
+* **11 catégories définies une à une** avec les fournisseurs français typiques (EDF/TotalEnergies/Octopus…, Orange/Sosh/RED/Prixtel…, Harmonie/MGEN/Alan…, BNP/BoursoBank…, Veolia/Suez/SAUR…) — le nom/logo suffit souvent à trancher.
+* **Pièges explicités** : échéancier/avis d'échéance = catégorie du service facturé (échéancier EDF → electricite) ; box+mobile combinée → telecom_internet ; energie_duale seulement si élec ET gaz sur la même facture ; `document_type` echeancier/releve/facture précisé.
+* **« autre » = DERNIER recours** (loyer, crèche, e-commerce…), au lieu du fallback facile.
+* Miroir d'éval `eval/run_extraction.py` aligné (vérifié byte-identique) ; plomberie `--mock` OK.
+
+Limites honnêtes restantes : un échéancier d'énergie n'a pas de kWh → la comparaison reste indisponible (message actionnable de la maj 19) ; `energie_duale`/`autre` sans référence marché. Le filet de sécurité UX = le parcours « Facture mal lue ? » (correction de catégorie).
+
+À valider sur le terrain : re-scanner les factures en échec ; si des catégories restent fausses, les ajouter (anonymisées) au golden set et itérer sur le prompt.
