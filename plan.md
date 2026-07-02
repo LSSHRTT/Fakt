@@ -521,3 +521,31 @@ Refonte ambitieuse de `landing/index.html` après audit critique (Plan agent) + 
 7. **Tap-pour-rejouer** — l'iPhone est cliquable et relance le cycle d'écrans depuis le scan. Plus d'attente passive si le visiteur veut voir la séquence depuis le début.
 
 Fichier : `landing/index.html` (1284 lignes, 83 ko, HTTP 200 vérifié). Conserve toutes les fonctions existantes (parallax 3D, magnetic buttons, count-up, FAQ, estimator…). Accessibilité : `role="tab"`/`aria-selected` sur les chips, `aria-label` sur le mockup, `aria-hidden` géré sur le sticky.
+
+---
+
+## 14. Landing page — refonte v6 : maquette & structure (maj 2026-07-02)
+
+Grosse passe UI/UX sur `landing/index.html` suite au constat « la maquette c'est pas encore ça ». Diagnostic puis corrections :
+
+**Maquette iPhone (le cœur du problème)**
+1. **Vraie facture dans l'écran de scan** : l'ancienne facture abstraite (traits gris `repeating-linear-gradient`) est remplacée par un document réaliste (`.bill-doc`) — en-tête logo + titre + n° de facture, 3 lignes détaillées (abonnement / consommation / taxes), bloc « Montant à payer » surligné vert avec pulsation « détection » (`@keyframes detect`), pied de page prélèvement.
+2. **La facture suit la catégorie** : le switcher hero met désormais aussi à jour le document scanné (EDF / BOX / MRH / EAU, lignes et totaux cohérents avec les écrans analyse/résultat). Avant, on « scannait » une facture EDF même en mode Télécom.
+3. **Cycle d'écrans ralenti** 2,8 s → 4,2 s + **points d'étape** (`#scrDots`, CSS `.scr-dots` existant mais jamais utilisé) synchronisés sous l'écran ; tap sur le téléphone = rejeu propre (reset + reflow forcé) avec réarmement du timer.
+4. **Animations de l'écran Analyse réparées** : les `.ana-row` (fadeUp) et la barre de progression ne se jouaient qu'une fois au chargement, hors écran — jamais visibles. Scopées sur `.scr.active` → elles rejouent à chaque passage.
+5. Inclinaison 3D adoucie (rotateY −13° → −10°) + parallax recalibrée.
+
+**Structure & honnêteté**
+6. **Bloc « Comparaison animée » supprimé** (barres 94 €/78 €) : triple redondance avec la tuile bento mini-chart et les cas réels. Flux resserré : Étapes → Cas réels → Bento.
+7. **Roadmap remise d'aplomb** : « Automne 2026 : Livré » alors qu'on est en juillet 2026 → Printemps 2026 (moteur, livré) / Juin 2026 (TestFlight, livré — conforme au build n°10 du 2026-06-29) / Maintenant (comparaison, offres, lettres) / Fin 2026 (App Store). Contradiction « eau à l'étude » vs chip Eau du hero corrigée.
+8. **Stat band** : « 3 étapes » (faible) → « < 1 min du scan au verdict ».
+9. **Mobile : le titre avant la maquette** — suppression de `.phone-stage{order:-1}` ; la proposition de valeur et le CTA arrivent en premier.
+
+**Accessibilité & nettoyage**
+10. **FAQ au clavier** : `<q>` (mauvaise sémantique) → `<button class="qbtn">` avec `aria-expanded` + `:focus-visible`.
+11. Chips catégorie : `role="tab"/aria-selected` (pattern tablist incomplet) → `aria-pressed` (toggle buttons).
+12. **Bug reduced-motion corrigé** : avec `prefers-reduced-motion`, les lignes d'analyse restaient à `opacity:0` (animation tuée) → forcées visibles ; scanline masquée.
+13. **Magnetic buttons supprimés** (translation au survol qui entrait en conflit avec le `translateY` du hover et faisait « fuir » les CTA) ; CSS mort retiré (`.shutter`, `.bill-head`, tout le bloc `.cmp*`).
+14. Nav : lien « Exemples » ajouté.
+
+Vérifié dans le navigateur (serveur `landing`, port 4321) : facture réaliste au scan, bascule télécom OK (BOX / 59,00 €), 3 dots, 5 boutons FAQ `aria-expanded` fonctionnels, `.cmp` absent, aucune erreur console, mobile = titre d'abord. Reste connu : pas d'`og:image` (nécessite une image dédiée + le domaine définitif).

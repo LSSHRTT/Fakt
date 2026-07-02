@@ -122,7 +122,7 @@
       box-shadow:0 56px 120px rgba(0,0,0,.68),
         0 0 0 1px rgba(255,255,255,.10) inset, 0 2px 1px rgba(255,255,255,.22) inset,
         0 -3px 5px rgba(0,0,0,.55) inset;
-      transform:rotateY(-13deg) rotateX(5deg);transition:transform .4s cubic-bezier(.2,.8,.25,1);animation:floaty 6s ease-in-out infinite}
+      transform:rotateY(-10deg) rotateX(4deg);transition:transform .4s cubic-bezier(.2,.8,.25,1);animation:floaty 6s ease-in-out infinite}
     @keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -14px}}
     /* boutons latéraux : volume (gauche) + power (droite), bien posés sur l'arête */
     .phone::before{content:"";position:absolute;left:-2px;top:154px;width:3px;height:34px;border-radius:2px 0 0 2px;
@@ -174,12 +174,23 @@
     .fab svg{width:23px;height:23px;stroke:#04130c;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
     .homebar{height:5px;width:118px;background:rgba(255,255,255,.3);border-radius:3px;margin:3px auto 9px}
     .scr-title{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
-    /* screen 1 : scan */
-    .bill{flex:1;border-radius:16px;background:linear-gradient(180deg,#f6f8fb,#e7edf3);position:relative;overflow:hidden;
+    /* screen 1 : scan — facture réaliste */
+    .bill{flex:1;border-radius:16px;background:linear-gradient(180deg,#f8fafc,#e9eef4);position:relative;overflow:hidden;
       box-shadow:0 10px 30px rgba(0,0,0,.4)}
-    .bill::before{content:"";position:absolute;inset:18px;background:
-      repeating-linear-gradient(#c2ccd6 0 2px,transparent 2px 13px);opacity:.6;border-radius:4px}
-    .bill-head{position:absolute;top:16px;left:18px;right:18px;height:22px;border-radius:5px;background:#9fb1c2;opacity:.7}
+    .bill-doc{position:absolute;inset:14px 14px 12px;display:flex;flex-direction:column;color:#33424f;font-size:.58rem;line-height:1.35}
+    .bd-top{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+    .bd-logo{width:30px;height:30px;border-radius:7px;background:#16324a;color:#fff;display:grid;place-items:center;
+      font-family:"Space Grotesk";font-weight:700;font-size:.5rem;letter-spacing:.02em;flex-shrink:0}
+    .bd-t{font-weight:800;font-size:.68rem;color:#101c28}
+    .bd-s{color:#7b8a98;font-size:.53rem}
+    .bd-row{display:flex;justify-content:space-between;gap:8px;padding:4.5px 0;border-bottom:1px dashed #cfdae4}
+    .bd-row b{font-weight:700;color:#22303d;white-space:nowrap}
+    .bd-total{display:flex;justify-content:space-between;align-items:center;margin-top:10px;background:#eefaf4;
+      border:1.5px solid #34d399;border-radius:8px;padding:6px 9px;font-weight:700;color:#14532d;
+      animation:detect 2.4s ease-in-out infinite}
+    .bd-total b{font-family:"Space Grotesk";font-size:.82rem;color:#0f172a}
+    @keyframes detect{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}50%{box-shadow:0 0 0 5px rgba(52,211,153,0)}}
+    .bd-foot{margin-top:7px;color:#8b99a6;font-size:.52rem}
     .scanline{position:absolute;left:0;right:0;height:42px;background:linear-gradient(180deg,transparent,rgba(52,211,153,.55),transparent);
       box-shadow:0 0 22px rgba(52,211,153,.7);animation:scan 2.4s ease-in-out infinite}
     .corner{position:absolute;width:22px;height:22px;border:3px solid var(--accent)}
@@ -191,8 +202,11 @@
     /* screen 2 : analyse */
     .ana{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
     .ana-row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.04);border:1px solid var(--border);
-      border-radius:12px;padding:12px 14px;opacity:0;animation:fadeUp .5s forwards}
-    .ana-row:nth-child(2){animation-delay:.25s}.ana-row:nth-child(3){animation-delay:.5s}.ana-row:nth-child(4){animation-delay:.75s}
+      border-radius:12px;padding:12px 14px;opacity:0}
+    .scr.active .ana-row{animation:fadeUp .5s forwards}
+    .scr.active .ana-row:nth-child(2){animation-delay:.3s}
+    .scr.active .ana-row:nth-child(3){animation-delay:.6s}
+    .scr.active .ana-row:nth-child(4){animation-delay:.9s}
     @keyframes fadeUp{to{opacity:1;transform:translateY(0)}from{opacity:0;transform:translateY(10px)}}
     .ana-ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(52,211,153,.14);font-size:1rem}
     .ana-k{font-size:.62rem;color:var(--faint);text-transform:uppercase;letter-spacing:.08em}
@@ -212,18 +226,17 @@
       padding:13px 18px;width:100%}
     .save-pill .s1{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
     .save-pill .s2{font-family:"Space Grotesk";font-size:1.5rem;font-weight:700;color:var(--accent)}
-    .scr-dots{display:flex;gap:6px;justify-content:center;margin-top:16px}
+    .scr-dots{display:flex;gap:6px;justify-content:center;margin:8px 0 3px}
     .scr-dots i{width:6px;height:6px;border-radius:50%;background:var(--border2);transition:.3s}
     .scr-dots i.on{background:var(--accent);width:18px;border-radius:3px}
     /* scan : viseur */
     .vf{position:relative;flex:1;display:flex;flex-direction:column}
     .vf-hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:.73rem;color:#eafff6;
       background:rgba(0,0,0,.3);padding:6px 0;font-weight:600;backdrop-filter:blur(3px);border-radius:8px}
-    .shutter{width:50px;height:50px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.16);
-      margin:12px auto 2px;box-shadow:0 0 0 3px rgba(255,255,255,.14);cursor:pointer}
     /* analyse : progression */
     .ana-prog{height:5px;border-radius:99px;background:#1d2733;overflow:hidden;margin-bottom:8px}
-    .ana-bar{height:100%;width:0;background:var(--grad);border-radius:99px;animation:fill 2.4s ease-in-out infinite}
+    .ana-bar{height:100%;width:0;background:var(--grad);border-radius:99px}
+    .scr.active .ana-bar{animation:fill 3.6s ease-in-out infinite}
     @keyframes fill{0%{width:6%}80%,100%{width:100%}}
     .ana-label{font-size:.74rem;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:7px;font-weight:600}
     .ana-label .sp{width:12px;height:12px;border:2px solid var(--accent);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
@@ -315,9 +328,9 @@
     .faq{max-width:760px;margin:54px auto 0}
     .qa{border:1px solid var(--border);border-radius:16px;margin-bottom:12px;background:var(--surface);overflow:hidden;transition:border-color .2s}
     .qa.open{border-color:rgba(52,211,153,.35)}
-    .qa q{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 22px;cursor:pointer;
-      font-weight:600;font-size:1.04rem;quotes:none}
-    .qa q::before{content:none}
+    .qa .qbtn{display:flex;width:100%;justify-content:space-between;align-items:center;gap:16px;padding:20px 22px;cursor:pointer;
+      font-weight:600;font-size:1.04rem;background:none;border:0;color:inherit;font-family:inherit;text-align:left}
+    .qa .qbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:16px}
     .qa .ico{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:1px solid var(--border2);display:grid;place-items:center;
       transition:transform .3s,background .2s;font-size:1.1rem;color:var(--accent)}
     .qa.open .ico{transform:rotate(45deg);background:rgba(52,211,153,.14)}
@@ -364,26 +377,7 @@
       background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
     .stat .l{color:var(--muted);font-size:.84rem;margin-top:8px}
 
-    /* ===== Comparison ===== */
-    .cmp{margin-top:54px;background:linear-gradient(180deg,var(--surface),rgba(20,26,34,.35));border:1px solid var(--border);
-      border-radius:28px;padding:44px;display:grid;grid-template-columns:.9fr 1.1fr;gap:44px;align-items:center}
-    .cmp-txt .tag{display:inline-block;font-size:.74rem;color:var(--premium);border:1px solid rgba(251,191,36,.3);
-      background:rgba(251,191,36,.08);padding:.35rem .8rem;border-radius:999px;font-weight:600;margin-bottom:14px}
-    .cmp-txt h3{font-size:1.6rem;margin-bottom:10px}
-    .cmp-txt p{color:var(--muted);font-size:.98rem}
-    .cmp-txt .delta{font-family:"Space Grotesk";font-size:2.4rem;font-weight:700;color:var(--accent);margin-top:14px}
-    .cmp-bars{display:flex;align-items:flex-end;justify-content:center;gap:40px;height:260px;
-      background:repeating-linear-gradient(0deg,var(--border) 0 1px,transparent 1px 52px);border-radius:14px;padding:0 10px}
-    .barcol{display:flex;flex-direction:column;align-items:center;gap:12px;height:100%;justify-content:flex-end}
-    .bar{width:92px;border-radius:14px 14px 0 0;height:0;position:relative;transition:height 1.3s cubic-bezier(.2,.8,.25,1)}
-    .bar.you{background:linear-gradient(180deg,#FB7185,#b04555)}
-    .bar.ref{background:var(--grad);box-shadow:0 0 30px rgba(52,211,153,.3)}
-    .bar .amt{position:absolute;top:-30px;left:50%;transform:translateX(-50%);font-family:"Space Grotesk";font-weight:700;font-size:1.05rem;white-space:nowrap}
-    .barlbl{font-size:.84rem;color:var(--muted);text-align:center}
-    .cmp.visible .bar.you{height:82%}
-    .cmp.visible .bar.ref{height:60%}
-
-    @media(max-width:920px){.stats{grid-template-columns:repeat(2,1fr)}.cmp{grid-template-columns:1fr;gap:30px;padding:28px}}
+    @media(max-width:920px){.stats{grid-template-columns:repeat(2,1fr)}}
 
     /* ===== Category switcher (hero) ===== */
     .cat-switch{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;max-width:520px}
@@ -518,8 +512,8 @@
 
     /* ===== Responsive ===== */
     @media(max-width:920px){
-      .hero-grid{grid-template-columns:1fr;gap:30px}
-      .phone-stage{order:-1;margin-bottom:6px}
+      .hero-grid{grid-template-columns:1fr;gap:40px}
+      .phone-stage{margin-top:8px}
       .phone{transform:none;animation:none}
       .bento{grid-template-columns:repeat(2,1fr)}
       .b.feature,.b.wide{grid-column:span 2}
@@ -545,6 +539,7 @@
     @media(prefers-reduced-motion:reduce){
       *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
       .reveal{opacity:1;transform:none}.scr{opacity:1}.gauge .ring{stroke-dashoffset:160}
+      .ana-row{opacity:1}.scanline{display:none}.bd-total{box-shadow:none}
     }
   </style>
 </head>
@@ -594,6 +589,7 @@
       <a href="#top" class="logo"><img src="favicon.png" class="logo-img" alt="MyFakt"> MyFakt<span class="dot">.</span></a>
       <nav class="nav-links" id="menu">
         <a class="lnk" href="#comment">Comment ça marche</a>
+        <a class="lnk" href="#exemples">Exemples</a>
         <a class="lnk" href="#atouts">Atouts</a>
         <a class="lnk" href="#estimer">Estimer</a>
         <a class="lnk" href="#faq">FAQ</a>
@@ -617,11 +613,11 @@
           </div>
           <div class="reveal visible" style="margin-top:34px">
             <div class="cat-label">MyFakt analyse</div>
-            <div class="cat-switch" id="catSwitch" role="tablist" aria-label="Catégorie de facture">
-              <button class="cat-chip on" data-cat="energy" role="tab" aria-selected="true"><span class="ic">⚡</span> Énergie</button>
-              <button class="cat-chip" data-cat="telecom" role="tab" aria-selected="false"><span class="ic">📶</span> Télécom</button>
-              <button class="cat-chip" data-cat="assur" role="tab" aria-selected="false"><span class="ic">🛡️</span> Assurance</button>
-              <button class="cat-chip" data-cat="water" role="tab" aria-selected="false"><span class="ic">💧</span> Eau</button>
+            <div class="cat-switch" id="catSwitch" aria-label="Catégorie de facture">
+              <button class="cat-chip on" data-cat="energy" aria-pressed="true"><span class="ic">⚡</span> Énergie</button>
+              <button class="cat-chip" data-cat="telecom" aria-pressed="false"><span class="ic">📶</span> Télécom</button>
+              <button class="cat-chip" data-cat="assur" aria-pressed="false"><span class="ic">🛡️</span> Assurance</button>
+              <button class="cat-chip" data-cat="water" aria-pressed="false"><span class="ic">💧</span> Eau</button>
             </div>
           </div>
           <div class="trust reveal visible">
@@ -657,7 +653,20 @@
                   <div class="scr-title">Scanne ta facture</div>
                   <div class="vf">
                     <div class="bill">
-                      <div class="bill-head"></div>
+                      <div class="bill-doc" aria-hidden="true">
+                        <div class="bd-top">
+                          <div class="bd-logo" data-bd-logo>EDF</div>
+                          <div>
+                            <div class="bd-t" data-bd-t>Facture d'électricité</div>
+                            <div class="bd-s" data-bd-s>N° 2026-03-88412 · Mars 2026</div>
+                          </div>
+                        </div>
+                        <div class="bd-row"><span data-bd-r1>Abonnement</span><b data-bd-p1>13,60 €</b></div>
+                        <div class="bd-row"><span data-bd-r2>Consommation — 412 kWh</span><b data-bd-p2>68,40 €</b></div>
+                        <div class="bd-row"><span data-bd-r3>Taxes &amp; contributions</span><b data-bd-p3>12,30 €</b></div>
+                        <div class="bd-total"><span>Montant à payer</span><b data-bd-total>94,30 €</b></div>
+                        <div class="bd-foot" data-bd-foot>Prélèvement automatique le 15/04/2026</div>
+                      </div>
                       <div class="scanline"></div>
                       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
                     </div>
@@ -693,6 +702,7 @@
                   <button class="res-cta">Voir comment économiser →</button>
                 </div>
               </div>
+              <div class="scr-dots" id="scrDots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
               <div class="tabbar">
                 <span class="tab on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span>
                 <span class="tab"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
@@ -715,7 +725,7 @@
 
       <!-- Stat band -->
       <div class="wrap"><div class="stats">
-        <div class="stat reveal"><div class="n"><span class="count" data-to="3">3</span></div><div class="l">étapes, du scan à l'économie</div></div>
+        <div class="stat reveal"><div class="n">&lt; 1 <span style="font-size:.55em">min</span></div><div class="l">du scan au verdict</div></div>
         <div class="stat reveal"><div class="n"><span class="count" data-to="8">8</span></div><div class="l">catégories de factures analysées</div></div>
         <div class="stat reveal"><div class="n"><span class="count" data-to="100">100</span>%</div><div class="l">prix de référence publics</div></div>
         <div class="stat reveal"><div class="n">0 €</div><div class="l">pour scanner &amp; analyser</div></div>
@@ -736,25 +746,6 @@
           <div class="step reveal tilt"><div class="step-n">3</div><h3>Économise</h3><p>Tu vois ce que tu paies, le prix de référence pour ton profil, et combien tu peux récupérer.</p></div>
         </div>
 
-        <!-- Comparaison animée -->
-        <div class="cmp reveal">
-          <div class="cmp-txt">
-            <span class="tag">Exemple illustratif</span>
-            <h3>Tu vois l'écart, en clair</h3>
-            <p>MyFakt place ta facture face au prix de référence de ton profil. Ici, une facture d'électricité comparée au tarif réglementé.</p>
-            <div class="delta">−17 %</div>
-          </div>
-          <div class="cmp-bars">
-            <div class="barcol">
-              <div class="bar you"><span class="amt" style="color:#FB7185">94 €</span></div>
-              <div class="barlbl">Ta facture</div>
-            </div>
-            <div class="barcol">
-              <div class="bar ref"><span class="amt" style="color:var(--accent)">78 €</span></div>
-              <div class="barlbl">Prix de référence</div>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -889,10 +880,10 @@
           <p class="sub">Construire en public, sans promesse vide. Voici précisément l'avancement et ce qui arrive.</p>
         </div>
         <div class="roadmap">
-          <div class="mile done reveal"><span class="dot"></span><div class="when">Été 2026</div><h3>Moteur d'extraction</h3><p>OCR + IA structurée, golden set de 50 factures, scoring de confiance.</p><span class="badge-state">Livré</span></div>
-          <div class="mile done reveal"><span class="dot"></span><div class="when">Automne 2026</div><h3>App iOS TestFlight</h3><p>Onboarding, scan, analyse, historique. Auth OTP 6 chiffres.</p><span class="badge-state">Livré</span></div>
+          <div class="mile done reveal"><span class="dot"></span><div class="when">Printemps 2026</div><h3>Moteur d'extraction</h3><p>OCR + IA structurée, golden set de 50 factures, scoring de confiance.</p><span class="badge-state">Livré</span></div>
+          <div class="mile done reveal"><span class="dot"></span><div class="when">Juin 2026</div><h3>App iOS TestFlight</h3><p>Onboarding, scan, analyse, historique. Auth OTP 6 chiffres.</p><span class="badge-state">Livré</span></div>
           <div class="mile now reveal"><span class="dot"></span><div class="when">Maintenant</div><h3>Comparaison, offres &amp; lettres</h3><p>Prix de référence CRE/ARCEP en TTC, meilleures offres du moment à chaque scan, lettres PDF pro (Hamon/Chatel), historique re-consultable (Premium).</p><span class="badge-state">En cours</span></div>
-          <div class="mile todo reveal"><span class="dot"></span><div class="when">À venir</div><h3>Lancement App Store</h3><p>Sortie publique France, version Android. Nouvelles catégories : santé &amp; banque déjà intégrées, eau à l'étude.</p><span class="badge-state">Prochain</span></div>
+          <div class="mile todo reveal"><span class="dot"></span><div class="when">Fin 2026</div><h3>Lancement App Store</h3><p>Sortie publique France, puis version Android et nouvelles catégories (santé &amp; banque déjà intégrées).</p><span class="badge-state">Prochain</span></div>
         </div>
       </div>
     </section>
@@ -996,11 +987,11 @@
           <h2>Tout ce que tu te demandes</h2>
         </div>
         <div class="faq">
-          <div class="qa reveal"><q>C'est gratuit ?<span class="ico">+</span></q><div class="a"><p>Tu pourras scanner et analyser tes factures gratuitement. Des fonctions avancées seront proposées en option payante, affichée clairement avant tout achat.</p></div></div>
-          <div class="qa reveal"><q>Comment MyFakt connaît les bons prix ?<span class="ico">+</span></q><div class="a"><p>On s'appuie sur des prix de référence publics et sourcés (tarifs réglementés de l'énergie, données ARCEP pour le mobile/internet…), en TTC. On ne surévalue jamais une économie et on ne cite jamais de chiffre inventé.</p></div></div>
-          <div class="qa reveal"><q>Quelles factures sont prises en charge ?<span class="ico">+</span></q><div class="a"><p>Énergie (électricité, gaz), internet/box, mobile, assurances (habitation, auto), complémentaire santé et banque. L'eau est analysée mais sans offre de changement (service local sans concurrence). D'autres catégories arriveront.</p></div></div>
-          <div class="qa reveal"><q>Mes factures sont-elles en sécurité ?<span class="ico">+</span></q><div class="a"><p>Oui : chiffrées en transit et au repos, chaque compte n'accède qu'à ses propres données, et rien n'est revendu. Voir la <a href="confidentialite.html" style="color:var(--accent)">politique de confidentialité</a>.</p></div></div>
-          <div class="qa reveal"><q>Quand sort l'application ?<span class="ico">+</span></q><div class="a"><p>Très bientôt. Inscris-toi à la liste d'attente pour être prévenu dès le lancement et faire partie des premiers testeurs.</p></div></div>
+          <div class="qa reveal"><button class="qbtn" aria-expanded="false">C'est gratuit ?<span class="ico">+</span></button><div class="a"><p>Tu pourras scanner et analyser tes factures gratuitement. Des fonctions avancées seront proposées en option payante, affichée clairement avant tout achat.</p></div></div>
+          <div class="qa reveal"><button class="qbtn" aria-expanded="false">Comment MyFakt connaît les bons prix ?<span class="ico">+</span></button><div class="a"><p>On s'appuie sur des prix de référence publics et sourcés (tarifs réglementés de l'énergie, données ARCEP pour le mobile/internet…), en TTC. On ne surévalue jamais une économie et on ne cite jamais de chiffre inventé.</p></div></div>
+          <div class="qa reveal"><button class="qbtn" aria-expanded="false">Quelles factures sont prises en charge ?<span class="ico">+</span></button><div class="a"><p>Énergie (électricité, gaz), internet/box, mobile, assurances (habitation, auto), complémentaire santé et banque. L'eau est analysée mais sans offre de changement (service local sans concurrence). D'autres catégories arriveront.</p></div></div>
+          <div class="qa reveal"><button class="qbtn" aria-expanded="false">Mes factures sont-elles en sécurité ?<span class="ico">+</span></button><div class="a"><p>Oui : chiffrées en transit et au repos, chaque compte n'accède qu'à ses propres données, et rien n'est revendu. Voir la <a href="confidentialite.html" style="color:var(--accent)">politique de confidentialité</a>.</p></div></div>
+          <div class="qa reveal"><button class="qbtn" aria-expanded="false">Quand sort l'application ?<span class="ico">+</span></button><div class="a"><p>Très bientôt. Inscris-toi à la liste d'attente pour être prévenu dès le lancement et faire partie des premiers testeurs.</p></div></div>
         </div>
       </div>
     </section>
@@ -1083,20 +1074,39 @@
     }, {threshold:.12, rootMargin:'0px 0px -40px 0px'});
     document.querySelectorAll('.reveal:not(.visible)').forEach(el => io.observe(el));
 
-    // Phone screen cycle
+    // Phone screen cycle (+ points synchronisés + rejeu au tap)
     {
-      const scrs = document.querySelectorAll('.phone .scr');
+      const scrs = [...document.querySelectorAll('.phone .scr')];
+      const dots = [...document.querySelectorAll('#scrDots i')];
+      const phone = document.querySelector('.phone');
+      let cur = 0, timer = null;
+      const paint = () => dots.forEach((d,i) => d.classList.toggle('on', i === cur));
+      function next(){
+        const old = cur;
+        scrs[old].classList.remove('active'); scrs[old].classList.add('prev');
+        cur = (cur+1) % scrs.length;
+        scrs[cur].classList.remove('prev'); scrs[cur].classList.add('active');
+        setTimeout(() => scrs[old].classList.remove('prev'), 560);
+        paint();
+      }
+      function replay(){
+        scrs.forEach(s => s.classList.remove('active','prev'));
+        void scrs[0].offsetWidth; // force le rejeu des animations CSS
+        cur = 0; scrs[0].classList.add('active'); paint();
+        if(timer){ clearInterval(timer); timer = setInterval(next, 4200); }
+      }
       if(!RM){
-        let cur = 0;
-        setInterval(() => {
-          const old = cur; scrs[old].classList.remove('active'); scrs[old].classList.add('prev');
-          cur = (cur+1) % scrs.length; scrs[cur].classList.add('active');
-          setTimeout(() => scrs[old].classList.remove('prev'), 560);
-        }, 2800);
+        timer = setInterval(next, 4200);
       } else {
         // mouvement réduit : on fige l'écran résultat (le plus parlant)
         scrs.forEach(s => s.classList.remove('active'));
-        scrs[scrs.length-1].classList.add('active');
+        cur = scrs.length - 1; scrs[cur].classList.add('active'); paint();
+      }
+      if(phone){
+        phone.style.cursor = 'pointer';
+        phone.setAttribute('role','button');
+        phone.setAttribute('aria-label','Rejouer la démo');
+        phone.addEventListener('click', replay);
       }
     }
 
@@ -1131,11 +1141,15 @@
 
     // FAQ accordion
     document.querySelectorAll('.qa').forEach(qa => {
-      const q = qa.querySelector('q'), a = qa.querySelector('.a');
+      const q = qa.querySelector('.qbtn'), a = qa.querySelector('.a');
       q.addEventListener('click', () => {
         const open = qa.classList.contains('open');
-        document.querySelectorAll('.qa').forEach(o => { o.classList.remove('open'); o.querySelector('.a').style.maxHeight = null; });
-        if(!open){ qa.classList.add('open'); a.style.maxHeight = a.scrollHeight + 'px'; }
+        document.querySelectorAll('.qa').forEach(o => {
+          o.classList.remove('open');
+          o.querySelector('.a').style.maxHeight = null;
+          o.querySelector('.qbtn').setAttribute('aria-expanded','false');
+        });
+        if(!open){ qa.classList.add('open'); a.style.maxHeight = a.scrollHeight + 'px'; q.setAttribute('aria-expanded','true'); }
       });
     });
 
@@ -1155,19 +1169,10 @@
         hero.addEventListener('pointermove', e => {
           const r = hero.getBoundingClientRect();
           const px = (e.clientX - r.left)/r.width - .5, py = (e.clientY - r.top)/r.height - .5;
-          phone.style.transform = `rotateY(${-13 + px*16}deg) rotateX(${5 - py*14}deg)`;
+          phone.style.transform = `rotateY(${-10 + px*12}deg) rotateX(${4 - py*10}deg)`;
         });
         hero.addEventListener('pointerleave', () => { phone.style.transform = ''; });
       }
-
-      // Magnetic buttons
-      document.querySelectorAll('.btn-primary,.nav-cta').forEach(b => {
-        b.addEventListener('pointermove', e => {
-          const r = b.getBoundingClientRect();
-          b.style.transform = `translate(${(e.clientX-r.left-r.width/2)*.25}px,${(e.clientY-r.top-r.height/2)*.35}px)`;
-        });
-        b.addEventListener('pointerleave', () => { b.style.transform = ''; });
-      });
     }
 
     // Count-up des stats au scroll
@@ -1192,14 +1197,15 @@
     {
       const CATS = {
         energy: {
-          chip1Ic:'⚡', chip1Sub:'Facture analysée',
-          chip2Sub:'Offre mieux placée',
           chip3Sub:'−216 €/an',
-          icoHead:'⚡', supplier:'EDF — Tarif Bleu',
+          supplier:'EDF — Tarif Bleu',
           amount:'94,30 € / mois',
           metric:'412 kWh', metricLabel:'Conso', metricIc:'📊',
           resCat:'⚡ Électricité · EDF',
-          pct:'−28%', save:'216 € / an'
+          pct:'−28%', save:'216 € / an',
+          bill:{logo:'EDF', t:"Facture d'électricité", s:'N° 2026-03-88412 · Mars 2026',
+            rows:[['Abonnement','13,60 €'],['Consommation — 412 kWh','68,40 €'],['Taxes & contributions','12,30 €']],
+            total:'94,30 €', foot:'Prélèvement automatique le 15/04/2026'}
         },
         telecom: {
           chip3Sub:'−360 €/an',
@@ -1207,7 +1213,10 @@
           amount:'59 € / mois',
           metric:'100 Go + fibre', metricLabel:'Offre', metricIc:'📶',
           resCat:'📶 Mobile + Internet',
-          pct:'−51%', save:'360 € / an'
+          pct:'−51%', save:'360 € / an',
+          bill:{logo:'BOX', t:'Facture mobile + box', s:'N° 2026-03-11207 · Mars 2026',
+            rows:[['Forfait mobile 100 Go','34,00 €'],['Box fibre','25,00 €'],['Options & services','0,00 €']],
+            total:'59,00 €', foot:'Prélèvement automatique le 05/04/2026'}
         },
         assur: {
           chip3Sub:'−74 €/an',
@@ -1215,7 +1224,10 @@
           amount:'26,00 € / mois',
           metric:'Multirisque', metricLabel:'Garanties', metricIc:'🛡️',
           resCat:'🛡️ Assurance habitation',
-          pct:'−24%', save:'74 € / an'
+          pct:'−24%', save:'74 € / an',
+          bill:{logo:'MRH', t:"Avis d'échéance habitation", s:'Contrat T3 locataire · 2026',
+            rows:[['Cotisation multirisque','19,80 €'],['Garanties optionnelles','4,10 €'],['Taxes & attentats','2,10 €']],
+            total:'26,00 €', foot:'Échéance annuelle : 312 € — reconduction tacite'}
         },
         water: {
           chip3Sub:'−45 €/an',
@@ -1223,7 +1235,10 @@
           amount:'31,80 € / mois',
           metric:'112 m³ / an', metricLabel:'Conso', metricIc:'💧',
           resCat:'💧 Eau · Veolia',
-          pct:'−12%', save:'45 € / an'
+          pct:'−12%', save:'45 € / an',
+          bill:{logo:'EAU', t:"Facture d'eau", s:'N° 2026-S1-3306 · Semestre 1',
+            rows:[['Abonnement','6,20 €'],['Consommation — 56 m³','18,90 €'],["Redevances agence de l'eau",'6,70 €']],
+            total:'31,80 €', foot:'Moyenne mensuelle lissée sur le semestre'}
         }
       };
       const chips = document.querySelectorAll('#catSwitch .cat-chip');
@@ -1239,7 +1254,7 @@
 
       function setCat(key){
         const d = CATS[key]; if(!d) return;
-        chips.forEach(c => { const on = c.dataset.cat === key; c.classList.toggle('on', on); c.setAttribute('aria-selected', on); });
+        chips.forEach(c => { const on = c.dataset.cat === key; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
         elSupplier.textContent = d.supplier;
         elAmount.textContent   = d.amount;
         elMetric.textContent   = d.metric;
@@ -1249,23 +1264,20 @@
         elResPct.textContent   = d.pct;
         elResSave.textContent  = d.save;
         if(chip3){ chip3.lastChild.textContent = ' ' + d.chip3Sub; }
+        const b = d.bill;
+        if(b){
+          document.querySelector('[data-bd-logo]').textContent = b.logo;
+          document.querySelector('[data-bd-t]').textContent = b.t;
+          document.querySelector('[data-bd-s]').textContent = b.s;
+          b.rows.forEach((r,i) => {
+            document.querySelector('[data-bd-r'+(i+1)+']').textContent = r[0];
+            document.querySelector('[data-bd-p'+(i+1)+']').textContent = r[1];
+          });
+          document.querySelector('[data-bd-total]').textContent = b.total;
+          document.querySelector('[data-bd-foot]').textContent = b.foot;
+        }
       }
       chips.forEach(c => c.addEventListener('click', () => setCat(c.dataset.cat)));
-    }
-
-    // ===== Tap pour rejouer le cycle =====
-    {
-      const phone = document.querySelector('.phone');
-      const scrs  = document.querySelectorAll('.phone .scr');
-      if(phone && scrs.length){
-        phone.style.cursor = 'pointer';
-        phone.setAttribute('role','button');
-        phone.setAttribute('aria-label','Rejouer la démo');
-        phone.addEventListener('click', () => {
-          scrs.forEach(s => s.classList.remove('active','prev'));
-          scrs[0].classList.add('active');
-        });
-      }
     }
 
     // ===== Scroll dots actifs =====
