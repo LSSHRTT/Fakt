@@ -567,4 +567,6 @@ Pendant la création des abonnements App Store Connect, l'abonnement annuel a é
 * Code aligné : `flutter/lib/core/billing/purchase_logic.dart` (`kProductYearly`) + `supabase/functions/_shared/entitlement.ts` (`PRODUCT_YEARLY`), avec commentaire « ne pas retirer le 2 ».
 * Vérifié : 30 tests node ✅ + 6 tests Flutter `purchase_logic_test.dart` ✅ (nécessite un `flutter/.env` placeholder local — les vrais `.env` avaient disparu avec le `.git`).
 * **Redéployé** : `validate-purchase` (embarque entitlement.ts) + `redeem-referral`.
-* Reste côté App Store Connect : localisations (abonnements **et groupe**), prix (4,99 € / 19,99 €), offre d'introduction 7 j gratuits ×2, capture de review, secret partagé (`APPLE_SHARED_SECRET`) à poser dans les secrets Supabase. Conseil : mettre les deux abonnements au **même niveau** (niveau 1) dans le groupe.
+* Secrets Supabase **tous posés et vérifiés** (2026-07-02) : `APPLE_SHARED_SECRET` ✅ + `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` ✅ → la vérification serveur des reçus est opérationnelle des deux côtés.
+* Reste côté App Store Connect : localisations (abonnements **et groupe**), prix (4,99 € / 19,99 €), offre d'introduction 7 j gratuits ×2, capture de review. Conseil : mettre les deux abonnements au **même niveau** (niveau 1) dans le groupe.
+* Puis : **rebuild Codemagic** (le build TestFlight actuel demande encore l'ancien ID annuel) → test d'achat sandbox de bout en bout.
