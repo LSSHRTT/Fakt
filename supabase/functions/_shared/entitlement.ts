@@ -9,7 +9,9 @@
 
 /** Identifiants produit déclarés dans App Store Connect / Play Console. */
 export const PRODUCT_MONTHLY = "myfakt_premium_monthly";
-export const PRODUCT_YEARLY = "myfakt_premium_yearly";
+// Le suffixe « 2 » est définitif : l'ID d'origine a été supprimé dans App Store
+// Connect et un ID supprimé est irréutilisable chez Apple — ne pas le retirer.
+export const PRODUCT_YEARLY = "myfakt_premium_yearly2";
 
 export const KNOWN_PRODUCTS = [PRODUCT_MONTHLY, PRODUCT_YEARLY] as const;
 export type KnownProduct = (typeof KNOWN_PRODUCTS)[number];

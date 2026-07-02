@@ -7,8 +7,10 @@
 /// Abonnement mensuel (App Store Connect / Play Console).
 const String kProductMonthly = 'myfakt_premium_monthly';
 
-/// Abonnement annuel.
-const String kProductYearly = 'myfakt_premium_yearly';
+/// Abonnement annuel. Le suffixe « 2 » est définitif : l'ID d'origine
+/// (`myfakt_premium_yearly`) a été supprimé dans App Store Connect et un ID
+/// supprimé est irréutilisable chez Apple — ne pas « corriger » en retirant le 2.
+const String kProductYearly = 'myfakt_premium_yearly2';
 
 /// Tous les identifiants produit à charger auprès du store.
 const Set<String> kPremiumProductIds = {kProductMonthly, kProductYearly};

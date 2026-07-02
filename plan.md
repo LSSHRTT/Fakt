@@ -557,3 +557,14 @@ Vérifié dans le navigateur (serveur `landing`, port 4321) : facture réaliste 
 * **`.git` local avait de nouveau disparu** (2e fois). Re-raccroché à l'historique distant sans perte : `git init -b main` → `remote add origin` → `fetch` → `git reset origin/main` (les fichiers locaux deviennent le diff). Identité locale : `LSSHRT <LSSHRT@users.noreply.github.com>`.
 * **Poussé sur GitHub** (`b51f867..232d945`) : commit `c25d18f` (durcissement store_verify + CI, travail précédemment non commité, 60 tests node ✅) + commit `232d945` (landing v6).
 * **Constat prod (supabase CLI)** : migrations **13/13 synchronisées** ; fonctions déployées = `extract-bill`, `compare-bill`, `delete-account`, `refresh-market-prices`. ⚠️ **`validate-purchase` et `redeem-referral` ne sont PAS déployées** (achat Premium et parrainage inopérants en prod). Secrets manquants : `APPLE_SHARED_SECRET`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
+
+---
+
+## 16. Produit annuel renommé `myfakt_premium_yearly2` (maj 2026-07-02)
+
+Pendant la création des abonnements App Store Connect, l'abonnement annuel a été **supprimé puis recréé** → l'ID `myfakt_premium_yearly` est **brûlé à vie** chez Apple (un ID de produit supprimé est irréutilisable). Nouveau produit créé : **`myfakt_premium_yearly2`** (groupe unique avec `myfakt_premium_monthly`, inchangé).
+
+* Code aligné : `flutter/lib/core/billing/purchase_logic.dart` (`kProductYearly`) + `supabase/functions/_shared/entitlement.ts` (`PRODUCT_YEARLY`), avec commentaire « ne pas retirer le 2 ».
+* Vérifié : 30 tests node ✅ + 6 tests Flutter `purchase_logic_test.dart` ✅ (nécessite un `flutter/.env` placeholder local — les vrais `.env` avaient disparu avec le `.git`).
+* **Redéployé** : `validate-purchase` (embarque entitlement.ts) + `redeem-referral`.
+* Reste côté App Store Connect : localisations (abonnements **et groupe**), prix (4,99 € / 19,99 €), offre d'introduction 7 j gratuits ×2, capture de review, secret partagé (`APPLE_SHARED_SECRET`) à poser dans les secrets Supabase. Conseil : mettre les deux abonnements au **même niveau** (niveau 1) dans le groupe.
