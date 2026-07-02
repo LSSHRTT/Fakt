@@ -630,3 +630,21 @@ Objectif utilisateur : « qu'il reconnaisse vraiment tout ». Le prompt d'extrac
 Limites honnêtes restantes : un échéancier d'énergie n'a pas de kWh → la comparaison reste indisponible (message actionnable de la maj 19) ; `energie_duale`/`autre` sans référence marché. Le filet de sécurité UX = le parcours « Facture mal lue ? » (correction de catégorie).
 
 À valider sur le terrain : re-scanner les factures en échec ; si des catégories restent fausses, les ajouter (anonymisées) au golden set et itérer sur le prompt.
+
+---
+
+## 21. Prix de l'eau par DÉPARTEMENT + fournisseurs nationaux (vague 3) (maj 2026-07-02, soir)
+
+Demande : « tous les fournisseurs, toutes les catégories, toutes les villes ». Le « toutes les villes » concerne surtout l'eau (seule catégorie à prix réellement local).
+
+**Eau : 91 départements couverts** (migration `0015_eau_prix_departements.sql`, appliquée) :
+* Source : extractions officielles **SISPEA 2023 AEP + AC** (data.gouv.fr/OFB, celles du rapport national juin 2025) — les 7z/XLSX traités hors-ligne (script scratchpad), car l'API Hub'Eau v0 s'arrête à 2019.
+* Méthode : prix total €TTC/m³ = D102.0 (eau potable) + D204.0 (assainissement), **moyenne pondérée par la population desservie (psdc)** des services du département. Garde-fous : composante hors [0,2;8] ignorée, ≥3 services, total plausible [1;12]. Corse→'20', DOM→'97' (aligné `regionFrom`).
+* **Contrôle de cohérence : moyenne nationale pondérée recalculée = 4,74 €/m³** vs 4,69 officiel (écart 1 %). Fourchette départementale 3,56–6,47 €/m³. La ligne 'FR' (0014) reste le repli des départements absents.
+* `findRef` de compare-bill essaie déjà région (préfixe postal du profil) puis FR → **aucun changement de code nécessaire**, la facture d'eau d'un Angevin se compare désormais au prix du 49.
+* **Rafraîchissement futur** : `refresh-market-prices` embarque un fetch Hub'Eau paginé (D102.0+D204.0, agrégation pure `_shared/water_prices.ts`, 5 tests ✅, ajouté à la CI) avec fail-safe « rien d'écrit si <50 départements ». Aujourd'hui l'API publique s'arrête à 2019 → skip proprement ; se réactivera tout seul si Hub'Eau rattrape. Sinon : rejouer le script hors-ligne à la prochaine extraction SISPEA (annuelle).
+* Bonus vérifié au passage : le cron a rafraîchi gaz (0,16421 €/kWh) et élec (0,19398 €/kWh) depuis l'Open Data CRE.
+
+**Fournisseurs (vague 3, migration `0016`, appliquée)** : +20 acteurs nationaux, sites officiels seulement, aucun prix inventé — élec (Vattenfall, Alpiq), gaz (Gaz de Bordeaux, Dyneff, Butagaz), mobile (Syma, Auchan Télécom, Réglo Mobile, Lycamobile), internet (Nordnet — zones rurales), auto (AXA, Allianz, L'olivier, Eurofil, Acheel), habitation (Allianz), santé (Aésio, SwissLife, Groupama), banque (Nickel). Couverture : 7 à 18 fournisseurs par catégorie switchable.
+
+Hors périmètre volontaire : les régies d'eau locales et ELD comme « offres » (monopoles — on ne propose pas un changement impossible) ; la reconnaissance des fournisseurs à l'extraction repose sur Gemini + le prompt enrichi (maj 20), pas sur une liste finie.
