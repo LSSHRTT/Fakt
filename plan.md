@@ -602,3 +602,17 @@ Implémentation :
 * **Vérifié** : 66 tests node ✅ (6 nouveaux : métriques, isSwitchable, eau avec/sans m³, banque non-×12 et bien placé). **Migration appliquée en prod (14/14)**, `extract-bill` + `compare-bill` **redéployées**.
 
 Effet produit : une facture d'eau scannée montre « tu paies X vs 4,69 €/m³ en moyenne nationale » sans jamais pousser un changement impossible ; un relevé de frais bancaires se compare aux 191,90 €/an moyens avec les banques en ligne en offres.
+
+---
+
+## 19. Fix achat sandbox (StoreKit 1) + messages de comparaison actionnables (maj 2026-07-02, soir)
+
+**Test d'achat sandbox : le paiement Apple passe** (feuille de paiement OK, contrat actif) **mais la validation serveur échouait** : `402 — statut Apple 21002` (reçu malformé).
+
+* **Cause racine** : `in_app_purchase ≥ 3.2` utilise **StoreKit 2 par défaut** sur iOS → `verificationData.serverVerificationData` est un jeton **JWS**, que l'endpoint historique `verifyReceipt` (utilisé par `validate-purchase` avec `APPLE_SHARED_SECRET`) rejette en 21002.
+* **Fix** : `main.dart` appelle `InAppPurchaseStoreKitPlatform.enableStoreKit1()` sur iOS **avant** le premier accès à `InAppPurchase.instance` (enregistrement paresseux du plugin → l'observateur SK1 est bien installé). Dépendance directe `in_app_purchase_storekit ^0.4.10` ajoutée ; `pubspec.lock` régénéré (il ne contenait pas in_app_purchase !) et commité, 110 tests Flutter ✅, analyze 0 issue. **Nécessite un rebuild Codemagic** ; ensuite « Restaurer mes achats » re-validera l'achat sandbox déjà payé. (Plus tard, migration propre : App Store Server API / vérif JWS, quand verifyReceipt sera coupé.)
+
+**« Comparaison indisponible » : diagnostic**. Couverture `market_prices` réelle = 9/11 catégories (elec, gaz, mobile, internet, assurance auto/habitation/santé, banque, eau) ; seuls `energie_duale` et `autre` n'ont pas de référence. Les échecs viennent donc surtout de : catégorie non reconnue (`autre`), facture énergie sans kWh (échéanciers), eau sans m³.
+
+* **Fix UX** : `ComparisonResult.reason` ajouté au modèle (freezed régénéré) et l'écran résultat affiche désormais la **cause** au lieu du message générique : catégorie non reconnue → renvoie vers « Facture mal lue ? » ; `insufficient_bill_data` → « il manque la conso/le montant, reprends une photo ou corrige » ; `no_market_reference` → « référence à venir » ; `comparison_failed` → « réessaie depuis l'historique ».
+* À suivre après rebuild : demander quelles catégories sortent sur les factures en échec (si beaucoup d'`autre`, travailler le prompt de catégorisation ; le golden set à étoffer servira à ça).

@@ -75,8 +75,7 @@ class ResultScreen extends StatelessWidget {
           else
             _InfoBanner(
               icon: Icons.info_outline,
-              text: "Comparaison indisponible pour ce profil. "
-                  "Voici l'analyse de votre facture.",
+              text: _unavailableMessage(c.reason, bill.category),
             ),
 
           const SizedBox(height: 20),
@@ -167,6 +166,31 @@ class ResultScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Message actionnable quand la comparaison est indisponible : on dit
+  /// POURQUOI (catégorie non reconnue, donnée manquante, pas de référence)
+  /// au lieu d'un « indisponible » générique.
+  static String _unavailableMessage(String? reason, BillCategory category) {
+    if (category == BillCategory.autre) {
+      return "Catégorie non reconnue sur cette facture, donc pas de comparaison "
+          "possible. Utilise « Facture mal lue ? » pour corriger la catégorie.";
+    }
+    switch (reason) {
+      case 'insufficient_bill_data':
+        return "Il manque une information sur cette facture (consommation ou "
+            "montant) pour la comparer au marché. Reprends une photo plus "
+            "complète ou corrige-la via « Facture mal lue ? ».";
+      case 'no_market_reference':
+        return "Pas encore de prix de référence public pour cette catégorie — "
+            "la comparaison arrive. L'analyse de ta facture reste ci-dessous.";
+      case 'comparison_failed':
+        return "La comparaison n'a pas pu être calculée cette fois. Rouvre la "
+            "facture depuis l'historique pour réessayer.";
+      default:
+        return "Comparaison indisponible pour ce profil. "
+            "Voici l'analyse de votre facture.";
+    }
   }
 
   static String _offersNote(OffersFraming f) {

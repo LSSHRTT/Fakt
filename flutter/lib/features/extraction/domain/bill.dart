@@ -118,6 +118,10 @@ abstract class ComparisonResult with _$ComparisonResult {
     @JsonKey(name: 'is_well_positioned') @Default(false) bool isWellPositioned,
     @JsonKey(name: 'action_id') String? actionId,
     String? basis,
+
+    /// Cause d'indisponibilité ('no_market_reference' | 'insufficient_bill_data'
+    /// | 'comparison_failed') — permet un message actionnable côté écran résultat.
+    String? reason,
   }) = _ComparisonResult;
   factory ComparisonResult.fromJson(Map<String, dynamic> j) => _$ComparisonResultFromJson(j);
 }
