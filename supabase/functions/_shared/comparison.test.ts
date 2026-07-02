@@ -4,9 +4,11 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import {
   metricFor,
+  isSwitchable,
   regionFrom,
   periodDays,
   annualConsumption,
+  annualWaterM3,
   annualCostUser,
   computeComparison,
   toOffer,
@@ -14,13 +16,22 @@ import {
   offersFraming,
 } from "./comparison.ts";
 
-test("metricFor : énergie -> unit_price_kwh, reste -> monthly_avg", () => {
+test("metricFor : énergie -> unit_price_kwh, eau -> unit_price_m3, banque -> annual_fees, reste -> monthly_avg", () => {
   assert.equal(metricFor("electricite"), "unit_price_kwh");
   assert.equal(metricFor("gaz"), "unit_price_kwh");
+  assert.equal(metricFor("eau"), "unit_price_m3");
+  assert.equal(metricFor("banque"), "annual_fees");
   assert.equal(metricFor("telecom_mobile"), "monthly_avg");
   assert.equal(metricFor("telecom_internet"), "monthly_avg");
   assert.equal(metricFor("assurance_auto"), "monthly_avg");
   assert.equal(metricFor("assurance_habitation"), "monthly_avg");
+});
+
+test("isSwitchable : eau non (monopole local), tout le reste oui", () => {
+  assert.equal(isSwitchable("eau"), false);
+  assert.equal(isSwitchable("electricite"), true);
+  assert.equal(isSwitchable("banque"), true);
+  assert.equal(isSwitchable("autre"), true);
 });
 
 test("regionFrom : préfixe 2 chiffres, fallback FR", () => {
@@ -113,6 +124,59 @@ test("computeComparison : assurance auto via total facturé (sans abonnement men
   assert.equal(r.market_avg_annual, 750);
   assert.ok(r.savings_vs_avg != null && r.savings_vs_avg > 200);
   assert.equal(r.is_well_positioned, false);
+});
+
+test("annualWaterM3 : extrapole sur 365 jours, null sans volume", () => {
+  // 30 m³ sur un semestre (~182,5 j) -> ~60 m³/an
+  const v = annualWaterM3({ category: "eau", water_m3: 30, period_start: "2026-01-01", period_end: "2026-07-02" });
+  assert.ok(v !== null && Math.abs(v - 30 * (365 / 182)) < 0.1);
+  assert.equal(annualWaterM3({ category: "eau" }), null);
+});
+
+test("computeComparison : eau via €/m³ (SISPEA), comparaison informative", () => {
+  // 60 m³ + 300 € sur ~1 an -> user 300€/an ; marché 4,69€/m³ x 60 = 281,40€/an
+  const r = computeComparison(
+    { category: "eau", water_m3: 60, total_amount_incl_tax: 300, period_start: "2025-07-02", period_end: "2026-07-02" },
+    { avg_value: 4.69 },
+  );
+  assert.equal(r.comparison_available, true);
+  assert.equal(r.annual_cost_user, 300);
+  assert.equal(r.market_avg_annual, 281); // round(4.69 * 60) — volume annualisé ≈ 60
+  assert.equal(r.savings_vs_avg, 19);
+  assert.equal(r.is_well_positioned, false);
+});
+
+test("computeComparison : eau sans volume (m³) -> indisponible", () => {
+  const r = computeComparison(
+    { category: "eau", total_amount_incl_tax: 300, period_start: "2026-01-01", period_end: "2026-06-30" },
+    { avg_value: 4.69 },
+  );
+  assert.equal(r.comparison_available, false);
+  assert.equal(r.reason, "insufficient_bill_data");
+});
+
+test("computeComparison : banque — la référence annual_fees n'est PAS multipliée par 12", () => {
+  // relevé annuel de frais : 250 € sur 1 an ; moyenne française 191,90 €/an -> économie ~58 €
+  const r = computeComparison(
+    { category: "banque", total_amount_incl_tax: 250, period_start: "2025-07-02", period_end: "2026-07-02" },
+    { avg_value: 191.90, p25_value: 2.78 },
+  );
+  assert.equal(r.comparison_available, true);
+  assert.equal(r.market_avg_annual, 192); // round(191.90) — PAS 2302,80
+  assert.ok(r.savings_vs_avg != null && Math.abs(r.savings_vs_avg - 58) <= 1);
+  assert.ok(r.savings_vs_best != null && Math.abs(r.savings_vs_best - 247) <= 1); // vs 2,78 €/an
+});
+
+test("computeComparison : banque via frais mensuels x12, bien placé", () => {
+  // 3 €/mois de frais = 36 €/an < moyenne 191,90 €/an -> bien placé
+  const r = computeComparison(
+    { category: "banque", subscription_monthly: 3 },
+    { avg_value: 191.90 },
+  );
+  assert.equal(r.comparison_available, true);
+  assert.equal(r.annual_cost_user, 36);
+  assert.equal(r.savings_vs_avg, 0);
+  assert.equal(r.is_well_positioned, true);
 });
 
 // ============ Offres du moment ============

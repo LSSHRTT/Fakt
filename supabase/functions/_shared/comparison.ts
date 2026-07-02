@@ -8,6 +8,7 @@ export interface BillLike {
   subscription_monthly?: number | null;
   energy_kwh?: number | null;
   unit_price_kwh?: number | null;
+  water_m3?: number | null;
   period_start?: string | null;
   period_end?: string | null;
 }
@@ -35,7 +36,18 @@ export function metricFor(category: string): string {
   if (category === "electricite" || category === "gaz" || category === "energie_duale") {
     return "unit_price_kwh";
   }
+  if (category === "eau") return "unit_price_m3"; // SISPEA : €TTC/m³ (eau + assainissement)
+  if (category === "banque") return "annual_fees"; // frais bancaires : référence ANNUELLE, pas un abonnement
   return "monthly_avg";
+}
+
+/**
+ * Catégorie où changer de fournisseur est possible. L'eau est un monopole
+ * local : on peut situer sa facture vs la moyenne nationale (info), mais on ne
+ * crée JAMAIS d'action « changement » ni d'offres pour cette catégorie.
+ */
+export function isSwitchable(category: string): boolean {
+  return category !== "eau";
 }
 
 /** Préfixe régional (2 premiers chiffres du code postal), sinon 'FR'. */
@@ -59,12 +71,27 @@ export function annualConsumption(bill: BillLike): number | null {
   return bill.energy_kwh * (365 / periodDays(bill));
 }
 
+/** Volume d'eau annualisé (m³) à partir de la période, ou null si inconnu. */
+export function annualWaterM3(bill: BillLike): number | null {
+  if (bill.water_m3 == null) return null;
+  return bill.water_m3 * (365 / periodDays(bill));
+}
+
 /** Coût annuel de l'utilisateur sur la métrique pertinente, ou null si données insuffisantes. */
 export function annualCostUser(bill: BillLike, metric: string): number | null {
   if (metric === "unit_price_kwh") {
     const annualKwh = annualConsumption(bill);
     if (annualKwh == null) return null;
     if (bill.unit_price_kwh != null) return bill.unit_price_kwh * annualKwh;
+    if (bill.total_amount_incl_tax != null) {
+      return bill.total_amount_incl_tax * (365 / periodDays(bill));
+    }
+    return null;
+  }
+  if (metric === "unit_price_m3") {
+    // Sans volume, impossible de neutraliser la conso -> pas de comparaison
+    // (une facture d'eau dépend surtout du volume, pas du fournisseur).
+    if (annualWaterM3(bill) == null) return null;
     if (bill.total_amount_incl_tax != null) {
       return bill.total_amount_incl_tax * (365 / periodDays(bill));
     }
@@ -83,6 +110,10 @@ export function annualCostRef(bill: BillLike, metric: string, refValue: number):
     const annualKwh = annualConsumption(bill) ?? 0;
     return refValue * annualKwh;
   }
+  if (metric === "unit_price_m3") {
+    return refValue * (annualWaterM3(bill) ?? 0);
+  }
+  if (metric === "annual_fees") return refValue; // la référence est déjà annuelle
   return refValue * 12;
 }
 

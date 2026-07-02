@@ -49,7 +49,11 @@ const BillSchema = z.object({
     engagement_end_date: dateStr,
     option_type: z.enum(["base", "heures_creuses", "autre"]).nullable(),
   }),
-  consumption: z.object({ energy_kwh: num, data_go: num, unit_price_kwh: num }),
+  consumption: z.object({
+    energy_kwh: num, data_go: num, unit_price_kwh: num,
+    // volume d'eau (m³) — optional+default : tolère les réponses sans la clé
+    water_m3: z.number().nullable().optional().default(null),
+  }),
   line_items: z.array(z.object({ label: z.string(), amount: z.number() })).default([]),
   confidence: z.object({
     overall: z.number(), total_amount: z.number(),
@@ -70,7 +74,7 @@ NORMALISATION
 - Montants : nombre décimal, point décimal, sans symbole, positif ("1 234,56 €" -> 1234.56).
 - Dates : ISO YYYY-MM-DD.
 - currency : "EUR" par défaut.
-- category : déduite des indices (kWh->énergie, Go/forfait->télécom mobile, prime/sinistre->assurance), sinon "autre".
+- category : déduite des indices (kWh->énergie, Go/forfait->télécom mobile, m³/assainissement->eau, prime/sinistre->assurance), sinon "autre".
 CONFIANCE : chaque champ de confidence reflète ta certitude réelle (0-1), sois honnête.
 COHÉRENCE : si total TTC != HT + TVA (à 0.05 près) ou period_end < period_start, signale-le dans extraction_notes.`;
 
@@ -102,7 +106,7 @@ const GEMINI_SCHEMA = {
         option_type: nul(S, { enum: ["base", "heures_creuses", "autre"] }),
       },
     },
-    consumption: { type: O, properties: { energy_kwh: nul(N), data_go: nul(N), unit_price_kwh: nul(N) } },
+    consumption: { type: O, properties: { energy_kwh: nul(N), data_go: nul(N), unit_price_kwh: nul(N), water_m3: nul(N) } },
     line_items: { type: "ARRAY", items: { type: O, properties: { label: { type: S }, amount: { type: N } } } },
     confidence: {
       type: O,
@@ -206,7 +210,7 @@ const JSON_TEMPLATE = `Réponds UNIQUEMENT avec un objet JSON valide (aucun text
   + `"provider":{"name":null,"raw_name":null},"customer":{"name":null,"postal_code":null,"contract_number":null},`
   + `"billing":{"currency":"EUR","total_amount_incl_tax":null,"total_amount_excl_tax":null,"vat_amount":null,"issue_date":null,"due_date":null,"period_start":null,"period_end":null},`
   + `"contract":{"plan_name":null,"subscription_monthly":null,"engagement_end_date":null,"option_type":null},`
-  + `"consumption":{"energy_kwh":null,"data_go":null,"unit_price_kwh":null},`
+  + `"consumption":{"energy_kwh":null,"data_go":null,"unit_price_kwh":null,"water_m3":null},`
   + `"line_items":[],"confidence":{"overall":0,"total_amount":0,"provider":0,"period":0},"extraction_notes":null}`;
 
 // Extrait le 1er objet JSON d'un texte (au cas où le modèle ajoute du blabla ou des ```).
@@ -356,6 +360,7 @@ Deno.serve(async (req) => {
       energy_kwh: bill.consumption.energy_kwh,
       data_go: bill.consumption.data_go,
       unit_price_kwh: bill.consumption.unit_price_kwh,
+      water_m3: bill.consumption.water_m3,
       confidence_overall: bill.confidence.overall,
       confidence_amount: bill.confidence.total_amount,
       extraction_notes: mergedNotes,

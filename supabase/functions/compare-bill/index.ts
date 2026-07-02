@@ -7,6 +7,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   computeComparison,
+  isSwitchable,
   metricFor,
   offersFraming,
   regionFrom,
@@ -58,9 +59,11 @@ Deno.serve(async (req) => {
     }
 
     // --- Création d'une savings_action si l'économie est significative ---
+    // Jamais pour une catégorie non switchable (eau = monopole local : la
+    // comparaison est informative, on ne suggère pas un changement impossible).
     let actionId: string | null = null;
     const savingsAvg = result.savings_vs_avg ?? 0;
-    if (savingsAvg >= SAVINGS_THRESHOLD) {
+    if (savingsAvg >= SAVINGS_THRESHOLD && isSwitchable(bill.category)) {
       const recId = bestOffers.length
         ? (await recommendProvider(admin, bill.category))?.id ?? null
         : null;

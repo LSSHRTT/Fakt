@@ -47,7 +47,7 @@ NORMALISATION
 - Montants : nombre décimal, point décimal, sans symbole, positif ("1 234,56 €" -> 1234.56).
 - Dates : ISO YYYY-MM-DD.
 - currency : "EUR" par défaut.
-- category : déduite des indices (kWh->énergie, Go/forfait->télécom mobile, prime/sinistre->assurance), sinon "autre".
+- category : déduite des indices (kWh->énergie, Go/forfait->télécom mobile, m³/assainissement->eau, prime/sinistre->assurance), sinon "autre".
 CONFIANCE : chaque champ de confidence reflète ta certitude réelle (0-1), sois honnête.
 COHÉRENCE : si total TTC != HT + TVA (à 0.05 près) ou period_end < period_start, signale-le dans extraction_notes."""
 
@@ -74,7 +74,8 @@ GEMINI_SCHEMA = {
             "engagement_end_date": _nul("STRING"),
             "option_type": _nul("STRING", enum=["base", "heures_creuses", "autre"])}},
         "consumption": {"type": "OBJECT", "properties": {
-            "energy_kwh": _nul("NUMBER"), "data_go": _nul("NUMBER"), "unit_price_kwh": _nul("NUMBER")}},
+            "energy_kwh": _nul("NUMBER"), "data_go": _nul("NUMBER"), "unit_price_kwh": _nul("NUMBER"),
+            "water_m3": _nul("NUMBER")}},
         "line_items": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
             "label": {"type": "STRING"}, "amount": {"type": "NUMBER"}}}},
         "confidence": {"type": "OBJECT", "properties": {
@@ -136,7 +137,8 @@ def mock_prediction(case):
         },
         "contract": {"plan_name": exp.get("plan_name"),
                      "subscription_monthly": exp.get("subscription_monthly")},
-        "consumption": {"energy_kwh": exp.get("energy_kwh"), "data_go": exp.get("data_go")},
+        "consumption": {"energy_kwh": exp.get("energy_kwh"), "data_go": exp.get("data_go"),
+                        "water_m3": exp.get("water_m3")},
         "confidence": {"overall": 0.9, "total_amount": 0.9},
     }
 

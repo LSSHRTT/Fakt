@@ -585,3 +585,20 @@ En attendant la propagation StoreKit (contrat « Applications payantes » signé
 Constat du test paywall (avant signature du contrat) : « Offre indisponible » venait de `queryProductDetails` vide — cause racine = contrat applications payantes à l'état « Nouveau ». Résolu par : entité juridique + DSA (en cours de vérification, non bloquant pour sandbox) + signature + banque + fiscalité. Prochain essai après propagation.
 
 Généré par `scratchpad/gen_assets.py` (PIL) — script hors dépôt, régénérable à la demande.
+
+---
+
+## 18. Métriques dédiées banque (frais annuels) & eau (€/m³) (maj 2026-07-02)
+
+Dernier chantier « à coder » de la ROADMAP hors caméra custom. Chiffres **sourcés le jour même** (règle : rien d'inventé) :
+* **Banque** : frais bancaires moyens **191,90 €/an** en 2026 (+1,5 %), banque la moins chère 2,78 €/an — étude Panorabanques 2026 (99 banques).
+* **Eau** : prix moyen national **4,69 €TTC/m³** (2,32 eau + 2,37 assainissement) au 01/01/2024 — SISPEA/OFB, rapport juin 2025.
+
+Implémentation :
+* **`_shared/comparison.ts`** : `metricFor` → `annual_fees` (banque, référence ANNUELLE non ×12) et `unit_price_m3` (eau, exige le volume sinon `insufficient_bill_data`) ; `annualWaterM3` ; **`isSwitchable`** (eau = false).
+* **`compare-bill`** : ne crée **jamais** de `savings_action` « changement » pour une catégorie non switchable (eau = monopole local, comparaison purement informative ; toujours 0 offre, providers non seedés).
+* **`extract-bill`** : contrat v1.0 étendu — `consumption.water_m3` (zod optional+default null, schéma Gemini, template OpenAI, indice de catégorie m³→eau dans le prompt) → colonne `bills.water_m3`. **Miroir d'éval `eval/run_extraction.py` aligné** (schéma + prompt).
+* **Migration `0014_banque_eau_metrics.sql`** : `bills.water_m3` + 2 lignes `market_prices` sourcées (banque annual_fees FR ; eau unit_price_m3 FR, p25 NULL — pas de « meilleur quart atteignable » pour un monopole).
+* **Vérifié** : 66 tests node ✅ (6 nouveaux : métriques, isSwitchable, eau avec/sans m³, banque non-×12 et bien placé). **Migration appliquée en prod (14/14)**, `extract-bill` + `compare-bill` **redéployées**.
+
+Effet produit : une facture d'eau scannée montre « tu paies X vs 4,69 €/m³ en moyenne nationale » sans jamais pousser un changement impossible ; un relevé de frais bancaires se compare aux 191,90 €/an moyens avec les banques en ligne en offres.
