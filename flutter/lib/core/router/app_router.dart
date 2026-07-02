@@ -10,18 +10,23 @@ import '../../features/premium/presentation/paywall_screen.dart';
 import '../../features/referral/presentation/referral_screen.dart';
 import '../../features/scan/presentation/scan_screen.dart';
 import '../../features/shell/presentation/main_shell.dart';
+import '../../features/splash/presentation/splash_screen.dart';
 
 /// Routeur avec redirection selon l'état d'authentification ET la complétude
 /// du profil (code postal requis pour la comparaison marché).
 GoRouter buildRouter() {
   final auth = AuthRepository();
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: '/splash',
     refreshListenable: _AuthListenable(),
     redirect: (context, state) async {
-      final loggedIn = Supabase.instance.client.auth.currentSession != null;
       final loc = state.matchedLocation;
 
+      // L'écran de démarrage s'affiche toujours en premier ; il redirige
+      // lui-même vers '/' une fois l'animation terminée.
+      if (loc == '/splash') return null;
+
+      final loggedIn = Supabase.instance.client.auth.currentSession != null;
       // Non connecté : tout vers /login.
       if (!loggedIn) return loc == '/login' ? null : '/login';
 
@@ -35,6 +40,7 @@ GoRouter buildRouter() {
       return null;
     },
     routes: [
+      GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       // Coque à onglets : Accueil · Factures · Premium · Réglages.
