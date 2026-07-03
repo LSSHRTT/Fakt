@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/app_theme.dart';
 import 'notification_planner.dart';
@@ -17,6 +18,7 @@ class NotificationPriming {
 
   static const _kAccepted = 'notif_priming_accepted';
   static const _kLastPromptMs = 'notif_priming_last_prompt_ms';
+  static const _kLastSettingsNudgeMs = 'notif_settings_nudge_ms';
 
   /// À appeler à l'ouverture de l'app (après le 1er frame). Montre l'écran de
   /// priming si pertinent ; en cas d'acceptation, demande la permission système
@@ -47,6 +49,53 @@ class NotificationPriming {
       await notif.requestPermissions(); // prompt système iOS
       await notif.scheduleDailyEngagement();
     }
+  }
+
+  /// Relance DOUCE vers les Réglages système quand l'utilisateur avait accepté
+  /// nos notifications mais que la permission est en fait coupée côté OS (refus
+  /// au prompt iOS, ou désactivée après coup). Espacée (anti-harcèlement) et
+  /// jamais affichée si les notifications fonctionnent.
+  static Future<void> maybeNudgeToSettings(BuildContext context) async {
+    final p = await SharedPreferences.getInstance();
+    final accepted = p.getBool(_kAccepted) ?? false;
+    if (!accepted) return; // il n'a jamais voulu -> on ne le harcèle pas
+
+    final enabled = await NotificationService.instance.isEnabled();
+    if (enabled != false) return; // true ou null (indéterminé) -> on ne relance pas
+
+    final lastMs = p.getInt(_kLastSettingsNudgeMs);
+    final lastNudge =
+        lastMs != null ? DateTime.fromMillisecondsSinceEpoch(lastMs) : null;
+    if (!shouldNudgeToSettings(
+      primedAccepted: accepted,
+      systemEnabled: false,
+      lastNudge: lastNudge,
+      now: DateTime.now(),
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
+
+    await p.setInt(_kLastSettingsNudgeMs, DateTime.now().millisecondsSinceEpoch);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text(
+            'Les notifications sont désactivées. Active-les pour être alerté '
+            'des hausses de prix.'),
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          label: 'Réglages',
+          textColor: AppColors.accent,
+          onPressed: () async {
+            try {
+              // iOS : ouvre directement la fiche Réglages de l'app.
+              await launchUrl(Uri.parse('app-settings:'));
+            } catch (_) {/* jamais bloquant */}
+          },
+        ),
+      ),
+    );
   }
 
   static Future<bool?> _showSheet(BuildContext context) {

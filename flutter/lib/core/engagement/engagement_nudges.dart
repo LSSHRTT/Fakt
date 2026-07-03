@@ -28,6 +28,37 @@ class EngagementNudges {
   }
 
   /// Bannière d'accueil « reviens scanner » (au plus une fois / semaine).
+  /// Célèbre le franchissement d'un palier d'économies cumulées (jalon).
+  /// À appeler au chargement de l'accueil avec le total d'économies réel.
+  static Future<void> maybeCelebrateMilestone(
+      BuildContext context, int totalSavings) async {
+    final reached =
+        await EngagementService.instance.checkSavingsMilestone(totalSavings);
+    if (reached == null || !context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        icon: const Text('🏆', style: TextStyle(fontSize: 40)),
+        title: Text('$reached € d\'économies atteints !',
+            textAlign: TextAlign.center),
+        content: Text(
+          'Grâce à MyFakt, tu as déjà repéré $reached € d\'économies par an. '
+          'Continue à scanner : chaque facture peut en cacher d\'autres.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.muted, height: 1.4),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Continuer'),
+          ),
+        ],
+      ),
+    );
+  }
+
   static Future<void> maybeShowScanReminder(BuildContext context) async {
     final eng = EngagementService.instance;
     if (!await eng.shouldRemindToScan()) return;

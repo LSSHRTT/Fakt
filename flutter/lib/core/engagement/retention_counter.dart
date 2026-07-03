@@ -16,3 +16,9 @@ String loyaltyLabel(int days) {
   if (days == 1) return 'Tu protèges ton budget depuis 1 jour';
   return 'Tu protèges ton budget depuis $days jours';
 }
+
+/// Libellé de la série de scans (rétention positive, jamais punitif).
+String streakLabel(int streak) {
+  if (streak <= 1) return 'Série démarrée · 1 scan';
+  return 'Série de $streak scans';
+}

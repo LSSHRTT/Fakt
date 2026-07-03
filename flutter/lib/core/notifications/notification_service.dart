@@ -74,6 +74,28 @@ class NotificationService {
     } catch (_) {/* jamais bloquant */}
   }
 
+  /// Les notifications sont-elles autorisées au niveau de l'OS ?
+  /// - true/false selon l'état système ;
+  /// - null si indéterminé (plateforme non gérée, hors appareil) → on ne relance
+  ///   PAS vers les Réglages dans ce cas (évite une fausse relance).
+  Future<bool?> isEnabled() async {
+    if (!_ready) await init();
+    try {
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+      if (ios != null) {
+        final opts = await ios.checkPermissions();
+        return opts?.isEnabled;
+      }
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      if (android != null) {
+        return await android.areNotificationsEnabled();
+      }
+    } catch (_) {/* indéterminé */}
+    return null;
+  }
+
   NotificationDetails get _details => const NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,

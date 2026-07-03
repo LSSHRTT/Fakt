@@ -22,6 +22,7 @@ class HomeScreen extends StatelessWidget {
   final Future<void> Function()? onRefresh;
   final VoidCallback? onAlerts; // ouvre le feed de surveillance
   final int alertCount; // alertes non lues (badge)
+  final int streak; // série de scans en cours
   const HomeScreen({
     super.key,
     required this.onScan,
@@ -33,6 +34,7 @@ class HomeScreen extends StatelessWidget {
     this.onRefresh,
     this.onAlerts,
     this.alertCount = 0,
+    this.streak = 0,
   });
 
   @override
@@ -66,7 +68,14 @@ class HomeScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
-            _LoyaltyChip(days: loyaltyDays),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _LoyaltyChip(days: loyaltyDays),
+                if (streak >= 2) _StreakChip(streak: streak),
+              ],
+            ),
             const SizedBox(height: 16),
             if (summary == null)
               Skeleton(height: 168, borderRadius: BorderRadius.circular(AppRadius.lg))
@@ -166,6 +175,39 @@ class _AlertsBell extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Chip « série de scans » (🔥) — récompense positive de l'activité régulière.
+class _StreakChip extends StatelessWidget {
+  final int streak;
+  const _StreakChip({required this.streak});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.premium.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.premium.withValues(alpha: .30)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('🔥', style: TextStyle(fontSize: 14)),
+          const SizedBox(width: 8),
+          Text(
+            streakLabel(streak),
+            style: const TextStyle(
+              color: AppColors.premium,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );

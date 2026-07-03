@@ -91,4 +91,35 @@ void main() {
       );
     });
   });
+
+  group('computeScanStreak', () {
+    test('premier scan (série précédente 0) -> 1', () {
+      expect(computeScanStreak(previousStreak: 0, daysSinceLastScan: 999), 1);
+    });
+    test('scan dans la fenêtre -> +1', () {
+      expect(computeScanStreak(previousStreak: 3, daysSinceLastScan: 10), 4);
+    });
+    test('scan hors fenêtre -> redémarre à 1', () {
+      expect(computeScanStreak(previousStreak: 5, daysSinceLastScan: 20), 1);
+    });
+    test('scan pile à la limite -> prolonge', () {
+      expect(computeScanStreak(previousStreak: 2, daysSinceLastScan: kStreakMaxGapDays), 3);
+    });
+  });
+
+  group('newSavingsMilestone', () {
+    test('sous le 1er palier -> null', () {
+      expect(newSavingsMilestone(30, 0), isNull);
+    });
+    test('franchit un palier -> le retourne', () {
+      expect(newSavingsMilestone(120, 0), 100);
+    });
+    test('renvoie le plus grand palier nouvellement franchi', () {
+      expect(newSavingsMilestone(600, 0), 500);
+    });
+    test('déjà célébré -> pas de régression ni de doublon', () {
+      expect(newSavingsMilestone(120, 100), isNull);
+      expect(newSavingsMilestone(300, 100), 250);
+    });
+  });
 }

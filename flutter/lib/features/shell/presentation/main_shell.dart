@@ -39,6 +39,7 @@ class _MainShellState extends State<MainShell> {
   int _scansLeft = kFreeScansPerMonth; // -1 = illimité (premium)
   int _loyaltyDays = 0; // jours depuis la 1ʳᵉ ouverture (rétention)
   int _alertCount = 0; // alertes de surveillance non lues (badge)
+  int _streak = 0; // série de scans en cours
   final _alerts = PriceAlertsRepository();
 
   @override
@@ -47,12 +48,16 @@ class _MainShellState extends State<MainShell> {
     _initBilling();
     // Notifications : on « prime » l'utilisateur (explication AVANT le prompt
     // système iOS) pour maximiser l'opt-in, puis on programme les rappels.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      NotificationPriming.maybePrime(context);
+      await NotificationPriming.maybePrime(context);
+      // Relance douce vers les Réglages si l'utilisateur avait accepté mais que
+      // la permission système est en fait coupée (sinon no-op).
+      if (mounted) await NotificationPriming.maybeNudgeToSettings(context);
+      if (!mounted) return;
       // Deep-link : app lancée à froid via un tap de notification.
       final route = NotificationService.instance.consumeLaunchRoute();
-      if (route != null) context.push(route);
+      if (route != null && mounted) context.push(route);
     });
     // Rappels quotidiens d'engagement (rétention) — re-remplit la fenêtre
     // glissante à chaque ouverture. Sans effet tant que la permission n'est pas
@@ -94,12 +99,18 @@ class _MainShellState extends State<MainShell> {
       final prem = await PremiumService.instance.isPremium();
       final left = await UsageService.instance.remainingScans();
       final days = await EngagementService.instance.daysSinceFirstUse();
-      if (mounted) setState(() { _isPremium = prem; _scansLeft = left; _loyaltyDays = days; });
+      final streak = await EngagementService.instance.currentStreak();
+      if (mounted) setState(() { _isPremium = prem; _scansLeft = left; _loyaltyDays = days; _streak = streak; });
     } catch (_) {/* non bloquant */}
     try {
       final unseen = await _alerts.unseenCount();
       if (mounted) setState(() => _alertCount = unseen);
     } catch (_) {/* non bloquant */}
+    // Célèbre un éventuel palier d'économies franchi (jalon), une seule fois.
+    if (mounted && _summary != null) {
+      await EngagementNudges.maybeCelebrateMilestone(
+          context, _summary!.totalSavings.round());
+    }
     // Rappel doux « reviens scanner » si inactif depuis un moment (max 1×/sem).
     if (mounted) await EngagementNudges.maybeShowScanReminder(context);
   }
@@ -151,7 +162,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft, loyaltyDays: _loyaltyDays, onRefresh: _load, alertCount: _alertCount, onAlerts: _openAlerts),
+      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft, loyaltyDays: _loyaltyDays, onRefresh: _load, alertCount: _alertCount, onAlerts: _openAlerts, streak: _streak),
       const HistoryScreen(),
       PaywallScreen(
         embedded: true,

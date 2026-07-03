@@ -117,3 +117,23 @@ bool shouldPrimeNotifications({
   if (lastPrompt == null) return true;
   return now.difference(lastPrompt).inDays >= minGapDays;
 }
+
+/// Écart minimal (jours) entre deux relances « ouvre les Réglages iOS ».
+const int kMinGapBetweenSettingsNudgeDays = 7;
+
+/// Faut-il relancer doucement l'utilisateur vers les Réglages système ?
+/// Cas visé : il a ACCEPTÉ dans notre priming, mais la permission est en fait
+/// coupée au niveau de l'OS (refus au prompt système, ou désactivée ensuite).
+/// On ne relance qu'espacé (anti-harcèlement) et jamais si les notifs marchent.
+bool shouldNudgeToSettings({
+  required bool primedAccepted,
+  required bool systemEnabled,
+  required DateTime? lastNudge,
+  required DateTime now,
+  int minGapDays = kMinGapBetweenSettingsNudgeDays,
+}) {
+  if (!primedAccepted) return false; // il n'a jamais voulu -> on ne harcèle pas
+  if (systemEnabled) return false; // tout va bien
+  if (lastNudge == null) return true;
+  return now.difference(lastNudge).inDays >= minGapDays;
+}

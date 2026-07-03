@@ -114,4 +114,39 @@ void main() {
       );
     });
   });
+
+  group('shouldNudgeToSettings', () {
+    final now = DateTime(2026, 6, 1);
+    test('jamais accepté -> pas de relance (on ne harcèle pas)', () {
+      expect(
+        shouldNudgeToSettings(
+            primedAccepted: false, systemEnabled: false, lastNudge: null, now: now),
+        isFalse,
+      );
+    });
+    test('accepté mais permission coupée, jamais relancé -> oui', () {
+      expect(
+        shouldNudgeToSettings(
+            primedAccepted: true, systemEnabled: false, lastNudge: null, now: now),
+        isTrue,
+      );
+    });
+    test('accepté et notifs actives -> non', () {
+      expect(
+        shouldNudgeToSettings(
+            primedAccepted: true, systemEnabled: true, lastNudge: null, now: now),
+        isFalse,
+      );
+    });
+    test('relancé récemment -> non', () {
+      expect(
+        shouldNudgeToSettings(
+            primedAccepted: true,
+            systemEnabled: false,
+            lastNudge: now.subtract(const Duration(days: 3)),
+            now: now),
+        isFalse,
+      );
+    });
+  });
 }

@@ -55,3 +55,44 @@ bool shouldRemindToScan({
   if (daysSinceLastScan < 14) return false;
   return daysSinceLastReminder >= 7;
 }
+
+// ---------------------------------------------------------------------------
+// Séries de scans (« streaks ») — récompense l'activité régulière SANS punir :
+// fenêtre généreuse (14 j) pour ne pas casser la série à la moindre pause.
+// ---------------------------------------------------------------------------
+
+/// Écart max (jours) entre deux scans pour prolonger la série. Au-delà, la série
+/// redémarre à 1 (le scan courant démarre une nouvelle série).
+const int kStreakMaxGapDays = 14;
+
+/// Nouvelle valeur de la série après un scan.
+/// - 1er scan (série précédente ≤ 0) -> 1 ;
+/// - scan dans la fenêtre -> série + 1 ;
+/// - au-delà de la fenêtre -> redémarre à 1.
+int computeScanStreak({
+  required int previousStreak,
+  required int daysSinceLastScan,
+  int maxGapDays = kStreakMaxGapDays,
+}) {
+  if (previousStreak <= 0) return 1;
+  if (daysSinceLastScan <= maxGapDays) return previousStreak + 1;
+  return 1;
+}
+
+// ---------------------------------------------------------------------------
+// Jalons d'économies — célèbre le franchissement de paliers cumulés (dopamine
+// + preuve de valeur). Basé sur le total RÉEL d'économies (données factures).
+// ---------------------------------------------------------------------------
+
+/// Paliers d'économies cumulées (€/an) qui déclenchent une célébration.
+const List<int> kSavingsMilestones = [50, 100, 250, 500, 1000, 2000];
+
+/// Le plus grand palier NOUVELLEMENT franchi (> `lastCelebrated`) atteint par
+/// `totalSavings`, ou null si aucun nouveau palier. Ne régresse jamais.
+int? newSavingsMilestone(int totalSavings, int lastCelebrated) {
+  int? reached;
+  for (final m in kSavingsMilestones) {
+    if (totalSavings >= m && m > lastCelebrated) reached = m;
+  }
+  return reached;
+}

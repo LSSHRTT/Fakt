@@ -20,6 +20,8 @@ class EngagementService {
   static const _kLastScanMs = 'eng_last_scan_ms';
   static const _kLastReminderMs = 'eng_last_reminder_ms';
   static const _kFirstUseMs = 'eng_first_use_ms';
+  static const _kStreak = 'eng_streak'; // série de scans en cours
+  static const _kMilestone = 'eng_savings_milestone'; // dernier palier célébré
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -37,12 +39,39 @@ class EngagementService {
     return retention.daysSince(DateTime.fromMillisecondsSinceEpoch(ms), now);
   }
 
-  /// À appeler après un scan réussi (résultat affiché).
-  Future<void> recordScan({required int savings}) async {
+  /// À appeler après un scan réussi (résultat affiché). Met à jour la série de
+  /// scans (streak) et renvoie sa nouvelle valeur.
+  Future<int> recordScan({required int savings}) async {
     final p = await _prefs;
+    final now = DateTime.now();
+    final prevScanMs = p.getInt(_kLastScanMs);
+    final prevStreak = p.getInt(_kStreak) ?? 0;
+    final daysSince = prevScanMs == null
+        ? (1 << 30)
+        : retention.daysSince(DateTime.fromMillisecondsSinceEpoch(prevScanMs), now);
+    final streak = logic.computeScanStreak(
+      previousStreak: prevStreak,
+      daysSinceLastScan: daysSince,
+    );
     await p.setInt(_kScanCount, (p.getInt(_kScanCount) ?? 0) + 1);
     await p.setInt(_kLastSavings, savings);
-    await p.setInt(_kLastScanMs, DateTime.now().millisecondsSinceEpoch);
+    await p.setInt(_kLastScanMs, now.millisecondsSinceEpoch);
+    await p.setInt(_kStreak, streak);
+    return streak;
+  }
+
+  /// Série de scans en cours (0 si aucun scan encore).
+  Future<int> currentStreak() async => (await _prefs).getInt(_kStreak) ?? 0;
+
+  /// Vérifie si `totalSavings` (économies cumulées réelles) franchit un NOUVEAU
+  /// palier. Retourne le palier atteint (à célébrer) ou null. Idempotent :
+  /// marque le palier pour ne pas le re-célébrer.
+  Future<int?> checkSavingsMilestone(int totalSavings) async {
+    final p = await _prefs;
+    final last = p.getInt(_kMilestone) ?? 0;
+    final reached = logic.newSavingsMilestone(totalSavings, last);
+    if (reached != null) await p.setInt(_kMilestone, reached);
+    return reached;
   }
 
   /// À appeler après la génération d'une lettre.
