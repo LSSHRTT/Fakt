@@ -17,6 +17,12 @@
 //   ELEC_PRICE_SOURCE_URL  -> URL du CSV CRE (Option_Base.csv, TRVE résidentiel)
 //   REFRESH_CRON_SECRET    -> si défini, en-tête `x-cron-secret` requis.
 //
+// SOURCES MENSUELLES (optionnelles, télécom & assurances) : chaque URL renvoie
+// un nombre ou { "value": n } (€/mois TTC). Sans secret -> catégorie inchangée.
+//   MOBILE_PRICE_SOURCE_URL, INTERNET_PRICE_SOURCE_URL,
+//   ASSURANCE_AUTO_PRICE_SOURCE_URL, ASSURANCE_HAB_PRICE_SOURCE_URL,
+//   ASSURANCE_SANTE_PRICE_SOURCE_URL
+//
 // EAU (SISPEA via API publique Hub'Eau, sans clé) : prix €TTC/m³ PAR
 // DÉPARTEMENT = moyenne des services (D102.0 eau potable + D204.0
 // assainissement collectif) de la dernière année disponible. L'agrégation
@@ -30,12 +36,41 @@ import {
   meanByDept,
   type ServiceIndicatorRow,
 } from "../_shared/water_prices.ts";
+import { validatedValue, type Range } from "../_shared/price_sources.ts";
 
 const RANGES: Record<string, { min: number; max: number }> = {
   electricite: { min: 0.10, max: 0.40 }, // €/kWh TTC
   gaz: { min: 0.05, max: 0.30 },
 };
 const STALE_DAYS = 180;
+
+/// Catégories à métrique mensuelle (télécom, assurances) : auto-rafraîchies
+/// depuis une source OFFICIELLE configurée (secret = URL renvoyant un nombre ou
+/// { "value": n }). Sans secret -> non touché (aucune invention). Les bornes
+/// sont des garde-fous de plausibilité (€/mois TTC), pas des valeurs.
+const MONTHLY_SOURCES: Array<{ category: string; env: string; range: Range }> = [
+  { category: "telecom_mobile", env: "MOBILE_PRICE_SOURCE_URL", range: { min: 5, max: 60 } },
+  { category: "telecom_internet", env: "INTERNET_PRICE_SOURCE_URL", range: { min: 15, max: 80 } },
+  { category: "assurance_auto", env: "ASSURANCE_AUTO_PRICE_SOURCE_URL", range: { min: 20, max: 150 } },
+  { category: "assurance_habitation", env: "ASSURANCE_HAB_PRICE_SOURCE_URL", range: { min: 5, max: 60 } },
+  { category: "assurance_sante", env: "ASSURANCE_SANTE_PRICE_SOURCE_URL", range: { min: 10, max: 200 } },
+];
+
+/// Récupère et valide une valeur mensuelle depuis une URL source (JSON ou
+/// nombre brut). Renvoie null (fail-safe) si pas d'URL, réseau KO, ou hors bornes.
+async function fetchMonthly(url: string | undefined, range: Range): Promise<number | null> {
+  if (!url) return null;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const text = await res.text();
+    let raw: unknown = text;
+    try { raw = JSON.parse(text); } catch { /* nombre/chaîne brute */ }
+    return validatedValue(raw, range);
+  } catch {
+    return null;
+  }
+}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -170,6 +205,23 @@ Deno.serve(async (req) => {
       .eq("category", t.category).eq("region_code", "FR").eq("metric", "unit_price_kwh");
     if (error) { skipped.push(`${t.category}: écriture échouée (${error.message})`); continue; }
     updated.push(`${t.category} -> ${t.value} €/kWh`);
+  }
+
+  // --- Télécom & assurances : métrique mensuelle depuis sources configurées ---
+  // Fail-safe : sans secret d'URL, la catégorie n'est pas touchée (aucune
+  // invention). La valeur doit passer la fourchette de plausibilité.
+  for (const m of MONTHLY_SOURCES) {
+    const value = await fetchMonthly(Deno.env.get(m.env), m.range);
+    if (value == null) {
+      skipped.push(`${m.category}: pas de source/valeur exploitable -> inchangé`);
+      continue;
+    }
+    const { error } = await admin
+      .from("market_prices")
+      .update({ avg_value: value, valid_from: today, source: `Source officielle configurée (auto, ${today})` })
+      .eq("category", m.category).eq("region_code", "FR").eq("metric", "monthly_avg");
+    if (error) { skipped.push(`${m.category}: écriture échouée (${error.message})`); continue; }
+    updated.push(`${m.category} -> ${value} €/mois`);
   }
 
   // --- Eau : prix €/m³ par département (Hub'Eau/SISPEA) ---
