@@ -2,6 +2,7 @@
 // plateforme → testable (voir test/notification_planner_test.dart).
 // L'I/O (planification, permissions) est dans notification_service.dart.
 
+import '../format/money.dart';
 import '../price_watch/price_increase.dart';
 
 /// Contenu d'une notification : titre + corps.
@@ -18,14 +19,6 @@ const int kRescanReminderDays = 30;
 /// catégorie (anti-spam).
 const int kMinGapBetweenIncreaseNotifsDays = 7;
 
-String _euros(double v) {
-  final r = (v * 10).round() / 10;
-  final s = r == r.roundToDouble()
-      ? r.round().toString()
-      : r.toStringAsFixed(1).replaceAll('.', ',');
-  return '$s €';
-}
-
 /// Notification d'une hausse de prix détectée.
 NotifContent priceIncreaseNotif(PriceIncrease inc, {String? categoryLabel}) {
   final pct = (inc.deltaPct * 100).round();
@@ -34,7 +27,7 @@ NotifContent priceIncreaseNotif(PriceIncrease inc, {String? categoryLabel}) {
       : inc.category;
   return NotifContent(
     'Hausse de prix détectée · $cat',
-    '+${_euros(inc.deltaMonthly)}/mois (+$pct %), soit ~${_euros(inc.deltaAnnual)}/an. '
+    '+${eurosSmart(inc.deltaMonthly)}/mois (+$pct %), soit ~${eurosSmart(inc.deltaAnnual)}/an. '
     'Ouvre MyFakt pour comparer et économiser.',
   );
 }

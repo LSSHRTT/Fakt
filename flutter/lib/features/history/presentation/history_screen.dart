@@ -10,6 +10,7 @@ import '../../../core/widgets/skeleton.dart';
 import '../../actions/presentation/letter_screen.dart';
 import '../../result/presentation/result_screen.dart';
 import '../data/history_repository.dart';
+import '../domain/history_logic.dart';
 
 /// Historique des factures scannées.
 ///
@@ -26,6 +27,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   final _repo = HistoryRepository();
   late Future<List<Map<String, dynamic>>> _future;
   bool _opening = false;
+  String _query = '';
+  BillSort _sort = BillSort.dateDesc;
 
   @override
   void initState() {
@@ -141,9 +144,46 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     final euro = NumberFormat.currency(locale: 'fr_FR', symbol: '€', decimalDigits: 0);
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes factures')),
-      body: Stack(
+      appBar: AppBar(
+        title: const Text('Mes factures'),
+        actions: [
+          PopupMenuButton<BillSort>(
+            icon: const Icon(Icons.sort_rounded),
+            tooltip: 'Trier',
+            onSelected: (s) => setState(() => _sort = s),
+            itemBuilder: (_) => BillSort.values
+                .map((s) => CheckedPopupMenuItem<BillSort>(
+                      value: s,
+                      checked: s == _sort,
+                      child: Text(s.label),
+                    ))
+                .toList(),
+          ),
+        ],
+      ),
+      body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: TextField(
+              onChanged: (v) => setState(() => _query = v),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Rechercher (fournisseur, catégorie)…',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        tooltip: 'Effacer',
+                        onPressed: () => setState(() => _query = ''),
+                      ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Stack(
+              children: [
           FutureBuilder<List<Map<String, dynamic>>>(
             future: _future,
             builder: (context, snap) {
@@ -161,8 +201,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
               if (snap.hasError) {
                 return Center(child: Text('Erreur de chargement.\n${snap.error}', textAlign: TextAlign.center));
               }
-              final items = snap.data ?? [];
+              final all = snap.data ?? [];
+              final items = filterAndSortBills(all, query: _query, sort: _sort);
               if (items.isEmpty) {
+                final noMatch = all.isNotEmpty; // il y a des factures, mais pas pour cette recherche
                 return Center(
                   child: Padding(
                     padding: const EdgeInsets.all(32),
@@ -171,11 +213,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       children: [
                         const BobbingMascot(size: 96),
                         const SizedBox(height: 16),
-                        const Text('Aucune facture pour l\'instant',
+                        Text(noMatch ? 'Aucun résultat' : 'Aucune facture pour l\'instant',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                         const SizedBox(height: 6),
-                        Text('Scanne ta première facture et je te dis où tu paies trop cher 👀',
+                        Text(
+                            noMatch
+                                ? 'Essaie un autre mot-clé.'
+                                : 'Scanne ta première facture et je te dis où tu paies trop cher 👀',
                             textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
                       ],
                     ),
@@ -234,6 +279,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
               color: Colors.black26,
               child: const Center(child: CircularProgressIndicator(color: AppColors.accent)),
             ),
+              ],
+            ),
+          ),
         ],
       ),
     );

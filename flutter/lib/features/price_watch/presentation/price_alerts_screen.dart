@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/format/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../data/price_alerts_repository.dart';
@@ -82,14 +83,6 @@ class _AlertCard extends StatelessWidget {
   final PriceAlert alert;
   final VoidCallback onDismiss;
 
-  String _eur(double v) {
-    final r = (v * 10).round() / 10;
-    final s = r == r.roundToDouble()
-        ? r.round().toString()
-        : r.toStringAsFixed(1).replaceAll('.', ',');
-    return '$s €';
-  }
-
   @override
   Widget build(BuildContext context) {
     final style = BillCategoryStyle.fromKey(alert.category);
@@ -117,8 +110,8 @@ class _AlertCard extends StatelessWidget {
                             fontWeight: FontWeight.w800, fontSize: 14.5)),
                     const SizedBox(height: 2),
                     Text(
-                      '+${_eur(alert.deltaMonthly)}/mois (+$pct %), '
-                      'soit ~${_eur(alert.deltaAnnual)}/an',
+                      '+${eurosSmart(alert.deltaMonthly)}/mois (+$pct %), '
+                      'soit ~${eurosSmart(alert.deltaAnnual)}/an',
                       style: const TextStyle(color: AppColors.danger, fontSize: 12.5),
                     ),
                   ],
@@ -133,9 +126,9 @@ class _AlertCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'Tu payais ${_eur(alert.previousMonthly)}/mois'
+            'Tu payais ${eurosSmart(alert.previousMonthly)}/mois'
             '${alert.previousProvider != null ? ' (${alert.previousProvider})' : ''}, '
-            'désormais ${_eur(alert.currentMonthly)}/mois. '
+            'désormais ${eurosSmart(alert.currentMonthly)}/mois. '
             'Scanne à nouveau pour comparer et changer si besoin.',
             style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
           ),

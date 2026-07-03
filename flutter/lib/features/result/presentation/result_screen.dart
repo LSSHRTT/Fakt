@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/format/money.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/price_watch/price_increase.dart';
 import '../../../core/widgets/savings_gauge.dart';
@@ -32,7 +33,7 @@ class ResultScreen extends StatelessWidget {
     this.onChangeProvider,
   });
 
-  String _eur(num? v) => v == null ? '—' : '${v.round()} €';
+  String _eur(num? v) => euros(v);
 
   @override
   Widget build(BuildContext context) {
