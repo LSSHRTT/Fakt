@@ -104,4 +104,41 @@ class NotificationService {
       await _plugin.cancelAll();
     } catch (_) {/* jamais bloquant */}
   }
+
+  /// (Re)programme les rappels QUOTIDIENS d'engagement sur une fenêtre glissante
+  /// de [horizonDays] jours, à [hourUtc]. Notifications LOCALES → fonctionne
+  /// app fermée et pour les comptes GRATUITS (aucun serveur/push).
+  ///
+  /// À appeler à chaque ouverture de l'app : on ré-remplit la fenêtre pour que
+  /// les rappels ne s'épuisent jamais (chaque ouverture repousse l'horizon).
+  Future<void> scheduleDailyEngagement({
+    int horizonDays = kDailyEngagementHorizonDays,
+    int hourUtc = kDailyEngagementHourUtc,
+  }) async {
+    if (!_ready) await init();
+    try {
+      final now = tz.TZDateTime.now(tz.local);
+
+      // Première échéance : aujourd'hui à [hourUtc] si encore à venir, sinon demain.
+      var first = tz.TZDateTime(tz.local, now.year, now.month, now.day, hourUtc);
+      if (!first.isAfter(now)) first = first.add(const Duration(days: 1));
+
+      for (var i = 0; i < horizonDays; i++) {
+        final id = kDailyEngagementBaseId + i;
+        await _plugin.cancel(id); // évite les doublons d'une planif précédente
+        final when = first.add(Duration(days: i));
+        final c = dailyEngagementNotif(i);
+        await _plugin.zonedSchedule(
+          id,
+          c.title,
+          c.body,
+          when,
+          _details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      }
+    } catch (_) {/* jamais bloquant */}
+  }
 }

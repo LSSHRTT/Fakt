@@ -32,6 +32,36 @@ void main() {
     });
   });
 
+  group('dailyEngagementNotif', () {
+    test('titre et corps non vides pour chaque jour de l\'horizon', () {
+      for (var i = 0; i < kDailyEngagementHorizonDays; i++) {
+        final n = dailyEngagementNotif(i);
+        expect(n.title.isNotEmpty, isTrue);
+        expect(n.body.isNotEmpty, isTrue);
+      }
+    });
+
+    test('les messages tournent et gèrent un index négatif', () {
+      final a = dailyEngagementNotif(0);
+      final b = dailyEngagementNotif(1);
+      expect(a.title == b.title && a.body == b.body, isFalse); // deux jours consécutifs diffèrent
+
+      // Rotation : en balayant l'horizon, on retombe forcément sur le 1er message.
+      var cycled = false;
+      for (var k = 1; k <= kDailyEngagementHorizonDays; k++) {
+        if (dailyEngagementNotif(k).title == a.title &&
+            dailyEngagementNotif(k).body == a.body) {
+          cycled = true;
+          break;
+        }
+      }
+      expect(cycled, isTrue);
+
+      // Index négatif : pas de crash, contenu valide.
+      expect(dailyEngagementNotif(-3).title.isNotEmpty, isTrue);
+    });
+  });
+
   group('shouldNotifyIncrease (anti-spam)', () {
     final now = DateTime(2026, 6, 1);
     test('jamais notifié -> oui', () {

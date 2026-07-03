@@ -46,6 +46,48 @@ NotifContent rescanReminderNotif() => const NotifContent(
           'les hausses et les économies.',
     );
 
+// ---------------------------------------------------------------------------
+// Rappels QUOTIDIENS d'engagement (rétention). Notifications LOCALES → aucun
+// serveur/push requis, fonctionne aussi pour les comptes GRATUITS. On planifie
+// une fenêtre glissante de plusieurs jours, re-remplie à chaque ouverture.
+// ---------------------------------------------------------------------------
+
+/// Heure d'envoi (UTC) du rappel quotidien. 18:00 UTC ≈ 19–20 h en France
+/// (créneau du soir, sans dépendre d'un plugin de fuseau natif).
+const int kDailyEngagementHourUtc = 18;
+
+/// Nombre de jours planifiés à l'avance (fenêtre glissante). Reste bien sous la
+/// limite iOS de 64 notifications locales en attente.
+const int kDailyEngagementHorizonDays = 14;
+
+/// Identifiant de base des rappels quotidiens (plage réservée 2000..2063).
+const int kDailyEngagementBaseId = 2000;
+
+/// Messages tournants du rappel quotidien (variété = moins d'usure/désabo).
+/// Axés sur la valeur : économies, hausses, contrôle de ses contrats.
+const List<NotifContent> _dailyEngagementMessages = [
+  NotifContent('30 secondes pour payer moins cher',
+      'Scanne une facture aujourd\'hui — MyFakt te dit direct si tu peux économiser.'),
+  NotifContent('Une facture sous la main ?',
+      'Prends-la en photo : on la compare au marché et on repère les économies.'),
+  NotifContent('Tes contrats te coûtent-ils trop cher ?',
+      'Un scan suffit pour le savoir. Ça prend moins d\'une minute.'),
+  NotifContent('Ne laisse pas filer ton argent',
+      'Élec, mobile, assurance… un scan par jour garde tes prix sous contrôle.'),
+  NotifContent('Le bon réflexe du soir',
+      'Scanne ta dernière facture — MyFakt fait la chasse aux économies pour toi.'),
+  NotifContent('Combien peux-tu économiser ?',
+      'Découvre-le en un scan. C\'est gratuit et immédiat.'),
+  NotifContent('Tes prix ont peut-être augmenté',
+      'Vérifie en 30 s : scanne ta facture, MyFakt détecte les hausses.'),
+];
+
+/// Contenu du rappel quotidien numéro [dayIndex] (rotation sur les messages).
+NotifContent dailyEngagementNotif(int dayIndex) {
+  final i = dayIndex.abs() % _dailyEngagementMessages.length;
+  return _dailyEngagementMessages[i];
+}
+
 /// Doit-on notifier une hausse pour cette catégorie, compte tenu de la dernière
 /// notification envoyée (anti-spam) ?
 bool shouldNotifyIncrease({

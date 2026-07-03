@@ -44,6 +44,9 @@ class _MainShellState extends State<MainShell> {
     // Demande d'autorisation des notifications à l'ouverture (l'OS ne la
     // présente qu'une fois : « si pas déjà fait » est géré nativement).
     NotificationService.instance.requestPermissions();
+    // Rappels quotidiens d'engagement (rétention) — re-remplit la fenêtre
+    // glissante à chaque ouverture. Notifs locales : valables aussi en gratuit.
+    NotificationService.instance.scheduleDailyEngagement();
     _load();
   }
 
