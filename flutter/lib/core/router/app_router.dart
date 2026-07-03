@@ -8,6 +8,7 @@ import '../../features/auth/presentation/onboarding_screen.dart';
 import '../billing/billing_service.dart';
 import '../widgets/error_screen.dart';
 import '../../features/premium/presentation/paywall_screen.dart';
+import '../../features/price_watch/presentation/price_alerts_screen.dart';
 import '../../features/referral/presentation/referral_screen.dart';
 import '../../features/scan/presentation/scan_screen.dart';
 import '../../features/shell/presentation/main_shell.dart';
@@ -15,7 +16,19 @@ import '../../features/splash/presentation/splash_screen.dart';
 
 /// Routeur avec redirection selon l'état d'authentification ET la complétude
 /// du profil (code postal requis pour la comparaison marché).
+///
+/// Singleton : la même instance est utilisée par `MaterialApp.router` ET par la
+/// navigation déclenchée hors UI (ex. tap sur une notification → `appRouter`).
+GoRouter? _routerSingleton;
+
+/// Instance globale du routeur (pour naviguer depuis un service, ex. tap notif).
+GoRouter get appRouter => buildRouter();
+
 GoRouter buildRouter() {
+  return _routerSingleton ??= _buildRouter();
+}
+
+GoRouter _buildRouter() {
   final auth = AuthRepository();
   return GoRouter(
     initialLocation: '/splash',
@@ -56,6 +69,10 @@ GoRouter buildRouter() {
       GoRoute(
         path: '/parrainage',
         pageBuilder: (_, __) => _fadeThrough(const ReferralScreen()),
+      ),
+      GoRoute(
+        path: '/alertes',
+        pageBuilder: (_, __) => _fadeThrough(const PriceAlertsScreen()),
       ),
       // Paywall poussé en plein écran (depuis le nudge du résultat, p.ex.).
       GoRoute(

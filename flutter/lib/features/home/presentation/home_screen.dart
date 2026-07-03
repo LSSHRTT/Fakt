@@ -20,6 +20,8 @@ class HomeScreen extends StatelessWidget {
   final int scansLeft; // -1 = illimité (premium)
   final int loyaltyDays; // jours depuis la 1ʳᵉ ouverture (compteur de fidélité)
   final Future<void> Function()? onRefresh;
+  final VoidCallback? onAlerts; // ouvre le feed de surveillance
+  final int alertCount; // alertes non lues (badge)
   const HomeScreen({
     super.key,
     required this.onScan,
@@ -29,6 +31,8 @@ class HomeScreen extends StatelessWidget {
     this.scansLeft = -1,
     this.loyaltyDays = 0,
     this.onRefresh,
+    this.onAlerts,
+    this.alertCount = 0,
   });
 
   @override
@@ -43,6 +47,11 @@ class HomeScreen extends StatelessWidget {
         titleSpacing: 20,
         centerTitle: false,
         title: const FaktWordmark(fontSize: 22),
+        actions: [
+          if (onAlerts != null)
+            _AlertsBell(count: alertCount, onTap: onAlerts!),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -118,6 +127,46 @@ class HomeScreen extends StatelessWidget {
           ]),
         ),
         ),
+      ),
+    );
+  }
+}
+
+/// Cloche d'accès au feed de surveillance, avec pastille de compteur.
+class _AlertsBell extends StatelessWidget {
+  final int count;
+  final VoidCallback onTap;
+  const _AlertsBell({required this.count, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Surveillance des prix',
+      onPressed: onTap,
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Icon(Icons.notifications_none_rounded, color: AppColors.text),
+          if (count > 0)
+            Positioned(
+              right: -3,
+              top: -3,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                constraints: const BoxConstraints(minWidth: 16),
+                decoration: BoxDecoration(
+                  color: AppColors.danger,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  count > 9 ? '9+' : '$count',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

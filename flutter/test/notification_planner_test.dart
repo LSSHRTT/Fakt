@@ -80,4 +80,38 @@ void main() {
       );
     });
   });
+
+  group('shouldPrimeNotifications', () {
+    final now = DateTime(2026, 6, 1);
+    test('déjà accepté -> jamais reproposer', () {
+      expect(
+        shouldPrimeNotifications(alreadyAccepted: true, lastPrompt: null, now: now),
+        isFalse,
+      );
+    });
+    test('jamais proposé -> oui', () {
+      expect(
+        shouldPrimeNotifications(alreadyAccepted: false, lastPrompt: null, now: now),
+        isTrue,
+      );
+    });
+    test('proposé récemment -> non (respecte l\'écart)', () {
+      expect(
+        shouldPrimeNotifications(
+            alreadyAccepted: false,
+            lastPrompt: now.subtract(const Duration(days: 2)),
+            now: now),
+        isFalse,
+      );
+    });
+    test('proposé il y a longtemps -> oui', () {
+      expect(
+        shouldPrimeNotifications(
+            alreadyAccepted: false,
+            lastPrompt: now.subtract(const Duration(days: 30)),
+            now: now),
+        isTrue,
+      );
+    });
+  });
 }

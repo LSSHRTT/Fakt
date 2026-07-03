@@ -98,3 +98,22 @@ bool shouldNotifyIncrease({
   if (lastNotified == null) return true;
   return now.difference(lastNotified).inDays >= minGapDays;
 }
+
+/// Écart minimal (jours) avant de re-proposer l'activation des notifications
+/// (priming) quand l'utilisateur a répondu « plus tard ».
+const int kMinGapBetweenPrimingDays = 5;
+
+/// Faut-il afficher l'écran de « priming » (explication AVANT le prompt système
+/// iOS) ? On ne le montre pas si l'utilisateur a déjà accepté ; sinon on le
+/// (re)montre au 1er passage puis au plus une fois tous les [minGapDays] jours.
+/// Augmenter le taux d'opt-in = plus de rappels quotidiens réellement reçus.
+bool shouldPrimeNotifications({
+  required bool alreadyAccepted,
+  required DateTime? lastPrompt,
+  required DateTime now,
+  int minGapDays = kMinGapBetweenPrimingDays,
+}) {
+  if (alreadyAccepted) return false;
+  if (lastPrompt == null) return true;
+  return now.difference(lastPrompt).inDays >= minGapDays;
+}

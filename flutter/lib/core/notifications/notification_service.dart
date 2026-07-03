@@ -3,6 +3,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../price_watch/price_increase.dart';
+import '../router/app_router.dart';
 import 'notification_planner.dart';
 
 /// Notifications locales (hausses de prix + rappel de surveillance passive).
@@ -14,6 +15,14 @@ class NotificationService {
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
+
+  /// Route à ouvrir si l'app a été lancée par un tap de notification (cold
+  /// start). Consommée une fois par `consumeLaunchRoute`.
+  String? _launchRoute;
+
+  /// Payloads de navigation (deep-link) selon le type de notification.
+  static const routeScan = '/scan';
+  static const routeAlerts = '/alertes';
 
   static const _channelId = 'myfakt_alerts';
   static const _channelName = 'Alertes MyFakt';
@@ -37,7 +46,16 @@ class NotificationService {
       );
       await _plugin.initialize(
         const InitializationSettings(android: android, iOS: darwin),
+        onDidReceiveNotificationResponse: _onTap,
       );
+      // Démarrage à froid via un tap de notification : on mémorise la route
+      // pour naviguer une fois l'app prête (voir consumeLaunchRoute).
+      try {
+        final launch = await _plugin.getNotificationAppLaunchDetails();
+        if (launch?.didNotificationLaunchApp == true) {
+          _launchRoute = launch?.notificationResponse?.payload;
+        }
+      } catch (_) {/* non critique */}
       _ready = true;
     } catch (_) {/* notifications non critiques */}
   }
@@ -72,7 +90,8 @@ class NotificationService {
     if (!_ready) await init();
     final c = priceIncreaseNotif(inc, categoryLabel: categoryLabel);
     try {
-      await _plugin.show(inc.category.hashCode & 0x7fffffff, c.title, c.body, _details);
+      await _plugin.show(inc.category.hashCode & 0x7fffffff, c.title, c.body, _details,
+          payload: routeAlerts);
     } catch (_) {/* jamais bloquant */}
   }
 
@@ -94,7 +113,25 @@ class NotificationService {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
+        payload: routeScan,
       );
+    } catch (_) {/* jamais bloquant */}
+  }
+
+  /// Récupère (une seule fois) la route d'un lancement à froid par notification.
+  /// À appeler quand l'app est prête ; renvoie null s'il n'y en a pas.
+  String? consumeLaunchRoute() {
+    final r = _launchRoute;
+    _launchRoute = null;
+    return r;
+  }
+
+  /// Tap sur une notification (app au 1er plan / en arrière-plan) : deep-link
+  /// vers la route portée par le payload (défaut : écran de scan).
+  static void _onTap(NotificationResponse response) {
+    final route = (response.payload?.isNotEmpty == true) ? response.payload! : routeScan;
+    try {
+      appRouter.push(route);
     } catch (_) {/* jamais bloquant */}
   }
 
@@ -137,6 +174,7 @@ class NotificationService {
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
+          payload: routeScan,
         );
       }
     } catch (_) {/* jamais bloquant */}

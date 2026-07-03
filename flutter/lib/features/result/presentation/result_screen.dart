@@ -80,12 +80,6 @@ class ResultScreen extends StatelessWidget {
 
           const SizedBox(height: 20),
 
-          // --- Alerte hausse de prix (vs facture précédente même catégorie) ---
-          if (priceIncrease != null) ...[
-            _PriceIncreaseBanner(increase: priceIncrease!),
-            const SizedBox(height: 20),
-          ],
-
           // --- Détail chiffré ---
           if (hasComparison) ...[
             _CompareRow(label: 'Vous payez', value: _eur(c.annualCostUser), strong: true),

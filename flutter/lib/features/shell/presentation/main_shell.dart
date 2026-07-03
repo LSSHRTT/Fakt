@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/billing/billing_service.dart';
 import '../../../core/notifications/notification_service.dart';
+import '../../../core/notifications/notification_priming.dart';
 import '../../../core/engagement/engagement_nudges.dart';
 import '../../../core/engagement/engagement_service.dart';
 import '../../../core/premium/premium_service.dart';
@@ -17,6 +18,7 @@ import '../../history/presentation/history_screen.dart';
 import '../../home/data/dashboard_repository.dart';
 import '../../home/presentation/home_screen.dart';
 import '../../premium/presentation/paywall_screen.dart';
+import '../../price_watch/data/price_alerts_repository.dart';
 
 /// Coque principale : navigation par onglets (Accueil · Factures · Premium ·
 /// Réglages) avec un bouton scan central flottant. Les écrans « poussés »
@@ -36,16 +38,25 @@ class _MainShellState extends State<MainShell> {
   bool _isPremium = false;
   int _scansLeft = kFreeScansPerMonth; // -1 = illimité (premium)
   int _loyaltyDays = 0; // jours depuis la 1ʳᵉ ouverture (rétention)
+  int _alertCount = 0; // alertes de surveillance non lues (badge)
+  final _alerts = PriceAlertsRepository();
 
   @override
   void initState() {
     super.initState();
     _initBilling();
-    // Demande d'autorisation des notifications à l'ouverture (l'OS ne la
-    // présente qu'une fois : « si pas déjà fait » est géré nativement).
-    NotificationService.instance.requestPermissions();
+    // Notifications : on « prime » l'utilisateur (explication AVANT le prompt
+    // système iOS) pour maximiser l'opt-in, puis on programme les rappels.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      NotificationPriming.maybePrime(context);
+      // Deep-link : app lancée à froid via un tap de notification.
+      final route = NotificationService.instance.consumeLaunchRoute();
+      if (route != null) context.push(route);
+    });
     // Rappels quotidiens d'engagement (rétention) — re-remplit la fenêtre
-    // glissante à chaque ouverture. Notifs locales : valables aussi en gratuit.
+    // glissante à chaque ouverture. Sans effet tant que la permission n'est pas
+    // accordée ; effectif dès l'opt-in. Notifs locales : valables aussi en gratuit.
     NotificationService.instance.scheduleDailyEngagement();
     _load();
   }
@@ -85,11 +96,21 @@ class _MainShellState extends State<MainShell> {
       final days = await EngagementService.instance.daysSinceFirstUse();
       if (mounted) setState(() { _isPremium = prem; _scansLeft = left; _loyaltyDays = days; });
     } catch (_) {/* non bloquant */}
+    try {
+      final unseen = await _alerts.unseenCount();
+      if (mounted) setState(() => _alertCount = unseen);
+    } catch (_) {/* non bloquant */}
     // Rappel doux « reviens scanner » si inactif depuis un moment (max 1×/sem).
     if (mounted) await EngagementNudges.maybeShowScanReminder(context);
   }
 
   void _select(int i) => setState(() => _index = i);
+
+  /// Ouvre le feed de surveillance puis rafraîchit le badge au retour.
+  Future<void> _openAlerts() async {
+    await context.push('/alertes');
+    _load();
+  }
 
   Future<void> _openScan() async {
     // Freemium : quota mensuel de scans pour le plan gratuit.
@@ -130,7 +151,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft, loyaltyDays: _loyaltyDays, onRefresh: _load),
+      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft, loyaltyDays: _loyaltyDays, onRefresh: _load, alertCount: _alertCount, onAlerts: _openAlerts),
       const HistoryScreen(),
       PaywallScreen(
         embedded: true,
