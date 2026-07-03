@@ -41,24 +41,31 @@ class _MainShellState extends State<MainShell> {
   int _loyaltyDays = 0; // jours depuis la 1ʳᵉ ouverture (rétention)
   int _alertCount = 0; // alertes de surveillance non lues (badge)
   int _streak = 0; // série de scans en cours
+  bool _openingFlowDone = false; // vrai une fois les interruptions d'ouverture passées
   final _alerts = PriceAlertsRepository();
 
   @override
   void initState() {
     super.initState();
     _initBilling();
-    // Notifications : on « prime » l'utilisateur (explication AVANT le prompt
-    // système iOS) pour maximiser l'opt-in, puis on programme les rappels.
+    // Flux d'OUVERTURE séquencé : on ne montre qu'une interruption à la fois
+    // (priming/relance Réglages puis deep-link), et on n'autorise les pop-ups
+    // de _load (jalon, relance scan) qu'une fois ce flux terminé — évite deux
+    // modales superposées au 1er lancement.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      await NotificationPriming.maybePrime(context);
-      // Relance douce vers les Réglages si l'utilisateur avait accepté mais que
-      // la permission système est en fait coupée (sinon no-op).
-      if (mounted) await NotificationPriming.maybeNudgeToSettings(context);
-      if (!mounted) return;
-      // Deep-link : app lancée à froid via un tap de notification.
-      final route = NotificationService.instance.consumeLaunchRoute();
-      if (route != null && mounted) context.push(route);
+      try {
+        if (!mounted) return;
+        await NotificationPriming.maybePrime(context);
+        // Relance douce vers les Réglages si l'utilisateur avait accepté mais que
+        // la permission système est en fait coupée (sinon no-op).
+        if (mounted) await NotificationPriming.maybeNudgeToSettings(context);
+        if (!mounted) return;
+        // Deep-link : app lancée à froid via un tap de notification.
+        final route = NotificationService.instance.consumeLaunchRoute();
+        if (route != null && mounted) context.push(route);
+      } finally {
+        _openingFlowDone = true;
+      }
     });
     // Rappels quotidiens d'engagement (rétention) — re-remplit la fenêtre
     // glissante à chaque ouverture, selon la préférence utilisateur (Réglages).
@@ -111,13 +118,16 @@ class _MainShellState extends State<MainShell> {
       final unseen = await _alerts.unseenCount();
       if (mounted) setState(() => _alertCount = unseen);
     } catch (_) {/* non bloquant */}
-    // Célèbre un éventuel palier d'économies franchi (jalon), une seule fois.
-    if (mounted && _summary != null) {
+    // Pop-ups de _load : seulement après le flux d'ouverture (anti-superposition
+    // de modales au 1er lancement), et une seule interruption à la fois.
+    if (mounted && _openingFlowDone && _summary != null) {
       await EngagementNudges.maybeCelebrateMilestone(
           context, _summary!.totalSavings.round());
     }
     // Rappel doux « reviens scanner » si inactif depuis un moment (max 1×/sem).
-    if (mounted) await EngagementNudges.maybeShowScanReminder(context);
+    if (mounted && _openingFlowDone) {
+      await EngagementNudges.maybeShowScanReminder(context);
+    }
   }
 
   void _select(int i) => setState(() => _index = i);
@@ -137,7 +147,9 @@ class _MainShellState extends State<MainShell> {
       return;
     }
     await context.push('/scan');
-    _load(); // de retour du scan : rafraîchir les économies + quota
+    // On attend le rafraîchissement (qui peut célébrer un jalon) AVANT le
+    // pop-up post-scan → pas de deux modales superposées.
+    await _load();
     if (mounted) {
       // Pop-up de rétention contextualisé (célébration / premium / note).
       await EngagementNudges.maybeShowPostScan(context);
