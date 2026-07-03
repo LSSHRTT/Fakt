@@ -164,6 +164,32 @@ class NotificationService {
     } catch (_) {/* jamais bloquant */}
   }
 
+  /// Applique la préférence utilisateur : programme les rappels quotidiens si
+  /// [enabled], sinon les annule. Point d'entrée unique appelé au démarrage et
+  /// depuis les Réglages.
+  Future<void> applyDailyEngagement({
+    required bool enabled,
+    int hourUtc = kDailyEngagementHourUtc,
+  }) async {
+    if (enabled) {
+      await scheduleDailyEngagement(hourUtc: hourUtc);
+    } else {
+      await cancelDailyEngagement();
+    }
+  }
+
+  /// Annule tous les rappels quotidiens planifiés (plage d'IDs réservée).
+  Future<void> cancelDailyEngagement({
+    int horizonDays = kDailyEngagementHorizonDays,
+  }) async {
+    if (!_ready) await init();
+    try {
+      for (var i = 0; i < horizonDays; i++) {
+        await _plugin.cancel(kDailyEngagementBaseId + i);
+      }
+    } catch (_) {/* jamais bloquant */}
+  }
+
   /// (Re)programme les rappels QUOTIDIENS d'engagement sur une fenêtre glissante
   /// de [horizonDays] jours, à [hourUtc]. Notifications LOCALES → fonctionne
   /// app fermée et pour les comptes GRATUITS (aucun serveur/push).

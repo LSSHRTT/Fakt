@@ -15,6 +15,7 @@ class SettingsScreen extends StatefulWidget {
   final Future<void> Function()? onExportData;
   final VoidCallback? onPremium;
   final VoidCallback? onReferral;
+  final VoidCallback? onNotifications;
 
   const SettingsScreen({
     super.key,
@@ -24,6 +25,7 @@ class SettingsScreen extends StatefulWidget {
     this.onExportData,
     this.onPremium,
     this.onReferral,
+    this.onNotifications,
   });
 
   @override
@@ -106,6 +108,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: const Text('30 jours de Premium offerts pour vous deux.'),
             trailing: const Icon(Icons.chevron_right),
             onTap: widget.onReferral,
+          ),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('Notifications'),
+            subtitle: const Text('Rappels quotidiens et alertes de prix.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: widget.onNotifications,
           ),
           const Divider(),
           ListTile(

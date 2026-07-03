@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/engagement/engagement_service.dart';
 import '../../../core/notifications/notification_service.dart';
+import '../../../core/notifications/notification_prefs.dart';
 import '../../../core/price_watch/price_increase.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../actions/presentation/letter_screen.dart';
@@ -168,7 +169,7 @@ class _ScanScreenState extends State<ScanScreen> {
       final notif = NotificationService.instance;
       await notif.requestPermissions();
       await notif.scheduleRescanReminder();
-      if (increase != null) {
+      if (increase != null && await NotificationPrefs.instance.alertsEnabled()) {
         await notif.showPriceIncrease(
           increase,
           categoryLabel: BillCategoryStyle.of(bill.category).label,

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
+import '../../features/account/presentation/notification_settings_screen.dart';
 import '../billing/billing_service.dart';
 import '../widgets/error_screen.dart';
 import '../../features/premium/presentation/paywall_screen.dart';
@@ -66,6 +67,10 @@ GoRouter _buildRouter() {
       GoRoute(
         path: '/alertes',
         pageBuilder: (_, __) => _fadeThrough(const PriceAlertsScreen()),
+      ),
+      GoRoute(
+        path: '/notifications',
+        pageBuilder: (_, __) => _fadeThrough(const NotificationSettingsScreen()),
       ),
       // Paywall poussé en plein écran (depuis le nudge du résultat, p.ex.).
       GoRoute(

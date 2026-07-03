@@ -6,6 +6,7 @@ import '../../../core/widgets/pressable.dart';
 import '../../../core/billing/billing_service.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/notifications/notification_priming.dart';
+import '../../../core/notifications/notification_prefs.dart';
 import '../../../core/engagement/engagement_nudges.dart';
 import '../../../core/engagement/engagement_service.dart';
 import '../../../core/premium/premium_service.dart';
@@ -60,9 +61,13 @@ class _MainShellState extends State<MainShell> {
       if (route != null && mounted) context.push(route);
     });
     // Rappels quotidiens d'engagement (rétention) — re-remplit la fenêtre
-    // glissante à chaque ouverture. Sans effet tant que la permission n'est pas
-    // accordée ; effectif dès l'opt-in. Notifs locales : valables aussi en gratuit.
-    NotificationService.instance.scheduleDailyEngagement();
+    // glissante à chaque ouverture, selon la préférence utilisateur (Réglages).
+    () async {
+      final enabled = await NotificationPrefs.instance.dailyEnabled();
+      final hour = await NotificationPrefs.instance.dailyHourUtc();
+      await NotificationService.instance
+          .applyDailyEngagement(enabled: enabled, hourUtc: hour);
+    }();
     _load();
   }
 
@@ -177,6 +182,7 @@ class _MainShellState extends State<MainShell> {
         onExportData: _export.exportMyData,
         onPremium: () => _select(2),
         onReferral: () => context.push('/parrainage'),
+        onNotifications: () => context.push('/notifications'),
       ),
     ];
 
@@ -232,42 +238,47 @@ class _FaktTabBar extends StatelessWidget {
     final active = index == i;
     final color = active ? AppColors.accent : AppColors.muted;
     return Expanded(
-      child: Pressable(
-        onTap: () => onSelect(i),
-        scale: 0.9,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedScale(
-                scale: active ? 1.15 : 1,
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOut,
-                child: Icon(icon, color: color, size: 24),
-              ),
-              const SizedBox(height: 3),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 220),
-                style: TextStyle(
-                    color: color,
-                    fontSize: 10.5,
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w600),
-                child: Text(label),
-              ),
-              const SizedBox(height: 3),
-              // Indicateur animé sous l'onglet actif.
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOut,
-                height: 3,
-                width: active ? 18 : 0,
-                decoration: BoxDecoration(
-                  color: AppColors.accent,
-                  borderRadius: BorderRadius.circular(2),
+      child: Semantics(
+        button: true,
+        selected: active,
+        label: label,
+        child: Pressable(
+          onTap: () => onSelect(i),
+          scale: 0.9,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedScale(
+                  scale: active ? 1.15 : 1,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  child: Icon(icon, color: color, size: 24),
                 ),
-              ),
-            ],
+                const SizedBox(height: 3),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 220),
+                  style: TextStyle(
+                      color: color,
+                      fontSize: 10.5,
+                      fontWeight: active ? FontWeight.w800 : FontWeight.w600),
+                  child: Text(label),
+                ),
+                const SizedBox(height: 3),
+                // Indicateur animé sous l'onglet actif.
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOut,
+                  height: 3,
+                  width: active ? 18 : 0,
+                  decoration: BoxDecoration(
+                    color: AppColors.accent,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -276,19 +287,23 @@ class _FaktTabBar extends StatelessWidget {
 
   Widget _scanFab() {
     return Expanded(
-      child: Pressable(
-        onTap: onScan,
-        scale: 0.9,
-        child: Center(
-          child: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              gradient: AppColors.brandGradient,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: AppShadows.glow(AppColors.accent, strength: .5),
+      child: Semantics(
+        button: true,
+        label: 'Scanner une facture',
+        child: Pressable(
+          onTap: onScan,
+          scale: 0.9,
+          child: Center(
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                gradient: AppColors.brandGradient,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: AppShadows.glow(AppColors.accent, strength: .5),
+              ),
+              child: const Icon(Icons.camera_alt, color: AppColors.onAccent, size: 24),
             ),
-            child: const Icon(Icons.camera_alt, color: AppColors.onAccent, size: 24),
           ),
         ),
       ),
