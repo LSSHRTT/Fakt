@@ -6,6 +6,7 @@ import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../billing/billing_service.dart';
+import '../widgets/error_screen.dart';
 import '../../features/premium/presentation/paywall_screen.dart';
 import '../../features/referral/presentation/referral_screen.dart';
 import '../../features/scan/presentation/scan_screen.dart';
@@ -19,6 +20,9 @@ GoRouter buildRouter() {
   return GoRouter(
     initialLocation: '/splash',
     refreshListenable: _AuthListenable(),
+    errorBuilder: (context, state) => AppErrorScreen(
+      onRetry: () => context.go('/'),
+    ),
     redirect: (context, state) async {
       final loc = state.matchedLocation;
 

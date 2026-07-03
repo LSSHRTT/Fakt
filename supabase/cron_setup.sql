@@ -35,3 +35,26 @@ select cron.schedule(
 -- Lancer à la main pour tester : select net.http_post(
 --   url := 'https://oekfkpqxacliyzxzisbm.supabase.co/functions/v1/refresh-market-prices',
 --   headers := '{"content-type":"application/json"}'::jsonb, body := '{}'::jsonb);
+
+-- ============================================================================
+-- 3) Surveillance 24/7 des prix (Premium) : job HEBDOMADAIRE qui appelle la
+--    fonction Edge `watch-prices`. Elle recompare la dernière facture de chaque
+--    catégorie à la précédente et écrit une alerte dans `price_alerts` en cas
+--    de hausse notable (dédupliquée -> aucun spam même en tournant souvent).
+--    Si le secret WATCH_CRON_SECRET est posé côté fonction, ajoute l'en-tête
+--    correspondant ci-dessous.
+-- ============================================================================
+select cron.unschedule('watch-prices-weekly')
+  where exists (select 1 from cron.job where jobname = 'watch-prices-weekly');
+
+select cron.schedule(
+  'watch-prices-weekly',
+  '0 7 * * 1',                       -- tous les lundis à 07:00 UTC
+  $$
+  select net.http_post(
+    url     := 'https://oekfkpqxacliyzxzisbm.supabase.co/functions/v1/watch-prices',
+    headers := '{"content-type":"application/json"}'::jsonb,
+    body    := '{}'::jsonb
+  );
+  $$
+);
