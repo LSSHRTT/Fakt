@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fakt/features/home/presentation/home_screen.dart';
+import 'package:fakt/features/home/data/dashboard_repository.dart';
+import 'package:fakt/features/home/domain/spending_summary.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpWidget(MaterialApp(home: child));
@@ -37,5 +39,29 @@ void main() {
       HomeScreen(onScan: () {}, onGoPremium: () {}, streak: 1),
     );
     expect(find.textContaining('Série'), findsNothing);
+  });
+
+  testWidgets('bouton Partager visible avec des économies et déclenche onShare',
+      (tester) async {
+    var shared = false;
+    await _pump(
+      tester,
+      HomeScreen(
+        onScan: () {},
+        onGoPremium: () {},
+        summary: const DashboardSummary(
+          166,
+          2,
+          spending: SpendingSummary(byCategory: [], totalScanned: 0, totalAnnualized: 0),
+        ),
+        onShare: () => shared = true,
+      ),
+    );
+    final btn = find.text('Partager mes économies');
+    expect(btn, findsOneWidget);
+    await tester.ensureVisible(btn);
+    await tester.tap(btn);
+    await tester.pump();
+    expect(shared, isTrue);
   });
 }

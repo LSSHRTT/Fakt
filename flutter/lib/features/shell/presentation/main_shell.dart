@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../core/share/share_messages.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pressable.dart';
@@ -138,6 +141,14 @@ class _MainShellState extends State<MainShell> {
     _load();
   }
 
+  /// Partage viral des économies trouvées (feuille de partage native).
+  Future<void> _shareSavings() async {
+    final savings = _summary?.totalSavings.round() ?? 0;
+    try {
+      await Share.share(savingsShareMessage(savings));
+    } catch (_) {/* jamais bloquant */}
+  }
+
   Future<void> _openScan() async {
     // Freemium : quota mensuel de scans pour le plan gratuit.
     final can = await UsageService.instance.canScan();
@@ -179,7 +190,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft, loyaltyDays: _loyaltyDays, onRefresh: _load, alertCount: _alertCount, onAlerts: _openAlerts, streak: _streak),
+      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft, loyaltyDays: _loyaltyDays, onRefresh: _load, alertCount: _alertCount, onAlerts: _openAlerts, streak: _streak, onShare: _shareSavings),
       const HistoryScreen(),
       PaywallScreen(
         embedded: true,

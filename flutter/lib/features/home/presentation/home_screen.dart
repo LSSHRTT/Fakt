@@ -23,6 +23,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onAlerts; // ouvre le feed de surveillance
   final int alertCount; // alertes non lues (badge)
   final int streak; // série de scans en cours
+  final VoidCallback? onShare; // partage des économies (viralité)
   const HomeScreen({
     super.key,
     required this.onScan,
@@ -35,6 +36,7 @@ class HomeScreen extends StatelessWidget {
     this.onAlerts,
     this.alertCount = 0,
     this.streak = 0,
+    this.onShare,
   });
 
   @override
@@ -80,7 +82,7 @@ class HomeScreen extends StatelessWidget {
             if (summary == null)
               Skeleton(height: 168, borderRadius: BorderRadius.circular(AppRadius.lg))
             else
-              _DashCard(savings: savings, bills: bills),
+              _DashCard(savings: savings, bills: bills, onShare: onShare),
             const SizedBox(height: 14),
             if (spending != null && !spending.isEmpty) ...[
               _SpendingCard(
@@ -254,7 +256,8 @@ class _LoyaltyChip extends StatelessWidget {
 class _DashCard extends StatelessWidget {
   final int savings;
   final int bills;
-  const _DashCard({required this.savings, required this.bills});
+  final VoidCallback? onShare;
+  const _DashCard({required this.savings, required this.bills, this.onShare});
 
   @override
   Widget build(BuildContext context) {
@@ -331,6 +334,23 @@ class _DashCard extends StatelessWidget {
               ),
             ),
           ),
+          if (savings > 0 && onShare != null) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onShare,
+                icon: const Icon(Icons.ios_share, size: 18, color: AppColors.accent),
+                label: const Text('Partager mes économies',
+                    style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700)),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 0),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
