@@ -171,6 +171,10 @@ class ResultScreen extends StatelessWidget {
       return "Catégorie non reconnue sur cette facture, donc pas de comparaison "
           "possible. Utilise « Facture mal lue ? » pour corriger la catégorie.";
     }
+    if (category == BillCategory.energie_duale) {
+      return "Facture combinée élec + gaz : pas de comparaison unitaire possible "
+          "sur un contrat dual. Regarde les offres duales du moment ci-dessous.";
+    }
     switch (reason) {
       case 'insufficient_bill_data':
         return "Il manque une information sur cette facture (consommation ou "

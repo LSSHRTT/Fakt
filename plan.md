@@ -648,3 +648,19 @@ Demande : « tous les fournisseurs, toutes les catégories, toutes les villes »
 **Fournisseurs (vague 3, migration `0016`, appliquée)** : +20 acteurs nationaux, sites officiels seulement, aucun prix inventé — élec (Vattenfall, Alpiq), gaz (Gaz de Bordeaux, Dyneff, Butagaz), mobile (Syma, Auchan Télécom, Réglo Mobile, Lycamobile), internet (Nordnet — zones rurales), auto (AXA, Allianz, L'olivier, Eurofil, Acheel), habitation (Allianz), santé (Aésio, SwissLife, Groupama), banque (Nickel). Couverture : 7 à 18 fournisseurs par catégorie switchable.
 
 Hors périmètre volontaire : les régies d'eau locales et ELD comme « offres » (monopoles — on ne propose pas un changement impossible) ; la reconnaissance des fournisseurs à l'extraction repose sur Gemini + le prompt enrichi (maj 20), pas sur une liste finie.
+
+---
+
+## 22. Audit de couverture des 11 catégories + bouchage des trous (maj 2026-07-02, nuit)
+
+Audit systématique « toutes les catégories, toute la France » (11 catégories × 3 couches) :
+* **Extraction (prompt)** : 11/11 ✅ (maj 20). **App** : styles + correction de catégorie 11/11 ✅ (dropdown `BillCategoryStyle.all`).
+* **Références marché** : 9/11 avec référence ; `autre` = impossible par nature ; **`energie_duale` = trou réel** (aucune offre non plus).
+* **Eau** : 91 départements (0015) mais manquaient 20/85/92/93/94.
+
+Corrections livrées (migrations **0017 + 0018 appliquées en prod**, `da252b6`→) :
+* **`0017_providers_energie_duale.sql`** : 8 fournisseurs duaux réels (EDF, Engie, TotalEnergies ⭐, EkWateur, Vattenfall, Wekiwi, Ilek, OHM) — un scan duale affiche enfin des offres. Pas de référence market_prices duale (deux énergies sur une facture = pas de métrique unitaire honnête) → message dédié dans l'app : « facture combinée élec+gaz, regarde les offres duales ci-dessous » (`result_screen._unavailableMessage`, analyze 0 issue, 110 tests ✅ — partira au prochain build).
+* **`0018_eau_departements_v2.sql`** (remplace les lignes 0015) : **95/96 zones couvertes**. Nouvelles règles : département retenu si ≥3 services OU population ≥200 000 (grands syndicats uniques → Vendée 85 via Vendée Eau) ; **92/93/94 = moyenne du périmètre Métropole du Grand Paris** (découverte : Est Ensemble/Vallée Sud/Seneo sont rattachés au dpt « 75 » dans SISPEA, prix uniformes par syndicat → duplication honnête de la valeur 75). Contrôle national inchangé : 4,74 vs 4,69 officiel.
+* **Corse ('20') : seul trou restant** — 0 service remonté dans l'extraction SISPEA 2023 → repli national FR, documenté dans la migration, rien d'inventé.
+
+Restent hors couverture par NATURE (assumé) : catégorie `autre` (pas de référence possible) ; `p25_value` majoritairement NULL (pas de « meilleure offre » sourcée par catégorie → la ligne « Avec la meilleure offre » ne s'affiche que pour banque) ; golden set à étoffer avec de vraies factures des 11 catégories (6 cas aujourd'hui).
