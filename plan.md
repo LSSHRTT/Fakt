@@ -684,3 +684,15 @@ Une session parallèle a poussé 13 commits (surveillance 24/7 serveur, auto-ref
 * Convention : déposer `1.png`…`5.png` dans `marketing/screenshots_raw/` (1=Résultat, 2=Scan, 3=Analyse, 4=Lettre, 5=Accueil) → sorties dans `marketing/screenshots_appstore/`.
 * Les deux dossiers sont **gitignorés** (les captures réelles contiennent des données personnelles).
 * Vérifié avec une capture factice 1179×2556 (iPhone 15) → sortie conforme 1284×2778.
+
+---
+
+## 25. Golden set synthétique (8 catégories) + cron en migration (maj 2026-07-03)
+
+L'utilisateur n'a pas de vraies factures de test → **golden set SYNTHÉTIQUE** : fausses factures françaises réalistes générées par `eval/make_synth_bills.py` (PIL — bandeau fournisseur, métadonnées, client fictif Jean Dupont/Angers, tableau de lignes, bloc total, mentions légales). Zéro donnée personnelle → **committées** (`eval/synth/*.png` + `eval/golden_set_synth.json`, exception .gitignore) et utilisables en CI, contrairement aux vraies factures (gitignorées).
+* **8 cas couvrant les catégories manquantes** : eau (Veolia, semestrielle, 58 m³), banque (BNP relevé annuel de frais art. L.314-7), **énergie duale** (Engie élec+gaz), santé (Harmonie appel de cotisation), **échéancier** élec (EDF mensualisation, AUCUN kWh — piège voulu), internet (Freebox Pop), habitation (MAIF avis d'échéance loi Chatel), mobile (Sosh 40 Go). Montants cohérents (TTC = somme des lignes, TVA plausible).
+* Plomberie validée : `run_extraction --mock` + `evaluate.py` → 8/8 catégories, 100 %.
+* **Éval LIVE à lancer** (nécessite `GEMINI_API_KEY`) : `python eval/run_extraction.py eval/golden_set_synth.json preds.json --base-dir eval` puis `evaluate.py --gate 0.9`. En CI : ajouter le secret GitHub `GEMINI_API_KEY` pour un gate automatique.
+* Le synthétique COMPLÈTE les vraies factures (posture officielle golden set : 30→200 vraies) — il teste la lecture/catégorisation de mises en page propres, pas les photos de travers.
+
+**Cron planifié via migration** : `0021_cron_jobs.sql` (version migration de `cron_setup.sql`, aucun secret embarqué) **appliquée en prod** — extensions déjà actives, jobs `refresh-market-prices-monthly` (1er du mois 06:00 UTC) et `watch-prices-weekly` (lundi 07:00 UTC) planifiés. Plus rien à faire côté dashboard.

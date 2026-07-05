@@ -56,3 +56,4 @@ Thumbs.db
 # Captures marketing (donnees personnelles sur les factures)
 marketing/screenshots_raw/
 marketing/screenshots_appstore/
+!eval/golden_set_synth.json

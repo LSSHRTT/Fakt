@@ -1,0 +1,117 @@
+{
+  "_comment": "Golden set SYNTHÉTIQUE (généré par make_synth_bills.py). Factures fictives réalistes, montants cohérents, zéro donnée personnelle -> committable et utilisable en CI. Complète (ne remplace pas) les vraies factures annotées.",
+  "cases": [
+    {
+      "id": "synth_eau_veolia_001",
+      "category": "eau",
+      "image": "synth/synth_eau_veolia_001.png",
+      "source": "facture SYNTHÉTIQUE générée (make_synth_bills.py) — aucune donnée personnelle",
+      "expected": {
+        "category": "eau",
+        "provider_name": "Veolia",
+        "total_amount_incl_tax": 319.84,
+        "period_start": "2026-01-01",
+        "period_end": "2026-06-30",
+        "water_m3": 58
+      }
+    },
+    {
+      "id": "synth_banque_bnp_001",
+      "category": "banque",
+      "image": "synth/synth_banque_bnp_001.png",
+      "source": "facture SYNTHÉTIQUE générée (make_synth_bills.py) — aucune donnée personnelle",
+      "expected": {
+        "category": "banque",
+        "provider_name": "BNP Paribas",
+        "total_amount_incl_tax": 186.5,
+        "period_start": "2025-01-01",
+        "period_end": "2025-12-31"
+      }
+    },
+    {
+      "id": "synth_duale_engie_001",
+      "category": "energie_duale",
+      "image": "synth/synth_duale_engie_001.png",
+      "source": "facture SYNTHÉTIQUE générée (make_synth_bills.py) — aucune donnée personnelle",
+      "expected": {
+        "category": "energie_duale",
+        "provider_name": "Engie",
+        "total_amount_incl_tax": 167.11,
+        "period_start": "2026-05-01",
+        "period_end": "2026-05-31",
+        "plan_name": "Duo Énergie Garantie"
+      }
+    },
+    {
+      "id": "synth_sante_harmonie_001",
+      "category": "assurance_sante",
+      "image": "synth/synth_sante_harmonie_001.png",
+      "source": "facture SYNTHÉTIQUE générée (make_synth_bills.py) — aucune donnée personnelle",
+      "expected": {
+        "category": "assurance_sante",
+        "provider_name": "Harmonie Mutuelle",
+        "total_amount_incl_tax": 54.3,
+        "period_start": "2026-06-01",
+        "period_end": "2026-06-30",
+        "subscription_monthly": 54.3
+      }
+    },
+    {
+      "id": "synth_echeancier_edf_001",
+      "category": "electricite",
+      "image": "synth/synth_echeancier_edf_001.png",
+      "source": "facture SYNTHÉTIQUE générée (make_synth_bills.py) — aucune donnée personnelle",
+      "expected": {
+        "category": "electricite",
+        "provider_name": "EDF",
+        "total_amount_incl_tax": 95.0,
+        "subscription_monthly": 95.0,
+        "plan_name": "Tarif Bleu"
+      }
+    },
+    {
+      "id": "synth_box_free_001",
+      "category": "telecom_internet",
+      "image": "synth/synth_box_free_001.png",
+      "source": "facture SYNTHÉTIQUE générée (make_synth_bills.py) — aucune donnée personnelle",
+      "expected": {
+        "category": "telecom_internet",
+        "provider_name": "Free",
+        "total_amount_incl_tax": 31.98,
+        "period_start": "2026-06-01",
+        "period_end": "2026-06-30",
+        "subscription_monthly": 29.99,
+        "plan_name": "Freebox Pop"
+      }
+    },
+    {
+      "id": "synth_mrh_maif_001",
+      "category": "assurance_habitation",
+      "image": "synth/synth_mrh_maif_001.png",
+      "source": "facture SYNTHÉTIQUE générée (make_synth_bills.py) — aucune donnée personnelle",
+      "expected": {
+        "category": "assurance_habitation",
+        "provider_name": "MAIF",
+        "total_amount_incl_tax": 246.72,
+        "period_start": "2026-09-01",
+        "period_end": "2027-08-31"
+      }
+    },
+    {
+      "id": "synth_mobile_sosh_001",
+      "category": "telecom_mobile",
+      "image": "synth/synth_mobile_sosh_001.png",
+      "source": "facture SYNTHÉTIQUE générée (make_synth_bills.py) — aucune donnée personnelle",
+      "expected": {
+        "category": "telecom_mobile",
+        "provider_name": "Sosh",
+        "total_amount_incl_tax": 11.99,
+        "period_start": "2026-06-01",
+        "period_end": "2026-06-30",
+        "subscription_monthly": 11.99,
+        "data_go": 40,
+        "plan_name": "Forfait Sosh 40 Go"
+      }
+    }
+  ]
+}
