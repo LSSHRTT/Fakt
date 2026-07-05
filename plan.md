@@ -664,3 +664,14 @@ Corrections livrées (migrations **0017 + 0018 appliquées en prod**, `da252b6`�
 * **Corse ('20') : seul trou restant** — 0 service remonté dans l'extraction SISPEA 2023 → repli national FR, documenté dans la migration, rien d'inventé.
 
 Restent hors couverture par NATURE (assumé) : catégorie `autre` (pas de référence possible) ; `p25_value` majoritairement NULL (pas de « meilleure offre » sourcée par catégorie → la ligne « Avec la meilleure offre » ne s'affiche que pour banque) ; golden set à étoffer avec de vraies factures des 11 catégories (6 cas aujourd'hui).
+
+---
+
+## 23. Réconciliation avec la session parallèle + migrations renumérotées (maj 2026-07-03)
+
+Une session parallèle a poussé 13 commits (surveillance 24/7 serveur, auto-refresh télécom/assurances, catalogue France, growth, notifs…). Réconciliation faite par rebase — deux collisions résolues :
+* **Numéros de migration en double** : ses `0017_price_alerts` / `0018_providers_catalog_france` entraient en collision avec mes `0017_providers_energie_duale` / `0018_eau_departements_v2` (déjà appliquées en prod) → **renumérotées 0019 / 0020**.
+* **`0019_price_alerts`** échouait (`uuid_generate_v4()` inexistant sur ce cluster) → remplacé par **`gen_random_uuid()`** (natif PG13+). NB pour les futures migrations : préférer `gen_random_uuid()`.
+* **Prod synchronisée 20/20** : price_alerts (RLS) + catalogue France appliqués ; `refresh-market-prices` (fusion : sources mensuelles télécom/assurances + eau Hub'Eau) et `watch-prices` **déployées**.
+* Vérifié après fusion : **85 tests node** ✅ (price_watch/price_sources inclus) + **155 tests Flutter** ✅, analyze 0 issue.
+* Reste côté dashboard : rejouer `cron_setup.sql` pour le job hebdo `watch-prices` (pg_cron).

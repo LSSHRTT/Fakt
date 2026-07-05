@@ -11,7 +11,7 @@
 -- ============================================================================
 
 create table if not exists price_alerts (
-  id               uuid primary key default uuid_generate_v4(),
+  id               uuid primary key default gen_random_uuid(),
   user_id          uuid not null references auth.users(id) on delete cascade,
   category         bill_category not null,
   current_bill_id  uuid references bills(id) on delete cascade,
