@@ -52,3 +52,7 @@ Thumbs.db
 .vscode/
 *.swp
 *.log
+
+# Captures marketing (donnees personnelles sur les factures)
+marketing/screenshots_raw/
+marketing/screenshots_appstore/

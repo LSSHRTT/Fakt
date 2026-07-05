@@ -675,3 +675,12 @@ Une session parallèle a poussé 13 commits (surveillance 24/7 serveur, auto-ref
 * **Prod synchronisée 20/20** : price_alerts (RLS) + catalogue France appliqués ; `refresh-market-prices` (fusion : sources mensuelles télécom/assurances + eau Hub'Eau) et `watch-prices` **déployées**.
 * Vérifié après fusion : **85 tests node** ✅ (price_watch/price_sources inclus) + **155 tests Flutter** ✅, analyze 0 issue.
 * Reste côté dashboard : rejouer `cron_setup.sql` pour le job hebdo `watch-prices` (pg_cron).
+
+---
+
+## 24. Outil captures App Store (maj 2026-07-03)
+
+`marketing/make_screenshots.py` : transforme des captures iPhone brutes (toute résolution) en visuels App Store **exactement 1284×2778** (iPhone 6,5") — fond MyFakt (halos verts/cyan), wordmark, bandeaux marketing de docs/10 §8 incrustés (titre + sous-titre par écran), capture arrondie avec liseré et ombre. Mode `--plain` = letterbox simple sans mise en scène.
+* Convention : déposer `1.png`…`5.png` dans `marketing/screenshots_raw/` (1=Résultat, 2=Scan, 3=Analyse, 4=Lettre, 5=Accueil) → sorties dans `marketing/screenshots_appstore/`.
+* Les deux dossiers sont **gitignorés** (les captures réelles contiennent des données personnelles).
+* Vérifié avec une capture factice 1179×2556 (iPhone 15) → sortie conforme 1284×2778.
