@@ -18,7 +18,13 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3.23.8";
+import { parseBearer } from "../_shared/account.ts";
 import { businessValidate } from "../_shared/validation.ts";
+
+/// Quota serveur du palier gratuit (miroir du paywall « 3 analyses/mois »).
+/// Appliqué ICI (pas seulement dans l'app) : c'est la seule barrière réelle
+/// contre l'abus du moteur IA (coût Gemini par appel).
+const FREE_SCANS_PER_MONTH = 3;
 
 // ---------- Schéma de validation (= contrat JSON v1.0) ----------
 const CATEGORIES = [
@@ -302,12 +308,24 @@ Deno.serve(async (req) => {
   );
   let documentId: string | undefined;
   try {
+    // 1. Identifier l'appelant par son JWT (jamais par le body). La fonction
+    //    tourne en service_role : sans ce contrôle, n'importe qui pourrait
+    //    déclencher des extractions (coût IA) sur des documents d'autrui.
+    const jwt = parseBearer(req.headers.get("Authorization"));
+    if (!jwt) return json({ error: "non authentifié" }, 401);
+    const { data: userData, error: userErr } = await admin.auth.getUser(jwt);
+    const userId = userData?.user?.id;
+    if (userErr || !userId) return json({ error: "session invalide" }, 401);
+
     ({ documentId } = await req.json());
     if (!documentId) return json({ error: "documentId requis" }, 400);
 
     const { data: doc, error: docErr } = await admin
       .from("documents").select("*").eq("id", documentId).single();
-    if (docErr || !doc) return json({ error: "document introuvable" }, 404);
+    // Même réponse si absent ou possédé par un autre : ne pas révéler l'existence.
+    if (docErr || !doc || doc.user_id !== userId) {
+      return json({ error: "document introuvable" }, 404);
+    }
 
     // Anti-doublon : si ce document a déjà une facture extraite, on la renvoie
     // directement — pas de re-téléchargement (l'image a pu être supprimée du
@@ -323,6 +341,24 @@ Deno.serve(async (req) => {
         notes: existingBill.extraction_notes ?? null,
         raw_extraction: existingBill.raw_extraction,
       });
+    }
+
+    // 2. Quota serveur du palier gratuit (3 analyses/mois — le rejeu d'un
+    //    document déjà extrait ci-dessus ne compte pas). Premium : illimité.
+    const { data: profile } = await admin
+      .from("profiles").select("is_premium").eq("id", userId).maybeSingle();
+    if (!profile?.is_premium) {
+      const now = new Date();
+      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+      const { count } = await admin
+        .from("bills").select("id", { count: "exact", head: true })
+        .eq("user_id", userId).gte("created_at", monthStart);
+      if ((count ?? 0) >= FREE_SCANS_PER_MONTH) {
+        return json({
+          error: "quota_free_exceeded",
+          message: `Quota gratuit atteint (${FREE_SCANS_PER_MONTH} analyses/mois). Passe Premium pour continuer.`,
+        }, 402);
+      }
     }
 
     await admin.from("documents").update({ status: "processing" }).eq("id", documentId);

@@ -5,6 +5,7 @@
 // Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { parseBearer } from "../_shared/account.ts";
 import {
   computeComparison,
   isSwitchable,
@@ -27,11 +28,21 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
   try {
+    // Identifier l'appelant par son JWT : la fonction tourne en service_role,
+    // sans ce contrôle n'importe quel billId permettrait de lire les données
+    // financières d'autrui.
+    const jwt = parseBearer(req.headers.get("Authorization"));
+    if (!jwt) return json({ error: "non authentifié" }, 401);
+    const { data: userData, error: userErr } = await admin.auth.getUser(jwt);
+    const userId = userData?.user?.id;
+    if (userErr || !userId) return json({ error: "session invalide" }, 401);
+
     const { billId } = await req.json();
     if (!billId) return json({ error: "billId requis" }, 400);
 
     const { data: bill, error: bErr } = await admin.from("bills").select("*").eq("id", billId).single();
-    if (bErr || !bill) return json({ error: "facture introuvable" }, 404);
+    // Même réponse si absente ou possédée par un autre : ne pas révéler l'existence.
+    if (bErr || !bill || bill.user_id !== userId) return json({ error: "facture introuvable" }, 404);
 
     const { data: profile } = await admin.from("profiles").select("*").eq("id", bill.user_id).single();
     const metric = metricFor(bill.category);

@@ -696,3 +696,14 @@ L'utilisateur n'a pas de vraies factures de test → **golden set SYNTHÉTIQUE**
 * Le synthétique COMPLÈTE les vraies factures (posture officielle golden set : 30→200 vraies) — il teste la lecture/catégorisation de mises en page propres, pas les photos de travers.
 
 **Cron planifié via migration** : `0021_cron_jobs.sql` (version migration de `cron_setup.sql`, aucun secret embarqué) **appliquée en prod** — extensions déjà actives, jobs `refresh-market-prices-monthly` (1er du mois 06:00 UTC) et `watch-prices-weekly` (lundi 07:00 UTC) planifiés. Plus rien à faire côté dashboard.
+
+---
+
+## 26. Durcissement pré-lancement : auth + quota serveur sur les fonctions coûteuses (maj 2026-07-03)
+
+App **soumise à l'App Review** (~48 h). Audit de sécurité des Edge Functions avant exposition publique → deux trous fermés (déployés, **effet immédiat**, vérifiés par appel anonyme → 401) :
+
+* **`extract-bill`** ne vérifiait PAS l'appelant (verify_jwt=false, service_role) : n'importe qui pouvait déclencher des extractions Gemini (coût) sur n'importe quel documentId. → JWT obligatoire (`parseBearer`+`getUser`, pattern validate-purchase), **contrôle de propriété** du document (404 indistinct, pas de fuite d'existence).
+* **Quota serveur du palier gratuit** : le « 3 analyses/mois » n'existait QUE dans l'app (contournable → coût IA illimité). → `FREE_SCANS_PER_MONTH = 3` appliqué dans extract-bill (compte des `bills` du mois UTC ; premium illimité ; le rejeu anti-doublon ne compte pas) → 402 `quota_free_exceeded`.
+* **`compare-bill`** n'avait AUCUNE auth : tout billId permettait de lire les données financières de la facture (+ création de savings_action). → JWT + propriété (404 indistinct).
+* Aucun impact app : tous les appels passent par `supabase.functions.invoke` (JWT joint automatiquement) ; `watch-prices` n'appelle pas compare-bill en HTTP (logique interne) ; les crons visent refresh/watch, non touchés.
