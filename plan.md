@@ -707,3 +707,15 @@ App **soumise à l'App Review** (~48 h). Audit de sécurité des Edge Functions 
 * **Quota serveur du palier gratuit** : le « 3 analyses/mois » n'existait QUE dans l'app (contournable → coût IA illimité). → `FREE_SCANS_PER_MONTH = 3` appliqué dans extract-bill (compte des `bills` du mois UTC ; premium illimité ; le rejeu anti-doublon ne compte pas) → 402 `quota_free_exceeded`.
 * **`compare-bill`** n'avait AUCUNE auth : tout billId permettait de lire les données financières de la facture (+ création de savings_action). → JWT + propriété (404 indistinct).
 * Aucun impact app : tous les appels passent par `supabase.functions.invoke` (JWT joint automatiquement) ; `watch-prices` n'appelle pas compare-bill en HTTP (logique interne) ; les crons visent refresh/watch, non touchés.
+
+---
+
+## 27. Rejet App Review #1 (2.1a) → compte démo + iPhone-only + délivrabilité (maj 2026-07-08)
+
+**Rejet reçu** (iPad Air M3, iPadOS 26.5.2, build 31) : ① « OTP not received » — le reviewer n'a jamais reçu le code e-mail ; ② pas de compte démo. Cause racine commune : la review ne doit PAS dépendre de notre e-mail OTP.
+
+Corrections :
+* **Compte démo App Review** : `demo@myfakt.fr` + **code fixe 246810** (backdoor dans `auth_repository.dart` : ce couple ouvre une session par mot de passe dédié ; tout autre code suit verifyOTP normal). Compte créé par migration **0022** (insert auth.users confirmé + identité + profil 75011 + **2 factures pré-remplies** rejouables — EDF élec 94,30 €/412 kWh et Sosh 11,99 €/40 Go, exigence Apple « pre-populated content »). ⚠️ Piège corrigé par **0023** : GoTrue exige des chaînes vides (pas NULL) sur les colonnes token d'un insert manuel, sinon 500 « Database error querying schema » à chaque login. **Vérifié en prod : login REST OK.** RLS = le compte ne voit que ses données ; pas premium (l'IAP reste testable en sandbox par Apple).
+* **iPhone-only** : `TARGETED_DEVICE_FAMILY = 1` (3 configs pbxproj) — le rejet venait d'un test iPad ; la v1 ne cible que l'iPhone (le scanner et les layouts sont pensés téléphone). L'app ne sera plus testée/distribuée sur iPad.
+* **Délivrabilité OTP (cause du bug reviewer)** : le SPF de myfakt.fr n'inclut PAS Brevo (`v=spf1 include:spf.webapps.net ~all` seulement, malgré le TXT brevo-code) → e-mails OTP mal authentifiés → spam/rejet chez Apple. **À faire (dashboard Brevo + DNS Cloudflare)** : Senders & Domains → authentifier myfakt.fr → poser les enregistrements donnés (SPF avec include Brevo, DKIM, alignement DMARC).
+* Analyze 0 issue, 155 tests ✅. **Reste : rebuild Codemagic (build 32) → App Review Information (identifiants démo) → répondre au message de review → resoumettre.**
