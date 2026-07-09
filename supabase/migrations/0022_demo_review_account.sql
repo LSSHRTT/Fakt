@@ -11,6 +11,16 @@ declare
   doc1 uuid := 'd0000000-0000-4000-8000-000000000001';
   doc2 uuid := 'd0000000-0000-4000-8000-000000000002';
 begin
+  -- Hors Supabase (CI : Postgres nu avec un stub auth.users réduit à `id`),
+  -- le schéma auth complet n'existe pas -> on ne crée rien.
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'auth' and table_name = 'users' and column_name = 'encrypted_password'
+  ) then
+    raise notice '0022: schema auth Supabase absent - compte demo non cree (environnement de test)';
+    return;
+  end if;
+
   if not exists (select 1 from auth.users where email = 'demo@myfakt.fr') then
     insert into auth.users (
       instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
