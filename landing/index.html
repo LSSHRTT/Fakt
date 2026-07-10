@@ -25,6 +25,50 @@
     "publisher": { "@type": "Organization", "name": "MyFakt", "url": "https://myfakt.fr/" }
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "MyFakt",
+    "url": "https://myfakt.fr/",
+    "logo": "https://myfakt.fr/favicon.png",
+    "description": "MyFakt scanne tes factures, les compare aux prix de référence publics et t'aide à payer moins cher.",
+    "email": "contact@myfakt.fr"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "C'est gratuit ?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Oui : tu scannes et analyses tes factures gratuitement. Des fonctions avancées sont proposées en option payante, affichée clairement avant tout achat." }
+      },
+      {
+        "@type": "Question",
+        "name": "Comment MyFakt connaît les bons prix ?",
+        "acceptedAnswer": { "@type": "Answer", "text": "On s'appuie sur des prix de référence publics et sourcés (tarifs réglementés de l'énergie, données ARCEP pour le mobile et l'internet…), en TTC. On ne surévalue jamais une économie et on ne cite jamais de chiffre inventé." }
+      },
+      {
+        "@type": "Question",
+        "name": "Quelles factures sont prises en charge ?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Énergie (électricité, gaz), internet/box, mobile, assurances (habitation, auto), complémentaire santé et banque. L'eau est analysée mais sans offre de changement (service local sans concurrence). D'autres catégories arriveront." }
+      },
+      {
+        "@type": "Question",
+        "name": "Mes factures sont-elles en sécurité ?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Oui : chiffrées en transit et au repos, chaque compte n'accède qu'à ses propres données, et rien n'est revendu." }
+      },
+      {
+        "@type": "Question",
+        "name": "Comment télécharger l'application ?",
+        "acceptedAnswer": { "@type": "Answer", "text": "MyFakt est disponible dès maintenant sur l'App Store (iPhone). La version Android arrive : laisse ton e-mail sur la page dédiée pour être prévenu dès sa sortie." }
+      }
+    ]
+  }
+  </script>
   <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://myfakt.fr/" />
@@ -34,17 +78,22 @@
   <meta property="og:image" content="https://myfakt.fr/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MyFakt — scanne tes factures et vois combien tu économises." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="MyFakt — Scanne tes factures, paie moins cher" />
   <meta name="twitter:description" content="Disponible sur l'App Store. Scan → Analyse → Économie. Le Photomath de tes factures." />
   <meta name="twitter:image" content="https://myfakt.fr/og.png" />
+  <meta name="twitter:image:alt" content="MyFakt — scanne tes factures et vois combien tu économises." />
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="favicon.png" />
+  <link rel="manifest" href="site.webmanifest" />
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
   <style>
     :root{
       /* ===== Palette — source de vérité, identique sur toutes les pages ===== */
@@ -154,6 +203,10 @@
     /* Focus visible cohérent partout (a11y clavier) */
     a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{
       outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+    /* Lien d'évitement clavier (a11y) */
+    .skip{position:absolute;left:12px;top:-64px;z-index:300;background:var(--accent);color:var(--on-accent);
+      padding:.7rem 1.1rem;border-radius:12px;font-weight:700;box-shadow:var(--shadow);transition:top .2s var(--ease)}
+    .skip:focus{top:12px}
     /* Le header sticky ne masque plus les titres quand on suit une ancre */
     section[id],[id]{scroll-margin-top:90px}
     /* Filets décoratifs autour des eyebrows de section (structure éditoriale) */
@@ -676,6 +729,7 @@
   </style>
 </head>
 <body>
+  <a href="#top" class="skip">Aller au contenu</a>
   <div class="progress" id="prog"></div>
   <div class="bg"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
   <div class="grain"></div>
@@ -731,7 +785,7 @@
     </div>
   </header>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
     <!-- ===== HERO ===== -->
     <section class="hero">
       <div class="wrap hero-grid">
@@ -1150,18 +1204,18 @@
           <div class="est-inputs">
             <div class="est-field">
               <label>Énergie (élec / gaz) <b><span id="v-energy">95</span> €/mois</b></label>
-              <input type="range" id="r-energy" min="0" max="300" value="95" step="5">
+              <input type="range" id="r-energy" min="0" max="300" value="95" step="5" aria-label="Budget énergie (électricité, gaz) mensuel, en euros">
             </div>
             <div class="est-field">
               <label>Internet &amp; mobile <b><span id="v-tel">55</span> €/mois</b></label>
-              <input type="range" id="r-tel" min="0" max="200" value="55" step="5">
+              <input type="range" id="r-tel" min="0" max="200" value="55" step="5" aria-label="Budget internet et mobile mensuel, en euros">
             </div>
             <div class="est-field">
               <label>Assurances (habitation / auto) <b><span id="v-ins">70</span> €/mois</b></label>
-              <input type="range" id="r-ins" min="0" max="300" value="70" step="5">
+              <input type="range" id="r-ins" min="0" max="300" value="70" step="5" aria-label="Budget assurances (habitation, auto) mensuel, en euros">
             </div>
           </div>
-          <div class="est-result">
+          <div class="est-result" aria-live="polite" aria-atomic="true">
             <div class="s0">Économie potentielle</div>
             <div class="est-big"><span id="est-out">0</span> €<span style="font-size:.4em;font-weight:600;color:var(--muted)"> /an</span></div>
             <div class="est-sub">soit ~<span id="est-month">0</span> €/mois remis dans ta poche</div>

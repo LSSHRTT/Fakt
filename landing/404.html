@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page introuvable — MyFakt</title>
+  <meta name="description" content="Cette page n'existe pas ou a été déplacée." />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#0B0E13" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+  <link rel="manifest" href="site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="pages.css" />
+  <style>
+    .e404{min-height:58vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    .e404 .big{font-family:"Space Grotesk","Inter",sans-serif;font-size:clamp(5rem,20vw,10rem);font-weight:700;line-height:.95;
+      background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .e404 h1{margin-top:6px}
+    .e404 p{color:var(--muted);max-width:460px;margin:12px auto 0}
+    .e404 .actions{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:28px}
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip" style="position:absolute;left:12px;top:-64px;z-index:300;background:var(--accent);color:var(--on-accent);padding:.7rem 1.1rem;border-radius:12px;font-weight:700;transition:top .2s">Aller au contenu</a>
+  <div class="progress" id="prog"></div>
+  <div class="bg"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="grain"></div>
+
+  <header id="hdr">
+    <div class="wrap nav">
+      <a href="index.html" class="logo"><img src="favicon.png" class="logo-img" width="32" height="32" alt="MyFakt"> MyFakt<span class="dot">.</span></a>
+      <a href="index.html" class="back">← Accueil</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="e404 reveal">
+        <div class="big">404</div>
+        <h1>Page introuvable</h1>
+        <p>Cette page n'existe pas ou a été déplacée. Pas de panique — tes économies, elles, sont toujours là.</p>
+        <div class="actions">
+          <a href="index.html" class="contact-btn">← Retour à l'accueil</a>
+          <a href="__APPSTORE_URL__" class="store-badge" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span class="sb-txt"><span class="sb-top">Télécharger sur l'</span><span class="sb-main">App Store</span></span></a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div>© <span id="year"></span> MyFakt</div>
+      <div class="foot-links">
+        <a href="index.html">Accueil</a>
+        <a href="support.html">Support</a>
+        <a href="confidentialite.html">Confidentialité</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const prog = document.getElementById('prog'), hdr = document.getElementById('hdr');
+    const onScroll = () => { const h = document.documentElement; const sc = h.scrollTop / ((h.scrollHeight - h.clientHeight) || 1);
+      prog.style.width = (sc * 100) + '%'; hdr.classList.toggle('scrolled', h.scrollTop > 10); };
+    document.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+    document.querySelectorAll('.reveal').forEach(el => el.classList.add('visible'));
+  </script>
+</body>
+</html>
