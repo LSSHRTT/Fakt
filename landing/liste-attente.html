@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MyFakt — Rejoins la liste d'attente</title>
-  <meta name="description" content="Bientôt disponible : scanne tes factures, découvre tes économies. Inscris-toi pour être prévenu au lancement." />
+  <title>MyFakt — Disponible sur iOS · préviens-moi pour Android</title>
+  <meta name="description" content="MyFakt est disponible sur l'App Store (iPhone). Pas encore d'Android ? Laisse ton e-mail : on te prévient dès la sortie de la version Android." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="MyFakt — Rejoins la liste d'attente" />
-  <meta property="og:description" content="Photographie une facture, découvre en 10 secondes si tu paies trop cher. Inscris-toi pour être prévenu·e dès le lancement." />
+  <meta property="og:title" content="MyFakt — Disponible sur iOS · préviens-moi pour Android" />
+  <meta property="og:description" content="MyFakt est disponible sur l'App Store. Laisse ton e-mail pour être prévenu·e dès la sortie de la version Android." />
   <meta property="og:locale" content="fr_FR" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='26' fill='%2334d399'/%3E%3Ccircle cx='44' cy='44' r='21' fill='none' stroke='%2304130c' stroke-width='7'/%3E%3Ctext x='44' y='53' text-anchor='middle' font-size='24' font-weight='800' fill='%2304130c' font-family='Arial'%3E%E2%82%AC%3C/text%3E%3Cline x1='59' y1='59' x2='79' y2='79' stroke='%2304130c' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,10 +15,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root{
-      --bg:#0E1116; --surface:#161B22; --surface2:#1C2530;
-      --text:#E7EDF3; --muted:#9AA7B4;
-      --accent:#34D399; --accent2:#22D3EE;
-      --border:#222A33; --on-accent:#04130C;
+      /* ===== Palette — source de vérité, identique à index.html ===== */
+      --bg:#0B0E13; --bg2:#0E1116; --surface:#141A22; --surface2:#1A222D;
+      --text:#EAF1F8; --muted:#93A1B0; --faint:#5C6775;
+      --accent:#34D399; --accent2:#22D3EE; --premium:#FBBF24; --rose:#FB7185;
+      --border:#212A35; --border2:#2B3543; --on-accent:#04130C;
+      --grad:linear-gradient(120deg,#34D399,#22D3EE);
+      --radius-sm:12px; --radius:20px; --radius-lg:24px; --radius-pill:999px;
+      --ease:cubic-bezier(.2,.8,.25,1); --dur-fast:.15s; --dur:.25s; --dur-slow:.5s;
     }
     *{box-sizing:border-box;margin:0;padding:0}
     body{
@@ -65,6 +69,22 @@
     button:active{transform:scale(.97)}
     button:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none}
 
+    /* Badges stores (App Store / Google Play) — réutilisable */
+    .store-badges{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center}
+    .store-badge{display:inline-flex;align-items:center;gap:11px;height:54px;padding:0 20px;border-radius:14px;
+      background:#000;border:1px solid rgba(255,255,255,.22);color:#fff;
+      transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+    .store-badge:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.5);border-color:rgba(255,255,255,.45)}
+    .store-badge:active{transform:scale(.97)}
+    .store-badge:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    .store-badge .glyph{width:25px;height:25px;flex-shrink:0;fill:currentColor}
+    .store-badge .sb-txt{display:flex;flex-direction:column;line-height:1.05;text-align:left}
+    .store-badge .sb-top{font-size:.61rem;font-weight:500;letter-spacing:.03em;opacity:.92}
+    .store-badge .sb-main{font-size:1.12rem;font-weight:800;letter-spacing:-.01em}
+    .store-badge.soon{background:rgba(255,255,255,.03);border-color:var(--border2);color:var(--muted)}
+    .store-badge.soon .sb-main{color:var(--text)}.store-badge.soon .sb-top{opacity:.75}
+    .store-badge.soon:hover{transform:none;box-shadow:none;border-color:var(--border2);cursor:default}
+
     .msg{margin-top:14px;text-align:center;font-size:.95rem;min-height:1.2em}
     .msg.ok{color:var(--accent)}
     .msg.err{color:#f87171}
@@ -76,6 +96,7 @@
     .step:hover{transform:translateY(-3px);border-color:rgba(52,211,153,.25)}
     .step .n{color:var(--accent);font-weight:800}
     .step .t{font-size:.85rem;color:var(--muted);margin-top:4px}
+    .android-label{margin-top:30px;text-align:center;color:var(--muted);font-size:.92rem;font-weight:500}
     .privacy{margin-top:28px;text-align:center;color:var(--muted);font-size:.82rem}
     footer{padding:24px 0;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--border);position:relative;z-index:1}
     footer a{color:var(--accent)}
@@ -85,6 +106,11 @@
     .reveal.visible{opacity:1;transform:none}
 
     @media(max-width:520px){.steps{grid-template-columns:1fr}}
+
+    @media(prefers-reduced-motion:reduce){
+      *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+      .reveal{opacity:1;transform:none}
+    }
   </style>
 </head>
 <body>
@@ -133,16 +159,21 @@
         <svg viewBox="0 0 100 100"><use href="#logo-mark"/></svg>
         MyFakt<span class="dot">.</span>
       </div>
-      <span class="badge reveal visible">🚀 Bientôt sur l'App Store</span>
+      <span class="badge reveal visible">✅ Disponible sur l'App Store</span>
       <div class="mascot-wrap reveal visible">
         <svg class="mascot" viewBox="0 0 120 120"><use href="#mascot"/></svg>
       </div>
       <h1 class="reveal visible">Scanne tes factures,<br/><em>récupère ton argent</em></h1>
-      <p class="sub reveal visible">Photographie une facture, découvre en 10 secondes si tu paies trop cher. Inscris-toi pour être prévenu·e dès le lancement.</p>
+      <p class="sub reveal visible">MyFakt est disponible sur l'App Store (iPhone). Photographie une facture, découvre en 10&nbsp;secondes si tu paies trop cher.</p>
 
+      <div class="store-badges reveal visible" style="margin-top:26px">
+        <a href="__APPSTORE_URL__" class="store-badge" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span class="sb-txt"><span class="sb-top">Télécharger sur l'</span><span class="sb-main">App Store</span></span></a>
+      </div>
+
+      <p class="android-label reveal visible">📱 Pas encore d'Android ? Laisse ton e-mail — on te prévient dès sa sortie.</p>
       <form id="waitlist" novalidate class="reveal visible">
         <input type="email" id="email" placeholder="ton@email.com" autocomplete="email" required />
-        <button type="submit" id="submit">Je m'inscris</button>
+        <button type="submit" id="submit">Préviens-moi</button>
       </form>
       <div class="msg" id="msg"></div>
 
@@ -152,7 +183,7 @@
         <div class="step"><div class="n">3</div><div class="t">Économise</div></div>
       </div>
 
-      <p class="privacy reveal visible">🔒 On t'écrit seulement pour le lancement. Données jamais revendues.</p>
+      <p class="privacy reveal visible">🔒 On t'écrit seulement pour la sortie Android. Données jamais revendues.</p>
     </div>
   </main>
 
@@ -191,12 +222,12 @@
         });
         if (res.status === 409) {
           form.reset();
-          setMsg('Tu es déjà inscrit·e ! On te prévient au lancement 🎉', true);
+          setMsg('Tu es déjà inscrit·e ! On te prévient dès la sortie Android 🎉', true);
           return;
         }
         if (!res.ok) throw new Error('insert failed');
         form.reset();
-        setMsg('Merci ! On te prévient au lancement 🎉', true);
+        setMsg('Merci ! On te prévient dès la sortie Android 🎉', true);
       } catch (err) {
         setMsg('Oups, réessaie dans un instant.', false);
       } finally {

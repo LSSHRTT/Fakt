@@ -3,11 +3,26 @@
    (support, confidentialité, CGU, suppression-compte). Cohérent avec l'accueil.
    ========================================================================== */
 :root{
-  --bg:#0B0E13; --surface:#141A22; --surface2:#1A222D;
+  /* ===== Palette — source de vérité, identique à index.html ===== */
+  --bg:#0B0E13; --bg2:#0E1116; --surface:#141A22; --surface2:#1A222D;
   --text:#EAF1F8; --muted:#93A1B0; --faint:#5C6775;
   --accent:#34D399; --accent2:#22D3EE; --premium:#FBBF24; --rose:#FB7185;
-  --border:#212A35; --border2:#2B3543; --radius:18px;
+  --border:#212A35; --border2:#2B3543;
+  --on-accent:#04130C;
   --grad:linear-gradient(120deg,#34D399,#22D3EE);
+  --grad-prem:linear-gradient(120deg,#FBBF24,#F59E0B);
+  /* ===== Rayons ===== */
+  --radius-sm:12px; --radius:20px; --radius-lg:24px; --radius-xl:32px; --radius-pill:999px;
+  /* ===== Échelle d'espacement (base 4) ===== */
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px;
+  --space-6:32px; --space-7:48px; --space-8:64px; --space-9:88px; --space-10:120px;
+  /* ===== Mouvement ===== */
+  --ease:cubic-bezier(.2,.8,.25,1); --dur-fast:.15s; --dur:.25s; --dur-slow:.5s;
+  /* ===== Ombres ===== */
+  --shadow-sm:0 4px 16px rgba(0,0,0,.28);
+  --shadow:0 18px 44px rgba(0,0,0,.35);
+  --shadow-lg:0 40px 90px rgba(0,0,0,.55);
+  --shadow-accent:0 6px 22px rgba(52,211,153,.34);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -87,6 +102,27 @@ tr:last-child td{border-bottom:0}
 footer{border-top:1px solid var(--border);padding:34px 0;color:var(--muted);font-size:.9rem;position:relative;z-index:2}
 .foot-links{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
 .foot-links a{color:var(--muted)}.foot-links a:hover{color:var(--accent);text-decoration:none}
+
+/* Badges stores (App Store / Google Play) — réutilisable */
+.store-badges{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.store-badge{display:inline-flex;align-items:center;gap:11px;height:52px;padding:0 18px;border-radius:14px;
+  background:#000;border:1px solid rgba(255,255,255,.22);color:#fff;
+  transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.store-badge:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.5);border-color:rgba(255,255,255,.45);text-decoration:none}
+.store-badge:active{transform:scale(.97)}
+.store-badge:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.store-badge .glyph{width:24px;height:24px;flex-shrink:0;fill:currentColor}
+.store-badge .sb-txt{display:flex;flex-direction:column;line-height:1.05;text-align:left}
+.store-badge .sb-top{font-size:.6rem;font-weight:500;letter-spacing:.03em;opacity:.92}
+.store-badge .sb-main{font-family:"Space Grotesk",sans-serif;font-size:1.1rem;font-weight:700;letter-spacing:-.01em}
+.store-badge.soon{background:rgba(255,255,255,.03);border-color:var(--border2);color:var(--muted)}
+.store-badge.soon .sb-main{color:var(--text)}.store-badge.soon .sb-top{opacity:.75}
+.store-badge.soon:hover{transform:none;box-shadow:none;border-color:var(--border2);cursor:default}
+
+/* Bloc "télécharger" en pied de page (pages de contenu) */
+.foot-cta{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  padding-bottom:22px;margin-bottom:20px;border-bottom:1px solid var(--border)}
+.foot-cta-txt{font-family:"Space Grotesk","Inter",sans-serif;font-weight:700;font-size:1.05rem;color:var(--text)}
 
 /* Animations d'entrée */
 .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.8,.25,1),transform .7s cubic-bezier(.2,.8,.25,1)}

@@ -4,21 +4,39 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MyFakt — Scanne tes factures, paie moins cher</title>
-  <meta name="description" content="MyFakt analyse tes factures (énergie, télécom, assurance) en quelques secondes et te montre comment économiser. Scan → Analyse → Économie." />
+  <meta name="description" content="MyFakt analyse tes factures (énergie, télécom, assurance) en quelques secondes et te montre comment économiser. Scan → Analyse → Économie. Disponible gratuitement sur l'App Store." />
   <meta name="theme-color" content="#0E1116" />
   <link rel="canonical" href="https://myfakt.fr/" />
+  <!-- Données structurées (SEO) — pas de note/avis tant qu'aucun chiffre réel n'est disponible -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "MyFakt",
+    "operatingSystem": "iOS",
+    "applicationCategory": "FinanceApplication",
+    "url": "https://myfakt.fr/",
+    "installUrl": "__APPSTORE_URL__",
+    "downloadUrl": "__APPSTORE_URL__",
+    "inLanguage": "fr-FR",
+    "description": "MyFakt scanne tes factures (énergie, télécom, assurance…), les compare aux prix de référence publics et te montre comment payer moins cher. Scan → Analyse → Économie.",
+    "image": "https://myfakt.fr/og.png",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+    "publisher": { "@type": "Organization", "name": "MyFakt", "url": "https://myfakt.fr/" }
+  }
+  </script>
   <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://myfakt.fr/" />
   <meta property="og:title" content="MyFakt — Scanne tes factures, paie moins cher" />
-  <meta property="og:description" content="Énergie, télécom, assurance… MyFakt lit ta facture, la compare au marché et te dit exactement quoi faire pour payer moins cher." />
+  <meta property="og:description" content="Disponible sur l'App Store. Énergie, télécom, assurance… MyFakt lit ta facture, la compare au marché et te dit exactement quoi faire pour payer moins cher." />
   <meta property="og:locale" content="fr_FR" />
   <meta property="og:image" content="https://myfakt.fr/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="MyFakt — Scanne tes factures, paie moins cher" />
-  <meta name="twitter:description" content="Scan → Analyse → Économie. Le Photomath de tes factures." />
+  <meta name="twitter:description" content="Disponible sur l'App Store. Scan → Analyse → Économie. Le Photomath de tes factures." />
   <meta name="twitter:image" content="https://myfakt.fr/og.png" />
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png" />
@@ -29,13 +47,28 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root{
+      /* ===== Palette — source de vérité, identique sur toutes les pages ===== */
       --bg:#0B0E13; --bg2:#0E1116; --surface:#141A22; --surface2:#1A222D;
       --text:#EAF1F8; --muted:#93A1B0; --faint:#5C6775;
       --accent:#34D399; --accent2:#22D3EE; --premium:#FBBF24; --rose:#FB7185;
       --border:#212A35; --border2:#2B3543;
-      --radius:20px; --on-accent:#04130C; --maxw:1140px;
+      --on-accent:#04130C; --maxw:1140px;
       --grad:linear-gradient(120deg,#34D399,#22D3EE);
       --grad-prem:linear-gradient(120deg,#FBBF24,#F59E0B);
+      /* ===== Rayons ===== */
+      --radius-sm:12px; --radius:20px; --radius-lg:24px; --radius-xl:32px; --radius-pill:999px;
+      /* ===== Échelle d'espacement (base 4) ===== */
+      --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px;
+      --space-6:32px; --space-7:48px; --space-8:64px; --space-9:88px; --space-10:120px;
+      /* ===== Typo ===== */
+      --fs-eyebrow:.76rem; --fs-lead:1.18rem; --lh-tight:1.1; --lh-body:1.6;
+      /* ===== Mouvement ===== */
+      --ease:cubic-bezier(.2,.8,.25,1); --dur-fast:.15s; --dur:.25s; --dur-slow:.5s;
+      /* ===== Ombres ===== */
+      --shadow-sm:0 4px 16px rgba(0,0,0,.28);
+      --shadow:0 18px 44px rgba(0,0,0,.35);
+      --shadow-lg:0 40px 90px rgba(0,0,0,.55);
+      --shadow-accent:0 6px 22px rgba(52,211,153,.34);
     }
     *{box-sizing:border-box;margin:0;padding:0}
     html{scroll-behavior:smooth}
@@ -99,6 +132,46 @@
     .btn-ghost{background:rgba(255,255,255,.03);border-color:var(--border2);color:var(--text)}
     .btn-ghost:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
     .btn .arrow{transition:transform .2s}.btn:hover .arrow{transform:translateX(4px)}
+
+    /* ===== Badges stores (App Store / Google Play) — réutilisable ===== */
+    .store-badges{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .store-badge{display:inline-flex;align-items:center;gap:11px;height:56px;padding:0 20px;border-radius:14px;
+      background:#000;border:1px solid rgba(255,255,255,.22);color:#fff;
+      transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+    .store-badge:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.5);border-color:rgba(255,255,255,.45)}
+    .store-badge:active{transform:scale(.97)}
+    .store-badge:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    .store-badge .glyph{width:26px;height:26px;flex-shrink:0;fill:currentColor}
+    .store-badge .sb-txt{display:flex;flex-direction:column;line-height:1.05;text-align:left}
+    .store-badge .sb-top{font-size:.62rem;font-weight:500;letter-spacing:.03em;opacity:.92}
+    .store-badge .sb-main{font-family:"Space Grotesk",sans-serif;font-size:1.16rem;font-weight:700;letter-spacing:-.01em}
+    .store-badge.soon{background:rgba(255,255,255,.03);border-color:var(--border2);color:var(--muted)}
+    .store-badge.soon .sb-main{color:var(--text)}.store-badge.soon .sb-top{opacity:.75}
+    span.store-badge.soon{cursor:default}
+    a.store-badge.soon:hover{transform:translateY(-2px);box-shadow:none;border-color:rgba(52,211,153,.4);color:var(--text)}
+
+    /* ===== Élévation & micro-interactions (Task 6) ===== */
+    /* Focus visible cohérent partout (a11y clavier) */
+    a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{
+      outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+    /* Le header sticky ne masque plus les titres quand on suit une ancre */
+    section[id],[id]{scroll-margin-top:90px}
+    /* Filets décoratifs autour des eyebrows de section (structure éditoriale) */
+    .sec-head .eyebrow{display:inline-flex;align-items:center;gap:11px}
+    .sec-head .eyebrow::before,.sec-head .eyebrow::after{content:"";width:22px;height:2px;border-radius:2px}
+    .sec-head .eyebrow::before{background:linear-gradient(90deg,transparent,var(--accent))}
+    .sec-head .eyebrow::after{background:linear-gradient(90deg,var(--accent),transparent)}
+    /* Sheen premium au survol du bouton primaire (sticky CTA) */
+    .btn-primary{position:relative;overflow:hidden}
+    .btn-primary::after{content:"";position:absolute;top:0;left:-130%;width:55%;height:100%;pointer-events:none;
+      background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-18deg);transition:left .6s var(--ease)}
+    .btn-primary:hover::after{left:150%}
+    /* Halo pulsé discret sur le badge App Store (attire l'œil vers le CTA principal ; pas sur .soon) */
+    a.store-badge:not(.soon){position:relative}
+    a.store-badge:not(.soon)::before{content:"";position:absolute;inset:-1px;border-radius:15px;pointer-events:none;
+      box-shadow:0 0 0 0 rgba(52,211,153,.5);animation:badgepulse 3.2s ease-in-out infinite}
+    @keyframes badgepulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.42)}62%{box-shadow:0 0 0 13px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+    a.store-badge:not(.soon):hover::before{animation-play-state:paused}
 
     /* ===== Hero ===== */
     .hero{padding:64px 0 40px;position:relative}
@@ -426,7 +499,7 @@
     /* ===== Roadmap (timeline) ===== */
     .roadmap{margin-top:54px;position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
     .roadmap::before{content:"";position:absolute;left:24px;right:24px;top:34px;height:2px;
-      background:linear-gradient(90deg,var(--accent) 0%,var(--accent) 38%,var(--border2) 38%,var(--border2) 100%);border-radius:2px}
+      background:linear-gradient(90deg,var(--accent) 0%,var(--accent) 62%,var(--border2) 62%,var(--border2) 100%);border-radius:2px}
     .mile{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:54px 18px 22px;
       text-align:center;transition:transform .25s,border-color .25s}
     .mile:hover{transform:translateY(-5px);border-color:var(--border2)}
@@ -486,6 +559,59 @@
     .letter-prev .lsign{margin-top:8px;display:flex;justify-content:flex-end}
     .letter-prev .lsign svg{height:18px;color:#0e1116}
     .letter-prev .lcheck{display:flex;align-items:center;gap:5px;margin-top:8px;font-size:.55rem;font-weight:700;color:#0f9e6f}
+
+    /* ===== Galerie "L'app en images" (device frames, scroll-snap, swappable) ===== */
+    .shots{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 2px 26px;margin-top:46px;
+      -webkit-overflow-scrolling:touch;scrollbar-width:none}
+    .shots::-webkit-scrollbar{display:none}
+    .shots:focus-visible{outline:2px solid var(--accent);outline-offset:6px;border-radius:20px}
+    .shot-card{scroll-snap-align:center;flex:0 0 244px;display:flex;flex-direction:column;align-items:center;gap:15px}
+    .shot-frame{position:relative;width:244px;height:508px;border-radius:40px;padding:5px;
+      background:linear-gradient(150deg,#5a6576 0%,#2a3340 24%,#0d1219 68%,#04070b 100%);
+      box-shadow:var(--shadow-lg),0 0 0 1px rgba(255,255,255,.08) inset,0 2px 1px rgba(255,255,255,.18) inset;
+      transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+    .shot-card:hover .shot-frame{transform:translateY(-8px)}
+    .shot-media{position:relative;width:100%;height:100%;border-radius:35px;overflow:hidden;
+      background:radial-gradient(130% 60% at 50% -8%,#123128,#0B0E13 52%);display:flex;flex-direction:column;padding:36px 18px 20px}
+    .shot-media>img.shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:35px}
+    .shot-island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:74px;height:19px;background:#000;border-radius:11px;z-index:5}
+    .shot-cap{font-size:.94rem;font-weight:700;color:var(--text);text-align:center}
+    .shot-cap span{display:block;font-size:.78rem;color:var(--muted);font-weight:500;margin-top:3px}
+    .shots-hint{text-align:center;color:var(--faint);font-size:.82rem;margin-top:2px}
+    .shots-hint .sw{display:inline-block;animation:swipe 2.2s ease-in-out infinite}
+    @keyframes swipe{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
+    /* Vocabulaire de maquette d'écran */
+    .sm-eyebrow{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:9px}
+    .sm-h{font-family:"Space Grotesk";font-size:1.02rem;font-weight:700;line-height:1.15;margin-bottom:13px;color:var(--text)}
+    .sm-paper{flex:1;position:relative;border-radius:12px;background:linear-gradient(180deg,#f8fafc,#e9eef4);padding:16px 14px;
+      color:#33424f;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+    .sm-paper b{display:block;color:#101c28;font-size:.78rem;margin-bottom:12px}
+    .sm-pr{display:flex;justify-content:space-between;font-size:.66rem;padding:5px 0;border-bottom:1px dashed #cfdae4}
+    .sm-pr.tot{margin-top:12px;border:1.5px solid #34d399;background:#eefaf4;border-radius:8px;padding:7px 9px;font-weight:700;color:#14532d}
+    .sm-corner{position:absolute;width:15px;height:15px;border:2.5px solid var(--accent)}
+    .sm-corner.tl{top:7px;left:7px;border-right:0;border-bottom:0;border-radius:5px 0 0 0}
+    .sm-corner.tr{top:7px;right:7px;border-left:0;border-bottom:0;border-radius:0 5px 0 0}
+    .sm-corner.bl{bottom:7px;left:7px;border-right:0;border-top:0;border-radius:0 0 0 5px}
+    .sm-corner.br{bottom:7px;right:7px;border-left:0;border-top:0;border-radius:0 0 5px 0}
+    .sm-prog{height:6px;border-radius:99px;background:#1d2733;overflow:hidden;margin:2px 0 16px}
+    .sm-prog i{display:block;height:100%;width:68%;background:var(--grad);border-radius:99px}
+    .sm-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:11px;padding:10px;margin-bottom:9px}
+    .sm-row .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(52,211,153,.14);font-size:.9rem;flex-shrink:0}
+    .sm-row .k{font-size:.55rem;color:var(--faint);text-transform:uppercase;letter-spacing:.08em}
+    .sm-row .v{font-size:.74rem;font-weight:700;color:var(--text)}
+    .sm-gauge{margin:12px auto 16px;width:132px;height:132px;border-radius:50%;
+      background:conic-gradient(from -90deg,var(--accent) 0 72%,#1d2733 72% 100%);display:grid;place-items:center}
+    .sm-gauge i{width:98px;height:98px;border-radius:50%;background:#0B0E13;display:grid;place-items:center;
+      font-family:"Space Grotesk";font-weight:700;font-size:1.55rem;color:var(--text);font-style:normal}
+    .sm-save{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);border-radius:14px;padding:13px;text-align:center;margin-top:auto}
+    .sm-save .k{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+    .sm-save .v{font-family:"Space Grotesk";font-size:1.4rem;font-weight:700;color:var(--accent)}
+    .sm-letter{flex:1;background:#f5f7fa;color:#0e1116;border-radius:8px;padding:15px 14px;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+    .sm-letter .lt{font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:.54rem;color:#0f9e6f;margin-bottom:9px}
+    .sm-letter .lh{font-weight:700;font-size:.66rem;margin-bottom:11px;color:#0e1116}
+    .sm-letter .ll{height:5px;background:#dee5ec;border-radius:2px;margin-bottom:6px}
+    .sm-letter .ll.s{width:56%}
+    .sm-letter .lc{display:flex;gap:5px;align-items:center;margin-top:11px;font-size:.54rem;font-weight:700;color:#0f9e6f}
 
     /* ===== Sticky mobile CTA ===== */
     .stickycta{position:fixed;left:0;right:0;bottom:0;z-index:90;padding:12px 16px env(safe-area-inset-bottom,12px) 16px;
@@ -592,14 +718,14 @@
 
   <header id="hdr">
     <div class="wrap nav">
-      <a href="#top" class="logo"><img src="favicon.png" class="logo-img" alt="MyFakt"> MyFakt<span class="dot">.</span></a>
+      <a href="#top" class="logo"><img src="favicon.png" class="logo-img" width="34" height="34" alt="MyFakt"> MyFakt<span class="dot">.</span></a>
       <nav class="nav-links" id="menu">
         <a class="lnk" href="#comment">Comment ça marche</a>
         <a class="lnk" href="#exemples">Exemples</a>
         <a class="lnk" href="#atouts">Atouts</a>
         <a class="lnk" href="#estimer">Estimer</a>
         <a class="lnk" href="#faq">FAQ</a>
-        <a href="liste-attente.html" class="nav-cta">Liste d'attente</a>
+        <a href="__APPSTORE_URL__" target="_blank" rel="noopener" class="nav-cta">Télécharger</a>
       </nav>
       <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
     </div>
@@ -610,12 +736,15 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <span class="badge reveal visible"><span class="pulse"></span> 📸 Le Photomath de tes factures</span>
+          <span class="badge reveal visible"><span class="pulse"></span> Disponible sur l'App Store</span>
           <h1 class="reveal visible">Scanne une facture,<br/>vois <span class="grad">combien tu économises</span></h1>
           <p class="lead reveal visible">Énergie, télécom, assurance… MyFakt lit ta facture, la compare au marché et te dit exactement quoi faire pour payer moins cher. En trois étapes.</p>
           <div class="cta-row reveal visible">
-            <a href="liste-attente.html" class="btn btn-primary">Rejoindre la liste d'attente <span class="arrow">→</span></a>
+            <a href="__APPSTORE_URL__" class="store-badge" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span class="sb-txt"><span class="sb-top">Télécharger sur l'</span><span class="sb-main">App Store</span></span></a>
             <a href="#comment" class="btn btn-ghost">Voir comment ça marche</a>
+          </div>
+          <div class="reveal visible" style="margin-top:14px">
+            <a href="liste-attente.html" class="store-badge soon" aria-label="Bientôt sur Google Play — être prévenu pour la sortie Android"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3c-.2.2-.3.5-.3.9v17.6c0 .4.1.7.3.9l9.3-9.7L3.6 2.3zm11 8.1L5.9 1.8l10.9 6.3-2.2 2.3zm3.9 2.3-2.6 1.5-2.4-2.5 2.4-2.5 2.6 1.5c.9.5.9 2 0 2.5zM5.9 22.2l8.7-8.6 2.2 2.3-10.9 6.3z"/></svg><span class="sb-txt"><span class="sb-top">Bientôt sur — me prévenir</span><span class="sb-main">Google Play</span></span></a>
           </div>
           <div class="reveal visible" style="margin-top:34px">
             <div class="cat-label">MyFakt analyse</div>
@@ -629,7 +758,7 @@
           <div class="trust reveal visible">
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> Données chiffrées</span>
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> Sans engagement</span>
-            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> Prêt au lancement</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> Disponible sur iOS</span>
           </div>
         </div>
 
@@ -877,6 +1006,80 @@
       </div>
     </section>
 
+    <!-- ===== APERÇU / L'APP EN IMAGES ===== -->
+    <section id="apercu" style="padding-top:0">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div class="eyebrow">L'app en images</div>
+          <h2>MyFakt, écran par écran</h2>
+          <p class="sub">Du scan à l'économie en quelques secondes. Voici l'app telle que tu l'utilises au quotidien.</p>
+        </div>
+        <!-- Captures : pour utiliser de vraies images, remplace le contenu de chaque .shot-media par
+             <img class="shot" data-shot="scan" src="screens/scan.png" width="244" height="508" loading="lazy" alt="…"> (le CSS reste inchangé). -->
+        <div class="shots" id="shots" role="list" tabindex="0" aria-label="Captures d'écran de l'application MyFakt — faites défiler horizontalement">
+          <div class="shot-card reveal" role="listitem">
+            <div class="shot-frame"><div class="shot-island"></div>
+              <div class="shot-media" data-shot="scan">
+                <div class="sm-eyebrow">Étape 1 · Scan</div>
+                <div class="sm-paper">
+                  <span class="sm-corner tl"></span><span class="sm-corner tr"></span><span class="sm-corner bl"></span><span class="sm-corner br"></span>
+                  <b>Facture d'électricité</b>
+                  <div class="sm-pr"><span>Abonnement</span><span>13,60 €</span></div>
+                  <div class="sm-pr"><span>Consommation</span><span>68,40 €</span></div>
+                  <div class="sm-pr"><span>Taxes</span><span>12,30 €</span></div>
+                  <div class="sm-pr tot"><span>À payer</span><span>94,30 €</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="shot-cap">Scanne ta facture<span>Cadrage &amp; capture automatiques</span></div>
+          </div>
+
+          <div class="shot-card reveal" role="listitem">
+            <div class="shot-frame"><div class="shot-island"></div>
+              <div class="shot-media" data-shot="analyse">
+                <div class="sm-eyebrow">Étape 2 · Analyse</div>
+                <div class="sm-h">Lecture de ta facture…</div>
+                <div class="sm-prog"><i></i></div>
+                <div class="sm-row"><span class="ic">⚡</span><div class="tx"><div class="k">Fournisseur</div><div class="v">EDF — Tarif Bleu</div></div></div>
+                <div class="sm-row"><span class="ic">💶</span><div class="tx"><div class="k">Montant</div><div class="v">94,30 € / mois</div></div></div>
+                <div class="sm-row"><span class="ic">📊</span><div class="tx"><div class="k">Conso</div><div class="v">412 kWh</div></div></div>
+                <div class="sm-row"><span class="ic">📅</span><div class="tx"><div class="k">Période</div><div class="v">Mars 2026</div></div></div>
+              </div>
+            </div>
+            <div class="shot-cap">MyFakt lit tout<span>Fournisseur, montant, conso</span></div>
+          </div>
+
+          <div class="shot-card reveal" role="listitem">
+            <div class="shot-frame"><div class="shot-island"></div>
+              <div class="shot-media" data-shot="economie">
+                <div class="sm-eyebrow" style="text-align:center">Étape 3 · Résultat</div>
+                <div class="sm-gauge"><i>−28%</i></div>
+                <div class="sm-save"><div class="k">Économie estimée</div><div class="v">216 € / an</div></div>
+              </div>
+            </div>
+            <div class="shot-cap">Vois ton économie<span>Comparé au prix de référence</span></div>
+          </div>
+
+          <div class="shot-card reveal" role="listitem">
+            <div class="shot-frame"><div class="shot-island"></div>
+              <div class="shot-media" data-shot="lettre">
+                <div class="sm-eyebrow">Passe à l'action</div>
+                <div class="sm-letter">
+                  <div class="lt">Lettre recommandée AR</div>
+                  <div class="lh">Résiliation contrat n° 2024-08</div>
+                  <div class="ll"></div><div class="ll"></div><div class="ll s"></div>
+                  <div class="ll"></div><div class="ll"></div><div class="ll s"></div>
+                  <div class="lc">✓ Loi Hamon — sans frais ni préavis</div>
+                </div>
+              </div>
+            </div>
+            <div class="shot-cap">Lettre prête à envoyer<span>Générée en PDF, cadre légal</span></div>
+          </div>
+        </div>
+        <p class="shots-hint reveal">Fais glisser pour explorer <span class="sw">→</span></p>
+      </div>
+    </section>
+
     <!-- ===== ROADMAP ===== -->
     <section id="roadmap" style="padding-top:0">
       <div class="wrap">
@@ -886,10 +1089,10 @@
           <p class="sub">Construire en public, sans promesse vide. Voici précisément l'avancement et ce qui arrive.</p>
         </div>
         <div class="roadmap">
-          <div class="mile done reveal"><span class="dot"></span><div class="when">Printemps 2026</div><h3>Moteur d'extraction</h3><p>OCR + IA structurée, golden set de 50 factures, scoring de confiance.</p><span class="badge-state">Livré</span></div>
-          <div class="mile done reveal"><span class="dot"></span><div class="when">Juin 2026</div><h3>App iOS TestFlight</h3><p>Onboarding, scan, analyse, historique. Auth OTP 6 chiffres.</p><span class="badge-state">Livré</span></div>
-          <div class="mile now reveal"><span class="dot"></span><div class="when">Maintenant</div><h3>Comparaison, offres &amp; lettres</h3><p>Prix de référence CRE/ARCEP en TTC, meilleures offres du moment à chaque scan, lettres PDF pro (Hamon/Chatel), historique re-consultable (Premium).</p><span class="badge-state">En cours</span></div>
-          <div class="mile todo reveal"><span class="dot"></span><div class="when">Fin 2026</div><h3>Lancement App Store</h3><p>Sortie publique France, puis version Android et nouvelles catégories (santé &amp; banque déjà intégrées).</p><span class="badge-state">Prochain</span></div>
+          <div class="mile done reveal"><span class="dot"></span><div class="when">Printemps 2026</div><h3>Moteur d'extraction</h3><p>OCR + IA structurée, golden set de factures, scoring de confiance.</p><span class="badge-state">Livré</span></div>
+          <div class="mile done reveal"><span class="dot"></span><div class="when">Été 2026</div><h3>Lancement sur l'App Store</h3><p>App iOS publique : onboarding, scan, analyse, historique, auth par code à 6 chiffres. Disponible sur l'App Store.</p><span class="badge-state">Livré</span></div>
+          <div class="mile now reveal"><span class="dot"></span><div class="when">Maintenant</div><h3>Offres, lettres &amp; itérations</h3><p>Prix de référence CRE/ARCEP en TTC, meilleures offres du moment à chaque scan, lettres PDF pro (Hamon/Chatel), historique re-consultable (Premium). On améliore en continu selon vos retours.</p><span class="badge-state">En cours</span></div>
+          <div class="mile todo reveal"><span class="dot"></span><div class="when">À venir</div><h3>Android &amp; nouvelles catégories</h3><p>Version Android (laisse ton e-mail pour être prévenu) et extension des catégories analysées, dont santé &amp; banque.</p><span class="badge-state">Prochain</span></div>
         </div>
       </div>
     </section>
@@ -993,11 +1196,11 @@
           <h2>Tout ce que tu te demandes</h2>
         </div>
         <div class="faq">
-          <div class="qa reveal"><button class="qbtn" aria-expanded="false">C'est gratuit ?<span class="ico">+</span></button><div class="a"><p>Tu pourras scanner et analyser tes factures gratuitement. Des fonctions avancées seront proposées en option payante, affichée clairement avant tout achat.</p></div></div>
+          <div class="qa reveal"><button class="qbtn" aria-expanded="false">C'est gratuit ?<span class="ico">+</span></button><div class="a"><p>Oui : tu scannes et analyses tes factures gratuitement. Des fonctions avancées sont proposées en option payante, affichée clairement avant tout achat.</p></div></div>
           <div class="qa reveal"><button class="qbtn" aria-expanded="false">Comment MyFakt connaît les bons prix ?<span class="ico">+</span></button><div class="a"><p>On s'appuie sur des prix de référence publics et sourcés (tarifs réglementés de l'énergie, données ARCEP pour le mobile/internet…), en TTC. On ne surévalue jamais une économie et on ne cite jamais de chiffre inventé.</p></div></div>
           <div class="qa reveal"><button class="qbtn" aria-expanded="false">Quelles factures sont prises en charge ?<span class="ico">+</span></button><div class="a"><p>Énergie (électricité, gaz), internet/box, mobile, assurances (habitation, auto), complémentaire santé et banque. L'eau est analysée mais sans offre de changement (service local sans concurrence). D'autres catégories arriveront.</p></div></div>
           <div class="qa reveal"><button class="qbtn" aria-expanded="false">Mes factures sont-elles en sécurité ?<span class="ico">+</span></button><div class="a"><p>Oui : chiffrées en transit et au repos, chaque compte n'accède qu'à ses propres données, et rien n'est revendu. Voir la <a href="confidentialite.html" style="color:var(--accent)">politique de confidentialité</a>.</p></div></div>
-          <div class="qa reveal"><button class="qbtn" aria-expanded="false">Quand sort l'application ?<span class="ico">+</span></button><div class="a"><p>Très bientôt. Inscris-toi à la liste d'attente pour être prévenu dès le lancement et faire partie des premiers testeurs.</p></div></div>
+          <div class="qa reveal"><button class="qbtn" aria-expanded="false">Comment télécharger l'application ?<span class="ico">+</span></button><div class="a"><p>MyFakt est disponible <strong>dès maintenant</strong> sur l'App Store (iPhone). La version Android arrive : laisse ton e-mail sur la <a href="liste-attente.html" style="color:var(--accent)">page dédiée</a> pour être prévenu·e dès sa sortie.</p></div></div>
         </div>
       </div>
     </section>
@@ -1008,8 +1211,11 @@
         <div class="final reveal">
           <svg class="mascot" viewBox="0 0 120 120"><use href="#mascot"/></svg>
           <h2>Prêt à reprendre le contrôle ?</h2>
-          <p class="sub">Inscris-toi pour être prévenu dès le lancement — et payer moins cher dès ta première facture.</p>
-          <div style="margin-top:28px"><a href="liste-attente.html" class="btn btn-primary">Rejoindre la liste d'attente <span class="arrow">→</span></a></div>
+          <p class="sub">Télécharge MyFakt et paie moins cher dès ta première facture. Gratuit, sans engagement.</p>
+          <div class="store-badges" style="margin-top:28px;justify-content:center">
+            <a href="__APPSTORE_URL__" class="store-badge" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span class="sb-txt"><span class="sb-top">Télécharger sur l'</span><span class="sb-main">App Store</span></span></a>
+            <a href="liste-attente.html" class="store-badge soon" aria-label="Bientôt sur Google Play — être prévenu pour la sortie Android"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3c-.2.2-.3.5-.3.9v17.6c0 .4.1.7.3.9l9.3-9.7L3.6 2.3zm11 8.1L5.9 1.8l10.9 6.3-2.2 2.3zm3.9 2.3-2.6 1.5-2.4-2.5 2.4-2.5 2.6 1.5c.9.5.9 2 0 2.5zM5.9 22.2l8.7-8.6 2.2 2.3-10.9 6.3z"/></svg><span class="sb-txt"><span class="sb-top">Bientôt sur — me prévenir</span><span class="sb-main">Google Play</span></span></a>
+          </div>
         </div>
       </div>
     </section>
@@ -1021,6 +1227,7 @@
     <a href="#comment" aria-label="Comment ça marche"><span>Comment ça marche</span></a>
     <a href="#exemples" aria-label="Exemples"><span>Exemples</span></a>
     <a href="#atouts" aria-label="Atouts"><span>Atouts</span></a>
+    <a href="#apercu" aria-label="L'app en images"><span>Aperçu</span></a>
     <a href="#roadmap" aria-label="Roadmap"><span>Roadmap</span></a>
     <a href="#sources" aria-label="Sources"><span>Sources</span></a>
     <a href="#estimer" aria-label="Estimer"><span>Estimer</span></a>
@@ -1030,15 +1237,15 @@
   <!-- Sticky CTA (mobile) -->
   <div class="stickycta" id="stickycta" aria-hidden="true">
     <div class="stickycta-inner">
-      <img src="favicon.png" alt="" />
-      <div class="txt"><b>Scanne, compare, économise</b><s>Liste d'attente — sans engagement</s></div>
-      <a href="liste-attente.html" class="btn btn-primary">Rejoindre →</a>
+      <img src="favicon.png" width="36" height="36" alt="" />
+      <div class="txt"><b>Scanne, compare, économise</b><s>Gratuit sur l'App Store</s></div>
+      <a href="__APPSTORE_URL__" target="_blank" rel="noopener" class="btn btn-primary">Télécharger</a>
     </div>
   </div>
 
   <footer>
     <div class="wrap foot">
-      <div class="logo" style="font-size:1.15rem"><img src="favicon.png" class="logo-img" style="width:24px;height:24px;border-radius:7px" alt=""> MyFakt<span class="dot">.</span></div>
+      <div class="logo" style="font-size:1.15rem"><img src="favicon.png" class="logo-img" width="24" height="24" style="width:24px;height:24px;border-radius:7px" alt=""> MyFakt<span class="dot">.</span></div>
       <div class="foot-links">
         <a href="confidentialite.html">Confidentialité</a>
         <a href="cgu.html">CGU</a>
@@ -1179,6 +1386,20 @@
         });
         hero.addEventListener('pointerleave', () => { phone.style.transform = ''; });
       }
+
+      // Parallaxe légère des orbes de fond — via la propriété `translate`,
+      // qui se compose avec l'animation `drift` (transform) sans la casser.
+      const orbs = [...document.querySelectorAll('.orb')];
+      const speeds = [.06, -.05, .09];
+      let oticking = false;
+      window.addEventListener('scroll', () => {
+        if(oticking) return; oticking = true;
+        requestAnimationFrame(() => {
+          const y = window.scrollY;
+          orbs.forEach((o,i) => { o.style.translate = '0 ' + (y * speeds[i % speeds.length]).toFixed(1) + 'px'; });
+          oticking = false;
+        });
+      }, {passive:true});
     }
 
     // Count-up des stats au scroll
