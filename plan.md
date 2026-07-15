@@ -731,3 +731,14 @@ Réécriture **tolérante à l'environnement** (le contenu prod ne change pas, c
 * `0022` : garde d'entrée « `auth.users.encrypted_password` existe ? » sinon notice + return (le stub CI n'a que `id`).
 * `0023` : même garde sur `confirmation_token`.
 Principe pour les futures migrations touchant auth/extensions Supabase : **toujours** les écrire en DO avec garde d'existence, la CI les rejoue sur un Postgres nu.
+
+
+## 29. Refonte UI/UX immersive — « intelligence calme » (maj 2026-07-15)
+
+Nouvelle passe transversale sur l’application Flutter, centrée sur la lisibilité financière et la prochaine décision plutôt que sur la décoration seule :
+* **Design system enrichi** : motion tokens unifiés (`instant`→`entrance`, courbes standardisées), nouvelle profondeur d’ombre, fond ambiant texturé sans asset ni animation permanente, primitives responsive `FaktPageFrame`, `FaktStepIndicator` et `FaktIconBadge`.
+* **Accueil restructuré** : promesse raccourcie, héros économies plus hiérarchisé et accessible, progression lisible, parcours produit en 3 étapes, CTA de surveillance Premium harmonisé. Toutes les animations de compteurs respectent `disableAnimations`.
+* **Navigation tactile** : barre d’onglets plus profonde, indicateur actif animé, retour haptique et action Scan centrale mieux détachée visuellement.
+* **Scan guidé** : choix caméra/import transformé en deux parcours explicites, garanties de confidentialité visibles, progression Prépare → Envoie → Analyse → Décide, attente plus informative et transitions réduites si l’utilisateur désactive les animations.
+* **Résultat orienté décision** : verdict et contexte avant les preuves, hero économie enrichi (équivalent mensuel), comparaison sous forme de barres, alternatives plus identifiables, prochaine étape clarifiée et dock d’action persistant (changer/lettre) pour éviter de chercher le CTA en bas de page.
+* **Accessibilité / sobriété** : conservation des libellés métier, zones tactiles et sémantiques existantes, reduced motion étendu à la jauge et aux nouveaux compteurs, aucune animation ambiante infinie.

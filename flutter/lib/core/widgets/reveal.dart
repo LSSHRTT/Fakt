@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 /// Apparition douce (fondu + léger glissement) avec délai.
 /// Sert à animer l'entrée des écrans en cascade.
 class FadeSlideIn extends StatefulWidget {
@@ -11,7 +13,7 @@ class FadeSlideIn extends StatefulWidget {
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 480),
+    this.duration = AppMotion.slow,
     this.offset = 16,
   });
 
@@ -21,21 +23,28 @@ class FadeSlideIn extends StatefulWidget {
 
 class _FadeSlideInState extends State<FadeSlideIn>
     with SingleTickerProviderStateMixin {
+  late final Duration _total = widget.delay + widget.duration;
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: widget.duration,
+    duration: _total == Duration.zero
+        ? const Duration(milliseconds: 1)
+        : _total,
   );
   late final Animation<double> _a = CurvedAnimation(
     parent: _c,
-    curve: Curves.easeOutCubic,
+    curve: Interval(
+      _total.inMilliseconds == 0
+          ? 0
+          : widget.delay.inMilliseconds / _total.inMilliseconds,
+      1,
+      curve: AppMotion.enter,
+    ),
   );
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(widget.delay, () {
-      if (mounted) _c.forward();
-    });
+    _c.forward();
   }
 
   @override
@@ -66,9 +75,17 @@ class _FadeSlideInState extends State<FadeSlideIn>
 /// Enrobe une liste d'enfants avec un délai croissant (entrée en cascade).
 List<Widget> staggered(
   List<Widget> children, {
-  Duration start = const Duration(milliseconds: 40),
-  Duration step = const Duration(milliseconds: 60),
+  Duration start = const Duration(milliseconds: 30),
+  Duration step = const Duration(milliseconds: 45),
+  Duration maxDelay = const Duration(milliseconds: 420),
 }) => [
   for (var i = 0; i < children.length; i++)
-    FadeSlideIn(delay: start + step * i, child: children[i]),
+    FadeSlideIn(
+      delay: Duration(
+        milliseconds: (start.inMilliseconds + step.inMilliseconds * i)
+            .clamp(0, maxDelay.inMilliseconds)
+            .toInt(),
+      ),
+      child: children[i],
+    ),
 ];

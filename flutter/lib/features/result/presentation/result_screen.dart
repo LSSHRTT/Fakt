@@ -10,6 +10,7 @@ import '../../../core/format/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/reveal.dart';
 import '../../../core/price_watch/price_increase.dart';
 import '../../../core/widgets/savings_gauge.dart';
 import '../../extraction/domain/bill.dart';
@@ -53,10 +54,23 @@ class ResultScreen extends StatelessWidget {
           bill.provider?.name ?? bill.provider?.rawName ?? 'Ta facture',
         ),
       ),
+      bottomNavigationBar: hasComparison && !wellPositioned
+          ? _ResultActionDock(
+              savings: savings,
+              onChangeProvider: onChangeProvider,
+              onGenerateLetter: onGenerateLetter,
+              eur: _eur,
+            )
+          : null,
       body: FaktBackground(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
-          children: [
+          padding: EdgeInsets.fromLTRB(
+            20,
+            8,
+            20,
+            hasComparison && !wellPositioned ? 150 : 36,
+          ),
+          children: staggered([
             Row(
               children: [
                 Expanded(
@@ -75,7 +89,19 @@ class ResultScreen extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
+            FaktSectionHeader(
+              eyebrow: 'Ton verdict',
+              title: hasComparison
+                  ? (wellPositioned
+                        ? 'Ce contrat tient la route'
+                        : 'Une économie est à ta portée')
+                  : 'On a décrypté ta facture',
+              subtitle: hasComparison
+                  ? 'Le résultat essentiel d’abord, les preuves juste après.'
+                  : 'Les données lues restent disponibles même sans repère marché.',
+            ),
+            const SizedBox(height: 14),
             if (priceIncrease != null) ...[
               _PriceIncreaseBanner(increase: priceIncrease!),
               const SizedBox(height: 16),
@@ -105,6 +131,12 @@ class ResultScreen extends StatelessWidget {
               FaktCard(
                 child: Column(
                   children: [
+                    _ComparisonBars(
+                      user: c.annualCostUser,
+                      market: c.marketAvgAnnual,
+                      accent: accent,
+                    ),
+                    const Divider(height: 24),
                     _CompareRow(
                       label: 'Tu paies',
                       value: '${_eur(c.annualCostUser)} / an',
@@ -177,23 +209,37 @@ class ResultScreen extends StatelessWidget {
               const SizedBox(height: 24),
               FaktCard(
                 tone: FaktCardTone.brand,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Prêt à réduire cette facture ?',
-                      style: Theme.of(context).textTheme.titleLarge,
+                    const FaktIconBadge(
+                      icon: Icons.route_rounded,
+                      color: AppColors.accent,
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Compare les alternatives avant de résilier. Tu gardes toujours le dernier mot.',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 16),
-                    FaktButton(
-                      onPressed: onChangeProvider,
-                      icon: Icons.swap_horiz_rounded,
-                      label: 'Changer et économiser ~${_eur(savings)}/an',
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Ta prochaine bonne décision',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            'Compare les conditions, puis change seulement si l’offre reste meilleure pour ton profil.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 10),
+                          FaktPill(
+                            label:
+                                '≈ ${_eur(savings / 12)} récupérés chaque mois',
+                            icon: Icons.trending_down_rounded,
+                            color: AppColors.accent,
+                            compact: true,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -212,13 +258,14 @@ class ResultScreen extends StatelessWidget {
               ...offers.map((o) => _OfferRow(offer: o, accent: accent)),
             ],
             const SizedBox(height: 20),
-            FaktButton(
-              onPressed: onGenerateLetter,
-              icon: Icons.description_outlined,
-              label: 'Générer ma lettre de résiliation',
-              tone: FaktButtonTone.secondary,
-            ),
-          ],
+            if (!hasComparison || wellPositioned)
+              FaktButton(
+                onPressed: onGenerateLetter,
+                icon: Icons.description_outlined,
+                label: 'Générer ma lettre de résiliation',
+                tone: FaktButtonTone.secondary,
+              ),
+          ]),
         ),
       ),
     );
@@ -270,6 +317,61 @@ class ResultScreen extends StatelessWidget {
         : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
     if (b.periodStart == null && b.periodEnd == null) return '—';
     return '${f(b.periodStart)} → ${f(b.periodEnd)}';
+  }
+}
+
+/// Dock persistant : la prochaine action reste accessible sans obliger à
+/// parcourir toutes les preuves. Les détails restent scrollables derrière.
+class _ResultActionDock extends StatelessWidget {
+  const _ResultActionDock({
+    required this.savings,
+    required this.onChangeProvider,
+    required this.onGenerateLetter,
+    required this.eur,
+  });
+
+  final num savings;
+  final VoidCallback? onChangeProvider;
+  final VoidCallback? onGenerateLetter;
+  final String Function(num?) eur;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.canvas.withValues(alpha: .98),
+        border: const Border(top: BorderSide(color: AppColors.border)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .35),
+            blurRadius: 28,
+            offset: const Offset(0, -10),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FaktButton(
+                onPressed: onChangeProvider,
+                icon: Icons.swap_horiz_rounded,
+                label: 'Changer et économiser ~${eur(savings)}/an',
+              ),
+              TextButton.icon(
+                onPressed: onGenerateLetter,
+                icon: const Icon(Icons.description_outlined, size: 18),
+                label: const Text('Générer ma lettre de résiliation'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -343,28 +445,43 @@ class _SavingsHeroState extends State<_SavingsHero>
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final hero = Container(
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
+      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 22),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: LinearGradient(
           colors: [
-            accent.withValues(alpha: .18),
-            accent.withValues(alpha: .04),
+            accent.withValues(alpha: .22),
+            accent.withValues(alpha: .07),
+            AppColors.surface.withValues(alpha: .96),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        border: Border.all(color: accent.withValues(alpha: .35)),
+        border: Border.all(color: accent.withValues(alpha: .42)),
+        boxShadow: AppShadows.float(accent),
       ),
       child: Column(
         children: [
+          FaktIconBadge(
+            icon: widget.wellPositioned
+                ? Icons.verified_rounded
+                : Icons.trending_down_rounded,
+            color: accent,
+            size: 46,
+          ),
+          const SizedBox(height: 12),
           Text(
             widget.wellPositioned
-                ? 'Vous êtes déjà bien placé 👍'
+                ? 'Tu es déjà bien placé'
                 : 'Économie potentielle',
-            style: TextStyle(color: accent, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: accent,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           if (widget.wellPositioned)
             Text(
               'Rien à changer',
@@ -380,10 +497,8 @@ class _SavingsHeroState extends State<_SavingsHero>
             ],
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: widget.savings.toDouble()),
-              duration: reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 700),
-              curve: Curves.easeOut,
+              duration: reduceMotion ? Duration.zero : AppMotion.entrance,
+              curve: AppMotion.enter,
               builder: (_, v, __) => Text(
                 '${widget.eur(v)} / an',
                 style: Theme.of(
@@ -391,6 +506,12 @@ class _SavingsHeroState extends State<_SavingsHero>
                 ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
                 textAlign: TextAlign.center,
               ),
+            ),
+            const SizedBox(height: 12),
+            FaktPill(
+              label: '≈ ${widget.eur(widget.savings / 12)} chaque mois',
+              icon: Icons.calendar_month_rounded,
+              color: accent,
             ),
           ],
         ],
@@ -409,7 +530,7 @@ class _SavingsHeroState extends State<_SavingsHero>
             final t = Curves.easeOut.transform(_celebrate.value);
             return Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 boxShadow: [
                   BoxShadow(
                     color: accent.withValues(alpha: (1 - t) * .5),
@@ -493,6 +614,67 @@ class _CategoryChip extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _ComparisonBars extends StatelessWidget {
+  const _ComparisonBars({
+    required this.user,
+    required this.market,
+    required this.accent,
+  });
+
+  final num? user;
+  final num? market;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final userValue = (user ?? 0).toDouble();
+    final marketValue = (market ?? 0).toDouble();
+    final maxValue = math.max(userValue, marketValue);
+    final userFraction = maxValue <= 0 ? 0.0 : userValue / maxValue;
+    final marketFraction = maxValue <= 0 ? 0.0 : marketValue / maxValue;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+    Widget bar(String label, double fraction, Color color) {
+      return Row(
+        children: [
+          SizedBox(
+            width: 54,
+            child: Text(label, style: Theme.of(context).textTheme.labelMedium),
+          ),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              child: Container(
+                height: 9,
+                color: AppColors.surfaceTop,
+                alignment: Alignment.centerLeft,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: fraction),
+                  duration: reduceMotion ? Duration.zero : AppMotion.slow,
+                  curve: AppMotion.enter,
+                  builder: (_, value, __) => FractionallySizedBox(
+                    widthFactor: value.clamp(.02, 1).toDouble(),
+                    child: ColoredBox(color: color),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        bar('Toi', userFraction, accent),
+        const SizedBox(height: 10),
+        bar('Marché', marketFraction, AppColors.accent2),
+      ],
+    );
+  }
 }
 
 class _CompareRow extends StatelessWidget {
@@ -668,6 +850,12 @@ class _OfferRow extends StatelessWidget {
     ),
     child: Row(
       children: [
+        FaktIconBadge(
+          icon: Icons.storefront_rounded,
+          color: offer.highlight ? accent : AppColors.accent2,
+          size: 42,
+        ),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

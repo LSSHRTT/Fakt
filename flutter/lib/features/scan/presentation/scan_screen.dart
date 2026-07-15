@@ -14,6 +14,7 @@ import '../../../core/notifications/notification_prefs.dart';
 import '../../../core/price_watch/price_increase.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/pressable.dart';
 import '../../actions/presentation/letter_screen.dart';
 import '../../extraction/presentation/correction_screen.dart';
 import '../../price_watch/data/price_watch_repository.dart';
@@ -240,6 +241,8 @@ class _ScanScreenState extends State<ScanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return Scaffold(
       appBar: AppBar(title: const Text('Analyser une facture')),
       body: FaktBackground(
@@ -251,7 +254,16 @@ class _ScanScreenState extends State<ScanScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 540),
                 child: AnimatedSwitcher(
-                  duration: AppMotion.standard,
+                  duration: reduceMotion ? Duration.zero : AppMotion.standard,
+                  switchInCurve: AppMotion.enter,
+                  switchOutCurve: AppMotion.exit,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween(begin: .985, end: 1.0).animate(animation),
+                      child: child,
+                    ),
+                  ),
                   child: !_choiceMade ? _buildChoice() : _buildStatus(),
                 ),
               ),
@@ -263,59 +275,75 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Widget _buildChoice() {
-    return FaktCard(
+    return Column(
       key: const ValueKey('scan-choice'),
-      tone: FaktCardTone.raised,
-      padding: const EdgeInsets.fromLTRB(22, 28, 22, 22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Center(child: BobbingMascot(size: 112)),
-          const SizedBox(height: 22),
-          Text(
-            'Ta facture entre.\nLes économies ressortent.',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Center(
+          child: FaktPill(
+            label: '1 minute pour y voir clair',
+            icon: Icons.bolt_rounded,
+            color: AppColors.accent,
           ),
-          const SizedBox(height: 10),
-          Text(
-            'Prends une photo bien cadrée ou importe le PDF reçu par e-mail. MyFakt s’occupe du reste.',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 24),
-          FaktButton(
-            onPressed: _startScan,
-            icon: Icons.camera_alt_rounded,
-            label: 'Prendre une photo',
-          ),
-          const SizedBox(height: 12),
-          FaktButton(
-            onPressed: _importFile,
-            icon: Icons.upload_file_rounded,
-            label: 'Importer un PDF ou une photo',
-            tone: FaktButtonTone.secondary,
-          ),
-          const SizedBox(height: 20),
-          const Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 14,
-            runSpacing: 8,
-            children: [
-              _ScanTrust(
-                icon: Icons.lock_outline_rounded,
-                label: 'Document privé',
-              ),
-              _ScanTrust(icon: Icons.bolt_rounded, label: 'Analyse rapide'),
-              _ScanTrust(
-                icon: Icons.tune_rounded,
-                label: 'Données corrigeables',
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 18),
+        const Center(child: BobbingMascot(size: 102)),
+        const SizedBox(height: 18),
+        Text(
+          'Comment veux-tu ajouter\nta facture ?',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Choisis le chemin le plus simple. Le document reste privé et tu pourras tout vérifier.',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 24),
+        _ScanSourceCard(
+          icon: Icons.document_scanner_rounded,
+          title: 'Scanner maintenant',
+          subtitle: 'Cadre automatiquement la facture',
+          badge: 'Recommandé',
+          onTap: _startScan,
+          primary: true,
+        ),
+        const SizedBox(height: 12),
+        _ScanSourceCard(
+          icon: Icons.upload_file_rounded,
+          title: 'Importer un document',
+          subtitle: 'PDF, JPG, PNG ou HEIC déjà reçu',
+          onTap: _importFile,
+        ),
+        const SizedBox(height: 22),
+        const FaktStepIndicator(
+          labels: ['Ajout', 'Lecture', 'Comparaison', 'Décision'],
+          current: 0,
+        ),
+        const SizedBox(height: 18),
+        const Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 14,
+          runSpacing: 8,
+          children: [
+            _ScanTrust(icon: Icons.lock_outline_rounded, label: 'Privé'),
+            _ScanTrust(
+              icon: Icons.delete_outline_rounded,
+              label: 'Conservation minimale',
+            ),
+            _ScanTrust(icon: Icons.tune_rounded, label: 'Corrigeable'),
+          ],
+        ),
+      ],
     );
+  }
+
+  int get _currentStep {
+    if (_status.contains('Envoi')) return 1;
+    if (_status.contains('Analyse')) return 2;
+    if (!_busy && _status.isEmpty) return 3;
+    return 0;
   }
 
   Widget _buildStatus() {
@@ -328,22 +356,25 @@ class _ScanScreenState extends State<ScanScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_busy) ...[
-            const Center(child: _AnalyzingMascot()),
-            const SizedBox(height: 18),
-            const LinearProgressIndicator(minHeight: 5),
+            FaktStepIndicator(
+              labels: const ['Prépare', 'Envoie', 'Analyse', 'Décide'],
+              current: _currentStep,
+            ),
             const SizedBox(height: 22),
+            const Center(child: _AnalyzingMascot()),
+            const SizedBox(height: 10),
             Text(
-              'On décrypte chaque ligne',
+              'On transforme les lignes en réponse claire',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 7),
             Text(
-              'Montant, contrat, consommation puis comparaison au marché.',
+              'Montant, contrat, consommation et repère marché sont vérifiés dans cet ordre.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
           ],
           if (failed)
             FaktNotice(
@@ -352,15 +383,22 @@ class _ScanScreenState extends State<ScanScreen> {
               tone: FaktNoticeTone.warning,
             )
           else
-            AnimatedSwitcher(
-              duration: AppMotion.standard,
-              child: Text(
-                _status,
-                key: ValueKey(_status),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w800,
+            Semantics(
+              liveRegion: true,
+              label: _status,
+              child: AnimatedSwitcher(
+                duration:
+                    (MediaQuery.maybeOf(context)?.disableAnimations ?? false)
+                    ? Duration.zero
+                    : AppMotion.standard,
+                child: Text(
+                  _status,
+                  key: ValueKey(_status),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.accent,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
@@ -376,6 +414,59 @@ class _ScanScreenState extends State<ScanScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _ScanSourceCard extends StatelessWidget {
+  const _ScanSourceCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.badge,
+    this.primary = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final String? badge;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = primary ? AppColors.accent : AppColors.accent2;
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: FaktCard(
+        tone: primary ? FaktCardTone.brand : FaktCardTone.neutral,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            FaktIconBadge(icon: icon, color: color, size: 50),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (badge != null) ...[
+                    FaktPill(label: badge!, color: color, compact: true),
+                    const SizedBox(height: 7),
+                  ],
+                  Text(title, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 3),
+                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.arrow_forward_rounded, color: color, size: 20),
+          ],
+        ),
       ),
     );
   }
