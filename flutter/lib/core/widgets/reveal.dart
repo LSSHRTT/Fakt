@@ -21,10 +21,14 @@ class FadeSlideIn extends StatefulWidget {
 
 class _FadeSlideInState extends State<FadeSlideIn>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: widget.duration);
-  late final Animation<double> _a =
-      CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  );
+  late final Animation<double> _a = CurvedAnimation(
+    parent: _c,
+    curve: Curves.easeOutCubic,
+  );
 
   @override
   void initState() {
@@ -42,6 +46,9 @@ class _FadeSlideInState extends State<FadeSlideIn>
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) return widget.child;
     return AnimatedBuilder(
       animation: _a,
       builder: (_, child) => Opacity(
@@ -61,8 +68,7 @@ List<Widget> staggered(
   List<Widget> children, {
   Duration start = const Duration(milliseconds: 40),
   Duration step = const Duration(milliseconds: 60),
-}) =>
-    [
-      for (var i = 0; i < children.length; i++)
-        FadeSlideIn(delay: start + step * i, child: children[i]),
-    ];
+}) => [
+  for (var i = 0; i < children.length; i++)
+    FadeSlideIn(delay: start + step * i, child: children[i]),
+];

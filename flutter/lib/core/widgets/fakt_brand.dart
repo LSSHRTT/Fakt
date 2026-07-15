@@ -6,11 +6,21 @@ import '../theme/app_theme.dart';
 /// Marque Fakt dessinée en CustomPaint (pas d'asset, pas de dépendance SVG).
 /// Le « € » passe par TextPainter -> rendu correct de la police.
 
-void _glyph(Canvas canvas, String t, Offset center, double fontSize, Color color) {
+void _glyph(
+  Canvas canvas,
+  String t,
+  Offset center,
+  double fontSize,
+  Color color,
+) {
   final tp = TextPainter(
     text: TextSpan(
       text: t,
-      style: TextStyle(color: color, fontSize: fontSize, fontWeight: FontWeight.w800),
+      style: TextStyle(
+        color: color,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w800,
+      ),
     ),
     textDirection: TextDirection.ltr,
   )..layout();
@@ -82,14 +92,20 @@ class _MascotPainter extends CustomPainter {
 
     // Ombre portée.
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(u(60), u(113)), width: u(54), height: u(10)),
+      Rect.fromCenter(
+        center: Offset(u(60), u(113)),
+        width: u(54),
+        height: u(10),
+      ),
       Paint()..color = Colors.black.withValues(alpha: .15),
     );
 
     // Pousse : l'épargne qui grandit (tige + 2 feuilles).
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(u(58), u(20), u(4), u(11)), Radius.circular(u(2))),
+        Rect.fromLTWH(u(58), u(20), u(4), u(11)),
+        Radius.circular(u(2)),
+      ),
       Paint()..color = const Color(0xFF1F9D76),
     );
     final leafL = Path()
@@ -112,9 +128,12 @@ class _MascotPainter extends CustomPainter {
       canvas.translate(u(cx), u(cy));
       canvas.rotate(deg * math.pi / 180);
       canvas.drawOval(
-        Rect.fromCenter(center: Offset.zero, width: u(16), height: u(22)), arm);
+        Rect.fromCenter(center: Offset.zero, width: u(16), height: u(22)),
+        arm,
+      );
       canvas.restore();
     }
+
     drawArm(21, 69, 20);
     drawArm(99, 69, -20);
 
@@ -130,7 +149,11 @@ class _MascotPainter extends CustomPainter {
 
     // Ventre clair.
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(u(60), u(73)), width: u(50), height: u(46)),
+      Rect.fromCenter(
+        center: Offset(u(60), u(73)),
+        width: u(50),
+        height: u(46),
+      ),
       Paint()..color = const Color(0xFFEAFFF6),
     );
 
@@ -141,9 +164,17 @@ class _MascotPainter extends CustomPainter {
       ..strokeWidth = u(2.4)
       ..strokeCap = StrokeCap.round;
     canvas.drawPath(
-      Path()..moveTo(u(40), u(45))..quadraticBezierTo(u(47), u(41), u(53), u(44.5)), brow);
+      Path()
+        ..moveTo(u(40), u(45))
+        ..quadraticBezierTo(u(47), u(41), u(53), u(44.5)),
+      brow,
+    );
     canvas.drawPath(
-      Path()..moveTo(u(67), u(44.5))..quadraticBezierTo(u(73), u(41), u(80), u(45)), brow);
+      Path()
+        ..moveTo(u(67), u(44.5))
+        ..quadraticBezierTo(u(73), u(41), u(80), u(45)),
+      brow,
+    );
 
     // Grands yeux pétillants.
     final eye = Paint()..color = _dark;
@@ -179,9 +210,21 @@ class _MascotPainter extends CustomPainter {
     // Pieds.
     final feet = Paint()..color = const Color(0xFF0F6E56);
     canvas.drawOval(
-        Rect.fromCenter(center: Offset(u(49), u(105)), width: u(17), height: u(10)), feet);
+      Rect.fromCenter(
+        center: Offset(u(49), u(105)),
+        width: u(17),
+        height: u(10),
+      ),
+      feet,
+    );
     canvas.drawOval(
-        Rect.fromCenter(center: Offset(u(71), u(105)), width: u(17), height: u(10)), feet);
+      Rect.fromCenter(
+        center: Offset(u(71), u(105)),
+        width: u(17),
+        height: u(10),
+      ),
+      feet,
+    );
   }
 
   @override
@@ -201,7 +244,20 @@ class _BobbingMascotState extends State<BobbingMascot>
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1500),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      _c.stop();
+      _c.value = .5;
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -211,6 +267,9 @@ class _BobbingMascotState extends State<BobbingMascot>
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) return FaktMascot(size: widget.size);
     return AnimatedBuilder(
       animation: _c,
       builder: (_, child) {
@@ -241,7 +300,10 @@ class FaktWordmark extends StatelessWidget {
         ),
         children: const [
           TextSpan(text: 'MyFakt'),
-          TextSpan(text: '.', style: TextStyle(color: AppColors.accent)),
+          TextSpan(
+            text: '.',
+            style: TextStyle(color: AppColors.accent),
+          ),
         ],
       ),
     );

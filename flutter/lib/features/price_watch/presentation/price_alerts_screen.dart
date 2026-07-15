@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/format/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
+import '../../../core/widgets/fakt_ui.dart';
 import '../data/price_alerts_repository.dart';
 
 /// Feed de surveillance des prix : liste les hausses détectées en fond par le
@@ -10,7 +11,7 @@ import '../data/price_alerts_repository.dart';
 /// comme lues ; chaque alerte peut être ignorée.
 class PriceAlertsScreen extends StatefulWidget {
   const PriceAlertsScreen({super.key, PriceAlertsRepository? repository})
-      : _repo = repository;
+    : _repo = repository;
 
   final PriceAlertsRepository? _repo;
 
@@ -52,26 +53,53 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Surveillance des prix')),
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        color: AppColors.accent,
-        backgroundColor: AppColors.surfaceHigh,
-        child: FutureBuilder<List<PriceAlert>>(
-          future: _future,
-          builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final alerts = snap.data ?? const <PriceAlert>[];
-            if (alerts.isEmpty) return const _EmptyState();
-            return ListView.separated(
-              padding: const EdgeInsets.all(AppSpace.lg),
-              itemCount: alerts.length,
-              separatorBuilder: (_, __) => const SizedBox(height: AppSpace.md),
-              itemBuilder: (_, i) =>
-                  _AlertCard(alert: alerts[i], onDismiss: () => _dismiss(alerts[i])),
-            );
-          },
+      body: FaktBackground(
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          color: AppColors.accent,
+          backgroundColor: AppColors.surfaceHigh,
+          child: FutureBuilder<List<PriceAlert>>(
+            future: _future,
+            builder: (context, snap) {
+              if (snap.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snap.hasError) {
+                return ListView(
+                  children: [
+                    SizedBox(height: MediaQuery.sizeOf(context).height * .08),
+                    FaktEmptyState(
+                      icon: Icons.cloud_off_rounded,
+                      title: 'Surveillance indisponible',
+                      message:
+                          'Impossible de récupérer tes alertes. Vérifie ta connexion puis réessaie.',
+                      color: AppColors.warning,
+                      action: SizedBox(
+                        width: 180,
+                        child: FaktButton(
+                          label: 'Réessayer',
+                          icon: Icons.refresh_rounded,
+                          onPressed: _refresh,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }
+              final alerts = snap.data ?? const <PriceAlert>[];
+              if (alerts.isEmpty) return const _EmptyState();
+              return ListView.separated(
+                padding: const EdgeInsets.all(AppSpace.lg),
+                itemCount: alerts.length,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(height: AppSpace.md),
+                itemBuilder: (_, i) => _AlertCard(
+                  alert: alerts[i],
+                  onDismiss: () => _dismiss(alerts[i]),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -105,14 +133,21 @@ class _AlertCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Hausse détectée · ${style.label}',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 14.5)),
+                    Text(
+                      'Hausse détectée · ${style.label}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14.5,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '+${eurosSmart(alert.deltaMonthly)}/mois (+$pct %), '
                       'soit ~${eurosSmart(alert.deltaAnnual)}/an',
-                      style: const TextStyle(color: AppColors.danger, fontSize: 12.5),
+                      style: const TextStyle(
+                        color: AppColors.danger,
+                        fontSize: 12.5,
+                      ),
                     ),
                   ],
                 ),
@@ -147,12 +182,21 @@ class _EmptyState extends StatelessWidget {
     return ListView(
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.18),
-        const Icon(Icons.shield_moon_outlined, size: 64, color: AppColors.accent2),
+        const Icon(
+          Icons.shield_moon_outlined,
+          size: 64,
+          color: AppColors.accent2,
+        ),
         const SizedBox(height: AppSpace.lg),
         const Center(
-          child: Text('Aucune hausse détectée',
-              style: TextStyle(
-                  color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w800)),
+          child: Text(
+            'Aucune hausse détectée',
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ),
         const SizedBox(height: AppSpace.sm),
         const Padding(

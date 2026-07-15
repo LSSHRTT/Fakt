@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/engagement/retention_counter.dart';
 import '../../../core/widgets/fakt_brand.dart';
+import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 import '../../../core/widgets/skeleton.dart';
@@ -57,86 +58,112 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(width: 8),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        child: RefreshIndicator(
-          onRefresh: onRefresh ?? () async {},
-          color: AppColors.accent,
-          backgroundColor: AppColors.surfaceHigh,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-            children: staggered([
-            Text(firstName == null ? 'Salut 👋' : 'Salut $firstName 👋',
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _LoyaltyChip(days: loyaltyDays),
-                if (streak >= 2) _StreakChip(streak: streak),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (summary == null)
-              Skeleton(height: 168, borderRadius: BorderRadius.circular(AppRadius.lg))
-            else
-              _DashCard(savings: savings, bills: bills, onShare: onShare),
-            const SizedBox(height: 14),
-            if (spending != null && !spending.isEmpty) ...[
-              _SpendingCard(
-                spending: spending,
-                isPremium: isPremium,
-                onGoPremium: onGoPremium,
-              ),
-              const SizedBox(height: 14),
-            ],
-            _PromoBanner(onTap: onGoPremium),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: onScan,
-              icon: const Icon(Icons.camera_alt),
-              label: const Text('Scanner une facture'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(56),
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.onAccent,
-                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text('Énergie, télécom, assurance… analyse en quelques secondes.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted, fontSize: 12)),
-            if (!isPremium && scansLeft >= 0) ...[
-              const SizedBox(height: 10),
-              Center(
-                child: Pressable(
-                  onTap: scansLeft == 0 ? onGoPremium : null,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: (scansLeft == 0 ? AppColors.premium : AppColors.accent)
-                          .withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      scansLeft == 0
-                          ? 'Quota gratuit atteint · Passe en illimité →'
-                          : 'Il te reste $scansLeft scan${scansLeft > 1 ? 's' : ''} gratuit${scansLeft > 1 ? 's' : ''} ce mois',
-                      style: TextStyle(
-                        color: scansLeft == 0 ? AppColors.premium : AppColors.accent,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+      body: FaktBackground(
+        child: SafeArea(
+          top: false,
+          child: RefreshIndicator(
+            onRefresh: onRefresh ?? () async {},
+            color: AppColors.accent,
+            backgroundColor: AppColors.surfaceHigh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
+              children: staggered([
+                const Text(
+                  'TON COPILOTE BUDGET',
+                  style: TextStyle(
+                    color: AppColors.accent,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  firstName == null
+                      ? 'Bonjour, prêt à payer moins ?'
+                      : 'Bonjour $firstName, prêt à payer moins ?',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Scanne une facture. MyFakt la décrypte, la compare et te montre la prochaine bonne décision.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _LoyaltyChip(days: loyaltyDays),
+                    if (streak >= 2) _StreakChip(streak: streak),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                if (summary == null)
+                  Skeleton(
+                    height: 184,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  )
+                else
+                  _DashCard(savings: savings, bills: bills, onShare: onShare),
+                const SizedBox(height: 16),
+                FaktButton(
+                  onPressed: onScan,
+                  icon: Icons.document_scanner_rounded,
+                  label: 'Scanner une facture',
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'PDF ou photo · analyse sécurisée · résultat en quelques secondes',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                if (!isPremium && scansLeft >= 0) ...[
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Pressable(
+                      onTap: scansLeft == 0 ? onGoPremium : null,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      child: FaktPill(
+                        icon: scansLeft == 0
+                            ? Icons.lock_outline_rounded
+                            : Icons.bolt_rounded,
+                        label: scansLeft == 0
+                            ? 'Quota atteint · Passe en illimité →'
+                            : '$scansLeft scan${scansLeft > 1 ? 's' : ''} gratuit${scansLeft > 1 ? 's' : ''} restant${scansLeft > 1 ? 's' : ''}',
+                        color: scansLeft == 0
+                            ? AppColors.premium
+                            : AppColors.accent,
                       ),
                     ),
                   ),
+                ],
+                if (spending != null && !spending.isEmpty) ...[
+                  const SizedBox(height: 24),
+                  const FaktSectionHeader(
+                    eyebrow: 'Vue d’ensemble',
+                    title: 'Tes dépenses',
+                    subtitle:
+                        'Une lecture annuelle simple, catégorie par catégorie.',
+                  ),
+                  const SizedBox(height: 12),
+                  _SpendingCard(
+                    spending: spending,
+                    isPremium: isPremium,
+                    onGoPremium: onGoPremium,
+                  ),
+                ],
+                const SizedBox(height: 24),
+                const FaktSectionHeader(
+                  eyebrow: 'Protection continue',
+                  title: 'Ne laisse plus un tarif grimper en silence',
                 ),
-              ),
-            ],
-          ]),
-        ),
+                const SizedBox(height: 12),
+                _PromoBanner(onTap: onGoPremium),
+              ]),
+            ),
+          ),
         ),
       ),
     );
@@ -173,7 +200,10 @@ class _AlertsBell extends StatelessWidget {
                   count > 9 ? '9+' : '$count',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                      color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
@@ -267,7 +297,10 @@ class _DashCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
-          colors: [AppColors.accent.withValues(alpha: .20), AppColors.accent2.withValues(alpha: .07)],
+          colors: [
+            AppColors.accent.withValues(alpha: .20),
+            AppColors.accent2.withValues(alpha: .07),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -283,12 +316,15 @@ class _DashCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('ÉCONOMIES TROUVÉES',
-              style: TextStyle(
-                  color: AppColors.accent,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: .3)),
+          Text(
+            'ÉCONOMIES TROUVÉES',
+            style: TextStyle(
+              color: AppColors.accent,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .3,
+            ),
+          ),
           const SizedBox(height: 6),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: savings.toDouble()),
@@ -297,17 +333,22 @@ class _DashCard extends StatelessWidget {
             builder: (_, v, __) => RichText(
               text: TextSpan(
                 style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 40,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1,
-                    height: 1),
+                  color: AppColors.text,
+                  fontSize: 40,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
+                  height: 1,
+                ),
                 children: [
                   TextSpan(text: '${v.round()} €'),
                   TextSpan(
-                      text: '  / an',
-                      style: TextStyle(
-                          fontSize: 17, color: AppColors.muted, fontWeight: FontWeight.w700)),
+                    text: '  / an',
+                    style: TextStyle(
+                      fontSize: 17,
+                      color: AppColors.muted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -340,9 +381,18 @@ class _DashCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: onShare,
-                icon: const Icon(Icons.ios_share, size: 18, color: AppColors.accent),
-                label: const Text('Partager mes économies',
-                    style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700)),
+                icon: const Icon(
+                  Icons.ios_share,
+                  size: 18,
+                  color: AppColors.accent,
+                ),
+                label: const Text(
+                  'Partager mes économies',
+                  style: TextStyle(
+                    color: AppColors.accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: const Size(0, 0),
@@ -385,26 +435,47 @@ class _SpendingCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.pie_chart_outline, color: AppColors.accent2, size: 20),
+              const Icon(
+                Icons.pie_chart_outline,
+                color: AppColors.accent2,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               const Expanded(
-                child: Text('Suivi des dépenses',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                child: Text(
+                  'Suivi des dépenses',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                ),
               ),
               if (!isPremium)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.premium.withValues(alpha: .16),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.lock_outline, color: AppColors.premium, size: 12),
-                    SizedBox(width: 4),
-                    Text('Premium',
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.lock_outline,
+                        color: AppColors.premium,
+                        size: 12,
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'Premium',
                         style: TextStyle(
-                            color: AppColors.premium, fontSize: 10.5, fontWeight: FontWeight.w800)),
-                  ]),
+                          color: AppColors.premium,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -442,9 +513,17 @@ class _SpendingCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Total estimé', style: TextStyle(color: AppColors.muted, fontSize: 13)),
-                Text('${spending.totalAnnualized.round()} € / an',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text(
+                  'Total estimé',
+                  style: TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+                Text(
+                  '${spending.totalAnnualized.round()} € / an',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
               ],
             ),
           ] else ...[
@@ -457,7 +536,10 @@ class _SpendingCard extends StatelessWidget {
                 backgroundColor: AppColors.premium,
                 foregroundColor: const Color(0xFF1A1303),
                 minimumSize: const Size.fromHeight(46),
-                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -474,9 +556,13 @@ class _SpendingCard extends StatelessWidget {
         children: [
           Icon(style.icon, color: style.color, size: 18),
           const SizedBox(width: 10),
-          Expanded(child: Text(style.label, style: const TextStyle(fontSize: 13.5))),
-          Text('${c.annualizedEstimate.round()} € / an',
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+          Expanded(
+            child: Text(style.label, style: const TextStyle(fontSize: 13.5)),
+          ),
+          Text(
+            '${c.annualizedEstimate.round()} € / an',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+          ),
         ],
       ),
     );
@@ -497,10 +583,12 @@ class _PromoBanner extends StatelessWidget {
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(colors: [
-            AppColors.premium.withValues(alpha: .16),
-            AppColors.premium.withValues(alpha: .04),
-          ]),
+          gradient: LinearGradient(
+            colors: [
+              AppColors.premium.withValues(alpha: .16),
+              AppColors.premium.withValues(alpha: .04),
+            ],
+          ),
           border: Border.all(color: AppColors.premium.withValues(alpha: .4)),
         ),
         child: Row(
@@ -511,11 +599,15 @@ class _PromoBanner extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Active la surveillance auto',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                  const Text(
+                    'Active la surveillance auto',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                  ),
                   const SizedBox(height: 2),
-                  Text('MyFakt veille 24/7 et t\'alerte si un prix grimpe.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                  Text(
+                    'MyFakt veille 24/7 et t\'alerte si un prix grimpe.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
                 ],
               ),
             ),
@@ -526,9 +618,14 @@ class _PromoBanner extends StatelessWidget {
                 color: AppColors.premium,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Text('Premium',
-                  style: TextStyle(
-                      color: Color(0xFF1A1303), fontWeight: FontWeight.w800, fontSize: 11.5)),
+              child: const Text(
+                'Premium',
+                style: TextStyle(
+                  color: Color(0xFF1A1303),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11.5,
+                ),
+              ),
             ),
           ],
         ),

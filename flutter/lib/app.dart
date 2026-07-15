@@ -12,14 +12,16 @@ class FaktApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       routerConfig: buildRouter(),
-      // Accessibilité : on honore le grossissement de texte système (Dynamic
-      // Type) tout en le bornant à 1.3× pour préserver la mise en page des
-      // composants denses (barre d'onglets, cartes) sans débordement.
+      // Accessibilité : les écrans principaux basculent ou défilent lorsque le
+      // texte est agrandi. On conserve donc le réglage système jusqu'à 200 %.
       builder: (context, child) {
         final mq = MediaQuery.of(context);
         return MediaQuery(
           data: mq.copyWith(
-            textScaler: mq.textScaler.clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3),
+            textScaler: mq.textScaler.clamp(
+              minScaleFactor: 1.0,
+              maxScaleFactor: 2.0,
+            ),
           ),
           child: child ?? const SizedBox.shrink(),
         );

@@ -13,6 +13,7 @@ import '../../../core/notifications/notification_service.dart';
 import '../../../core/notifications/notification_prefs.dart';
 import '../../../core/price_watch/price_increase.dart';
 import '../../../core/widgets/fakt_brand.dart';
+import '../../../core/widgets/fakt_ui.dart';
 import '../../actions/presentation/letter_screen.dart';
 import '../../extraction/presentation/correction_screen.dart';
 import '../../price_watch/data/price_watch_repository.dart';
@@ -74,8 +75,13 @@ class _ScanScreenState extends State<ScanScreen> {
         image = File(path);
       }
       await _process(image);
-    } catch (e) {
-      setState(() { _busy = false; _status = "Impossible d'importer ce fichier : $e"; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _status =
+            'Ce fichier ne peut pas être lu. Essaie une autre photo ou un PDF moins volumineux.';
+      });
     }
   }
 
@@ -89,18 +95,26 @@ class _ScanScreenState extends State<ScanScreen> {
     }
     if (page == null) throw Exception('PDF illisible ou vide');
     final tmp = await getTemporaryDirectory();
-    final out = File('${tmp.path}/import_${DateTime.now().microsecondsSinceEpoch}.png');
+    final out = File(
+      '${tmp.path}/import_${DateTime.now().microsecondsSinceEpoch}.png',
+    );
     await out.writeAsBytes(page);
     return out;
   }
 
   Future<void> _process(File image) async {
-    setState(() { _busy = true; _status = 'Vérification de la photo…'; });
+    setState(() {
+      _busy = true;
+      _status = 'Vérification de la photo…';
+    });
     try {
       // Pré-contrôle de lisibilité (taille) — évite de gaspiller une analyse.
       final pre = assessScanQuality(imageBytes: await image.length());
       if (pre.verdict == ScanVerdict.retake) {
-        setState(() { _busy = false; _status = pre.message; });
+        setState(() {
+          _busy = false;
+          _status = pre.message;
+        });
         return;
       }
 
@@ -122,16 +136,22 @@ class _ScanScreenState extends State<ScanScreen> {
         amountConfidence: bill.confidence.totalAmount,
       );
       if (quality.verdict == ScanVerdict.retake) {
-        setState(() { _busy = false; _status = quality.message; });
+        setState(() {
+          _busy = false;
+          _status = quality.message;
+        });
         return;
       }
-      final needsReview = outcome.needsReview || quality.verdict == ScanVerdict.review;
+      final needsReview =
+          outcome.needsReview || quality.verdict == ScanVerdict.review;
 
       // Faible confiance -> on propose d'abord la correction.
       if (needsReview && billId != null) {
-        final corrected = await Navigator.of(context).push<bool>(MaterialPageRoute(
-          builder: (_) => CorrectionScreen(billId: billId, bill: bill),
-        ));
+        final corrected = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => CorrectionScreen(billId: billId, bill: bill),
+          ),
+        );
         if (corrected != true && mounted) {
           Navigator.of(context).pop();
           return;
@@ -149,7 +169,9 @@ class _ScanScreenState extends State<ScanScreen> {
       // (non bloquant : en cas d'échec, on n'affiche simplement pas d'alerte).
       PriceIncrease? increase;
       try {
-        final history = await _priceWatch.historyForCategory(bill.category.name);
+        final history = await _priceWatch.historyForCategory(
+          bill.category.name,
+        );
         increase = detectIncrease(
           current: {
             'id': billId,
@@ -162,14 +184,17 @@ class _ScanScreenState extends State<ScanScreen> {
           },
           history: history,
         );
-      } catch (_) {/* pas d'alerte plutôt qu'une fausse alerte */}
+      } catch (_) {
+        /* pas d'alerte plutôt qu'une fausse alerte */
+      }
 
       // Notifications : demande contextuelle (1er scan), (re)programme la
       // surveillance passive, et notifie immédiatement une hausse détectée.
       final notif = NotificationService.instance;
       await notif.requestPermissions();
       await notif.scheduleRescanReminder();
-      if (increase != null && await NotificationPrefs.instance.alertsEnabled()) {
+      if (increase != null &&
+          await NotificationPrefs.instance.alertsEnabled()) {
         await notif.showPriceIncrease(
           increase,
           categoryLabel: BillCategoryStyle.of(bill.category).label,
@@ -178,97 +203,198 @@ class _ScanScreenState extends State<ScanScreen> {
 
       if (!mounted) return;
       HapticFeedback.mediumImpact(); // petit « pop » de succès avant le résultat
-      Navigator.of(context).pushReplacement(MaterialPageRoute(
-        // `resCtx` = contexte de l'écran Résultat (valide tant qu'il est
-        // affiché). Indispensable : l'écran de scan est détruit par le
-        // pushReplacement, donc son `context` est périmé -> la navigation des
-        // boutons (lettre / changer) échouait en silence (« rien ne se passe »).
-        builder: (resCtx) => ResultScreen(
-          bill: bill,
-          comparison: outcome.comparison,
-          offers: outcome.offers,
-          offersFraming: outcome.offersFraming,
-          priceIncrease: increase,
-          onGenerateLetter: () => Navigator.of(resCtx).push(MaterialPageRoute(
-            builder: (_) => LetterScreen(bill: bill, billId: billId),
-          )),
-          onChangeProvider: () => Navigator.of(resCtx).push(MaterialPageRoute(
-            builder: (_) => LetterScreen(bill: bill, billId: billId),
-          )),
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          // `resCtx` = contexte de l'écran Résultat (valide tant qu'il est
+          // affiché). Indispensable : l'écran de scan est détruit par le
+          // pushReplacement, donc son `context` est périmé -> la navigation des
+          // boutons (lettre / changer) échouait en silence (« rien ne se passe »).
+          builder: (resCtx) => ResultScreen(
+            bill: bill,
+            comparison: outcome.comparison,
+            offers: outcome.offers,
+            offersFraming: outcome.offersFraming,
+            priceIncrease: increase,
+            onGenerateLetter: () => Navigator.of(resCtx).push(
+              MaterialPageRoute(
+                builder: (_) => LetterScreen(bill: bill, billId: billId),
+              ),
+            ),
+            onChangeProvider: () => Navigator.of(resCtx).push(
+              MaterialPageRoute(
+                builder: (_) => LetterScreen(bill: bill, billId: billId),
+              ),
+            ),
+          ),
         ),
-      ));
-    } catch (e) {
-      setState(() { _busy = false; _status = 'Erreur : ${e.toString()}'; });
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _status =
+            'L’analyse n’a pas abouti. Vérifie ta connexion ou réessaie avec une image plus nette.';
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: !_choiceMade ? _buildChoice() : _buildStatus(),
+      appBar: AppBar(title: const Text('Analyser une facture')),
+      body: FaktBackground(
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 540),
+                child: AnimatedSwitcher(
+                  duration: AppMotion.standard,
+                  child: !_choiceMade ? _buildChoice() : _buildStatus(),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget _buildChoice() {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const BobbingMascot(size: 120),
-        const SizedBox(height: 28),
-        const Text('Scanne ta facture, ou importe un fichier déjà enregistré',
-            textAlign: TextAlign.center),
-        const SizedBox(height: 28),
-        FilledButton.icon(
-          onPressed: _startScan,
-          icon: const Icon(Icons.camera_alt),
-          label: const Text('Scanner avec l\'appareil photo'),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.onAccent,
+    return FaktCard(
+      key: const ValueKey('scan-choice'),
+      tone: FaktCardTone.raised,
+      padding: const EdgeInsets.fromLTRB(22, 28, 22, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Center(child: BobbingMascot(size: 112)),
+          const SizedBox(height: 22),
+          Text(
+            'Ta facture entre.\nLes économies ressortent.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: _importFile,
-          icon: const Icon(Icons.upload_file_outlined),
-          label: const Text('Importer un PDF ou une photo'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-        ),
-      ],
+          const SizedBox(height: 10),
+          Text(
+            'Prends une photo bien cadrée ou importe le PDF reçu par e-mail. MyFakt s’occupe du reste.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 24),
+          FaktButton(
+            onPressed: _startScan,
+            icon: Icons.camera_alt_rounded,
+            label: 'Prendre une photo',
+          ),
+          const SizedBox(height: 12),
+          FaktButton(
+            onPressed: _importFile,
+            icon: Icons.upload_file_rounded,
+            label: 'Importer un PDF ou une photo',
+            tone: FaktButtonTone.secondary,
+          ),
+          const SizedBox(height: 20),
+          const Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 14,
+            runSpacing: 8,
+            children: [
+              _ScanTrust(
+                icon: Icons.lock_outline_rounded,
+                label: 'Document privé',
+              ),
+              _ScanTrust(icon: Icons.bolt_rounded, label: 'Analyse rapide'),
+              _ScanTrust(
+                icon: Icons.tune_rounded,
+                label: 'Données corrigeables',
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildStatus() {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+    final failed = !_busy && _status.isNotEmpty;
+    return FaktCard(
+      key: const ValueKey('scan-status'),
+      tone: _busy ? FaktCardTone.brand : FaktCardTone.raised,
+      padding: const EdgeInsets.fromLTRB(22, 28, 22, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_busy) ...[
+            const Center(child: _AnalyzingMascot()),
+            const SizedBox(height: 18),
+            const LinearProgressIndicator(minHeight: 5),
+            const SizedBox(height: 22),
+            Text(
+              'On décrypte chaque ligne',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Montant, contrat, consommation puis comparaison au marché.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (failed)
+            FaktNotice(
+              title: 'On n’a pas pu terminer',
+              message: _status,
+              tone: FaktNoticeTone.warning,
+            )
+          else
+            AnimatedSwitcher(
+              duration: AppMotion.standard,
+              child: Text(
+                _status,
+                key: ValueKey(_status),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.accent,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          if (failed) ...[
+            const SizedBox(height: 18),
+            FaktButton(
+              onPressed: () => setState(() {
+                _choiceMade = false;
+                _status = '';
+              }),
+              icon: Icons.refresh_rounded,
+              label: 'Réessayer autrement',
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ScanTrust extends StatelessWidget {
+  const _ScanTrust({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        if (_busy) ...[
-          const _AnalyzingMascot(),
-          const SizedBox(height: 24),
-        ],
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          child: Text(
-            _status,
-            key: ValueKey(_status),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-        if (!_busy && _status.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: () => setState(() => _choiceMade = false),
-            child: const Text('Réessayer'),
-          ),
-        ],
+        Icon(icon, color: AppColors.muted, size: 14),
+        const SizedBox(width: 5),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }
@@ -284,9 +410,23 @@ class _AnalyzingMascot extends StatefulWidget {
 
 class _AnalyzingMascotState extends State<_AnalyzingMascot>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))
-        ..repeat();
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      _c.stop();
+      _c.value = .35;
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -312,6 +452,15 @@ class _AnalyzingMascotState extends State<_AnalyzingMascot>
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      return const SizedBox(
+        width: 160,
+        height: 160,
+        child: Center(child: FaktMascot(size: 112)),
+      );
+    }
     return SizedBox(
       width: 200,
       height: 200,
@@ -319,11 +468,7 @@ class _AnalyzingMascotState extends State<_AnalyzingMascot>
         animation: _c,
         builder: (_, __) => Stack(
           alignment: Alignment.center,
-          children: [
-            _ring(0),
-            _ring(0.5),
-            const BobbingMascot(size: 112),
-          ],
+          children: [_ring(0), _ring(0.5), const BobbingMascot(size: 112)],
         ),
       ),
     );

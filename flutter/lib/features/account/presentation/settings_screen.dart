@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/fakt_ui.dart';
 
 /// Écran Réglages : compte, déconnexion et suppression de compte.
 /// La suppression (exigence Apple App Store + RGPD art.17) passe par une
@@ -50,7 +51,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: const Text('Annuler'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: AppColors.canvas,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Supprimer définitivement'),
           ),
@@ -70,13 +74,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await action();
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(success)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(success)));
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Impossible de terminer cette action. Réessaie.'),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -87,66 +95,177 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Réglages')),
-      body: ListView(
-        children: [
-          if (widget.email != null)
-            ListTile(
-              leading: const Icon(Icons.account_circle_outlined),
-              title: const Text('Compte'),
-              subtitle: Text(widget.email!),
+      body: FaktBackground(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          children: [
+            if (widget.email != null) ...[
+              FaktCard(
+                tone: FaktCardTone.brand,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: AppColors.accent.withValues(alpha: .13),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: const Icon(
+                        Icons.person_outline_rounded,
+                        color: AppColors.accent,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Ton espace MyFakt',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            widget.email!,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            FaktSettingsGroup(
+              title: 'MyFakt+',
+              children: [
+                ListTile(
+                  leading: const _SettingsIcon(
+                    icon: Icons.auto_awesome_rounded,
+                    color: AppColors.premium,
+                  ),
+                  title: const Text('Passer à Premium'),
+                  subtitle: const Text(
+                    'Scans illimités, alertes prix, et plus.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: widget.onPremium,
+                ),
+                ListTile(
+                  leading: const _SettingsIcon(
+                    icon: Icons.card_giftcard_rounded,
+                    color: AppColors.accent2,
+                  ),
+                  title: const Text('Parrainer un ami'),
+                  subtitle: const Text(
+                    '30 jours de Premium offerts pour vous deux.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: widget.onReferral,
+                ),
+              ],
             ),
-          ListTile(
-            leading: const Icon(Icons.star_rounded, color: AppColors.accent),
-            title: const Text('Passer à Premium'),
-            subtitle: const Text('Scans illimités, alertes prix, et plus.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: widget.onPremium,
-          ),
-          ListTile(
-            leading: const Icon(Icons.card_giftcard, color: AppColors.premium),
-            title: const Text('Parrainer un ami'),
-            subtitle: const Text('30 jours de Premium offerts pour vous deux.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: widget.onReferral,
-          ),
-          ListTile(
-            leading: const Icon(Icons.notifications_outlined),
-            title: const Text('Notifications'),
-            subtitle: const Text('Rappels quotidiens et alertes de prix.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: widget.onNotifications,
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.download_outlined),
-            title: const Text('Exporter mes données'),
-            subtitle: const Text('Télécharge une copie (JSON) de tes données.'),
-            enabled: !_busy,
-            onTap: () => _run(widget.onExportData, success: 'Export prêt à partager.'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.logout),
-            title: const Text('Se déconnecter'),
-            enabled: !_busy,
-            onTap: () => _run(widget.onSignOut, success: 'Déconnecté.'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete_forever, color: Colors.red),
-            title: const Text(
-              'Supprimer mon compte',
-              style: TextStyle(color: Colors.red),
+            const SizedBox(height: 16),
+            FaktSettingsGroup(
+              title: 'Tes données',
+              children: [
+                ListTile(
+                  leading: const _SettingsIcon(
+                    icon: Icons.download_rounded,
+                    color: AppColors.accent,
+                  ),
+                  title: const Text('Exporter mes données'),
+                  subtitle: const Text(
+                    'Télécharge une copie (JSON) de tes données.',
+                  ),
+                  enabled: !_busy,
+                  onTap: () => _run(
+                    widget.onExportData,
+                    success: 'Export prêt à partager.',
+                  ),
+                ),
+                ListTile(
+                  leading: const _SettingsIcon(
+                    icon: Icons.logout_rounded,
+                    color: AppColors.muted,
+                  ),
+                  title: const Text('Se déconnecter'),
+                  enabled: !_busy,
+                  onTap: () => _run(widget.onSignOut, success: 'Déconnecté.'),
+                ),
+              ],
             ),
-            subtitle: const Text('Efface définitivement toutes tes données.'),
-            enabled: !_busy,
-            onTap: _confirmDelete,
-          ),
-          if (_busy)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
+            const SizedBox(height: 16),
+            FaktSettingsGroup(
+              title: 'Zone sensible',
+              children: [
+                ListTile(
+                  leading: const _SettingsIcon(
+                    icon: Icons.delete_forever_rounded,
+                    color: AppColors.danger,
+                  ),
+                  title: const Text(
+                    'Supprimer mon compte',
+                    style: TextStyle(
+                      color: AppColors.danger,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Efface définitivement toutes tes données.',
+                  ),
+                  enabled: !_busy,
+                  onTap: _confirmDelete,
+                ),
+              ],
             ),
-        ],
+            const SizedBox(height: 16),
+            FaktSettingsGroup(
+              title: 'Préférences',
+              children: [
+                ListTile(
+                  leading: const _SettingsIcon(
+                    icon: Icons.notifications_none_rounded,
+                    color: AppColors.info,
+                  ),
+                  title: const Text('Notifications'),
+                  subtitle: const Text(
+                    'Rappels quotidiens et alertes de prix.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: widget.onNotifications,
+                ),
+              ],
+            ),
+            if (_busy) ...[
+              const SizedBox(height: 20),
+              const LinearProgressIndicator(minHeight: 4),
+            ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _SettingsIcon extends StatelessWidget {
+  const _SettingsIcon({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .11),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Icon(icon, color: color, size: 20),
     );
   }
 }

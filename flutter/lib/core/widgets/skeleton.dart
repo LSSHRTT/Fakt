@@ -16,17 +16,22 @@ class Skeleton extends StatefulWidget {
   });
 
   /// Raccourci pour un bloc arrondi (carte).
-  const Skeleton.block({super.key, this.height = 90, this.width = double.infinity})
-      : borderRadius = null;
+  const Skeleton.block({
+    super.key,
+    this.height = 90,
+    this.width = double.infinity,
+  }) : borderRadius = null;
 
   @override
   State<Skeleton> createState() => _SkeletonState();
 }
 
-class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1300))
-        ..repeat();
+class _SkeletonState extends State<Skeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  )..repeat();
 
   @override
   void dispose() {
@@ -37,6 +42,18 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final radius = widget.borderRadius ?? BorderRadius.circular(AppRadius.sm);
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      return Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceHigh,
+          borderRadius: radius,
+        ),
+      );
+    }
     return AnimatedBuilder(
       animation: _c,
       builder: (_, __) {

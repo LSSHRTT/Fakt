@@ -7,11 +7,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/format/money.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
+import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/price_watch/price_increase.dart';
 import '../../../core/widgets/savings_gauge.dart';
 import '../../extraction/domain/bill.dart';
-import '../../scan/domain/analysis_outcome.dart' show SuggestedOffer, OffersFraming;
+import '../../scan/domain/analysis_outcome.dart'
+    show SuggestedOffer, OffersFraming;
 
 class ResultScreen extends StatelessWidget {
   final Bill bill;
@@ -42,123 +45,181 @@ class ResultScreen extends StatelessWidget {
     final wellPositioned = c.isWellPositioned;
     final savings = c.savingsVsAvg ?? 0;
 
-    final accent = wellPositioned ? const Color(0xFF22D3EE) : const Color(0xFF34D399);
+    final accent = wellPositioned ? AppColors.accent2 : AppColors.accent;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(bill.provider?.name ?? bill.provider?.rawName ?? 'Votre facture'),
-        centerTitle: true,
+        title: Text(
+          bill.provider?.name ?? bill.provider?.rawName ?? 'Ta facture',
+        ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          // --- Chip catégorie : repère visuel immédiat de la facture ---
-          Center(child: _CategoryChip(style: BillCategoryStyle.of(bill.category))),
-          const SizedBox(height: 16),
-
-          // --- Alerte hausse de prix (vs facture précédente de la catégorie) ---
-          if (priceIncrease != null) ...[
-            _PriceIncreaseBanner(increase: priceIncrease!),
-            const SizedBox(height: 16),
-          ],
-
-          // --- Carte économie (le héros de l'écran) ---
-          if (hasComparison)
-            _SavingsHero(
-              accent: accent,
-              wellPositioned: wellPositioned,
-              savings: savings,
-              percent: (c.annualCostUser != null && c.annualCostUser! > 0)
-                  ? (savings / c.annualCostUser! * 100).round().clamp(0, 99)
-                  : 0,
-              eur: _eur,
-            )
-          else
-            _InfoBanner(
-              icon: Icons.info_outline,
-              text: _unavailableMessage(c.reason, bill.category),
-            ),
-
-          const SizedBox(height: 20),
-
-          // --- Détail chiffré ---
-          if (hasComparison) ...[
-            _CompareRow(label: 'Vous payez', value: _eur(c.annualCostUser), strong: true),
-            _CompareRow(label: 'Moyenne du marché', value: _eur(c.marketAvgAnnual)),
-            if (c.savingsVsBest != null)
-              _CompareRow(label: 'Avec la meilleure offre', value: '− ${_eur(c.savingsVsBest)}/an'),
-            if (c.basis != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(c.basis!, style: Theme.of(context).textTheme.bodySmall),
-              ),
-            const SizedBox(height: 24),
-          ],
-
-          // --- Récap facture ---
-          Text('Votre facture', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          _FactRow('Montant', _eur(bill.billing.totalAmountInclTax)),
-          if (bill.contract?.planName != null) _FactRow('Offre', bill.contract!.planName!),
-          if (bill.consumption?.energyKwh != null)
-            _FactRow('Consommation', '${bill.consumption!.energyKwh!.round()} kWh'),
-          _FactRow('Période', _period(bill.billing)),
-
-          // Avertissement faible confiance -> proposer correction
-          if (bill.confidence.totalAmount < 0.6)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: _InfoBanner(
-                icon: Icons.warning_amber_rounded,
-                text: "Lecture incertaine du montant. Vérifiez-le pour une analyse fiable.",
-              ),
-            ),
-
-          const SizedBox(height: 28),
-
-          // --- Actions (1 tap) ---
-          if (hasComparison && !wellPositioned) ...[
-            FilledButton.icon(
-              onPressed: onChangeProvider,
-              icon: const Icon(Icons.swap_horiz),
-              label: Text('Changer et économiser ~${_eur(savings)}/an'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52), backgroundColor: accent,
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-
-          // --- Meilleures offres du moment (renvoyées par compare-bill,
-          //     TOUJOURS affichées même si bien placé — discours adapté) ---
-          if (offers.isNotEmpty) ...[
+      body: FaktBackground(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+          children: [
             Row(
               children: [
-                Text(
-                  offersFraming == OffersFraming.savings
-                      ? 'Offres pour économiser'
-                      : 'Meilleures offres du moment',
-                  style: Theme.of(context).textTheme.titleMedium,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _CategoryChip(
+                      style: BillCategoryStyle.of(bill.category),
+                    ),
+                  ),
+                ),
+                const FaktPill(
+                  label: 'Analyse terminée',
+                  icon: Icons.check_rounded,
+                  color: AppColors.accent,
+                  compact: true,
                 ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              _offersNote(offersFraming),
-              style: Theme.of(context).textTheme.bodySmall,
+            const SizedBox(height: 16),
+            if (priceIncrease != null) ...[
+              _PriceIncreaseBanner(increase: priceIncrease!),
+              const SizedBox(height: 16),
+            ],
+            if (hasComparison)
+              _SavingsHero(
+                accent: accent,
+                wellPositioned: wellPositioned,
+                savings: savings,
+                percent: (c.annualCostUser != null && c.annualCostUser! > 0)
+                    ? (savings / c.annualCostUser! * 100).round().clamp(0, 99)
+                    : 0,
+                eur: _eur,
+              )
+            else
+              _InfoBanner(
+                icon: Icons.info_outline_rounded,
+                text: _unavailableMessage(c.reason, bill.category),
+              ),
+            if (hasComparison) ...[
+              const SizedBox(height: 24),
+              const FaktSectionHeader(
+                eyebrow: 'Repère marché',
+                title: 'Ta comparaison annuelle',
+              ),
+              const SizedBox(height: 12),
+              FaktCard(
+                child: Column(
+                  children: [
+                    _CompareRow(
+                      label: 'Tu paies',
+                      value: '${_eur(c.annualCostUser)} / an',
+                      strong: true,
+                    ),
+                    const Divider(height: 20),
+                    _CompareRow(
+                      label: 'Moyenne du marché',
+                      value: '${_eur(c.marketAvgAnnual)} / an',
+                    ),
+                    if (c.savingsVsBest != null) ...[
+                      const Divider(height: 20),
+                      _CompareRow(
+                        label: 'Meilleure offre',
+                        value: '− ${_eur(c.savingsVsBest)} / an',
+                        positive: true,
+                      ),
+                    ],
+                    if (c.basis != null) ...[
+                      const Divider(height: 20),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          c.basis!,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
+            const FaktSectionHeader(
+              eyebrow: 'Données extraites',
+              title: 'Ce qu’on a lu',
+              subtitle: 'Vérifie les informations importantes avant d’agir.',
             ),
-            const SizedBox(height: 10),
-            ...offers.map((o) => _OfferRow(offer: o, accent: accent)),
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
+            FaktCard(
+              child: Column(
+                children: [
+                  _FactRow('Montant', _eur(bill.billing.totalAmountInclTax)),
+                  if (bill.contract?.planName != null) ...[
+                    const Divider(height: 18),
+                    _FactRow('Offre', bill.contract!.planName!),
+                  ],
+                  if (bill.consumption?.energyKwh != null) ...[
+                    const Divider(height: 18),
+                    _FactRow(
+                      'Consommation',
+                      '${bill.consumption!.energyKwh!.round()} kWh',
+                    ),
+                  ],
+                  const Divider(height: 18),
+                  _FactRow('Période', _period(bill.billing)),
+                ],
+              ),
+            ),
+            if (bill.confidence.totalAmount < 0.6) ...[
+              const SizedBox(height: 16),
+              const FaktNotice(
+                title: 'Montant à vérifier',
+                message:
+                    'Lecture incertaine du montant. Vérifie-le pour une analyse fiable.',
+                tone: FaktNoticeTone.warning,
+              ),
+            ],
+            if (hasComparison && !wellPositioned) ...[
+              const SizedBox(height: 24),
+              FaktCard(
+                tone: FaktCardTone.brand,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Prêt à réduire cette facture ?',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Compare les alternatives avant de résilier. Tu gardes toujours le dernier mot.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 16),
+                    FaktButton(
+                      onPressed: onChangeProvider,
+                      icon: Icons.swap_horiz_rounded,
+                      label: 'Changer et économiser ~${_eur(savings)}/an',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (offers.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              FaktSectionHeader(
+                eyebrow: 'Alternatives',
+                title: offersFraming == OffersFraming.savings
+                    ? 'Offres pour économiser'
+                    : 'Meilleures offres du moment',
+                subtitle: _offersNote(offersFraming),
+              ),
+              const SizedBox(height: 12),
+              ...offers.map((o) => _OfferRow(offer: o, accent: accent)),
+            ],
+            const SizedBox(height: 20),
+            FaktButton(
+              onPressed: onGenerateLetter,
+              icon: Icons.description_outlined,
+              label: 'Générer ma lettre de résiliation',
+              tone: FaktButtonTone.secondary,
+            ),
           ],
-
-          OutlinedButton.icon(
-            onPressed: onGenerateLetter,
-            icon: const Icon(Icons.description_outlined),
-            label: const Text('Générer ma lettre de résiliation'),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -223,8 +284,11 @@ class _SavingsHero extends StatefulWidget {
   final int percent;
   final String Function(num?) eur;
   const _SavingsHero({
-    required this.accent, required this.wellPositioned,
-    required this.savings, required this.percent, required this.eur,
+    required this.accent,
+    required this.wellPositioned,
+    required this.savings,
+    required this.percent,
+    required this.eur,
   });
 
   @override
@@ -242,18 +306,25 @@ class _SavingsHeroState extends State<_SavingsHero>
   void initState() {
     super.initState();
     _celebrate = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1100));
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
     final rnd = math.Random();
     // 9 confettis projetés vers le haut, comme le prototype (dx ∈ [-70,70],
     // dy ∈ [-120,-20]).
-    _sparks = List.generate(9, (_) => _Spark(
-          dx: rnd.nextDouble() * 140 - 70,
-          dy: rnd.nextDouble() * -100 - 20,
-        ));
+    _sparks = List.generate(
+      9,
+      (_) => _Spark(
+        dx: rnd.nextDouble() * 140 - 70,
+        dy: rnd.nextDouble() * -100 - 20,
+      ),
+    );
     if (_celebrating) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          HapticFeedback.mediumImpact(); // vibration de célébration à l'apparition
+        final reduceMotion =
+            MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+        if (mounted && !reduceMotion) {
+          HapticFeedback.mediumImpact();
           _celebrate.forward();
         }
       });
@@ -269,13 +340,19 @@ class _SavingsHeroState extends State<_SavingsHero>
   @override
   Widget build(BuildContext context) {
     final accent = widget.accent;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final hero = Container(
       padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
-          colors: [accent.withValues(alpha: .18), accent.withValues(alpha: .04)],
-          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [
+            accent.withValues(alpha: .18),
+            accent.withValues(alpha: .04),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
         border: Border.all(color: accent.withValues(alpha: .35)),
       ),
@@ -291,8 +368,9 @@ class _SavingsHeroState extends State<_SavingsHero>
           if (widget.wellPositioned)
             Text(
               'Rien à changer',
-              style: Theme.of(context).textTheme.displaySmall
-                  ?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(
+                context,
+              ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
               textAlign: TextAlign.center,
             )
           else ...[
@@ -302,12 +380,15 @@ class _SavingsHeroState extends State<_SavingsHero>
             ],
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: widget.savings.toDouble()),
-              duration: const Duration(milliseconds: 700),
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 700),
               curve: Curves.easeOut,
               builder: (_, v, __) => Text(
                 '${widget.eur(v)} / an',
-                style: Theme.of(context).textTheme.displaySmall
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(
+                  context,
+                ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -316,7 +397,7 @@ class _SavingsHeroState extends State<_SavingsHero>
       ),
     );
 
-    if (!_celebrating) return hero;
+    if (!_celebrating || reduceMotion) return hero;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -373,7 +454,8 @@ class _ConfettiPainter extends CustomPainter {
     if (t <= 0 || t >= 1) return;
     final eased = Curves.easeOut.transform(t);
     final center = Offset(size.width / 2, size.height * .42);
-    final paint = Paint()..color = color.withValues(alpha: (1 - t).clamp(0.0, 1.0));
+    final paint = Paint()
+      ..color = color.withValues(alpha: (1 - t).clamp(0.0, 1.0));
     for (final s in sparks) {
       final pos = center + Offset(s.dx * eased, s.dy * eased);
       canvas.drawCircle(pos, 3.5 * (1 - .8 * t), paint);
@@ -389,40 +471,73 @@ class _CategoryChip extends StatelessWidget {
   const _CategoryChip({required this.style});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: style.color.withValues(alpha: .14),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: style.color.withValues(alpha: .35)),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+    decoration: BoxDecoration(
+      color: style.color.withValues(alpha: .14),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: style.color.withValues(alpha: .35)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(style.icon, color: style.color, size: 18),
+        const SizedBox(width: 8),
+        Text(
+          style.label,
+          style: TextStyle(
+            color: style.color,
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(style.icon, color: style.color, size: 18),
-            const SizedBox(width: 8),
-            Text(style.label,
-                style: TextStyle(color: style.color, fontWeight: FontWeight.w700, fontSize: 13)),
-          ],
-        ),
-      );
+      ],
+    ),
+  );
 }
 
 class _CompareRow extends StatelessWidget {
   final String label, value;
   final bool strong;
-  const _CompareRow({required this.label, required this.value, this.strong = false});
+  final bool positive;
+  const _CompareRow({
+    required this.label,
+    required this.value,
+    this.strong = false,
+    this.positive = false,
+  });
+
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label),
-            Text(value, style: TextStyle(
-              fontWeight: strong ? FontWeight.w800 : FontWeight.w500, fontSize: strong ? 18 : 15)),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: strong ? AppColors.text : AppColors.muted,
+              fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
         ),
-      );
+        const SizedBox(width: 14),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              color: positive ? AppColors.accent : AppColors.text,
+              fontWeight: strong || positive
+                  ? FontWeight.w900
+                  : FontWeight.w700,
+              fontSize: strong ? 18 : 14,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _FactRow extends StatelessWidget {
@@ -430,15 +545,15 @@ class _FactRow extends StatelessWidget {
   const _FactRow(this.label, this.value);
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: TextStyle(color: Theme.of(context).hintColor)),
-            Flexible(child: Text(value, textAlign: TextAlign.right)),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: TextStyle(color: Theme.of(context).hintColor)),
+        Flexible(child: Text(value, textAlign: TextAlign.right)),
+      ],
+    ),
+  );
 }
 
 /// Bannière d'alerte quand une hausse de prix est détectée par rapport à la
@@ -483,7 +598,10 @@ class _PriceIncreaseBanner extends StatelessWidget {
                 const Text(
                   'Hausse de prix détectée',
                   style: TextStyle(
-                      color: _amber, fontWeight: FontWeight.w800, fontSize: 14),
+                    color: _amber,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -506,17 +624,19 @@ class _InfoBanner extends StatelessWidget {
   const _InfoBanner({required this.icon, required this.text});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text)),
-        ]),
-      );
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
 }
 
 /// Ligne d'offre fournisseur : nom (+ badge « Populaire »), label d'offre et
@@ -537,64 +657,77 @@ class _OfferRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(14),
-          border: offer.highlight
-              ? Border.all(color: accent.withValues(alpha: .45))
-              : null,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(14),
+      border: offer.highlight
+          ? Border.all(color: accent.withValues(alpha: .45))
+          : null,
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(offer.name,
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                      ),
-                      if (offer.highlight) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: .18),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text('Populaire',
-                              style: TextStyle(
-                                  color: accent, fontSize: 10, fontWeight: FontWeight.w700)),
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (offer.label != null || offer.monthlyPrice != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        [
-                          if (offer.label != null) offer.label!,
-                          if (offer.monthlyPrice != null)
-                            'dès ${offer.monthlyPrice!.toStringAsFixed(2)} €/mois',
-                        ].join(' · '),
-                        style: Theme.of(context).textTheme.bodySmall,
+                  Flexible(
+                    child: Text(
+                      offer.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
                       ),
                     ),
+                  ),
+                  if (offer.highlight) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: .18),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'Populaire',
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
-            ),
-            if (offer.url != null)
-              TextButton.icon(
-                onPressed: _open,
-                icon: const Icon(Icons.open_in_new, size: 16),
-                label: const Text("Voir l'offre"),
-              ),
-          ],
+              if (offer.label != null || offer.monthlyPrice != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    [
+                      if (offer.label != null) offer.label!,
+                      if (offer.monthlyPrice != null)
+                        'dès ${offer.monthlyPrice!.toStringAsFixed(2)} €/mois',
+                    ].join(' · '),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+            ],
+          ),
         ),
-      );
+        if (offer.url != null)
+          TextButton.icon(
+            onPressed: _open,
+            icon: const Icon(Icons.open_in_new, size: 16),
+            label: const Text("Voir l'offre"),
+          ),
+      ],
+    ),
+  );
 }

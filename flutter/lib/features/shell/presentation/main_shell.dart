@@ -44,7 +44,8 @@ class _MainShellState extends State<MainShell> {
   int _loyaltyDays = 0; // jours depuis la 1ʳᵉ ouverture (rétention)
   int _alertCount = 0; // alertes de surveillance non lues (badge)
   int _streak = 0; // série de scans en cours
-  bool _openingFlowDone = false; // vrai une fois les interruptions d'ouverture passées
+  bool _openingFlowDone =
+      false; // vrai une fois les interruptions d'ouverture passées
   final _alerts = PriceAlertsRepository();
 
   @override
@@ -75,8 +76,10 @@ class _MainShellState extends State<MainShell> {
     () async {
       final enabled = await NotificationPrefs.instance.dailyEnabled();
       final hour = await NotificationPrefs.instance.dailyHourUtc();
-      await NotificationService.instance
-          .applyDailyEngagement(enabled: enabled, hourUtc: hour);
+      await NotificationService.instance.applyDailyEngagement(
+        enabled: enabled,
+        hourUtc: hour,
+      );
     }();
     _load();
   }
@@ -88,7 +91,9 @@ class _MainShellState extends State<MainShell> {
     billing.onPremiumGranted = () {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Bienvenue dans Premium ! 🎉 Tout est débloqué.')),
+        const SnackBar(
+          content: Text('Bienvenue dans Premium ! 🎉 Tout est débloqué.'),
+        ),
       );
       _load(); // relit is_premium + quotas
     };
@@ -109,23 +114,38 @@ class _MainShellState extends State<MainShell> {
     try {
       final s = await _dash.fetch();
       if (mounted) setState(() => _summary = s);
-    } catch (_) {/* hors-ligne / non connecté : on garde l'état précédent */}
+    } catch (_) {
+      /* hors-ligne / non connecté : on garde l'état précédent */
+    }
     try {
       final prem = await PremiumService.instance.isPremium();
       final left = await UsageService.instance.remainingScans();
       final days = await EngagementService.instance.daysSinceFirstUse();
       final streak = await EngagementService.instance.currentStreak();
-      if (mounted) setState(() { _isPremium = prem; _scansLeft = left; _loyaltyDays = days; _streak = streak; });
-    } catch (_) {/* non bloquant */}
+      if (mounted) {
+        setState(() {
+          _isPremium = prem;
+          _scansLeft = left;
+          _loyaltyDays = days;
+          _streak = streak;
+        });
+      }
+    } catch (_) {
+      /* non bloquant */
+    }
     try {
       final unseen = await _alerts.unseenCount();
       if (mounted) setState(() => _alertCount = unseen);
-    } catch (_) {/* non bloquant */}
+    } catch (_) {
+      /* non bloquant */
+    }
     // Pop-ups de _load : seulement après le flux d'ouverture (anti-superposition
     // de modales au 1er lancement), et une seule interruption à la fois.
     if (mounted && _openingFlowDone && _summary != null) {
       await EngagementNudges.maybeCelebrateMilestone(
-          context, _summary!.totalSavings.round());
+        context,
+        _summary!.totalSavings.round(),
+      );
     }
     // Rappel doux « reviens scanner » si inactif depuis un moment (max 1×/sem).
     if (mounted && _openingFlowDone) {
@@ -146,7 +166,9 @@ class _MainShellState extends State<MainShell> {
     final savings = _summary?.totalSavings.round() ?? 0;
     try {
       await Share.share(savingsShareMessage(savings));
-    } catch (_) {/* jamais bloquant */}
+    } catch (_) {
+      /* jamais bloquant */
+    }
   }
 
   Future<void> _openScan() async {
@@ -170,13 +192,15 @@ class _MainShellState extends State<MainShell> {
   /// Paywall bloquant quand le quota gratuit de scans est atteint. On y injecte
   /// les économies déjà repérées (aversion à la perte, honnête).
   void _showScanLimitPaywall() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => PaywallScreen(
-        savingsFound: _summary?.totalSavings.round(),
-        onSubscribe: _subscribe,
-        onRestore: BillingService.instance.restore,
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PaywallScreen(
+          savingsFound: _summary?.totalSavings.round(),
+          onSubscribe: _subscribe,
+          onRestore: BillingService.instance.restore,
+        ),
       ),
-    ));
+    );
   }
 
   Future<void> _subscribe(String plan) async {
@@ -190,7 +214,19 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(summary: _summary, onScan: _openScan, onGoPremium: () => _select(2), isPremium: _isPremium, scansLeft: _scansLeft, loyaltyDays: _loyaltyDays, onRefresh: _load, alertCount: _alertCount, onAlerts: _openAlerts, streak: _streak, onShare: _shareSavings),
+      HomeScreen(
+        summary: _summary,
+        onScan: _openScan,
+        onGoPremium: () => _select(2),
+        isPremium: _isPremium,
+        scansLeft: _scansLeft,
+        loyaltyDays: _loyaltyDays,
+        onRefresh: _load,
+        alertCount: _alertCount,
+        onAlerts: _openAlerts,
+        streak: _streak,
+        onShare: _shareSavings,
+      ),
       const HistoryScreen(),
       PaywallScreen(
         embedded: true,
@@ -209,12 +245,12 @@ class _MainShellState extends State<MainShell> {
       ),
     ];
 
-    // On n'affiche QUE l'onglet actif : empiler plusieurs Scaffold complets dans
-    // un IndexedStack fait que chacun se bat pour la mise en page (insets,
-    // MediaQuery) et rend une page vide. Un seul Scaffold imbriqué à la fois
-    // est le pattern supporté.
+    // L'IndexedStack conserve l'état, la recherche et la position de scroll de
+    // chaque onglet. Les widgets gardent une position stable dans la liste :
+    // Flutter réutilise donc leurs State même lorsque leurs props évoluent.
     return Scaffold(
-      body: pages[_index],
+      backgroundColor: AppColors.canvas,
+      body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: _FaktTabBar(
         index: _index,
         onSelect: _select,
@@ -228,36 +264,63 @@ class _FaktTabBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
   final VoidCallback onScan;
-  const _FaktTabBar({required this.index, required this.onSelect, required this.onScan});
+  const _FaktTabBar({
+    required this.index,
+    required this.onSelect,
+    required this.onScan,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).padding.bottom;
-    return Container(
-      padding: EdgeInsets.only(top: 6, bottom: 6 + bottom),
-      decoration: const BoxDecoration(
-        color: AppColors.bg,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      // ⚠️ Hauteur FIXE indispensable : sans elle, le `Center` du bouton scan
-      // s'étire pour remplir toute la hauteur que le Scaffold accorde à la
-      // barre du bas (≈ l'écran entier), ce qui écrase les pages à zéro.
-      child: SizedBox(
-        height: 56,
-        child: Row(
-          children: [
-            _tab(0, Icons.home_rounded, 'Accueil'),
-            _tab(1, Icons.receipt_long_rounded, 'Factures'),
-            _scanFab(),
-            _tab(2, Icons.star_rounded, 'Premium'),
-            _tab(3, Icons.settings_rounded, 'Réglages'),
-          ],
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return ColoredBox(
+      color: AppColors.canvas,
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(12, 7, 12, 10),
+        child: Container(
+          height: 68,
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceLow,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.border),
+            boxShadow: AppShadows.soft,
+          ),
+          child: Row(
+            children: [
+              _tab(context, 0, Icons.home_rounded, 'Accueil', reduceMotion),
+              _tab(
+                context,
+                1,
+                Icons.receipt_long_rounded,
+                'Factures',
+                reduceMotion,
+              ),
+              _scanFab(),
+              _tab(
+                context,
+                2,
+                Icons.auto_awesome_rounded,
+                'Premium',
+                reduceMotion,
+              ),
+              _tab(context, 3, Icons.tune_rounded, 'Réglages', reduceMotion),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _tab(int i, IconData icon, String label) {
+  Widget _tab(
+    BuildContext context,
+    int i,
+    IconData icon,
+    String label,
+    bool reduceMotion,
+  ) {
     final active = index == i;
     final color = active ? AppColors.accent : AppColors.muted;
     return Expanded(
@@ -267,37 +330,35 @@ class _FaktTabBar extends StatelessWidget {
         label: label,
         child: Pressable(
           onTap: () => onSelect(i),
-          scale: 0.9,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+          scale: .94,
+          haptic: false,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: AnimatedContainer(
+            duration: reduceMotion ? Duration.zero : AppMotion.standard,
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: active
+                  ? AppColors.accent.withValues(alpha: .10)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 AnimatedScale(
-                  scale: active ? 1.15 : 1,
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOut,
-                  child: Icon(icon, color: color, size: 24),
+                  scale: active && !reduceMotion ? 1.08 : 1,
+                  duration: reduceMotion ? Duration.zero : AppMotion.standard,
+                  curve: Curves.easeOutBack,
+                  child: Icon(icon, color: color, size: 22),
                 ),
                 const SizedBox(height: 3),
-                AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 220),
+                Text(
+                  label,
+                  maxLines: 1,
                   style: TextStyle(
-                      color: color,
-                      fontSize: 10.5,
-                      fontWeight: active ? FontWeight.w800 : FontWeight.w600),
-                  child: Text(label),
-                ),
-                const SizedBox(height: 3),
-                // Indicateur animé sous l'onglet actif.
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOut,
-                  height: 3,
-                  width: active ? 18 : 0,
-                  decoration: BoxDecoration(
-                    color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(2),
+                    color: color,
+                    fontSize: 9.5,
+                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                   ),
                 ),
               ],
@@ -315,17 +376,25 @@ class _FaktTabBar extends StatelessWidget {
         label: 'Scanner une facture',
         child: Pressable(
           onTap: onScan,
-          scale: 0.9,
+          scale: .92,
+          borderRadius: BorderRadius.circular(20),
           child: Center(
             child: Container(
-              width: 52,
-              height: 52,
+              width: 54,
+              height: 54,
               decoration: BoxDecoration(
                 gradient: AppColors.brandGradient,
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: AppShadows.glow(AppColors.accent, strength: .5),
+                borderRadius: BorderRadius.circular(19),
+                border: Border.all(
+                  color: AppColors.text.withValues(alpha: .12),
+                ),
+                boxShadow: AppShadows.glow(AppColors.accent, strength: .34),
               ),
-              child: const Icon(Icons.camera_alt, color: AppColors.onAccent, size: 24),
+              child: const Icon(
+                Icons.document_scanner_rounded,
+                color: AppColors.onAccent,
+                size: 25,
+              ),
             ),
           ),
         ),

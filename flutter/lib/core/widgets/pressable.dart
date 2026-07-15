@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Enrobe un contenu tappable avec une micro-interaction : léger enfoncement
-/// (scale) + retour haptique. Rend toute l'app plus « vivante » et premium.
+import '../theme/app_theme.dart';
+
+/// Interaction unifiée : pression, clavier, focus et retour haptique.
 class Pressable extends StatefulWidget {
-  final Widget child;
-  final VoidCallback? onTap;
-  final double scale;
-  final bool haptic;
-  final BorderRadius? borderRadius;
   const Pressable({
     super.key,
     required this.child,
@@ -16,7 +12,15 @@ class Pressable extends StatefulWidget {
     this.scale = 0.96,
     this.haptic = true,
     this.borderRadius,
+    this.semanticLabel,
   });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+  final bool haptic;
+  final BorderRadius? borderRadius;
+  final String? semanticLabel;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -24,30 +28,73 @@ class Pressable extends StatefulWidget {
 
 class _PressableState extends State<Pressable> {
   bool _down = false;
+  bool _focused = false;
 
-  void _set(bool v) {
+  void _setDown(bool value) {
+    if (widget.onTap == null || _down == value) return;
+    setState(() => _down = value);
+  }
+
+  void _activate() {
     if (widget.onTap == null) return;
-    setState(() => _down = v);
+    if (widget.haptic) HapticFeedback.lightImpact();
+    widget.onTap!();
   }
 
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
-    return GestureDetector(
-      onTapDown: (_) => _set(true),
-      onTapCancel: () => _set(false),
-      onTapUp: (_) => _set(false),
-      onTap: enabled
-          ? () {
-              if (widget.haptic) HapticFeedback.lightImpact();
-              widget.onTap!();
-            }
-          : null,
-      child: AnimatedScale(
-        scale: _down ? widget.scale : 1,
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
-        child: widget.child,
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final radius = widget.borderRadius ?? BorderRadius.circular(AppRadius.md);
+
+    return Semantics(
+      button: enabled,
+      enabled: enabled,
+      label: widget.semanticLabel,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        mouseCursor: enabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
+        onShowFocusHighlight: (value) => setState(() => _focused = value),
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _activate();
+              return null;
+            },
+          ),
+        },
+        child: AnimatedContainer(
+          duration: reduceMotion ? Duration.zero : AppMotion.fast,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: _focused
+                ? Border.all(
+                    color: AppColors.accent.withValues(alpha: .8),
+                    width: 2,
+                  )
+                : null,
+          ),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: enabled ? (_) => _setDown(true) : null,
+            onTapCancel: enabled ? () => _setDown(false) : null,
+            onTapUp: enabled ? (_) => _setDown(false) : null,
+            onTap: enabled ? _activate : null,
+            child: AnimatedScale(
+              scale: _down && !reduceMotion ? widget.scale : 1,
+              duration: reduceMotion ? Duration.zero : AppMotion.fast,
+              curve: Curves.easeOutCubic,
+              child: widget.child,
+            ),
+          ),
+        ),
       ),
     );
   }
