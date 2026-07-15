@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Fond de page MyFakt : profondeur sombre et halos colorés très discrets.
+/// Fond de page MyFakt : profondeur sombre, halos colorés et grain lumineux.
+/// L'ambiance reste volontairement calme pour laisser les montants dominer.
 class FaktBackground extends StatelessWidget {
   const FaktBackground({
     super.key,
     required this.child,
     this.showTopGlow = true,
+    this.accent = AppColors.accent,
   });
 
   final Widget child;
   final bool showTopGlow;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -22,15 +25,21 @@ class FaktBackground extends StatelessWidget {
         children: [
           if (showTopGlow)
             const Positioned(
-              top: -150,
-              right: -110,
-              child: _AmbientOrb(color: AppColors.accent2, size: 300),
+              top: -170,
+              right: -120,
+              child: _AmbientOrb(color: AppColors.accent2, size: 330),
             ),
-          const Positioned(
-            top: 210,
-            left: -150,
-            child: _AmbientOrb(color: AppColors.accent, size: 270),
+          Positioned(
+            top: 180,
+            left: -175,
+            child: _AmbientOrb(color: accent, size: 310),
           ),
+          Positioned(
+            bottom: -220,
+            right: -180,
+            child: _AmbientOrb(color: accent, size: 360, opacity: .055),
+          ),
+          const Positioned.fill(child: _AmbientGrain()),
           child,
         ],
       ),
@@ -39,10 +48,15 @@ class FaktBackground extends StatelessWidget {
 }
 
 class _AmbientOrb extends StatelessWidget {
-  const _AmbientOrb({required this.color, required this.size});
+  const _AmbientOrb({
+    required this.color,
+    required this.size,
+    this.opacity = .09,
+  });
 
   final Color color;
   final double size;
+  final double opacity;
 
   @override
   Widget build(BuildContext context) {
@@ -53,10 +67,167 @@ class _AmbientOrb extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(
-            colors: [color.withValues(alpha: .09), color.withValues(alpha: 0)],
+            colors: [
+              color.withValues(alpha: opacity),
+              color.withValues(alpha: 0),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Trame à peine visible qui évite l'effet d'aplat numérique sans ajouter
+/// d'asset ni de coût d'animation permanent.
+class _AmbientGrain extends StatelessWidget {
+  const _AmbientGrain();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(child: CustomPaint(painter: _AmbientGrainPainter()));
+  }
+}
+
+class _AmbientGrainPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = Colors.white.withValues(alpha: .013);
+    const spacing = 22.0;
+    for (double y = 8; y < size.height; y += spacing) {
+      final offset = ((y / spacing).round().isEven) ? 8.0 : 18.0;
+      for (double x = offset; x < size.width; x += spacing) {
+        canvas.drawCircle(Offset(x, y), .65, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Cadre responsive commun : garde une largeur de lecture confortable sur les
+/// grands téléphones tout en conservant les marges compactes sur petits écrans.
+class FaktPageFrame extends StatelessWidget {
+  const FaktPageFrame({
+    super.key,
+    required this.child,
+    this.maxWidth = 620,
+    this.padding = const EdgeInsets.symmetric(horizontal: 20),
+  });
+
+  final Widget child;
+  final double maxWidth;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+/// Repère visuel compact utilisé pour expliquer un parcours ou matérialiser
+/// l'avancement d'un traitement sans spinner anxiogène.
+class FaktStepIndicator extends StatelessWidget {
+  const FaktStepIndicator({
+    super.key,
+    required this.labels,
+    required this.current,
+    this.color = AppColors.accent,
+  });
+
+  final List<String> labels;
+  final int current;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    if (labels.isEmpty) return const SizedBox.shrink();
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final active = current.clamp(0, labels.length - 1).toInt();
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: 'Étape ${active + 1} sur ${labels.length} : ${labels[active]}',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++) ...[
+              Expanded(
+                child: Column(
+                  children: [
+                    AnimatedContainer(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : AppMotion.standard,
+                      curve: AppMotion.enter,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: i <= active ? color : AppColors.surfaceTop,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        boxShadow: i == active
+                            ? AppShadows.glow(color, strength: .16)
+                            : const [],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.sm),
+                    Text(
+                      labels[i],
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: i <= active
+                            ? AppColors.textSoft
+                            : AppColors.muted,
+                        fontSize: 10.5,
+                        height: 1.15,
+                        fontWeight: i == active
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (i != labels.length - 1) const SizedBox(width: AppSpace.sm),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class FaktIconBadge extends StatelessWidget {
+  const FaktIconBadge({
+    super.key,
+    required this.icon,
+    this.color = AppColors.accent,
+    this.size = 44,
+  });
+
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(size * .32),
+        border: Border.all(color: color.withValues(alpha: .25)),
+      ),
+      child: Icon(icon, color: color, size: size * .48),
     );
   }
 }

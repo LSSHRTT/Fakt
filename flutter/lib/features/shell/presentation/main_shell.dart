@@ -280,12 +280,19 @@ class _FaktTabBar extends StatelessWidget {
         top: false,
         minimum: const EdgeInsets.fromLTRB(12, 7, 12, 10),
         child: Container(
-          height: 68,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+          height: 72,
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
           decoration: BoxDecoration(
-            color: AppColors.surfaceLow,
+            gradient: LinearGradient(
+              colors: [
+                AppColors.surfaceHigh.withValues(alpha: .96),
+                AppColors.surfaceLow.withValues(alpha: .98),
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.borderStrong),
             boxShadow: AppShadows.soft,
           ),
           child: Row(
@@ -331,7 +338,7 @@ class _FaktTabBar extends StatelessWidget {
         child: Pressable(
           onTap: () => onSelect(i),
           scale: .94,
-          haptic: false,
+          haptic: true,
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: AnimatedContainer(
             duration: reduceMotion ? Duration.zero : AppMotion.standard,
@@ -345,6 +352,17 @@ class _FaktTabBar extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                AnimatedContainer(
+                  width: active ? 18 : 4,
+                  height: 3,
+                  duration: reduceMotion ? Duration.zero : AppMotion.standard,
+                  curve: AppMotion.enter,
+                  decoration: BoxDecoration(
+                    color: active ? AppColors.accent : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                ),
+                const SizedBox(height: 3),
                 AnimatedScale(
                   scale: active && !reduceMotion ? 1.08 : 1,
                   duration: reduceMotion ? Duration.zero : AppMotion.standard,
@@ -379,21 +397,32 @@ class _FaktTabBar extends StatelessWidget {
           scale: .92,
           borderRadius: BorderRadius.circular(20),
           child: Center(
-            child: Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                gradient: AppColors.brandGradient,
-                borderRadius: BorderRadius.circular(19),
-                border: Border.all(
-                  color: AppColors.text.withValues(alpha: .12),
+            child: Transform.translate(
+              offset: const Offset(0, -8),
+              child: Container(
+                width: 60,
+                height: 60,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: AppColors.canvas,
+                  borderRadius: BorderRadius.circular(23),
+                  border: Border.all(color: AppColors.borderStrong),
                 ),
-                boxShadow: AppShadows.glow(AppColors.accent, strength: .34),
-              ),
-              child: const Icon(
-                Icons.document_scanner_rounded,
-                color: AppColors.onAccent,
-                size: 25,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: AppColors.brandGradient,
+                    borderRadius: BorderRadius.circular(19),
+                    border: Border.all(
+                      color: AppColors.text.withValues(alpha: .18),
+                    ),
+                    boxShadow: AppShadows.float(AppColors.accent),
+                  ),
+                  child: const Icon(
+                    Icons.document_scanner_rounded,
+                    color: AppColors.onAccent,
+                    size: 26,
+                  ),
+                ),
               ),
             ),
           ),

@@ -157,9 +157,15 @@ abstract final class AppSpace {
 }
 
 abstract final class AppMotion {
-  static const fast = Duration(milliseconds: 140);
-  static const standard = Duration(milliseconds: 260);
-  static const slow = Duration(milliseconds: 480);
+  static const instant = Duration(milliseconds: 90);
+  static const fast = Duration(milliseconds: 160);
+  static const standard = Duration(milliseconds: 300);
+  static const slow = Duration(milliseconds: 520);
+  static const entrance = Duration(milliseconds: 720);
+
+  static const Curve enter = Curves.easeOutCubic;
+  static const Curve emphasized = Curves.easeOutBack;
+  static const Curve exit = Curves.easeInCubic;
 }
 
 abstract final class AppShadows {
@@ -176,6 +182,19 @@ abstract final class AppShadows {
       color: color.withValues(alpha: strength),
       blurRadius: 34,
       offset: const Offset(0, 16),
+    ),
+  ];
+
+  static List<BoxShadow> float(Color color) => [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: .30),
+      blurRadius: 28,
+      offset: const Offset(0, 16),
+    ),
+    BoxShadow(
+      color: color.withValues(alpha: .16),
+      blurRadius: 30,
+      offset: const Offset(0, 10),
     ),
   ];
 }
