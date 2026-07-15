@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/visual_signature.dart';
 import '../data/auth_repository.dart';
 
 /// Onboarding minimal : on demande seulement le code postal (suffit à la
@@ -61,56 +63,74 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 500),
-                    child: FaktCard(
-                      tone: FaktCardTone.raised,
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Center(child: BobbingMascot(size: 92)),
-                          const SizedBox(height: 18),
-                          Text(
-                            'Des comparaisons adaptées à ta région',
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            'Ton code postal suffit. Il sert uniquement à comparer tes factures aux bons tarifs de référence.',
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: 22),
-                          TextField(
-                            controller: _postal,
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.done,
-                            maxLength: 5,
-                            decoration: InputDecoration(
-                              labelText: 'Code postal',
-                              prefixIcon: const Icon(
-                                Icons.location_on_outlined,
-                              ),
-                              errorText: _error,
+                    constraints: const BoxConstraints(maxWidth: 980),
+                    child: FaktSplitLayout(
+                      leading: const FaktPageHero(
+                        eyebrow: 'Une seule donnée',
+                        title: 'Le bon marché, au bon endroit',
+                        subtitle:
+                            'Ton code postal connecte la facture aux références locales pertinentes, sans demander ton adresse.',
+                        icon: Icons.location_searching_rounded,
+                        tone: FaktSceneTone.calm,
+                        trailing: BobbingMascot(size: 82),
+                        footer: FaktSignalRail(
+                          labels: ['Région', 'Tarifs', 'Comparaison'],
+                          active: 0,
+                          color: AppColors.accent2,
+                        ),
+                      ),
+                      content: FaktCard(
+                        tone: FaktCardTone.raised,
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const FaktPill(
+                              label: 'Configuration privée',
+                              icon: Icons.shield_outlined,
+                              color: AppColors.accent,
                             ),
-                            onSubmitted: (_) => _save(),
-                          ),
-                          const SizedBox(height: 14),
-                          FaktButton(
-                            onPressed: _save,
-                            loading: _saving,
-                            icon: Icons.arrow_forward_rounded,
-                            label: 'Commencer',
-                          ),
-                          const SizedBox(height: 14),
-                          const FaktNotice(
-                            message:
-                                'MyFakt ne demande ni adresse complète, ni accès à tes contacts.',
-                            icon: Icons.shield_outlined,
-                          ),
-                        ],
+                            const SizedBox(height: 18),
+                            Text(
+                              'Ta zone de comparaison',
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Cinq chiffres suffisent pour personnaliser les futurs repères marché.',
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: 22),
+                            TextField(
+                              controller: _postal,
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.done,
+                              maxLength: 5,
+                              decoration: InputDecoration(
+                                labelText: 'Code postal',
+                                prefixIcon: const Icon(
+                                  Icons.location_on_outlined,
+                                ),
+                                errorText: _error,
+                              ),
+                              onSubmitted: (_) => _save(),
+                            ),
+                            const SizedBox(height: 14),
+                            FaktButton(
+                              onPressed: _save,
+                              loading: _saving,
+                              icon: Icons.arrow_forward_rounded,
+                              label: 'Commencer',
+                            ),
+                            const SizedBox(height: 14),
+                            const FaktNotice(
+                              message:
+                                  'MyFakt ne demande ni adresse complète, ni accès à tes contacts.',
+                              icon: Icons.shield_outlined,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -3,6 +3,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/pressable.dart';
+import '../../../core/widgets/visual_signature.dart';
 
 /// Écran Premium (paywall) — orienté conversion, mais honnête : l'accroche
 /// d'aversion à la perte n'utilise que les **vraies** économies déjà repérées
@@ -140,108 +141,40 @@ class _PaywallScreenState extends State<PaywallScreen> {
   }
 
   Widget _hero(BuildContext context, bool hasSavings, int? savings) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.premium.withValues(alpha: .18),
-            AppColors.accent.withValues(alpha: .08),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.premium.withValues(alpha: .4)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.premium.withValues(alpha: .22),
-            blurRadius: 30,
-            offset: const Offset(0, 16),
-          ),
-        ],
-      ),
-      child: Column(
+    final title = hasSavings
+        ? 'Protège les $savings € déjà repérés'
+        : 'Ton budget passe en pilote automatique';
+    final subtitle = hasSavings
+        ? 'MyFakt a trouvé ce potentiel réel. Premium surveille ensuite chaque contrat pour t’aider à le conserver.'
+        : 'Scans, alertes, historique et décisions réunis dans un seul système de vigilance.';
+
+    return FaktPageHero(
+      eyebrow: 'MyFakt Premium',
+      title: title,
+      subtitle: subtitle,
+      icon: Icons.auto_awesome_rounded,
+      tone: FaktSceneTone.premium,
+      trailing: const FaktMascot(size: 72),
+      footer: Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
-          const FaktMascot(size: 56),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.premium, Color(0xFFF59E0B)],
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Text(
-              '★ PREMIUM',
-              style: TextStyle(
-                color: Color(0xFF1A1303),
-                fontWeight: FontWeight.w800,
-                fontSize: 11,
-                letterSpacing: .6,
-              ),
-            ),
+          const FaktPill(
+            label: '7 jours offerts',
+            icon: Icons.bolt_rounded,
+            color: AppColors.premium,
           ),
-          const SizedBox(height: 12),
+          const FaktPill(
+            label: 'Annulation libre',
+            icon: Icons.check_circle_outline_rounded,
+            color: AppColors.accent,
+          ),
           if (hasSavings)
-            RichText(
-              textAlign: TextAlign.center,
-              text: TextSpan(
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  height: 1.25,
-                ),
-                children: [
-                  const TextSpan(text: 'Tu laisses filer '),
-                  TextSpan(
-                    text: '$savings €',
-                    style: const TextStyle(color: AppColors.premium),
-                  ),
-                  const TextSpan(text: ' par an'),
-                ],
-              ),
-            )
-          else
-            Text(
-              'Économise sur toutes tes factures',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
+            const FaktPill(
+              label: 'Potentiel vérifié',
+              icon: Icons.verified_outlined,
+              color: AppColors.accent2,
             ),
-          const SizedBox(height: 6),
-          Text(
-            hasSavings
-                ? 'MyFakt a déjà repéré ces économies. Premium t\'aide à les empocher — et à les garder.'
-                : 'Débloque tout le potentiel de MyFakt.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted, fontSize: 13),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.premium.withValues(alpha: .14),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.local_offer_outlined,
-                  color: AppColors.premium,
-                  size: 15,
-                ),
-                SizedBox(width: 6),
-                Text(
-                  '−67% avec l\'abonnement annuel',
-                  style: TextStyle(
-                    color: AppColors.premium,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -402,14 +335,25 @@ class _PaywallScreenState extends State<PaywallScreen> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 16, 10, 13),
         decoration: BoxDecoration(
-          color: active
-              ? AppColors.premium.withValues(alpha: .08)
-              : Colors.transparent,
+          gradient: active
+              ? LinearGradient(
+                  colors: [
+                    AppColors.premium.withValues(alpha: .18),
+                    AppColors.premium.withValues(alpha: .04),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          color: active ? null : AppColors.surfaceLow,
           border: Border.all(
             color: active ? AppColors.premium : AppColors.border,
             width: 1.5,
           ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          boxShadow: active
+              ? AppShadows.glow(AppColors.premium, strength: .16)
+              : const [],
         ),
         child: Stack(
           clipBehavior: Clip.none,

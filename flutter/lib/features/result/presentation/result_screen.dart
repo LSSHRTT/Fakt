@@ -134,7 +134,6 @@ class ResultScreen extends StatelessWidget {
                     _ComparisonBars(
                       user: c.annualCostUser,
                       market: c.marketAvgAnnual,
-                      accent: accent,
                     ),
                     const Divider(height: 24),
                     _CompareRow(
@@ -617,15 +616,10 @@ class _CategoryChip extends StatelessWidget {
 }
 
 class _ComparisonBars extends StatelessWidget {
-  const _ComparisonBars({
-    required this.user,
-    required this.market,
-    required this.accent,
-  });
+  const _ComparisonBars({required this.user, required this.market});
 
   final num? user;
   final num? market;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -656,7 +650,9 @@ class _ComparisonBars extends StatelessWidget {
                   duration: reduceMotion ? Duration.zero : AppMotion.slow,
                   curve: AppMotion.enter,
                   builder: (_, value, __) => FractionallySizedBox(
-                    widthFactor: value.clamp(.02, 1).toDouble(),
+                    widthFactor: value <= 0
+                        ? 0
+                        : value.clamp(.02, 1).toDouble(),
                     child: ColoredBox(color: color),
                   ),
                 ),
@@ -669,7 +665,7 @@ class _ComparisonBars extends StatelessWidget {
 
     return Column(
       children: [
-        bar('Toi', userFraction, accent),
+        bar('Toi', userFraction, AppColors.accent),
         const SizedBox(height: 10),
         bar('Marché', marketFraction, AppColors.accent2),
       ],

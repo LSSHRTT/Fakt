@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/visual_signature.dart';
 
 /// Écran Réglages : compte, déconnexion et suppression de compte.
 /// La suppression (exigence Apple App Store + RGPD art.17) passe par une
@@ -99,45 +100,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            if (widget.email != null) ...[
-              FaktCard(
-                tone: FaktCardTone.brand,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: AppColors.accent.withValues(alpha: .13),
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                      child: const Icon(
-                        Icons.person_outline_rounded,
-                        color: AppColors.accent,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Ton espace MyFakt',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 3),
+            FaktScene(
+              tone: FaktSceneTone.calm,
+              minHeight: 72,
+              radius: AppRadius.lg,
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  const FaktIconBadge(
+                    icon: Icons.tune_rounded,
+                    color: AppColors.accent2,
+                    size: 40,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ton espace, tes règles',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        if (widget.email != null) ...[
+                          const SizedBox(height: 4),
                           Text(
                             widget.email!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
-                      ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-            ],
+            ),
+            const SizedBox(height: 10),
             FaktSettingsGroup(
               title: 'MyFakt+',
               children: [

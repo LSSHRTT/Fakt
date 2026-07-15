@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/visual_signature.dart';
 import '../../../core/engagement/engagement_service.dart';
 import '../../../core/usage/usage_service.dart';
 import '../../extraction/domain/bill.dart';
@@ -130,6 +132,25 @@ class _LetterScreenState extends State<LetterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              FaktPageHero(
+                eyebrow: 'Document prêt à agir',
+                title: 'Une lettre claire, sans page blanche',
+                subtitle:
+                    'Les données déjà lues préparent le document. Tu vérifies, MyFakt compose le PDF.',
+                icon: Icons.edit_document,
+                tone: FaktSceneTone.brand,
+                trailing: const FaktDocumentVisual(
+                  width: 92,
+                  height: 118,
+                  label: 'PDF',
+                ),
+                footer: FaktSignalRail(
+                  labels: const ['Informations', 'Vérification', 'PDF'],
+                  active: _generating ? 2 : 1,
+                  color: AppColors.accent,
+                ),
+              ),
+              const SizedBox(height: 18),
               FaktNotice(
                 title: 'Prise d\'effet estimée : $_effectiveDate',
                 message:
@@ -156,16 +177,25 @@ class _LetterScreenState extends State<LetterScreen> {
                   children: [
                     _field(_name, 'Nom et prénom'),
                     _field(_address, 'Adresse'),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: _field(_postal, 'Code postal'),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(flex: 3, child: _field(_city, 'Ville')),
-                      ],
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final stacked =
+                            constraints.maxWidth < 340 ||
+                            MediaQuery.textScalerOf(context).scale(1) > 1.2;
+                        final postal = _field(_postal, 'Code postal');
+                        final city = _field(_city, 'Ville');
+                        if (stacked) {
+                          return Column(children: [postal, city]);
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 2, child: postal),
+                            const SizedBox(width: 12),
+                            Expanded(flex: 3, child: city),
+                          ],
+                        );
+                      },
                     ),
                     _field(_contract, 'N° de contrat / client'),
                     _field(
