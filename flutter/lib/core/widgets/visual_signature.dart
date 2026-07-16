@@ -74,8 +74,8 @@ class _FaktSceneState extends State<FaktScene>
               final textScale = MediaQuery.textScalerOf(context).scale(1);
               final compactVisual =
                   constraints.maxWidth < 520 || textScale > 1.2;
-              final visualOpacity = compactVisual ? .52 : 1.0;
-              final horizontalShift = compactVisual ? .18 : 0.0;
+              final visualOpacity = compactVisual ? .34 : .48;
+              final plotStartFactor = compactVisual ? .62 : .56;
 
               return Container(
                 decoration: BoxDecoration(
@@ -101,7 +101,7 @@ class _FaktSceneState extends State<FaktScene>
                         palette: palette,
                         progress: _animation.value,
                         visualOpacity: visualOpacity,
-                        horizontalShift: horizontalShift,
+                        plotStartFactor: plotStartFactor,
                       ),
                       child: Stack(
                         children: [
@@ -193,20 +193,19 @@ class _FaktScenePainter extends CustomPainter {
     required this.palette,
     required this.progress,
     required this.visualOpacity,
-    required this.horizontalShift,
+    required this.plotStartFactor,
   });
 
   final _ScenePalette palette;
   final double progress;
   final double visualOpacity;
-  final double horizontalShift;
+  final double plotStartFactor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = progress.clamp(0.0, 1.0);
     final opacity = visualOpacity.clamp(0.0, 1.0);
-    final shift = size.width * horizontalShift;
-    final glowCenter = Offset(size.width * .8 + shift, size.height * .36);
+    final glowCenter = Offset(size.width * .8, size.height * .36);
     final glowRadius = size.longestSide * .58;
 
     final glow = Paint()
@@ -219,10 +218,10 @@ class _FaktScenePainter extends CustomPainter {
     canvas.drawCircle(glowCenter, glowRadius, glow);
 
     final plot = Rect.fromLTRB(
-      size.width * .4 + shift,
-      size.height * .16,
-      size.width * .96 + shift,
-      size.height * .86,
+      size.width * plotStartFactor,
+      size.height * .18,
+      size.width * .94,
+      size.height * .82,
     );
     final ledger = Paint()
       ..color = Colors.white.withValues(alpha: .045 * p * opacity)
@@ -333,7 +332,7 @@ class _FaktScenePainter extends CustomPainter {
     )..layout();
     currency.paint(
       canvas,
-      Offset(size.width - currency.width - 16 + shift, size.height * .04),
+      Offset(size.width - currency.width - 18, size.height * .06),
     );
   }
 
@@ -342,7 +341,7 @@ class _FaktScenePainter extends CustomPainter {
       oldDelegate.progress != progress ||
       oldDelegate.palette != palette ||
       oldDelegate.visualOpacity != visualOpacity ||
-      oldDelegate.horizontalShift != horizontalShift;
+      oldDelegate.plotStartFactor != plotStartFactor;
 }
 
 /// En-tête éditorial posé dans une [FaktScene]. Il garde une hiérarchie forte
@@ -370,83 +369,115 @@ class FaktPageHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = _ScenePalette.fromTone(tone);
+
+    Widget editorial({required bool compact}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            eyebrow.toUpperCase(),
+            style: TextStyle(
+              color: palette.primary,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.4,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpace.sm),
+        ExcludeSemantics(
+          child: Text(
+            title,
+            style: compact
+                ? Theme.of(context).textTheme.titleLarge
+                : Theme.of(context).textTheme.headlineMedium,
+          ),
+        ),
+        const SizedBox(height: AppSpace.sm),
+        ExcludeSemantics(
+          child: Text(
+            subtitle,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: AppColors.textSoft),
+          ),
+        ),
+        if (footer != null) ...[const SizedBox(height: AppSpace.lg), footer!],
+      ],
+    );
+
+    Widget constrainedTrailing({required bool compact}) => SizedBox(
+      width: compact ? 72 : 96,
+      height: compact ? 72 : 96,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topRight,
+        child: trailing,
+      ),
+    );
+
     return Semantics(
       container: true,
       label: '$eyebrow. $title. $subtitle',
-      child: FaktScene(
-        tone: tone,
-        minHeight: 190,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final textScale = MediaQuery.textScalerOf(context).scale(1);
-                final stackHeader =
-                    constraints.maxWidth < 360 || textScale > 1.2;
-                final badge = ExcludeSemantics(
-                  child: _FinanceIconBadge(icon: icon, color: palette.primary),
-                );
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: SizedBox(
+            width: double.infinity,
+            child: FaktScene(
+              tone: tone,
+              minHeight: 0,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final textScale = MediaQuery.textScalerOf(context).scale(1);
+                  final compact =
+                      constraints.maxWidth < 540 || textScale > 1.15;
+                  final badge = ExcludeSemantics(
+                    child: _FinanceIconBadge(
+                      icon: icon,
+                      color: palette.primary,
+                    ),
+                  );
 
-                if (stackHeader) {
-                  return Column(
+                  if (compact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            badge,
+                            if (trailing != null) ...[
+                              const Spacer(),
+                              constrainedTrailing(compact: true),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: AppSpace.md),
+                        editorial(compact: true),
+                      ],
+                    );
+                  }
+
+                  return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       badge,
+                      const SizedBox(width: AppSpace.lg),
+                      Expanded(child: editorial(compact: false)),
                       if (trailing != null) ...[
-                        const SizedBox(height: AppSpace.sm),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: trailing!,
-                        ),
+                        const SizedBox(width: AppSpace.lg),
+                        constrainedTrailing(compact: false),
                       ],
                     ],
                   );
-                }
-
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    badge,
-                    const Spacer(),
-                    if (trailing != null) trailing!,
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: AppSpace.xl),
-            ExcludeSemantics(
-              child: Text(
-                eyebrow.toUpperCase(),
-                style: TextStyle(
-                  color: palette.primary,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.4,
-                ),
+                },
               ),
             ),
-            const SizedBox(height: AppSpace.sm),
-            ExcludeSemantics(
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-            ),
-            const SizedBox(height: AppSpace.sm),
-            ExcludeSemantics(
-              child: Text(
-                subtitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: AppColors.textSoft),
-              ),
-            ),
-            if (footer != null) ...[
-              const SizedBox(height: AppSpace.lg),
-              footer!,
-            ],
-          ],
+          ),
         ),
       ),
     );

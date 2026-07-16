@@ -771,3 +771,13 @@ Cette vague relie les alertes à des données réellement enregistrées, sans cr
 * **Honnêteté produit** : `quota_reset` n’est pas activé et son réglage est désactivé tant qu’aucune date serveur fiable de renouvellement n’existe.
 
 **Déploiement requis après fusion** : appliquer la migration `0024`, déployer `generate-smart-alerts`, `dispatch-alerts` et la nouvelle version de `watch-prices`, puis configurer `SMART_ALERTS_CRON_SECRET` (Edge Functions), les secrets Vault `smart_alerts_cron_secret` et `project_url`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY`, `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT=production` et, pour Android futur, `FIREBASE_SERVICE_ACCOUNT_JSON`. Un test APNs sur iPhone signé et un build TestFlight restent nécessaires : ils ne sont pas reproductibles dans le sandbox Linux.
+
+
+## 32. Passe de finition responsive — héros et superpositions (maj 2026-07-16)
+
+Correction transversale de la composition Flutter après revue visuelle sur téléphone et tablette, sans changement métier ni palette :
+* **Héros financiers plafonnés à 760 px** et restructurés : badge, contenu éditorial et illustration partagent désormais une grille cohérente sur écran large ; sur mobile ou avec texte agrandi, l’en-tête se compacte sans créer de grande zone vide.
+* **Illustrations trailing contraintes** à une zone sûre avec `FittedBox` afin que mascotte et aperçu de document ne réduisent plus la place du texte et ne débordent pas.
+* **Décor financier contenu** : suppression du décalage hors cadre, graphique limité à la partie droite (56–94 %, ou 62–94 % en compact) et opacité réduite. La grille, la courbe et le symbole € ne paraissent plus accidentellement tronqués.
+* **Historique adaptatif en hauteur** : héros complet uniquement quand le viewport le permet, variante condensée sous 720 px ou avec texte agrandi, champ de recherche et cartes plafonnés à 760 px pour préserver une largeur de lecture professionnelle sur tablette.
+* **Paywall sans chevauchement** : le ruban « MEILLEURE OFFRE » revient dans le flux de la carte, avec le même espace réservé sur les deux offres ; suppression du `Positioned` négatif.
