@@ -47,10 +47,71 @@ workflows:
         script: flutter pub get
       - name: Générer le code (freezed / json_serializable)
         script: dart run build_runner build --delete-conflicting-outputs
-      - name: Signature iOS (crée certificat + profil App Store via l'API)
+      - name: Signature iOS (active Push + crée certificat/profil App Store)
         script: |
           set -e
           keychain initialize
+          # La cible Runner embarque aps-environment : l'App ID Apple doit donc
+          # activer Push Notifications AVANT la création du profil App Store.
+          bundle_ids_json="$(app-store-connect bundle-ids list \
+            --bundle-id-identifier "$BUNDLE_ID" \
+            --strict-match-identifier \
+            --json)"
+          bundle_count="$(python3 -c '
+          import json, sys
+          items = json.load(sys.stdin)
+          print(len(items))
+          ' <<< "$bundle_ids_json")"
+          if [ "$bundle_count" -eq 0 ]; then
+            # Conserve le comportement de bootstrap de fetch-signing-files
+            # lorsqu'un nouvel App ID est utilisé.
+            app-store-connect bundle-ids create "$BUNDLE_ID" || true
+            bundle_ids_json="$(app-store-connect bundle-ids list \
+              --bundle-id-identifier "$BUNDLE_ID" \
+              --strict-match-identifier \
+              --json)"
+          fi
+          bundle_resource_id="$(python3 -c '
+          import json, sys
+          items = json.load(sys.stdin)
+          print(items[0]["id"]) if len(items) == 1 else sys.exit(
+              f"App ID attendu: 1, trouvé: {len(items)}"
+          )
+          ' <<< "$bundle_ids_json")"
+          capabilities_json="$(app-store-connect bundle-ids capabilities \
+            "$bundle_resource_id" --json)"
+          push_enabled="$(python3 -c '
+          import json, sys
+          capabilities = json.load(sys.stdin)
+          enabled = any(
+              item.get("attributes", {}).get("capabilityType") == "PUSH_NOTIFICATIONS"
+              for item in capabilities
+          )
+          print("true" if enabled else "false")
+          ' <<< "$capabilities_json")"
+          if [ "$push_enabled" = "true" ]; then
+            echo "Push Notifications est déjà activé pour $BUNDLE_ID."
+          elif ! app-store-connect bundle-ids enable-capabilities \
+            "$bundle_resource_id" \
+            --capability "Push Notifications"; then
+            # Un build concurrent a pu activer la capacité entre la lecture et
+            # l'écriture. On ne tolère l'erreur que si Apple confirme cet état.
+            capabilities_json="$(app-store-connect bundle-ids capabilities \
+              "$bundle_resource_id" --json)"
+            push_enabled="$(python3 -c '
+          import json, sys
+          capabilities = json.load(sys.stdin)
+          enabled = any(
+              item.get("attributes", {}).get("capabilityType") == "PUSH_NOTIFICATIONS"
+              for item in capabilities
+          )
+          print("true" if enabled else "false")
+          ' <<< "$capabilities_json")"
+            if [ "$push_enabled" != "true" ]; then
+              echo "Impossible d'activer Push Notifications pour $BUNDLE_ID." >&2
+              exit 1
+            fi
+          fi
           # Clé privée de distribution FIXE (secret Codemagic, base64) réutilisée
           # à chaque build : Apple limite à 2 certificats de distribution, donc on
           # ne doit PAS en recréer un nouveau à chaque fois. Avec une clé stable,
@@ -60,7 +121,8 @@ workflows:
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
             --certificate-key=@file:/tmp/dist_key.pem \
-            --create
+            --create \
+            --delete-stale-profiles
           keychain add-certificates
           xcode-project use-profiles
       - name: Build IPA (release, signé App Store)
