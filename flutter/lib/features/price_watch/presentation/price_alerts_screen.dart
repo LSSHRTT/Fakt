@@ -69,7 +69,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                     'Veille active. Les hausses ne passent plus inaperçues.',
                 child: Row(
                   children: [
-                    FaktRadarVisual(size: 86),
+                    FaktMarketPulseVisual(size: 86),
                     SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -87,7 +87,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                           ),
                           SizedBox(height: 6),
                           Text(
-                            'Ton radar prix',
+                            'Tes prix sous contrôle',
                             style: TextStyle(
                               color: AppColors.text,
                               fontSize: 20,
@@ -185,7 +185,7 @@ class _AlertCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const FaktRadarVisual(
+              const FaktMarketPulseVisual(
                 size: 74,
                 color: AppColors.danger,
                 alert: true,
@@ -271,7 +271,7 @@ class _EmptyState extends StatelessWidget {
     return ListView(
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.18),
-        const Center(child: FaktRadarVisual(size: 118)),
+        const Center(child: FaktMarketPulseVisual(size: 118)),
         const SizedBox(height: AppSpace.lg),
         const Center(
           child: Text(
