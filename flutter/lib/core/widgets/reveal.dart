@@ -41,10 +41,21 @@ class _FadeSlideInState extends State<FadeSlideIn>
     ),
   );
 
+  bool _motionConfigured = false;
+
   @override
-  void initState() {
-    super.initState();
-    _c.forward();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      _c.value = 1;
+      _c.stop();
+      _motionConfigured = true;
+    } else if (!_motionConfigured) {
+      _motionConfigured = true;
+      _c.forward();
+    }
   }
 
   @override

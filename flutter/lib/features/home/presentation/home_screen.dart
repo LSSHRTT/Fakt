@@ -8,6 +8,7 @@ import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 import '../../../core/widgets/skeleton.dart';
+import '../../../core/widgets/visual_signature.dart';
 import '../data/dashboard_repository.dart';
 import '../domain/spending_summary.dart';
 
@@ -184,52 +185,99 @@ class _ScanJourney extends StatelessWidget {
       (Icons.auto_awesome_rounded, 'Comprends', 'Lecture claire'),
       (Icons.savings_outlined, 'Décide', 'Action concrète'),
     ];
+
+    Widget step(int i, {required bool horizontal}) {
+      final badge = FaktIconBadge(
+        icon: steps[i].$1,
+        size: 38,
+        color: i == 2 ? AppColors.accent2 : AppColors.accent,
+      );
+      final copy = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: horizontal
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        children: [
+          Text(
+            steps[i].$2,
+            textAlign: horizontal ? TextAlign.left : TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.text,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            steps[i].$3,
+            textAlign: horizontal ? TextAlign.left : TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(fontSize: 10.5),
+          ),
+        ],
+      );
+      if (horizontal) {
+        return Row(
+          children: [
+            badge,
+            const SizedBox(width: 12),
+            Expanded(child: copy),
+          ],
+        );
+      }
+      return Column(children: [badge, const SizedBox(height: 8), copy]);
+    }
+
     return FaktCard(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < steps.length; i++) ...[
-            Expanded(
-              child: Column(
-                children: [
-                  FaktIconBadge(
-                    icon: steps[i].$1,
-                    size: 38,
-                    color: i == 2 ? AppColors.accent2 : AppColors.accent,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final vertical =
+              constraints.maxWidth < 330 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.3;
+          if (vertical) {
+            return Column(
+              children: [
+                for (var i = 0; i < steps.length; i++) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
+                    ),
+                    child: step(i, horizontal: true),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    steps[i].$2,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.text,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
+                  if (i != steps.length - 1)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 3),
+                      child: Icon(
+                        Icons.arrow_downward_rounded,
+                        color: AppColors.borderStrong,
+                        size: 15,
+                      ),
+                    ),
+                ],
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < steps.length; i++) ...[
+                Expanded(child: step(i, horizontal: false)),
+                if (i != steps.length - 1)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 18),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      color: AppColors.borderStrong,
+                      size: 16,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    steps[i].$3,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(fontSize: 10.5),
-                  ),
-                ],
-              ),
-            ),
-            if (i != steps.length - 1)
-              Padding(
-                padding: const EdgeInsets.only(top: 18),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  color: AppColors.borderStrong,
-                  size: 16,
-                ),
-              ),
-          ],
-        ],
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -362,8 +410,9 @@ class _DashCard extends StatelessWidget {
     return Semantics(
       label: '$savings euros d’économies trouvées par an sur $bills factures',
       container: true,
-      child: FaktCard(
-        tone: FaktCardTone.brand,
+      child: FaktScene(
+        tone: FaktSceneTone.brand,
+        minHeight: 230,
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

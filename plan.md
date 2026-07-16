@@ -742,3 +742,15 @@ Nouvelle passe transversale sur l’application Flutter, centrée sur la lisibil
 * **Scan guidé** : choix caméra/import transformé en deux parcours explicites, garanties de confidentialité visibles, progression Prépare → Envoie → Analyse → Décide, attente plus informative et transitions réduites si l’utilisateur désactive les animations.
 * **Résultat orienté décision** : verdict et contexte avant les preuves, hero économie enrichi (équivalent mensuel), comparaison sous forme de barres, alternatives plus identifiables, prochaine étape clarifiée et dock d’action persistant (changer/lettre) pour éviter de chercher le CTA en bas de page.
 * **Accessibilité / sobriété** : conservation des libellés métier, zones tactiles et sémantiques existantes, reduced motion étendu à la jauge et aux nouveaux compteurs, aucune animation ambiante infinie.
+
+
+## 30. Direction graphique signature — réseau de vigilance (maj 2026-07-15)
+
+Passe graphique transversale au-delà du polish de composants :
+* **Langage visuel signature** : création de `visual_signature.dart` avec scènes orbitales dessinées en `CustomPainter`, réseau de nœuds, halos, icônes en orbite, radar de vigilance, document PDF vivant, rail de signaux et layouts éditoriaux responsives.
+* **Mouvement responsable** : révélation graphique courte uniquement, arrêt immédiat avec `disableAnimations`, isolation en `RepaintBoundary` et absence de boucle décorative permanente.
+* **Accueil / Premium** : héros économies intégré à la nouvelle scène de marque; Premium devient un univers solaire or avec bénéfices, potentiel réel et sélection de plan plus dimensionnelle.
+* **Historique / Alertes** : historique transformé en mémoire visuelle des contrats avec rail de progression et cartes adaptatives; surveillance structurée comme un radar avec signal de hausse et métriques prioritaires.
+* **Auth / Onboarding** : compositions immersives en deux panneaux sur grand écran, linéaires sur mobile, pour raconter Facture → Lecture → Marché → Action sans ajouter de friction au login OTP ou au code postal.
+* **Réglages / Lettres** : centre de contrôle compact et document de résiliation matérialisé graphiquement; formulaire code postal/ville désormais adaptatif au petit écran et au texte agrandi.
+* **Continuité métier** : aucune donnée décorative inventée; prix Premium, économies, alertes, quotas, callbacks, validations et avertissements juridiques restent issus des mêmes sources et règles.

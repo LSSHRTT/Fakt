@@ -7,7 +7,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/skeleton.dart';
+import '../../../core/widgets/visual_signature.dart';
 import '../../actions/presentation/letter_screen.dart';
 import '../../result/presentation/result_screen.dart';
 import '../data/history_repository.dart';
@@ -178,6 +180,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final compact =
+        MediaQuery.viewInsetsOf(context).bottom > 0 ||
+        MediaQuery.sizeOf(context).height < 620;
     final euro = NumberFormat.currency(
       locale: 'fr_FR',
       symbol: '€',
@@ -206,6 +211,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
       body: FaktBackground(
         child: Column(
           children: [
+            if (!compact)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: FaktPageHero(
+                  eyebrow: 'Mémoire budget',
+                  title: 'Chaque facture devient un signal',
+                  subtitle:
+                      'Retrouve tes contrats, observe leur trajectoire et reviens sur chaque décision importante.',
+                  icon: Icons.timeline_rounded,
+                  tone: FaktSceneTone.calm,
+                  footer: FaktSignalRail(
+                    labels: ['Scan', 'Analyse', 'Suivi', 'Décision'],
+                    active: 2,
+                    color: AppColors.accent2,
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: TextField(
@@ -324,50 +346,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             final style = BillCategoryStyle.fromKey(
                               b['category'],
                             );
-                            return Material(
-                              color: AppColors.surface,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
-                                ),
-                                side: const BorderSide(color: AppColors.border),
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: ListTile(
-                                onTap: () => _onTapBill(b),
-                                leading: style.avatar(),
-                                title: Text(
+                            return _HistoryBillCard(
+                              provider:
                                   b['provider_raw_name'] ??
-                                      'Fournisseur inconnu',
-                                ),
-                                subtitle: Text(
-                                  [
-                                    style.label,
-                                    if (date != null)
-                                      DateFormat('dd/MM/yyyy').format(date),
-                                  ].join(' · '),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      amount == null
-                                          ? '—'
-                                          : euro.format(amount),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const Icon(
-                                      Icons.chevron_right,
-                                      color: AppColors.muted,
-                                      size: 20,
-                                    ),
-                                  ],
-                                ),
-                              ),
+                                  'Fournisseur inconnu',
+                              category: style.label,
+                              date: date,
+                              amount: amount == null
+                                  ? '—'
+                                  : euro.format(amount),
+                              avatar: style.avatar(),
+                              onTap: () => _onTapBill(b),
                             );
                           },
                         ),
@@ -383,6 +372,141 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HistoryBillCard extends StatelessWidget {
+  const _HistoryBillCard({
+    required this.provider,
+    required this.category,
+    required this.date,
+    required this.amount,
+    required this.avatar,
+    required this.onTap,
+  });
+
+  final String provider;
+  final String category;
+  final DateTime? date;
+  final String amount;
+  final Widget avatar;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: FaktCard(
+        padding: const EdgeInsets.all(14),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final stacked = constraints.maxWidth < 330 || textScale > 1.25;
+            final details = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  provider,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FaktPill(
+                      label: category,
+                      color: AppColors.accent2,
+                      compact: true,
+                    ),
+                    if (date != null)
+                      Text(
+                        DateFormat('dd/MM/yyyy').format(date!),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ],
+            );
+
+            final price = Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  amount,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 17,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: AppColors.accent,
+                  size: 18,
+                ),
+              ],
+            );
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    avatar,
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Container(
+                        width: 11,
+                        height: 11,
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.surface,
+                            width: 2,
+                          ),
+                          boxShadow: AppShadows.glow(
+                            AppColors.accent,
+                            strength: .2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: stacked
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            details,
+                            const SizedBox(height: 10),
+                            price,
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(child: details),
+                            const SizedBox(width: 12),
+                            price,
+                          ],
+                        ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

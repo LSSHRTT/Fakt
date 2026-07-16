@@ -152,53 +152,109 @@ class FaktStepIndicator extends StatelessWidget {
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final active = current.clamp(0, labels.length - 1).toInt();
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+
     return Semantics(
       container: true,
-      liveRegion: true,
       label: 'Étape ${active + 1} sur ${labels.length} : ${labels[active]}',
       child: ExcludeSemantics(
-        child: Row(
-          children: [
-            for (var i = 0; i < labels.length; i++) ...[
-              Expanded(
-                child: Column(
-                  children: [
-                    AnimatedContainer(
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : AppMotion.standard,
-                      curve: AppMotion.enter,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: i <= active ? color : AppColors.surfaceTop,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                        boxShadow: i == active
-                            ? AppShadows.glow(color, strength: .16)
-                            : const [],
-                      ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final vertical = constraints.maxWidth < 300 || textScale > 1.35;
+            if (vertical) {
+              return Column(
+                children: [
+                  for (var i = 0; i < labels.length; i++)
+                    Row(
+                      children: [
+                        AnimatedContainer(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : AppMotion.standard,
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: i <= active ? color : AppColors.surfaceTop,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: i <= active
+                                  ? color
+                                  : AppColors.borderStrong,
+                            ),
+                            boxShadow: i == active
+                                ? AppShadows.glow(color, strength: .16)
+                                : const [],
+                          ),
+                        ),
+                        const SizedBox(width: AppSpace.md),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            child: Text(
+                              labels[i],
+                              style: TextStyle(
+                                color: i <= active
+                                    ? AppColors.textSoft
+                                    : AppColors.muted,
+                                fontSize: 11.5,
+                                fontWeight: i == active
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: AppSpace.sm),
-                    Text(
-                      labels[i],
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: i <= active
-                            ? AppColors.textSoft
-                            : AppColors.muted,
-                        fontSize: 10.5,
-                        height: 1.15,
-                        fontWeight: i == active
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                      ),
+                ],
+              );
+            }
+
+            return Row(
+              children: [
+                for (var i = 0; i < labels.length; i++) ...[
+                  Expanded(
+                    child: Column(
+                      children: [
+                        AnimatedContainer(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : AppMotion.standard,
+                          curve: AppMotion.enter,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: i <= active ? color : AppColors.surfaceTop,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            boxShadow: i == active
+                                ? AppShadows.glow(color, strength: .16)
+                                : const [],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.sm),
+                        Text(
+                          labels[i],
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: i <= active
+                                ? AppColors.textSoft
+                                : AppColors.muted,
+                            fontSize: 10.5,
+                            height: 1.15,
+                            fontWeight: i == active
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-              if (i != labels.length - 1) const SizedBox(width: AppSpace.sm),
-            ],
-          ],
+                  ),
+                  if (i != labels.length - 1)
+                    const SizedBox(width: AppSpace.sm),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -309,8 +365,10 @@ class FaktCard extends StatelessWidget {
       ),
     };
 
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final content = AnimatedContainer(
-      duration: AppMotion.standard,
+      duration: reduceMotion ? Duration.zero : AppMotion.standard,
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
@@ -423,7 +481,9 @@ class FaktPill extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+              softWrap: true,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 color: color,
                 fontSize: compact ? 10.5 : 12.5,

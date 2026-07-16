@@ -4,6 +4,7 @@ import '../../../core/format/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/visual_signature.dart';
 import '../data/price_alerts_repository.dart';
 
 /// Feed de surveillance des prix : liste les hausses détectées en fond par le
@@ -54,52 +55,112 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Surveillance des prix')),
       body: FaktBackground(
-        child: RefreshIndicator(
-          onRefresh: _refresh,
-          color: AppColors.accent,
-          backgroundColor: AppColors.surfaceHigh,
-          child: FutureBuilder<List<PriceAlert>>(
-            future: _future,
-            builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snap.hasError) {
-                return ListView(
+        accent: AppColors.accent2,
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: FaktScene(
+                tone: FaktSceneTone.calm,
+                minHeight: 112,
+                radius: AppRadius.lg,
+                padding: EdgeInsets.all(16),
+                semanticLabel:
+                    'Veille active. Les hausses ne passent plus inaperçues.',
+                child: Row(
                   children: [
-                    SizedBox(height: MediaQuery.sizeOf(context).height * .08),
-                    FaktEmptyState(
-                      icon: Icons.cloud_off_rounded,
-                      title: 'Surveillance indisponible',
-                      message:
-                          'Impossible de récupérer tes alertes. Vérifie ta connexion puis réessaie.',
-                      color: AppColors.warning,
-                      action: SizedBox(
-                        width: 180,
-                        child: FaktButton(
-                          label: 'Réessayer',
-                          icon: Icons.refresh_rounded,
-                          onPressed: _refresh,
-                        ),
+                    FaktRadarVisual(size: 86),
+                    SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'VEILLE ACTIVE',
+                            style: TextStyle(
+                              color: AppColors.accent2,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.3,
+                            ),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            'Ton radar prix',
+                            style: TextStyle(
+                              color: AppColors.text,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Chaque hausse devient un signal actionnable.',
+                            style: TextStyle(
+                              color: AppColors.textSoft,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                );
-              }
-              final alerts = snap.data ?? const <PriceAlert>[];
-              if (alerts.isEmpty) return const _EmptyState();
-              return ListView.separated(
-                padding: const EdgeInsets.all(AppSpace.lg),
-                itemCount: alerts.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: AppSpace.md),
-                itemBuilder: (_, i) => _AlertCard(
-                  alert: alerts[i],
-                  onDismiss: () => _dismiss(alerts[i]),
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                color: AppColors.accent,
+                backgroundColor: AppColors.surfaceHigh,
+                child: FutureBuilder<List<PriceAlert>>(
+                  future: _future,
+                  builder: (context, snap) {
+                    if (snap.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snap.hasError) {
+                      return ListView(
+                        children: [
+                          SizedBox(
+                            height: MediaQuery.sizeOf(context).height * .08,
+                          ),
+                          FaktEmptyState(
+                            icon: Icons.cloud_off_rounded,
+                            title: 'Surveillance indisponible',
+                            message:
+                                'Impossible de récupérer tes alertes. Vérifie ta connexion puis réessaie.',
+                            color: AppColors.warning,
+                            action: SizedBox(
+                              width: 180,
+                              child: FaktButton(
+                                label: 'Réessayer',
+                                icon: Icons.refresh_rounded,
+                                onPressed: _refresh,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    final alerts = snap.data ?? const <PriceAlert>[];
+                    if (alerts.isEmpty) return const _EmptyState();
+                    return ListView.separated(
+                      padding: const EdgeInsets.all(AppSpace.lg),
+                      itemCount: alerts.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(height: AppSpace.md),
+                      itemBuilder: (_, i) => _AlertCard(
+                        alert: alerts[i],
+                        onDismiss: () => _dismiss(alerts[i]),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -115,39 +176,59 @@ class _AlertCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = BillCategoryStyle.fromKey(alert.category);
     final pct = (alert.deltaPct * 100).round();
-    return Container(
+    return FaktCard(
+      tone: FaktCardTone.danger,
       padding: const EdgeInsets.all(AppSpace.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.danger.withValues(alpha: .30)),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              style.avatar(size: 40),
+              const FaktRadarVisual(
+                size: 74,
+                color: AppColors.danger,
+                alert: true,
+              ),
               const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Hausse détectée · ${style.label}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14.5,
+                    Row(
+                      children: [
+                        style.avatar(size: 30),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            style.label,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Hausse détectée',
+                      style: TextStyle(
+                        color: AppColors.danger,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.1,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 5),
                     Text(
-                      '+${eurosSmart(alert.deltaMonthly)}/mois (+$pct %), '
-                      'soit ~${eurosSmart(alert.deltaAnnual)}/an',
-                      style: const TextStyle(
-                        color: AppColors.danger,
-                        fontSize: 12.5,
-                      ),
+                      '+${eurosSmart(alert.deltaMonthly)}/mois',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(color: AppColors.danger),
+                    ),
+                    const SizedBox(height: 4),
+                    FaktPill(
+                      label: '+$pct % · ~${eurosSmart(alert.deltaAnnual)} / an',
+                      icon: Icons.trending_up_rounded,
+                      color: AppColors.danger,
+                      compact: true,
                     ),
                   ],
                 ),
@@ -159,13 +240,21 @@ class _AlertCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.sm),
-          Text(
-            'Tu payais ${eurosSmart(alert.previousMonthly)}/mois'
-            '${alert.previousProvider != null ? ' (${alert.previousProvider})' : ''}, '
-            'désormais ${eurosSmart(alert.currentMonthly)}/mois. '
-            'Scanne à nouveau pour comparer et changer si besoin.',
-            style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+          const SizedBox(height: AppSpace.lg),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.canvas.withValues(alpha: .32),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Text(
+              'Tu payais ${eurosSmart(alert.previousMonthly)}/mois'
+              '${alert.previousProvider != null ? ' (${alert.previousProvider})' : ''}, '
+              'désormais ${eurosSmart(alert.currentMonthly)}/mois. '
+              'Scanne à nouveau pour comparer et changer si besoin.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
         ],
       ),
@@ -182,11 +271,7 @@ class _EmptyState extends StatelessWidget {
     return ListView(
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.18),
-        const Icon(
-          Icons.shield_moon_outlined,
-          size: 64,
-          color: AppColors.accent2,
-        ),
+        const Center(child: FaktRadarVisual(size: 118)),
         const SizedBox(height: AppSpace.lg),
         const Center(
           child: Text(
