@@ -180,9 +180,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final compact =
-        MediaQuery.viewInsetsOf(context).bottom > 0 ||
-        MediaQuery.sizeOf(context).height < 620;
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final shortViewport = MediaQuery.sizeOf(context).height < 620;
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
+    final compact = keyboardVisible || shortViewport;
     final euro = NumberFormat.currency(
       locale: 'fr_FR',
       symbol: '€',
@@ -211,7 +212,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       body: FaktBackground(
         child: Column(
           children: [
-            if (!compact)
+            if (!compact && !largeText)
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: FaktPageHero(
@@ -225,6 +226,42 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     labels: ['Scan', 'Analyse', 'Suivi', 'Décision'],
                     active: 2,
                     color: AppColors.accent2,
+                  ),
+                ),
+              ),
+            if (largeText && !keyboardVisible)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Semantics(
+                  container: true,
+                  header: true,
+                  label: 'Mémoire budget. Chaque facture devient un signal.',
+                  child: ExcludeSemantics(
+                    child: FaktScene(
+                      tone: FaktSceneTone.calm,
+                      minHeight: 0,
+                      radius: AppRadius.lg,
+                      padding: const EdgeInsets.all(AppSpace.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'MÉMOIRE BUDGET',
+                            style: TextStyle(
+                              color: AppColors.accent2,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.sm),
+                          Text(
+                            'Chaque facture devient un signal',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

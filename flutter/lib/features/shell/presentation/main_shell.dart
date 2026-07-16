@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -10,6 +12,7 @@ import '../../../core/billing/billing_service.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/notifications/notification_priming.dart';
 import '../../../core/notifications/notification_prefs.dart';
+import '../../../core/notifications/push_token_service.dart';
 import '../../../core/engagement/engagement_nudges.dart';
 import '../../../core/engagement/engagement_service.dart';
 import '../../../core/premium/premium_service.dart';
@@ -33,7 +36,7 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   final _dash = DashboardRepository();
   final _account = AccountRepository();
   final _export = ExportRepository();
@@ -51,6 +54,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initBilling();
     // Flux d'OUVERTURE séquencé : on ne montre qu'une interruption à la fois
     // (priming/relance Réglages puis deep-link), et on n'autorise les pop-ups
@@ -64,24 +68,32 @@ class _MainShellState extends State<MainShell> {
         // la permission système est en fait coupée (sinon no-op).
         if (mounted) await NotificationPriming.maybeNudgeToSettings(context);
         if (!mounted) return;
-        // Deep-link : app lancée à froid via un tap de notification.
-        final route = NotificationService.instance.consumeLaunchRoute();
+        // Deep-link : app lancée à froid via un tap de notification locale ou APNs.
+        final route =
+            NotificationService.instance.consumeLaunchRoute() ??
+            PushTokenService.instance.consumeLaunchRoute();
         if (route != null && mounted) context.push(route);
       } finally {
         _openingFlowDone = true;
       }
     });
-    // Rappels quotidiens d'engagement (rétention) — re-remplit la fenêtre
-    // glissante à chaque ouverture, selon la préférence utilisateur (Réglages).
-    () async {
-      final enabled = await NotificationPrefs.instance.dailyEnabled();
-      final hour = await NotificationPrefs.instance.dailyHourUtc();
-      await NotificationService.instance.applyDailyEngagement(
-        enabled: enabled,
-        hourUtc: hour,
-      );
-    }();
+    // Au retour de session : actualise le fuseau, synchronise les préférences,
+    // nettoie les anciens digests locaux et réactive le token APNs.
+    unawaited(_syncNotificationContext());
     _load();
+  }
+
+  Future<void> _syncNotificationContext() async {
+    final prefs = await NotificationPrefs.instance.refreshContextAndSync();
+    await NotificationService.instance.applyPreferences(prefs);
+    await PushTokenService.instance.refresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_syncNotificationContext());
+    }
   }
 
   /// Démarre l'écoute des achats intégrés. Un achat abouti est validé par le
@@ -106,6 +118,7 @@ class _MainShellState extends State<MainShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     BillingService.instance.dispose();
     super.dispose();
   }

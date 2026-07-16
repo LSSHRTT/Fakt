@@ -1,5 +1,6 @@
 import '../../../core/config/supabase_client.dart';
 import '../../../core/notifications/notification_service.dart';
+import '../../../core/notifications/push_token_service.dart';
 import '../../../core/premium/premium_service.dart';
 
 /// Erreur présentable à l'utilisateur lors d'une opération sur le compte.
@@ -16,10 +17,11 @@ class AccountException implements Exception {
 class AccountRepository {
   String? get email => supabase.auth.currentUser?.email;
 
-  Future<void> signOut() {
+  Future<void> signOut() async {
     PremiumService.instance.clear();
-    NotificationService.instance.cancelAll(); // pas de rappel après déconnexion
-    return supabase.auth.signOut();
+    await NotificationService.instance.cancelAll();
+    await PushTokenService.instance.disableForCurrentUser();
+    await supabase.auth.signOut();
   }
 
   /// Supprime définitivement le compte et toutes les données associées,
@@ -29,10 +31,14 @@ class AccountRepository {
       final res = await supabase.functions.invoke('delete-account');
       final data = res.data;
       if (data is Map && data['ok'] == true) {
+        await NotificationService.instance.cancelAll();
+        await PushTokenService.instance.disableForCurrentUser();
         await supabase.auth.signOut();
         return;
       }
-      throw AccountException('Suppression impossible. Réessaie dans un instant.');
+      throw AccountException(
+        'Suppression impossible. Réessaie dans un instant.',
+      );
     } on AccountException {
       rethrow;
     } catch (_) {

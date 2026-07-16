@@ -28,58 +28,61 @@ NotifContent priceIncreaseNotif(PriceIncrease inc, {String? categoryLabel}) {
   return NotifContent(
     'Hausse de prix détectée · $cat',
     '+${eurosSmart(inc.deltaMonthly)}/mois (+$pct %), soit ~${eurosSmart(inc.deltaAnnual)}/an. '
-    'Ouvre MyFakt pour comparer et économiser.',
+        'Ouvre MyFakt pour comparer et économiser.',
   );
 }
 
 /// Rappel de surveillance passive (« re-scanne pour vérifier tes prix »).
 NotifContent rescanReminderNotif() => const NotifContent(
-      'Tes contrats sont-ils toujours au bon prix ?',
-      'Les tarifs changent souvent. Scanne ta dernière facture — MyFakt repère '
-          'les hausses et les économies.',
-    );
+  'Tes contrats sont-ils toujours au bon prix ?',
+  'Les tarifs changent souvent. Scanne ta dernière facture — MyFakt repère '
+      'les hausses et les économies.',
+);
 
 // ---------------------------------------------------------------------------
-// Rappels QUOTIDIENS d'engagement (rétention). Notifications LOCALES → aucun
-// serveur/push requis, fonctionne aussi pour les comptes GRATUITS. On planifie
-// une fenêtre glissante de plusieurs jours, re-remplie à chaque ouverture.
+// Digest local à faible pression : un rendez-vous hebdomadaire, et non plus
+// une sollicitation générique chaque jour. Les messages rappellent une action
+// concrète sans urgence artificielle.
 // ---------------------------------------------------------------------------
 
-/// Heure d'envoi (UTC) du rappel quotidien. 18:00 UTC ≈ 19–20 h en France
-/// (créneau du soir, sans dépendre d'un plugin de fuseau natif).
-const int kDailyEngagementHourUtc = 18;
+/// Heure locale par défaut du digest (18 h 30), en minutes depuis minuit.
+const int kDigestDefaultLocalMinutes = 18 * 60 + 30;
 
-/// Nombre de jours planifiés à l'avance (fenêtre glissante). Reste bien sous la
-/// limite iOS de 64 notifications locales en attente.
-const int kDailyEngagementHorizonDays = 14;
+/// Huit digests hebdomadaires restent largement sous la limite iOS de 64.
+const int kDigestHorizonWeeks = 8;
 
-/// Identifiant de base des rappels quotidiens (plage réservée 2000..2063).
-const int kDailyEngagementBaseId = 2000;
+/// Identifiants réservés aux digests locaux (2000..2063).
+const int kDigestBaseId = 2000;
 
-/// Messages tournants du rappel quotidien (variété = moins d'usure/désabo).
-/// Axés sur la valeur : économies, hausses, contrôle de ses contrats.
-const List<NotifContent> _dailyEngagementMessages = [
-  NotifContent('30 secondes pour payer moins cher',
-      'Scanne une facture aujourd\'hui — MyFakt te dit direct si tu peux économiser.'),
-  NotifContent('Une facture sous la main ?',
-      'Prends-la en photo : on la compare au marché et on repère les économies.'),
-  NotifContent('Tes contrats te coûtent-ils trop cher ?',
-      'Un scan suffit pour le savoir. Ça prend moins d\'une minute.'),
-  NotifContent('Ne laisse pas filer ton argent',
-      'Élec, mobile, assurance… un scan par jour garde tes prix sous contrôle.'),
-  NotifContent('Le bon réflexe du soir',
-      'Scanne ta dernière facture — MyFakt fait la chasse aux économies pour toi.'),
-  NotifContent('Combien peux-tu économiser ?',
-      'Découvre-le en un scan. C\'est gratuit et immédiat.'),
-  NotifContent('Tes prix ont peut-être augmenté',
-      'Vérifie en 30 s : scanne ta facture, MyFakt détecte les hausses.'),
+const List<NotifContent> _digestMessages = [
+  NotifContent(
+    'Ton point contrats de la semaine',
+    'Un coup d’œil suffit : vérifie les hausses détectées et les économies possibles quand tu as un moment.',
+  ),
+  NotifContent(
+    'Une facture récente à vérifier ?',
+    'Si tu en as reçu une cette semaine, MyFakt peut la comparer et mettre en évidence ce qui a changé.',
+  ),
+  NotifContent(
+    'Tes alertes, en un seul point',
+    'Consulte seulement ce qui mérite ton attention : prix, échéances et actions en cours.',
+  ),
+  NotifContent(
+    'Petit bilan, sans urgence',
+    'Retrouve les économies repérées et décide à ton rythme si une action vaut le coup.',
+  ),
 ];
 
-/// Contenu du rappel quotidien numéro [dayIndex] (rotation sur les messages).
-NotifContent dailyEngagementNotif(int dayIndex) {
-  final i = dayIndex.abs() % _dailyEngagementMessages.length;
-  return _dailyEngagementMessages[i];
+NotifContent weeklyDigestNotif(int weekIndex) {
+  final index = weekIndex.abs() % _digestMessages.length;
+  return _digestMessages[index];
 }
+
+// Alias conservés le temps de la migration des appelants/tests historiques.
+const int kDailyEngagementHourUtc = 18;
+const int kDailyEngagementHorizonDays = 14;
+const int kDailyEngagementBaseId = kDigestBaseId;
+NotifContent dailyEngagementNotif(int dayIndex) => weeklyDigestNotif(dayIndex);
 
 /// Doit-on notifier une hausse pour cette catégorie, compte tenu de la dernière
 /// notification envoyée (anti-spam) ?

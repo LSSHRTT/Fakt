@@ -53,7 +53,11 @@ jobs:
 
       - name: Tests de la logique pure (comparaison + validation + compte)
         working-directory: supabase/functions/_shared
-        run: node --experimental-strip-types --test comparison.test.ts validation.test.ts account.test.ts entitlement.test.ts referral.test.ts store_verify.test.ts water_prices.test.ts
+        run: >-
+          node --experimental-strip-types --test
+          comparison.test.ts validation.test.ts account.test.ts
+          entitlement.test.ts referral.test.ts store_verify.test.ts
+          water_prices.test.ts
 
   # --- Qualité du code Flutter ---
   flutter-analyze:

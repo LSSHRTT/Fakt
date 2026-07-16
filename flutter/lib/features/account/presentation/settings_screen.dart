@@ -105,36 +105,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
               minHeight: 72,
               radius: AppRadius.lg,
               padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  const FaktIconBadge(
-                    icon: Icons.tune_rounded,
-                    color: AppColors.accent2,
-                    size: 40,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final stackHeader =
+                      constraints.maxWidth < 280 ||
+                      MediaQuery.textScalerOf(context).scale(1) > 1.3;
+                  final details = Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Ton espace, tes règles',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      if (widget.email != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          widget.email!,
+                          maxLines: stackHeader ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ],
+                  );
+
+                  if (stackHeader) {
+                    return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Ton espace, tes règles',
-                          style: Theme.of(context).textTheme.titleLarge,
+                        const FaktIconBadge(
+                          icon: Icons.tune_rounded,
+                          color: AppColors.accent2,
+                          size: 40,
                         ),
-                        if (widget.email != null) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            widget.email!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
+                        const SizedBox(height: AppSpace.sm),
+                        details,
                       ],
-                    ),
-                  ),
-                ],
+                    );
+                  }
+
+                  return Row(
+                    children: [
+                      const FaktIconBadge(
+                        icon: Icons.tune_rounded,
+                        color: AppColors.accent2,
+                        size: 40,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: details),
+                    ],
+                  );
+                },
               ),
             ),
             const SizedBox(height: 10),
