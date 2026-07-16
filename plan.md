@@ -771,3 +771,15 @@ Cette vague relie les alertes à des données réellement enregistrées, sans cr
 * **Honnêteté produit** : `quota_reset` n’est pas activé et son réglage est désactivé tant qu’aucune date serveur fiable de renouvellement n’existe.
 
 **Déploiement requis après fusion** : appliquer la migration `0024`, déployer `generate-smart-alerts`, `dispatch-alerts` et la nouvelle version de `watch-prices`, puis configurer `SMART_ALERTS_CRON_SECRET` (Edge Functions), les secrets Vault `smart_alerts_cron_secret` et `project_url`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY`, `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT=production` et, pour Android futur, `FIREBASE_SERVICE_ACCOUNT_JSON`. Un test APNs sur iPhone signé et un build TestFlight restent nécessaires : ils ne sont pas reproductibles dans le sandbox Linux.
+
+
+## 32. Signature iOS APNs automatisée (maj 2026-07-16)
+
+Le build Codemagic échouait car `Runner.entitlements` demandait `aps-environment=production`, alors que le profil App Store récupéré pour `com.valentindelaunay.fakt` ne contenait pas la capacité Push Notifications.
+
+* **Xcode aligné** : la cible Runner déclare désormais `com.apple.Push` dans `SystemCapabilities`, en cohérence avec l’entitlement et l’enregistrement APNs natif.
+* **App ID aligné avant signature** : le workflow Codemagic retrouve l’identifiant Apple exact, vérifie si `PUSH_NOTIFICATIONS` est actif et ne l’active via l’API App Store Connect que si nécessaire.
+* **Profil régénérable** : l’activation invalide l’ancien profil côté Apple ; `fetch-signing-files --create --delete-stale-profiles` récupère ou crée ensuite un profil App Store compatible avec `aps-environment`.
+* **Aucun retrait fonctionnel** : les notifications push distantes restent actives ; retirer l’entitlement aurait seulement masqué l’erreur de signature en cassant le canal APNs déjà relié à Supabase.
+
+**Validation restante** : relancer le workflow `ios-release` sur Codemagic, puis vérifier que l’archive est signée et que le nouveau build arrive dans TestFlight. Le sandbox Linux ne peut ni interroger le compte Apple privé ni produire une archive Xcode signée.
