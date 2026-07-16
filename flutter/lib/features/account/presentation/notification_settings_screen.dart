@@ -5,9 +5,9 @@ import '../../../core/notifications/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_ui.dart';
 
-/// Réglages des notifications : l'utilisateur garde la main sur les rappels
-/// quotidiens (activation + heure) et les alertes de hausse de prix.
-/// Auto-suffisant (lit/écrit `NotificationPrefs`, ré-applique la planification).
+/// Réglages granulaires des notifications intelligentes.
+/// Le local reste immédiatement fonctionnel ; la synchronisation serveur est
+/// best-effort et transparente pour l'utilisateur.
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key, NotificationPrefs? prefs})
     : _prefs = prefs;
@@ -24,10 +24,7 @@ class _NotificationSettingsScreenState
   late final NotificationPrefs _prefs =
       widget._prefs ?? NotificationPrefs.instance;
 
-  bool _loading = true;
-  bool _dailyEnabled = true;
-  int _dailyHourUtc = 18;
-  bool _alertsEnabled = true;
+  SmartNotificationPreferences? _value;
 
   @override
   void initState() {
@@ -36,116 +33,299 @@ class _NotificationSettingsScreenState
   }
 
   Future<void> _load() async {
-    final daily = await _prefs.dailyEnabled();
-    final hour = await _prefs.dailyHourUtc();
-    final alerts = await _prefs.alertsEnabled();
+    final value = await _prefs.load();
     if (!mounted) return;
-    setState(() {
-      _dailyEnabled = daily;
-      _dailyHourUtc = hour;
-      _alertsEnabled = alerts;
-      _loading = false;
-    });
+    setState(() => _value = value);
   }
 
-  Future<void> _setDaily(bool v) async {
-    setState(() => _dailyEnabled = v);
-    await _prefs.setDailyEnabled(v);
-    await NotificationService.instance.applyDailyEngagement(
-      enabled: v,
-      hourUtc: _dailyHourUtc,
-    );
+  Future<void> _save(SmartNotificationPreferences next) async {
+    final previous = _value;
+    setState(() => _value = next);
+    await _prefs.save(next);
+    await NotificationService.instance.applyPreferences(next);
+    if (next.scanReminder && previous?.scanReminder == false) {
+      await NotificationService.instance.scheduleRescanReminder();
+    }
   }
 
-  Future<void> _setAlerts(bool v) async {
-    setState(() => _alertsEnabled = v);
-    await _prefs.setAlertsEnabled(v);
-  }
-
-  Future<void> _pickHour() async {
+  Future<int?> _pickTime(int initialMinutes, String helpText) async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: _dailyHourUtc, minute: 0),
-      helpText: 'Heure du rappel (UTC)',
+      initialTime: TimeOfDay(
+        hour: initialMinutes ~/ 60,
+        minute: initialMinutes % 60,
+      ),
+      helpText: helpText,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
     );
-    if (picked == null) return;
-    setState(() => _dailyHourUtc = picked.hour);
-    await _prefs.setDailyHourUtc(picked.hour);
-    await NotificationService.instance.applyDailyEngagement(
-      enabled: _dailyEnabled,
-      hourUtc: picked.hour,
-    );
+    if (picked == null) return null;
+    return picked.hour * 60 + picked.minute;
   }
 
-  String _hourLabel(int h) => '${h.toString().padLeft(2, '0')}:00 UTC';
+  String _timeLabel(int minutes) =>
+      '${(minutes ~/ 60).toString().padLeft(2, '0')}:'
+      '${(minutes % 60).toString().padLeft(2, '0')}';
+
+  Widget _toggle({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool>? onChanged,
+    Color? color,
+  }) {
+    return SwitchListTile(
+      secondary: Icon(icon, color: color),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      value: value,
+      activeThumbColor: AppColors.accent,
+      onChanged: onChanged,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final value = _value;
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
       body: FaktBackground(
-        child: _loading
+        child: value == null
             ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            : LayoutBuilder(
+                builder: (context, constraints) => ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    constraints.maxWidth < 420 ? 16 : 24,
+                    8,
+                    constraints.maxWidth < 420 ? 16 : 24,
+                    36,
+                  ),
+                  children: [
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 720),
+                        child: _buildSettings(context, value),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildSettings(
+    BuildContext context,
+    SmartNotificationPreferences value,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const FaktNotice(
+          title: 'Utile, jamais envahissant',
+          message:
+              'Le digest serveur remplace les rappels quotidiens et ne part que lorsqu’il résume des données réelles. Les alertes urgentes respectent aussi tes heures silencieuses.',
+        ),
+        const SizedBox(height: 20),
+        FaktSettingsGroup(
+          title: 'Résumé et rappels',
+          children: [
+            _toggle(
+              icon: Icons.summarize_outlined,
+              title: 'Digest hebdomadaire',
+              subtitle:
+                  'Un point groupé à 08:00 dans ton fuseau, uniquement quand des données réelles le justifient.',
+              value: value.digest,
+              onChanged: (enabled) => _save(value.copyWith(digest: enabled)),
+            ),
+            _toggle(
+              icon: Icons.document_scanner_outlined,
+              title: 'Rappel de scan',
+              subtitle: 'Une relance contextuelle après une longue période.',
+              value: value.scanReminder,
+              onChanged: (enabled) =>
+                  _save(value.copyWith(scanReminder: enabled)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        FaktSettingsGroup(
+          title: 'Alertes intelligentes',
+          children: [
+            _toggle(
+              icon: Icons.trending_up_rounded,
+              title: 'Hausses de prix',
+              subtitle: 'Seulement au-delà des deux seuils définis ci-dessous.',
+              value: value.priceIncreaseAlerts,
+              color: AppColors.danger,
+              onChanged: (enabled) =>
+                  _save(value.copyWith(priceIncreaseAlerts: enabled)),
+            ),
+            _toggle(
+              icon: Icons.savings_outlined,
+              title: 'Économies détectées',
+              subtitle: 'Quand une économie concrète mérite d’être regardée.',
+              value: value.savingsAlerts,
+              color: AppColors.success,
+              onChanged: (enabled) =>
+                  _save(value.copyWith(savingsAlerts: enabled)),
+            ),
+            _toggle(
+              icon: Icons.event_available_outlined,
+              title: 'Échéances',
+              subtitle: 'Avant une date utile de contrat ou de facture.',
+              value: value.dueDateAlerts,
+              onChanged: (enabled) =>
+                  _save(value.copyWith(dueDateAlerts: enabled)),
+            ),
+            _toggle(
+              icon: Icons.mark_email_read_outlined,
+              title: 'Suivi de lettre',
+              subtitle: 'Étapes importantes d’une démarche en cours.',
+              value: value.letterTracking,
+              onChanged: (enabled) =>
+                  _save(value.copyWith(letterTracking: enabled)),
+            ),
+            _toggle(
+              icon: Icons.speed_outlined,
+              title: 'Renouvellement du quota',
+              subtitle:
+                  'Préférence préparée, mais aucune date fiable de renouvellement n’est encore disponible.',
+              value: false,
+              onChanged: null,
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        FaktSettingsGroup(
+          title: 'Seuils de hausse',
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const FaktNotice(
-                    title: 'Tu gardes le contrôle',
-                    message:
-                        'Choisis uniquement les alertes utiles. Chaque préférence peut être modifiée à tout moment.',
+                  Text(
+                    'Variation minimale · ${value.priceThresholdPercent.toStringAsFixed(0)} %',
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
-                  const SizedBox(height: 20),
-                  FaktSettingsGroup(
-                    title: 'Rappels',
-                    children: [
-                      SwitchListTile(
-                        secondary: const Icon(Icons.wb_sunny_outlined),
-                        title: const Text('Rappel quotidien'),
-                        subtitle: const Text(
-                          'Un rappel malin par jour pour vérifier tes factures.',
-                        ),
-                        value: _dailyEnabled,
-                        activeThumbColor: AppColors.accent,
-                        onChanged: _setDaily,
-                      ),
-                      if (_dailyEnabled)
-                        ListTile(
-                          leading: const Icon(Icons.schedule_outlined),
-                          title: const Text('Heure du rappel'),
-                          subtitle: Text(_hourLabel(_dailyHourUtc)),
-                          trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: _pickHour,
-                        ),
-                    ],
+                  Slider(
+                    value: value.priceThresholdPercent.clamp(1, 25),
+                    min: 1,
+                    max: 25,
+                    divisions: 24,
+                    label:
+                        '${value.priceThresholdPercent.toStringAsFixed(0)} %',
+                    activeColor: AppColors.accent,
+                    onChanged: value.priceIncreaseAlerts
+                        ? (threshold) => setState(
+                            () => _value = value.copyWith(
+                              priceThresholdPercent: threshold,
+                            ),
+                          )
+                        : null,
+                    onChangeEnd: value.priceIncreaseAlerts
+                        ? (threshold) => _save(
+                            (_value ?? value).copyWith(
+                              priceThresholdPercent: threshold,
+                            ),
+                          )
+                        : null,
                   ),
-                  const SizedBox(height: 20),
-                  FaktSettingsGroup(
-                    title: 'Surveillance',
-                    children: [
-                      SwitchListTile(
-                        secondary: const Icon(
-                          Icons.trending_up_rounded,
-                          color: AppColors.danger,
-                        ),
-                        title: const Text('Alertes de hausse de prix'),
-                        subtitle: const Text(
-                          'Reçois une alerte quand un de tes prix augmente.',
-                        ),
-                        value: _alertsEnabled,
-                        activeThumbColor: AppColors.accent,
-                        onChanged: _setAlerts,
-                      ),
-                    ],
+                  const SizedBox(height: 6),
+                  Text(
+                    'Impact mensuel minimal · ${value.priceThresholdEuros.toStringAsFixed(0)} €',
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
-                  const SizedBox(height: 20),
-                  const FaktNotice(
-                    message:
-                        'Si tu ne reçois rien, vérifie aussi les autorisations dans les réglages de ton téléphone.',
-                    icon: Icons.lightbulb_outline_rounded,
+                  Slider(
+                    value: value.priceThresholdEuros.clamp(0, 20),
+                    min: 0,
+                    max: 20,
+                    divisions: 20,
+                    label: '${value.priceThresholdEuros.toStringAsFixed(0)} €',
+                    activeColor: AppColors.accent,
+                    onChanged: value.priceIncreaseAlerts
+                        ? (threshold) => setState(
+                            () => _value = value.copyWith(
+                              priceThresholdEuros: threshold,
+                            ),
+                          )
+                        : null,
+                    onChangeEnd: value.priceIncreaseAlerts
+                        ? (threshold) => _save(
+                            (_value ?? value).copyWith(
+                              priceThresholdEuros: threshold,
+                            ),
+                          )
+                        : null,
+                  ),
+                  Text(
+                    'Une hausse doit dépasser les deux seuils pour déclencher une alerte.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),
-      ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        FaktSettingsGroup(
+          title: 'Heures silencieuses',
+          children: [
+            _toggle(
+              icon: Icons.bedtime_outlined,
+              title: 'Ne pas déranger',
+              subtitle: value.quietHours
+                  ? 'De ${_timeLabel(value.quietStartMinutes)} à ${_timeLabel(value.quietEndMinutes)}'
+                  : 'Les alertes peuvent arriver à toute heure.',
+              value: value.quietHours,
+              onChanged: (enabled) =>
+                  _save(value.copyWith(quietHours: enabled)),
+            ),
+            if (value.quietHours)
+              ListTile(
+                leading: const Icon(Icons.nightlight_outlined),
+                title: const Text('Début du silence'),
+                subtitle: Text(_timeLabel(value.quietStartMinutes)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () async {
+                  final minutes = await _pickTime(
+                    value.quietStartMinutes,
+                    'Début des heures silencieuses',
+                  );
+                  if (minutes != null) {
+                    await _save(value.copyWith(quietStartMinutes: minutes));
+                  }
+                },
+              ),
+            if (value.quietHours)
+              ListTile(
+                leading: const Icon(Icons.wb_sunny_outlined),
+                title: const Text('Fin du silence'),
+                subtitle: Text(_timeLabel(value.quietEndMinutes)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () async {
+                  final minutes = await _pickTime(
+                    value.quietEndMinutes,
+                    'Fin des heures silencieuses',
+                  );
+                  if (minutes != null) {
+                    await _save(value.copyWith(quietEndMinutes: minutes));
+                  }
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        const FaktNotice(
+          message:
+              'Les autorisations iOS restent prioritaires. La synchronisation des choix et du token APNs se retente automatiquement à la prochaine ouverture.',
+          icon: Icons.info_outline_rounded,
+        ),
+      ],
     );
   }
 }

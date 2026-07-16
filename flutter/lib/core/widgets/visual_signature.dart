@@ -69,37 +69,80 @@ class _FaktSceneState extends State<FaktScene>
       child: RepaintBoundary(
         child: AnimatedBuilder(
           animation: _animation,
-          builder: (context, child) => Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(widget.radius),
-              boxShadow: AppShadows.float(palette.primary),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(widget.radius),
-              child: DecoratedBox(
+          builder: (context, child) => LayoutBuilder(
+            builder: (context, constraints) {
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
+              final compactVisual =
+                  constraints.maxWidth < 520 || textScale > 1.2;
+              final visualOpacity = compactVisual ? .52 : 1.0;
+              final horizontalShift = compactVisual ? .18 : 0.0;
+
+              return Container(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: palette.background,
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  border: Border.all(
-                    color: palette.primary.withValues(alpha: .3),
-                  ),
                   borderRadius: BorderRadius.circular(widget.radius),
+                  boxShadow: AppShadows.float(palette.primary),
                 ),
-                child: CustomPaint(
-                  painter: _FaktScenePainter(
-                    palette: palette,
-                    progress: _animation.value,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: widget.minHeight),
-                    child: Padding(padding: widget.padding, child: child),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(widget.radius),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: palette.background,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      border: Border.all(
+                        color: palette.primary.withValues(alpha: .3),
+                      ),
+                      borderRadius: BorderRadius.circular(widget.radius),
+                    ),
+                    child: CustomPaint(
+                      painter: _FaktScenePainter(
+                        palette: palette,
+                        progress: _animation.value,
+                        visualOpacity: visualOpacity,
+                        horizontalShift: horizontalShift,
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.black.withValues(
+                                        alpha: compactVisual ? .42 : .3,
+                                      ),
+                                      Colors.black.withValues(
+                                        alpha: compactVisual ? .24 : .14,
+                                      ),
+                                      Colors.black.withValues(alpha: .08),
+                                    ],
+                                    stops: const [0, .56, 1],
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: widget.minHeight,
+                            ),
+                            child: Padding(
+                              padding: widget.padding,
+                              child: child,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
           child: widget.semanticLabel == null
               ? widget.child
@@ -146,34 +189,43 @@ class _ScenePalette {
 }
 
 class _FaktScenePainter extends CustomPainter {
-  const _FaktScenePainter({required this.palette, required this.progress});
+  const _FaktScenePainter({
+    required this.palette,
+    required this.progress,
+    required this.visualOpacity,
+    required this.horizontalShift,
+  });
 
   final _ScenePalette palette;
   final double progress;
+  final double visualOpacity;
+  final double horizontalShift;
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = progress.clamp(0.0, 1.0);
-    final glowCenter = Offset(size.width * .8, size.height * .36);
+    final opacity = visualOpacity.clamp(0.0, 1.0);
+    final shift = size.width * horizontalShift;
+    final glowCenter = Offset(size.width * .8 + shift, size.height * .36);
     final glowRadius = size.longestSide * .58;
 
     final glow = Paint()
       ..shader = RadialGradient(
         colors: [
-          palette.primary.withValues(alpha: .14 * p),
+          palette.primary.withValues(alpha: .14 * p * opacity),
           palette.primary.withValues(alpha: 0),
         ],
       ).createShader(Rect.fromCircle(center: glowCenter, radius: glowRadius));
     canvas.drawCircle(glowCenter, glowRadius, glow);
 
     final plot = Rect.fromLTRB(
-      size.width * .4,
+      size.width * .4 + shift,
       size.height * .16,
-      size.width * .96,
+      size.width * .96 + shift,
       size.height * .86,
     );
     final ledger = Paint()
-      ..color = Colors.white.withValues(alpha: .045 * p)
+      ..color = Colors.white.withValues(alpha: .045 * p * opacity)
       ..strokeWidth = 1;
 
     for (var row = 0; row <= 4; row++) {
@@ -202,7 +254,9 @@ class _FaktScenePainter extends CustomPainter {
               (i == budgetLevels.length - 1
                       ? palette.primary
                       : palette.secondary)
-                  .withValues(alpha: i == budgetLevels.length - 1 ? .22 : .09),
+                  .withValues(
+                    alpha: (i == budgetLevels.length - 1 ? .22 : .09) * opacity,
+                  ),
       );
     }
 
@@ -244,8 +298,8 @@ class _FaktScenePainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            palette.primary.withValues(alpha: .13 * p),
-            palette.primary.withValues(alpha: .01 * p),
+            palette.primary.withValues(alpha: .13 * p * opacity),
+            palette.primary.withValues(alpha: .01 * p * opacity),
           ],
         ).createShader(plot),
     );
@@ -259,7 +313,10 @@ class _FaktScenePainter extends CustomPainter {
         ..strokeWidth = 2
         ..strokeCap = StrokeCap.round
         ..shader = LinearGradient(
-          colors: [palette.secondary, palette.primary],
+          colors: [
+            palette.secondary.withValues(alpha: opacity),
+            palette.primary.withValues(alpha: opacity),
+          ],
         ).createShader(plot),
     );
 
@@ -267,7 +324,7 @@ class _FaktScenePainter extends CustomPainter {
       text: TextSpan(
         text: '€',
         style: TextStyle(
-          color: palette.primary.withValues(alpha: .09 * p),
+          color: palette.primary.withValues(alpha: .09 * p * opacity),
           fontSize: size.shortestSide * .25,
           fontWeight: FontWeight.w900,
         ),
@@ -276,13 +333,16 @@ class _FaktScenePainter extends CustomPainter {
     )..layout();
     currency.paint(
       canvas,
-      Offset(size.width - currency.width - 16, size.height * .04),
+      Offset(size.width - currency.width - 16 + shift, size.height * .04),
     );
   }
 
   @override
   bool shouldRepaint(covariant _FaktScenePainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.palette != palette;
+      oldDelegate.progress != progress ||
+      oldDelegate.palette != palette ||
+      oldDelegate.visualOpacity != visualOpacity ||
+      oldDelegate.horizontalShift != horizontalShift;
 }
 
 /// En-tête éditorial posé dans une [FaktScene]. Il garde une hiérarchie forte
@@ -319,13 +379,40 @@ class FaktPageHero extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _FinanceIconBadge(icon: icon, color: palette.primary),
-                const Spacer(),
-                if (trailing != null) trailing!,
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final textScale = MediaQuery.textScalerOf(context).scale(1);
+                final stackHeader =
+                    constraints.maxWidth < 360 || textScale > 1.2;
+                final badge = ExcludeSemantics(
+                  child: _FinanceIconBadge(icon: icon, color: palette.primary),
+                );
+
+                if (stackHeader) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      badge,
+                      if (trailing != null) ...[
+                        const SizedBox(height: AppSpace.sm),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: trailing!,
+                        ),
+                      ],
+                    ],
+                  );
+                }
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    badge,
+                    const Spacer(),
+                    if (trailing != null) trailing!,
+                  ],
+                );
+              },
             ),
             const SizedBox(height: AppSpace.xl),
             ExcludeSemantics(
@@ -460,7 +547,10 @@ class FaktSplitLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= breakpoint) {
+        final textScale = MediaQuery.textScalerOf(context).scale(1);
+        final scaleFactor = textScale.clamp(1.0, 1.5);
+        final effectiveBreakpoint = breakpoint * scaleFactor;
+        if (constraints.maxWidth >= effectiveBreakpoint) {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [

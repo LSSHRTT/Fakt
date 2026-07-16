@@ -417,56 +417,95 @@ class _DashCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const FaktIconBadge(icon: Icons.savings_outlined, size: 42),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stackHeader =
+                    constraints.maxWidth < 360 ||
+                    MediaQuery.textScalerOf(context).scale(1) > 1.2;
+                final identity = Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const FaktIconBadge(icon: Icons.savings_outlined, size: 42),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'ÉCONOMIES TROUVÉES',
+                            style: TextStyle(
+                              color: AppColors.accent,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.05,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            bills == 0
+                                ? 'Ton potentiel apparaîtra ici'
+                                : '$bills facture${bills > 1 ? 's' : ''} passée${bills > 1 ? 's' : ''} au crible',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+                final period = savings > 0
+                    ? const FaktPill(
+                        label: 'par an',
+                        color: AppColors.accent2,
+                        compact: true,
+                      )
+                    : null;
+
+                if (stackHeader) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        'ÉCONOMIES TROUVÉES',
-                        style: TextStyle(
-                          color: AppColors.accent,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.05,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        bills == 0
-                            ? 'Ton potentiel apparaîtra ici'
-                            : '$bills facture${bills > 1 ? 's' : ''} passée${bills > 1 ? 's' : ''} au crible',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                      identity,
+                      if (period != null) ...[
+                        const SizedBox(height: AppSpace.sm),
+                        Align(alignment: Alignment.centerRight, child: period),
+                      ],
                     ],
-                  ),
-                ),
-                if (savings > 0)
-                  const FaktPill(
-                    label: 'par an',
-                    color: AppColors.accent2,
-                    compact: true,
-                  ),
-              ],
+                  );
+                }
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: identity),
+                    if (period != null) ...[
+                      const SizedBox(width: AppSpace.sm),
+                      period,
+                    ],
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 20),
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: savings.toDouble()),
               duration: reduceMotion ? Duration.zero : AppMotion.entrance,
               curve: AppMotion.enter,
-              builder: (_, v, __) => RichText(
-                text: TextSpan(
-                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                    color: AppColors.text,
-                    fontSize: 46,
+              builder: (_, v, __) => Wrap(
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.xs,
+                children: [
+                  Text(
+                    '${v.round()} €',
+                    style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                      color: AppColors.text,
+                      fontSize: 46,
+                    ),
                   ),
-                  children: [
-                    TextSpan(text: '${v.round()} €'),
-                    const TextSpan(
-                      text: ' / an',
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 7),
+                    child: Text(
+                      '/ an',
                       style: TextStyle(
                         fontSize: 15,
                         color: AppColors.muted,
@@ -474,41 +513,58 @@ class _DashCard extends StatelessWidget {
                         letterSpacing: 0,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: progress),
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : AppMotion.entrance,
-                      curve: AppMotion.enter,
-                      builder: (_, v, __) => LinearProgressIndicator(
-                        value: v,
-                        minHeight: 6,
-                        backgroundColor: Colors.white.withValues(alpha: .07),
-                        valueColor: const AlwaysStoppedAnimation(
-                          AppColors.accent,
-                        ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stackProgress =
+                    constraints.maxWidth < 300 ||
+                    MediaQuery.textScalerOf(context).scale(1) > 1.3;
+                final bar = ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: progress),
+                    duration: reduceMotion ? Duration.zero : AppMotion.entrance,
+                    curve: AppMotion.enter,
+                    builder: (_, v, __) => LinearProgressIndicator(
+                      value: v,
+                      minHeight: 6,
+                      backgroundColor: Colors.white.withValues(alpha: .07),
+                      valueColor: const AlwaysStoppedAnimation(
+                        AppColors.accent,
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Text(
+                );
+                final label = Text(
                   bills == 0
                       ? 'À découvrir'
                       : '${(progress * 100).round()}% exploré',
                   style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ],
+                );
+
+                if (stackProgress) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      bar,
+                      const SizedBox(height: AppSpace.sm),
+                      Align(alignment: Alignment.centerRight, child: label),
+                    ],
+                  );
+                }
+
+                return Row(
+                  children: [
+                    Expanded(child: bar),
+                    const SizedBox(width: 12),
+                    label,
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 7),
             Text(

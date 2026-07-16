@@ -5,39 +5,41 @@ import 'package:timezone/timezone.dart' as tz;
 import '../price_watch/price_increase.dart';
 import '../router/app_router.dart';
 import 'notification_planner.dart';
+import 'notification_prefs.dart';
 
-/// Notifications locales (hausses de prix + rappel de surveillance passive).
-/// I/O uniquement : le contenu et les décisions sont PURS (notification_planner,
-/// testé). Jamais bloquant : toute erreur est avalée (les notifs sont un bonus).
+/// Notifications locales intelligentes.
+///
+/// La planification est best-effort et ne bloque jamais un parcours métier.
+/// Les digests sont hebdomadaires, en heure locale, et toutes les émissions
+/// gérées ici sont repoussées à la fin des heures silencieuses.
 class NotificationService {
   NotificationService._();
   static final NotificationService instance = NotificationService._();
 
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   bool _ready = false;
-
-  /// Route à ouvrir si l'app a été lancée par un tap de notification (cold
-  /// start). Consommée une fois par `consumeLaunchRoute`.
   String? _launchRoute;
 
-  /// Payloads de navigation (deep-link) selon le type de notification.
   static const routeScan = '/scan';
   static const routeAlerts = '/alertes';
 
   static const _channelId = 'myfakt_alerts';
   static const _channelName = 'Alertes MyFakt';
-  static const _channelDesc = 'Hausses de prix et rappels de surveillance de tes contrats';
+  static const _channelDesc =
+      'Hausses de prix et rappels utiles liés à tes contrats';
+  static const _digestChannelId = 'myfakt_digest';
+  static const _digestChannelName = 'Digest MyFakt';
   static const _rescanId = 1001;
+  static const _reservedDigestIds = 64;
 
-  /// Initialise le plugin + le fuseau horaire. N'affiche PAS de demande de
-  /// permission (contextuelle : voir `requestPermissions`, appelée au 1er scan).
   Future<void> init() async {
     if (_ready) return;
     try {
       tzdata.initializeTimeZones();
-      // Rappel à ~30 jours + planification INEXACTE : la précision du fuseau
-      // est sans enjeu -> on évite un plugin natif de fuseau en fixant UTC.
-      tz.setLocalLocation(tz.getLocation('UTC'));
+      final prefs = await NotificationPrefs.instance.load();
+      _useTimeZone(prefs.timeZone);
+
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
       const darwin = DarwinInitializationSettings(
         requestAlertPermission: false,
@@ -48,183 +50,326 @@ class NotificationService {
         const InitializationSettings(android: android, iOS: darwin),
         onDidReceiveNotificationResponse: _onTap,
       );
-      // Démarrage à froid via un tap de notification : on mémorise la route
-      // pour naviguer une fois l'app prête (voir consumeLaunchRoute).
       try {
         final launch = await _plugin.getNotificationAppLaunchDetails();
         if (launch?.didNotificationLaunchApp == true) {
           _launchRoute = launch?.notificationResponse?.payload;
         }
-      } catch (_) {/* non critique */}
+      } catch (_) {
+        // Non critique.
+      }
       _ready = true;
-    } catch (_) {/* notifications non critiques */}
+    } catch (_) {
+      // Notifications non critiques.
+    }
   }
 
-  /// Demande la permission (contextuel : après le 1er scan réussi). No-op si
-  /// déjà accordée.
   Future<void> requestPermissions() async {
     if (!_ready) await init();
     try {
       await _plugin
-          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >()
           ?.requestPermissions(alert: true, badge: true, sound: true);
       await _plugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.requestNotificationsPermission();
-    } catch (_) {/* jamais bloquant */}
+    } catch (_) {
+      // Jamais bloquant.
+    }
   }
 
-  /// Les notifications sont-elles autorisées au niveau de l'OS ?
-  /// - true/false selon l'état système ;
-  /// - null si indéterminé (plateforme non gérée, hors appareil) → on ne relance
-  ///   PAS vers les Réglages dans ce cas (évite une fausse relance).
   Future<bool?> isEnabled() async {
     if (!_ready) await init();
     try {
       final ios = _plugin
-          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
       if (ios != null) {
-        final opts = await ios.checkPermissions();
-        return opts?.isEnabled;
+        final options = await ios.checkPermissions();
+        return options?.isEnabled;
       }
       final android = _plugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      if (android != null) {
-        return await android.areNotificationsEnabled();
-      }
-    } catch (_) {/* indéterminé */}
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (android != null) return await android.areNotificationsEnabled();
+    } catch (_) {
+      // État indéterminé.
+    }
     return null;
   }
 
-  NotificationDetails get _details => const NotificationDetails(
-        android: AndroidNotificationDetails(
-          _channelId,
-          _channelName,
-          channelDescription: _channelDesc,
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-        iOS: DarwinNotificationDetails(),
-      );
+  NotificationDetails get _alertDetails => const NotificationDetails(
+    android: AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      channelDescription: _channelDesc,
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
 
-  /// Notifie immédiatement une hausse de prix détectée.
-  Future<void> showPriceIncrease(PriceIncrease inc, {String? categoryLabel}) async {
+  NotificationDetails get _digestDetails => const NotificationDetails(
+    android: AndroidNotificationDetails(
+      _digestChannelId,
+      _digestChannelName,
+      channelDescription: 'Un point périodique, sans urgence ni pression',
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+    ),
+    iOS: DarwinNotificationDetails(presentSound: false),
+  );
+
+  /// Affiche une hausse seulement si les deux seuils utilisateur sont atteints.
+  /// Pendant les heures silencieuses, l'alerte attend la prochaine heure permise.
+  Future<void> showPriceIncrease(
+    PriceIncrease increase, {
+    String? categoryLabel,
+  }) async {
     if (!_ready) await init();
-    final c = priceIncreaseNotif(inc, categoryLabel: categoryLabel);
+    final prefs = await NotificationPrefs.instance.load();
+    if (!prefs.priceIncreaseAlerts ||
+        increase.deltaPct.abs() * 100 < prefs.priceThresholdPercent ||
+        increase.deltaMonthly.abs() < prefs.priceThresholdEuros) {
+      return;
+    }
+
+    _useTimeZone(prefs.timeZone);
+    final content = priceIncreaseNotif(increase, categoryLabel: categoryLabel);
+    final id = increase.category.hashCode & 0x7fffffff;
     try {
-      await _plugin.show(inc.category.hashCode & 0x7fffffff, c.title, c.body, _details,
-          payload: routeAlerts);
-    } catch (_) {/* jamais bloquant */}
+      final now = tz.TZDateTime.now(tz.local);
+      if (prefs.isQuietAt(_minuteOfDay(now))) {
+        await _plugin.zonedSchedule(
+          id,
+          content.title,
+          content.body,
+          _outsideQuietHours(now, prefs),
+          _alertDetails,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          payload: routeAlerts,
+        );
+      } else {
+        await _plugin.show(
+          id,
+          content.title,
+          content.body,
+          _alertDetails,
+          payload: routeAlerts,
+        );
+      }
+    } catch (_) {
+      // Jamais bloquant.
+    }
   }
 
-  /// (Re)programme le rappel « re-scanne tes contrats » à +[inDays] jours.
-  /// Surveillance passive : fonctionne même app fermée. Planification INEXACTE
-  /// (pas besoin de la permission Android « alarmes exactes »).
-  Future<void> scheduleRescanReminder({int inDays = kRescanReminderDays}) async {
+  /// Reprogramme le rappel contextuel de scan, s'il est autorisé.
+  Future<void> scheduleRescanReminder({
+    int inDays = kRescanReminderDays,
+  }) async {
     if (!_ready) await init();
-    final c = rescanReminderNotif();
+    final prefs = await NotificationPrefs.instance.load();
+    if (!prefs.scanReminder) {
+      await cancelRescanReminder();
+      return;
+    }
+    _useTimeZone(prefs.timeZone);
+    final content = rescanReminderNotif();
     try {
       await _plugin.cancel(_rescanId);
-      final when = tz.TZDateTime.now(tz.local).add(Duration(days: inDays));
+      final desired = tz.TZDateTime.now(tz.local).add(Duration(days: inDays));
+      final when = _outsideQuietHours(desired, prefs);
       await _plugin.zonedSchedule(
         _rescanId,
-        c.title,
-        c.body,
+        content.title,
+        content.body,
         when,
-        _details,
+        _digestDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         payload: routeScan,
       );
-    } catch (_) {/* jamais bloquant */}
+    } catch (_) {
+      // Jamais bloquant.
+    }
   }
 
-  /// Récupère (une seule fois) la route d'un lancement à froid par notification.
-  /// À appeler quand l'app est prête ; renvoie null s'il n'y en a pas.
+  Future<void> cancelRescanReminder() async {
+    try {
+      await _plugin.cancel(_rescanId);
+    } catch (_) {
+      // Jamais bloquant.
+    }
+  }
+
   String? consumeLaunchRoute() {
-    final r = _launchRoute;
+    final route = _launchRoute;
     _launchRoute = null;
-    return r;
+    return route;
   }
 
-  /// Tap sur une notification (app au 1er plan / en arrière-plan) : deep-link
-  /// vers la route portée par le payload (défaut : écran de scan).
   static void _onTap(NotificationResponse response) {
-    final route = (response.payload?.isNotEmpty == true) ? response.payload! : routeScan;
+    final route = response.payload?.isNotEmpty == true
+        ? response.payload!
+        : routeScan;
     try {
       appRouter.push(route);
-    } catch (_) {/* jamais bloquant */}
+    } catch (_) {
+      // Jamais bloquant.
+    }
   }
 
-  /// Annule toutes les notifications (ex. à la déconnexion).
   Future<void> cancelAll() async {
     try {
       await _plugin.cancelAll();
-    } catch (_) {/* jamais bloquant */}
+    } catch (_) {
+      // Jamais bloquant.
+    }
   }
 
-  /// Applique la préférence utilisateur : programme les rappels quotidiens si
-  /// [enabled], sinon les annule. Point d'entrée unique appelé au démarrage et
-  /// depuis les Réglages.
+  /// Applique le modèle complet aux notifications locales planifiables.
+  /// Le digest est généré côté serveur à partir de données réelles ; on annule
+  /// ici les anciens digests génériques locaux pour éviter tout doublon.
+  Future<void> applyPreferences(SmartNotificationPreferences prefs) async {
+    if (!_ready) await init();
+    _useTimeZone(prefs.timeZone);
+    await cancelDigest();
+    if (!prefs.scanReminder) await cancelRescanReminder();
+  }
+
+  Future<void> cancelDigest() async {
+    if (!_ready) await init();
+    try {
+      // Nettoie aussi les anciens rappels quotidiens 2000..2063.
+      for (var index = 0; index < _reservedDigestIds; index++) {
+        await _plugin.cancel(kDigestBaseId + index);
+      }
+    } catch (_) {
+      // Jamais bloquant.
+    }
+  }
+
+  /// Planifie au plus un digest par semaine, à l'heure locale choisie.
+  Future<void> scheduleWeeklyDigest(
+    SmartNotificationPreferences prefs, {
+    int horizonWeeks = kDigestHorizonWeeks,
+  }) async {
+    if (!_ready) await init();
+    _useTimeZone(prefs.timeZone);
+    try {
+      await cancelDigest();
+      final now = tz.TZDateTime.now(tz.local);
+      final hour = prefs.localNotificationMinutes ~/ 60;
+      final minute = prefs.localNotificationMinutes % 60;
+      var first = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day,
+        hour,
+        minute,
+      );
+      if (!first.isAfter(now)) {
+        first = tz.TZDateTime(
+          tz.local,
+          now.year,
+          now.month,
+          now.day + 1,
+          hour,
+          minute,
+        );
+      }
+      first = _outsideQuietHours(first, prefs);
+
+      for (var index = 0; index < horizonWeeks; index++) {
+        final when = tz.TZDateTime(
+          tz.local,
+          first.year,
+          first.month,
+          first.day + index * 7,
+          first.hour,
+          first.minute,
+        );
+        final content = weeklyDigestNotif(index);
+        await _plugin.zonedSchedule(
+          kDigestBaseId + index,
+          content.title,
+          content.body,
+          when,
+          _digestDetails,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          payload: routeAlerts,
+        );
+      }
+    } catch (_) {
+      // Jamais bloquant.
+    }
+  }
+
+  // API historique conservée : elle programme désormais un digest hebdomadaire
+  // en heure locale au lieu de 14 notifications quotidiennes en UTC.
   Future<void> applyDailyEngagement({
     required bool enabled,
     int hourUtc = kDailyEngagementHourUtc,
   }) async {
-    if (enabled) {
-      await scheduleDailyEngagement(hourUtc: hourUtc);
-    } else {
-      await cancelDailyEngagement();
-    }
+    final current = await NotificationPrefs.instance.load();
+    final localHour = (hourUtc + DateTime.now().timeZoneOffset.inHours) % 24;
+    await applyPreferences(
+      current.copyWith(
+        digest: enabled,
+        localNotificationMinutes: localHour * 60,
+      ),
+    );
   }
 
-  /// Annule tous les rappels quotidiens planifiés (plage d'IDs réservée).
   Future<void> cancelDailyEngagement({
     int horizonDays = kDailyEngagementHorizonDays,
-  }) async {
-    if (!_ready) await init();
-    try {
-      for (var i = 0; i < horizonDays; i++) {
-        await _plugin.cancel(kDailyEngagementBaseId + i);
-      }
-    } catch (_) {/* jamais bloquant */}
-  }
+  }) => cancelDigest();
 
-  /// (Re)programme les rappels QUOTIDIENS d'engagement sur une fenêtre glissante
-  /// de [horizonDays] jours, à [hourUtc]. Notifications LOCALES → fonctionne
-  /// app fermée et pour les comptes GRATUITS (aucun serveur/push).
-  ///
-  /// À appeler à chaque ouverture de l'app : on ré-remplit la fenêtre pour que
-  /// les rappels ne s'épuisent jamais (chaque ouverture repousse l'horizon).
   Future<void> scheduleDailyEngagement({
     int horizonDays = kDailyEngagementHorizonDays,
     int hourUtc = kDailyEngagementHourUtc,
-  }) async {
-    if (!_ready) await init();
+  }) => applyDailyEngagement(enabled: true, hourUtc: hourUtc);
+
+  void _useTimeZone(String identifier) {
     try {
-      final now = tz.TZDateTime.now(tz.local);
+      tz.setLocalLocation(tz.getLocation(identifier));
+    } catch (_) {
+      tz.setLocalLocation(tz.getLocation('UTC'));
+    }
+  }
 
-      // Première échéance : aujourd'hui à [hourUtc] si encore à venir, sinon demain.
-      var first = tz.TZDateTime(tz.local, now.year, now.month, now.day, hourUtc);
-      if (!first.isAfter(now)) first = first.add(const Duration(days: 1));
+  static int _minuteOfDay(tz.TZDateTime value) =>
+      value.hour * 60 + value.minute;
 
-      for (var i = 0; i < horizonDays; i++) {
-        final id = kDailyEngagementBaseId + i;
-        await _plugin.cancel(id); // évite les doublons d'une planif précédente
-        final when = first.add(Duration(days: i));
-        final c = dailyEngagementNotif(i);
-        await _plugin.zonedSchedule(
-          id,
-          c.title,
-          c.body,
-          when,
-          _details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-          payload: routeScan,
-        );
-      }
-    } catch (_) {/* jamais bloquant */}
+  static tz.TZDateTime _outsideQuietHours(
+    tz.TZDateTime desired,
+    SmartNotificationPreferences prefs,
+  ) {
+    if (!prefs.isQuietAt(_minuteOfDay(desired))) return desired;
+    final endHour = prefs.quietEndMinutes ~/ 60;
+    final endMinute = prefs.quietEndMinutes % 60;
+    final crossesMidnight = prefs.quietStartMinutes > prefs.quietEndMinutes;
+    final moveToTomorrow =
+        crossesMidnight && _minuteOfDay(desired) >= prefs.quietStartMinutes;
+    return tz.TZDateTime(
+      tz.local,
+      desired.year,
+      desired.month,
+      desired.day + (moveToTomorrow ? 1 : 0),
+      endHour,
+      endMinute,
+    );
   }
 }

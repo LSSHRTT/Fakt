@@ -7,6 +7,7 @@ import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'app.dart';
 import 'core/config/supabase_client.dart';
 import 'core/notifications/notification_service.dart';
+import 'core/notifications/push_token_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +21,9 @@ Future<void> main() async {
     await InAppPurchaseStoreKitPlatform.enableStoreKit1();
   }
   await initSupabase();
-  await NotificationService.instance.init(); // plugin + fuseau (permission = contextuelle)
+  await PushTokenService.instance.init(); // pont APNs iOS, no-op Android v1
+  await NotificationService.instance.init(); // plugin + fuseau local
+  await PushTokenService.instance
+      .refresh(); // refresh/sync best-effort au démarrage
   runApp(const ProviderScope(child: FaktApp()));
 }

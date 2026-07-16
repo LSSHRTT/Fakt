@@ -199,6 +199,8 @@ Deno.serve(async (req) => {
       skipped.push(`${t.category}: ${t.value} hors fourchette [${range.min},${range.max}] -> ignoré`);
       continue;
     }
+    // La migration 0024 historise automatiquement l'ancienne et la nouvelle
+    // version via trigger ; market_prices reste la table courante compatible.
     const { error } = await admin
       .from("market_prices")
       .update({ avg_value: t.value, valid_from: today, source: t.source })

@@ -24,7 +24,8 @@ class _FakeRepo extends PriceAlertsRepository {
   }
 }
 
-PriceAlert _alert({String id = 'a1', String cat = 'telecom_mobile'}) => PriceAlert(
+PriceAlert _alert({String id = 'a1', String cat = 'telecom_mobile'}) =>
+    PriceAlert(
       id: id,
       category: cat,
       previousMonthly: 20,
@@ -35,33 +36,39 @@ PriceAlert _alert({String id = 'a1', String cat = 'telecom_mobile'}) => PriceAle
     );
 
 Future<void> _pump(WidgetTester tester, PriceAlertsRepository repo) async {
-  await tester.pumpWidget(MaterialApp(home: PriceAlertsScreen(repository: repo)));
+  await tester.pumpWidget(
+    MaterialApp(home: PriceAlertsScreen(repository: repo)),
+  );
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('liste les alertes et marque comme vues à l\'ouverture', (tester) async {
+  testWidgets('liste les alertes sans les marquer automatiquement', (
+    tester,
+  ) async {
     final repo = _FakeRepo([_alert()]);
     await _pump(tester, repo);
 
     expect(find.textContaining('Hausse détectée'), findsOneWidget);
     expect(find.textContaining('+5 €/mois'), findsOneWidget);
-    expect(repo.seenCalls, 1);
+    expect(repo.seenCalls, 0);
   });
 
   testWidgets('état vide quand aucune alerte', (tester) async {
     await _pump(tester, _FakeRepo([]));
-    expect(find.text('Aucune hausse détectée'), findsOneWidget);
+    expect(find.text('Aucune alerte'), findsOneWidget);
   });
 
   testWidgets('le bouton Ignorer supprime l\'alerte', (tester) async {
     final repo = _FakeRepo([_alert(id: 'x1')]);
     await _pump(tester, repo);
 
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Ignorer'));
     await tester.pumpAndSettle();
 
     expect(repo.dismissed, contains('x1'));
-    expect(find.text('Aucune hausse détectée'), findsOneWidget);
+    expect(find.text('Aucune alerte'), findsOneWidget);
   });
 }
