@@ -1,15 +1,13 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
 enum FaktSceneTone { brand, premium, calm, danger }
 
-/// Toile graphique signature de MyFakt : orbites, connexions et points de
-/// vigilance racontent visuellement le passage d'une facture isolée à une vue
-/// claire du budget. L'animation est courte, décorative et supprimée lorsque
-/// l'utilisateur réduit les animations.
+/// Toile graphique signature de MyFakt : grille comptable, courbe de dépenses
+/// et barres de budget installent immédiatement un vocabulaire financier.
+/// L'animation est courte, décorative et supprimée lorsque l'utilisateur réduit
+/// les animations.
 class FaktScene extends StatefulWidget {
   const FaktScene({
     super.key,
@@ -136,8 +134,8 @@ class _ScenePalette {
     ),
     FaktSceneTone.calm => const _ScenePalette(
       primary: AppColors.accent2,
-      secondary: Color(0xFF9B8CF6),
-      background: [Color(0xFF172B3C), Color(0xFF131F31), Color(0xFF0C1820)],
+      secondary: AppColors.accent,
+      background: [Color(0xFF172B3C), Color(0xFF132630), Color(0xFF0C1820)],
     ),
     FaktSceneTone.danger => const _ScenePalette(
       primary: AppColors.danger,
@@ -153,87 +151,134 @@ class _FaktScenePainter extends CustomPainter {
   final _ScenePalette palette;
   final double progress;
 
-  static const _nodes = <Offset>[
-    Offset(.08, .24),
-    Offset(.28, .12),
-    Offset(.44, .38),
-    Offset(.67, .18),
-    Offset(.88, .34),
-    Offset(.77, .76),
-    Offset(.52, .67),
-    Offset(.22, .81),
-  ];
-
   @override
   void paint(Canvas canvas, Size size) {
     final p = progress.clamp(0.0, 1.0);
-    final center = Offset(size.width * .72, size.height * .42);
-    final maxRadius = math.min(size.width, size.height) * .72;
+    final glowCenter = Offset(size.width * .8, size.height * .36);
+    final glowRadius = size.longestSide * .58;
 
     final glow = Paint()
       ..shader = RadialGradient(
         colors: [
-          palette.primary.withValues(alpha: .16 * p),
+          palette.primary.withValues(alpha: .14 * p),
           palette.primary.withValues(alpha: 0),
         ],
-      ).createShader(Rect.fromCircle(center: center, radius: maxRadius));
-    canvas.drawCircle(center, maxRadius, glow);
+      ).createShader(Rect.fromCircle(center: glowCenter, radius: glowRadius));
+    canvas.drawCircle(glowCenter, glowRadius, glow);
 
-    final grid = Paint()
-      ..color = Colors.white.withValues(alpha: .035 * p)
+    final plot = Rect.fromLTRB(
+      size.width * .4,
+      size.height * .16,
+      size.width * .96,
+      size.height * .86,
+    );
+    final ledger = Paint()
+      ..color = Colors.white.withValues(alpha: .045 * p)
       ..strokeWidth = 1;
-    const step = 34.0;
-    for (double x = -size.height; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x + size.height, size.height), grid);
+
+    for (var row = 0; row <= 4; row++) {
+      final y = plot.top + plot.height * row / 4;
+      canvas.drawLine(Offset(plot.left, y), Offset(plot.right, y), ledger);
+    }
+    for (var column = 0; column <= 6; column++) {
+      final x = plot.left + plot.width * column / 6;
+      canvas.drawLine(Offset(x, plot.top), Offset(x, plot.bottom), ledger);
     }
 
-    final orbit = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.15
-      ..color = palette.primary.withValues(alpha: .16 * p);
-    for (var i = 0; i < 4; i++) {
-      final radius = maxRadius * (.28 + i * .19) * p;
-      final rect = Rect.fromCenter(
-        center: center,
-        width: radius * 2,
-        height: radius * (1.05 + i * .08),
+    const budgetLevels = <double>[.28, .46, .38, .61, .52, .74];
+    final slot = plot.width / budgetLevels.length;
+    final barWidth = slot * .32;
+    for (var i = 0; i < budgetLevels.length; i++) {
+      final barHeight = plot.height * budgetLevels[i] * p;
+      final left = plot.left + slot * i + slot * .34;
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, plot.bottom - barHeight, barWidth, barHeight),
+        const Radius.circular(4),
       );
-      canvas.drawArc(
+      canvas.drawRRect(
         rect,
-        -math.pi * (.92 - i * .08),
-        math.pi * (1.2 + i * .13) * p,
-        false,
-        orbit,
+        Paint()
+          ..color =
+              (i == budgetLevels.length - 1
+                      ? palette.primary
+                      : palette.secondary)
+                  .withValues(alpha: i == budgetLevels.length - 1 ? .22 : .09),
       );
     }
 
-    final connection = Paint()
-      ..strokeWidth = 1
-      ..color = palette.secondary.withValues(alpha: .14 * p);
-    for (var i = 0; i < _nodes.length - 1; i++) {
-      final start = _scaled(_nodes[i], size);
-      final end = _scaled(_nodes[i + 1], size);
-      canvas.drawLine(start, Offset.lerp(start, end, p)!, connection);
-    }
+    final trend = Path()
+      ..moveTo(plot.left, plot.bottom - plot.height * .22)
+      ..cubicTo(
+        plot.left + plot.width * .14,
+        plot.bottom - plot.height * .29,
+        plot.left + plot.width * .2,
+        plot.bottom - plot.height * .42,
+        plot.left + plot.width * .34,
+        plot.bottom - plot.height * .39,
+      )
+      ..cubicTo(
+        plot.left + plot.width * .5,
+        plot.bottom - plot.height * .36,
+        plot.left + plot.width * .57,
+        plot.bottom - plot.height * .64,
+        plot.left + plot.width * .72,
+        plot.bottom - plot.height * .58,
+      )
+      ..cubicTo(
+        plot.left + plot.width * .84,
+        plot.bottom - plot.height * .53,
+        plot.left + plot.width * .9,
+        plot.bottom - plot.height * .76,
+        plot.right,
+        plot.bottom - plot.height * .72,
+      );
 
-    for (var i = 0; i < _nodes.length; i++) {
-      final node = _scaled(_nodes[i], size);
-      final color = i.isEven ? palette.primary : palette.secondary;
-      canvas.drawCircle(
-        node,
-        8 * p,
-        Paint()..color = color.withValues(alpha: .08 * p),
-      );
-      canvas.drawCircle(
-        node,
-        (i % 3 == 0 ? 2.8 : 1.8) * p,
-        Paint()..color = color.withValues(alpha: .82 * p),
-      );
-    }
+    final area = Path.from(trend)
+      ..lineTo(plot.right, plot.bottom)
+      ..lineTo(plot.left, plot.bottom)
+      ..close();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            palette.primary.withValues(alpha: .13 * p),
+            palette.primary.withValues(alpha: .01 * p),
+          ],
+        ).createShader(plot),
+    );
+
+    final metric = trend.computeMetrics().first;
+    final revealedTrend = metric.extractPath(0, metric.length * p);
+    canvas.drawPath(
+      revealedTrend,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..shader = LinearGradient(
+          colors: [palette.secondary, palette.primary],
+        ).createShader(plot),
+    );
+
+    final currency = TextPainter(
+      text: TextSpan(
+        text: '€',
+        style: TextStyle(
+          color: palette.primary.withValues(alpha: .09 * p),
+          fontSize: size.shortestSide * .25,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    currency.paint(
+      canvas,
+      Offset(size.width - currency.width - 16, size.height * .04),
+    );
   }
-
-  Offset _scaled(Offset point, Size size) =>
-      Offset(point.dx * size.width, point.dy * size.height);
 
   @override
   bool shouldRepaint(covariant _FaktScenePainter oldDelegate) =>
@@ -265,79 +310,85 @@ class FaktPageHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = _ScenePalette.fromTone(tone);
-    return FaktScene(
-      tone: tone,
-      minHeight: 190,
-      semanticLabel: '$eyebrow. $title. $subtitle',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _OrbitIcon(icon: icon, color: palette.primary),
-              const Spacer(),
-              if (trailing != null) trailing!,
-            ],
-          ),
-          const SizedBox(height: AppSpace.xl),
-          ExcludeSemantics(
-            child: Text(
-              eyebrow.toUpperCase(),
-              style: TextStyle(
-                color: palette.primary,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.4,
+    return Semantics(
+      container: true,
+      label: '$eyebrow. $title. $subtitle',
+      child: FaktScene(
+        tone: tone,
+        minHeight: 190,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _FinanceIconBadge(icon: icon, color: palette.primary),
+                const Spacer(),
+                if (trailing != null) trailing!,
+              ],
+            ),
+            const SizedBox(height: AppSpace.xl),
+            ExcludeSemantics(
+              child: Text(
+                eyebrow.toUpperCase(),
+                style: TextStyle(
+                  color: palette.primary,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.4,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpace.sm),
-          ExcludeSemantics(
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.headlineMedium,
+            const SizedBox(height: AppSpace.sm),
+            ExcludeSemantics(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpace.sm),
-          ExcludeSemantics(
-            child: Text(
-              subtitle,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.textSoft),
+            const SizedBox(height: AppSpace.sm),
+            ExcludeSemantics(
+              child: Text(
+                subtitle,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: AppColors.textSoft),
+              ),
             ),
-          ),
-          if (footer != null) ...[const SizedBox(height: AppSpace.lg), footer!],
-        ],
+            if (footer != null) ...[
+              const SizedBox(height: AppSpace.lg),
+              footer!,
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _OrbitIcon extends StatelessWidget {
-  const _OrbitIcon({required this.icon, required this.color});
+class _FinanceIconBadge extends StatelessWidget {
+  const _FinanceIconBadge({required this.icon, required this.color});
 
   final IconData icon;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 62,
-      height: 62,
+    return SizedBox.square(
+      dimension: 62,
       child: CustomPaint(
-        painter: _OrbitIconPainter(color),
-        child: Center(
+        painter: _FinanceIconBadgePainter(color),
+        child: Align(
+          alignment: const Alignment(-.45, -.4),
           child: Container(
-            width: 42,
-            height: 42,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: color.withValues(alpha: .16),
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(11),
               border: Border.all(color: color.withValues(alpha: .38)),
             ),
-            child: Icon(icon, color: color, size: 22),
+            child: Icon(icon, color: color, size: 20),
           ),
         ),
       ),
@@ -345,32 +396,47 @@ class _OrbitIcon extends StatelessWidget {
   }
 }
 
-class _OrbitIconPainter extends CustomPainter {
-  const _OrbitIconPainter(this.color);
+class _FinanceIconBadgePainter extends CustomPainter {
+  const _FinanceIconBadgePainter(this.color);
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: center,
-        width: size.width - 2,
-        height: size.height * .58,
-      ),
-      Paint()
-        ..color = color.withValues(alpha: .34)
-        ..style = PaintingStyle.stroke,
+    final frame = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(17),
     );
-    canvas.drawCircle(
-      Offset(size.width * .84, size.height * .5),
-      2.4,
-      Paint()..color = color,
+    canvas.drawRRect(frame, Paint()..color = color.withValues(alpha: .055));
+    canvas.drawRRect(
+      frame,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = color.withValues(alpha: .24),
+    );
+
+    const heights = <double>[7, 12, 18];
+    for (var i = 0; i < heights.length; i++) {
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(38 + i * 6, 49 - heights[i], 3.5, heights[i]),
+        const Radius.circular(2),
+      );
+      canvas.drawRRect(
+        rect,
+        Paint()..color = color.withValues(alpha: .5 + i * .14),
+      );
+    }
+    canvas.drawLine(
+      const Offset(36, 50),
+      const Offset(57, 50),
+      Paint()
+        ..strokeWidth = 1
+        ..color = color.withValues(alpha: .34),
     );
   }
 
   @override
-  bool shouldRepaint(covariant _OrbitIconPainter oldDelegate) =>
+  bool shouldRepaint(covariant _FinanceIconBadgePainter oldDelegate) =>
       oldDelegate.color != color;
 }
 
@@ -418,9 +484,10 @@ class FaktSplitLayout extends StatelessWidget {
   }
 }
 
-/// Radar de vigilance, utilisable dans les états vides ou les pages de veille.
-class FaktRadarVisual extends StatelessWidget {
-  const FaktRadarVisual({
+/// Graphique de suivi des prix, utilisable dans les états vides ou les pages
+/// de veille. Il reprend les codes d'un relevé mensuel et de sa tendance.
+class FaktMarketPulseVisual extends StatelessWidget {
+  const FaktMarketPulseVisual({
     super.key,
     this.size = 126,
     this.color = AppColors.accent2,
@@ -433,18 +500,31 @@ class FaktRadarVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final signal = alert ? AppColors.danger : color;
     return Semantics(
       image: true,
-      label: alert ? 'Signal de hausse détecté' : 'Surveillance active',
+      label: alert
+          ? 'Illustration d’une hausse de prix'
+          : 'Illustration du suivi des prix',
       child: SizedBox.square(
         dimension: size,
         child: CustomPaint(
-          painter: _RadarPainter(color: color, alert: alert),
-          child: Center(
-            child: Icon(
-              alert ? Icons.trending_up_rounded : Icons.shield_rounded,
-              color: alert ? AppColors.danger : color,
-              size: size * .25,
+          painter: _MarketPulsePainter(color: color, alert: alert),
+          child: Align(
+            alignment: const Alignment(-.66, -.66),
+            child: Container(
+              width: size * .28,
+              height: size * .28,
+              decoration: BoxDecoration(
+                color: signal.withValues(alpha: .14),
+                borderRadius: BorderRadius.circular(size * .08),
+                border: Border.all(color: signal.withValues(alpha: .36)),
+              ),
+              child: Icon(
+                alert ? Icons.trending_up_rounded : Icons.euro_rounded,
+                color: signal,
+                size: size * .16,
+              ),
             ),
           ),
         ),
@@ -453,53 +533,101 @@ class FaktRadarVisual extends StatelessWidget {
   }
 }
 
-class _RadarPainter extends CustomPainter {
-  const _RadarPainter({required this.color, required this.alert});
+class _MarketPulsePainter extends CustomPainter {
+  const _MarketPulsePainter({required this.color, required this.alert});
 
   final Color color;
   final bool alert;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - 3;
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = color.withValues(alpha: .22);
-    for (var i = 1; i <= 3; i++) {
-      canvas.drawCircle(center, radius * i / 3, ring);
-    }
-    canvas.drawLine(
-      Offset(center.dx, 3),
-      Offset(center.dx, size.height - 3),
-      ring,
-    );
-    canvas.drawLine(
-      Offset(3, center.dy),
-      Offset(size.width - 3, center.dy),
-      ring,
-    );
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      math.pi * .72,
-      true,
-      Paint()
-        ..shader = SweepGradient(
-          colors: [color.withValues(alpha: 0), color.withValues(alpha: .16)],
-          startAngle: 0,
-          endAngle: math.pi * .72,
-        ).createShader(Rect.fromCircle(center: center, radius: radius)),
-    );
     final signal = alert ? AppColors.danger : color;
-    final point = Offset(size.width * .72, size.height * .3);
-    canvas.drawCircle(point, 8, Paint()..color = signal.withValues(alpha: .12));
-    canvas.drawCircle(point, 3, Paint()..color = signal);
+    final frame = RRect.fromRectAndRadius(
+      Rect.fromLTWH(2, 2, size.width - 4, size.height - 4),
+      Radius.circular(size.shortestSide * .18),
+    );
+    canvas.drawRRect(frame, Paint()..color = signal.withValues(alpha: .045));
+    canvas.drawRRect(
+      frame,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = signal.withValues(alpha: .2),
+    );
+
+    final plot = Rect.fromLTRB(
+      size.width * .13,
+      size.height * .3,
+      size.width * .88,
+      size.height * .82,
+    );
+    final grid = Paint()
+      ..strokeWidth = 1
+      ..color = AppColors.textSoft.withValues(alpha: .11);
+    for (var row = 0; row <= 2; row++) {
+      final y = plot.top + plot.height * row / 2;
+      canvas.drawLine(Offset(plot.left, y), Offset(plot.right, y), grid);
+    }
+
+    const bars = <double>[.34, .5, .42, .63, .54];
+    final slot = plot.width / bars.length;
+    for (var i = 0; i < bars.length; i++) {
+      final barHeight = plot.height * bars[i];
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            plot.left + slot * i + slot * .3,
+            plot.bottom - barHeight,
+            slot * .3,
+            barHeight,
+          ),
+          const Radius.circular(3),
+        ),
+        Paint()..color = signal.withValues(alpha: .1),
+      );
+    }
+
+    final levels = alert
+        ? const <double>[.7, .63, .58, .54, .18]
+        : const <double>[.72, .61, .65, .46, .39];
+    final trend = Path();
+    for (var i = 0; i < levels.length; i++) {
+      final point = Offset(
+        plot.left + plot.width * i / (levels.length - 1),
+        plot.top + plot.height * levels[i],
+      );
+      if (i == 0) {
+        trend.moveTo(point.dx, point.dy);
+      } else {
+        trend.lineTo(point.dx, point.dy);
+      }
+    }
+    canvas.drawPath(
+      trend,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = signal.withValues(alpha: .9),
+    );
+
+    final unit = TextPainter(
+      text: TextSpan(
+        text: '€/mois',
+        style: TextStyle(
+          color: signal.withValues(alpha: .58),
+          fontSize: size.shortestSide * .075,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    unit.paint(canvas, Offset(size.width - unit.width - 12, 10));
   }
 
   @override
-  bool shouldRepaint(covariant _RadarPainter oldDelegate) =>
+  bool shouldRepaint(covariant _MarketPulsePainter oldDelegate) =>
       oldDelegate.color != color || oldDelegate.alert != alert;
 }
 
@@ -595,7 +723,8 @@ class _DocumentPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
-/// Rail de signaux pour raconter une continuité (factures, étapes, alertes).
+/// Progression structurée pour raconter un parcours financier (facture,
+/// lecture, comparaison, action) sans réseau de points décoratifs.
 class FaktSignalRail extends StatelessWidget {
   const FaktSignalRail({
     super.key,
@@ -623,28 +752,21 @@ class FaktSignalRail extends StatelessWidget {
               return Column(
                 children: [
                   for (var i = 0; i < labels.length; i++)
-                    Row(
-                      children: [
-                        Container(
-                          width: i == selected ? 13 : 9,
-                          height: i == selected ? 13 : 9,
-                          decoration: BoxDecoration(
-                            color: i <= selected ? color : AppColors.surfaceTop,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: i <= selected
-                                  ? color
-                                  : AppColors.borderStrong,
-                            ),
-                            boxShadow: i == selected
-                                ? AppShadows.glow(color, strength: .26)
-                                : const [],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          _LedgerStep(
+                            number: i + 1,
+                            state: i < selected
+                                ? _LedgerStepState.complete
+                                : i == selected
+                                ? _LedgerStepState.active
+                                : _LedgerStepState.pending,
+                            color: color,
                           ),
-                        ),
-                        const SizedBox(width: AppSpace.md),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 5),
+                          const SizedBox(width: AppSpace.md),
+                          Expanded(
                             child: Text(
                               labels[i],
                               style: TextStyle(
@@ -658,76 +780,64 @@ class FaktSignalRail extends StatelessWidget {
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                 ],
               );
             }
 
             return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (var i = 0; i < labels.length; i++)
                   Expanded(
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            if (i > 0)
-                              Expanded(
-                                child: Container(
-                                  height: 1,
-                                  color: i <= selected
-                                      ? color.withValues(alpha: .55)
-                                      : AppColors.border,
-                                ),
-                              ),
-                            Container(
-                              width: i == selected ? 13 : 8,
-                              height: i == selected ? 13 : 8,
-                              decoration: BoxDecoration(
-                                color: i <= selected
-                                    ? color
-                                    : AppColors.surfaceTop,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: i <= selected
-                                      ? color
-                                      : AppColors.borderStrong,
-                                ),
-                                boxShadow: i == selected
-                                    ? AppShadows.glow(color, strength: .26)
-                                    : const [],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Column(
+                        children: [
+                          Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: i <= selected
+                                  ? color.withValues(
+                                      alpha: i == selected ? .9 : .46,
+                                    )
+                                  : AppColors.borderStrong,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
                               ),
                             ),
-                            if (i < labels.length - 1)
-                              Expanded(
-                                child: Container(
-                                  height: 1,
-                                  color: i < selected
-                                      ? color.withValues(alpha: .55)
-                                      : AppColors.border,
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 7),
-                        Text(
-                          labels[i],
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          style: TextStyle(
-                            color: i == selected
-                                ? AppColors.text
-                                : AppColors.muted,
-                            fontSize: 10,
-                            height: 1.15,
-                            fontWeight: i == selected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 8),
+                          _LedgerStep(
+                            number: i + 1,
+                            state: i < selected
+                                ? _LedgerStepState.complete
+                                : i == selected
+                                ? _LedgerStepState.active
+                                : _LedgerStepState.pending,
+                            color: color,
+                            compact: true,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            labels[i],
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            style: TextStyle(
+                              color: i == selected
+                                  ? AppColors.text
+                                  : AppColors.muted,
+                              fontSize: 10,
+                              height: 1.15,
+                              fontWeight: i == selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -735,6 +845,57 @@ class FaktSignalRail extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+enum _LedgerStepState { pending, active, complete }
+
+class _LedgerStep extends StatelessWidget {
+  const _LedgerStep({
+    required this.number,
+    required this.state,
+    required this.color,
+    this.compact = false,
+  });
+
+  final int number;
+  final _LedgerStepState state;
+  final Color color;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = compact ? 23.0 : 28.0;
+    final highlighted = state != _LedgerStepState.pending;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: highlighted
+            ? color.withValues(
+                alpha: state == _LedgerStepState.active ? .24 : .13,
+              )
+            : AppColors.surfaceTop,
+        borderRadius: BorderRadius.circular(compact ? 7 : 8),
+        border: Border.all(
+          color: highlighted ? color.withValues(alpha: .72) : AppColors.border,
+        ),
+        boxShadow: state == _LedgerStepState.active
+            ? AppShadows.glow(color, strength: .18)
+            : const [],
+      ),
+      child: state == _LedgerStepState.complete
+          ? Icon(Icons.check_rounded, size: compact ? 14 : 16, color: color)
+          : Text(
+              '$number',
+              style: TextStyle(
+                color: highlighted ? color : AppColors.muted,
+                fontSize: compact ? 10 : 11,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
     );
   }
 }

@@ -744,13 +744,14 @@ Nouvelle passe transversale sur l’application Flutter, centrée sur la lisibil
 * **Accessibilité / sobriété** : conservation des libellés métier, zones tactiles et sémantiques existantes, reduced motion étendu à la jauge et aux nouveaux compteurs, aucune animation ambiante infinie.
 
 
-## 30. Direction graphique signature — réseau de vigilance (maj 2026-07-15)
+## 30. Direction graphique signature — tableau de bord financier (maj 2026-07-15)
 
-Passe graphique transversale au-delà du polish de composants :
-* **Langage visuel signature** : création de `visual_signature.dart` avec scènes orbitales dessinées en `CustomPainter`, réseau de nœuds, halos, icônes en orbite, radar de vigilance, document PDF vivant, rail de signaux et layouts éditoriaux responsives.
-* **Mouvement responsable** : révélation graphique courte uniquement, arrêt immédiat avec `disableAnimations`, isolation en `RepaintBoundary` et absence de boucle décorative permanente.
-* **Accueil / Premium** : héros économies intégré à la nouvelle scène de marque; Premium devient un univers solaire or avec bénéfices, potentiel réel et sélection de plan plus dimensionnelle.
-* **Historique / Alertes** : historique transformé en mémoire visuelle des contrats avec rail de progression et cartes adaptatives; surveillance structurée comme un radar avec signal de hausse et métriques prioritaires.
+Passe graphique transversale au-delà du polish de composants, réalignée sur le cœur produit : comprendre une facture et reprendre le contrôle de son budget.
+* **Langage visuel signature** : `visual_signature.dart` repose désormais sur des grilles comptables, courbes d’évolution, histogrammes de budget, badges de métrique, suivi mensuel des prix, aperçu documentaire et progressions segmentées dessinés en Flutter natif.
+* **Finance, pas espace** : suppression des scènes orbitales, constellations, réseaux de nœuds libres, icônes en orbite et radars circulaires. Les halos restent uniquement un outil discret de profondeur ; aucune métaphore spatiale ne structure l’interface.
+* **Mouvement responsable** : révélation courte de la courbe et des budgets, arrêt immédiat avec `disableAnimations`, isolation en `RepaintBoundary` et absence de boucle décorative permanente.
+* **Accueil / Premium** : héros économies traité comme un tableau de synthèse financier ; Premium conserve son or distinctif, avec bénéfices, potentiel réel et sélection de plan plus dimensionnelle.
+* **Historique / Alertes** : historique présenté comme un registre de contrats avec progression numérotée ; surveillance structurée autour d’une évolution en €/mois et de métriques de hausse immédiatement lisibles.
 * **Auth / Onboarding** : compositions immersives en deux panneaux sur grand écran, linéaires sur mobile, pour raconter Facture → Lecture → Marché → Action sans ajouter de friction au login OTP ou au code postal.
-* **Réglages / Lettres** : centre de contrôle compact et document de résiliation matérialisé graphiquement; formulaire code postal/ville désormais adaptatif au petit écran et au texte agrandi.
-* **Continuité métier** : aucune donnée décorative inventée; prix Premium, économies, alertes, quotas, callbacks, validations et avertissements juridiques restent issus des mêmes sources et règles.
+* **Réglages / Lettres** : centre de contrôle compact et document de résiliation matérialisé graphiquement ; formulaire code postal/ville adaptatif au petit écran et au texte agrandi.
+* **Continuité métier** : les graphiques de fond sont abstraits et discrets ; aucune donnée décorative n’est présentée comme réelle. Prix Premium, économies, alertes, quotas, callbacks, validations et avertissements juridiques restent issus des mêmes sources et règles.
