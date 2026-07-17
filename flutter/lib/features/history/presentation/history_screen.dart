@@ -181,9 +181,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final shortViewport = MediaQuery.sizeOf(context).height < 620;
+    final shortViewport = MediaQuery.sizeOf(context).height < 720;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
-    final compact = keyboardVisible || shortViewport;
     final euro = NumberFormat.currency(
       locale: 'fr_FR',
       symbol: '€',
@@ -212,7 +211,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       body: FaktBackground(
         child: Column(
           children: [
-            if (!compact && !largeText)
+            if (!keyboardVisible && !shortViewport && !largeText)
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: FaktPageHero(
@@ -229,7 +228,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                 ),
               ),
-            if (largeText && !keyboardVisible)
+            if (!keyboardVisible && (shortViewport || largeText))
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: Semantics(
@@ -267,23 +266,32 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: TextField(
-                controller: _search,
-                onChanged: (v) => setState(() => _query = v),
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: 'Rechercher (fournisseur, catégorie)…',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          tooltip: 'Effacer',
-                          onPressed: () {
-                            _search.clear();
-                            setState(() => _query = '');
-                          },
-                        ),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: TextField(
+                      controller: _search,
+                      onChanged: (v) => setState(() => _query = v),
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Rechercher (fournisseur, catégorie)…',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _query.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.close_rounded),
+                                tooltip: 'Effacer',
+                                onPressed: () {
+                                  _search.clear();
+                                  setState(() => _query = '');
+                                },
+                              ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -299,9 +307,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           itemCount: 6,
                           separatorBuilder: (_, __) =>
                               const SizedBox(height: 10),
-                          itemBuilder: (_, __) => Skeleton(
-                            height: 72,
-                            borderRadius: BorderRadius.circular(14),
+                          itemBuilder: (_, __) => Align(
+                            alignment: Alignment.topCenter,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 760),
+                              child: Skeleton(
+                                height: 72,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
                           ),
                         );
                       }
@@ -383,17 +397,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             final style = BillCategoryStyle.fromKey(
                               b['category'],
                             );
-                            return _HistoryBillCard(
-                              provider:
-                                  b['provider_raw_name'] ??
-                                  'Fournisseur inconnu',
-                              category: style.label,
-                              date: date,
-                              amount: amount == null
-                                  ? '—'
-                                  : euro.format(amount),
-                              avatar: style.avatar(),
-                              onTap: () => _onTapBill(b),
+                            return Align(
+                              alignment: Alignment.topCenter,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 760,
+                                ),
+                                child: _HistoryBillCard(
+                                  provider:
+                                      b['provider_raw_name'] ??
+                                      'Fournisseur inconnu',
+                                  category: style.label,
+                                  date: date,
+                                  amount: amount == null
+                                      ? '—'
+                                      : euro.format(amount),
+                                  avatar: style.avatar(),
+                                  onTap: () => _onTapBill(b),
+                                ),
+                              ),
                             );
                           },
                         ),

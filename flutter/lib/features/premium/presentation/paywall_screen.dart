@@ -53,87 +53,99 @@ class _PaywallScreenState extends State<PaywallScreen> {
       body: FaktBackground(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _hero(context, hasSavings, savings),
-              const SizedBox(height: 24),
-              const FaktSectionHeader(
-                eyebrow: 'Tout comprendre',
-                title: 'Gratuit pour commencer. Premium pour tout automatiser.',
-              ),
-              const SizedBox(height: 12),
-              FaktCard(child: _comparison()),
-              const SizedBox(height: 24),
-              const FaktSectionHeader(
-                eyebrow: 'Ton abonnement',
-                title: 'Choisis ton rythme',
-                subtitle:
-                    '7 jours offerts, puis annulation possible à tout moment.',
-              ),
-              const SizedBox(height: 16),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final stacked =
-                      constraints.maxWidth < 350 ||
-                      MediaQuery.textScalerOf(context).scale(1) > 1.15;
-                  final month = _planCard(
-                    'month',
-                    '4,99 €',
-                    'par mois',
-                    'sans engagement',
-                    null,
-                  );
-                  final year = _planCard(
-                    'year',
-                    '1,66 €',
-                    'par mois',
-                    'soit 19,99 € / an',
-                    'MEILLEURE OFFRE',
-                  );
-                  if (stacked) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [month, const SizedBox(height: 14), year],
-                    );
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: month),
-                      const SizedBox(width: 10),
-                      Expanded(child: year),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _hero(context, hasSavings, savings),
+                    const SizedBox(height: 24),
+                    const FaktSectionHeader(
+                      eyebrow: 'Tout comprendre',
+                      title:
+                          'Gratuit pour commencer. Premium pour tout automatiser.',
+                    ),
+                    const SizedBox(height: 12),
+                    FaktCard(child: _comparison()),
+                    const SizedBox(height: 24),
+                    const FaktSectionHeader(
+                      eyebrow: 'Ton abonnement',
+                      title: 'Choisis ton rythme',
+                      subtitle:
+                          '7 jours offerts, puis annulation possible à tout moment.',
+                    ),
+                    const SizedBox(height: 16),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final stacked =
+                            constraints.maxWidth < 350 ||
+                            MediaQuery.textScalerOf(context).scale(1) > 1.15;
+                        final month = _planCard(
+                          'month',
+                          '4,99 €',
+                          'par mois',
+                          'sans engagement',
+                          null,
+                        );
+                        final year = _planCard(
+                          'year',
+                          '1,66 €',
+                          'par mois',
+                          'soit 19,99 € / an',
+                          'MEILLEURE OFFRE',
+                        );
+                        if (stacked) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [month, const SizedBox(height: 14), year],
+                          );
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: month),
+                            const SizedBox(width: 10),
+                            Expanded(child: year),
+                          ],
+                        );
+                      },
+                    ),
+                    if (hasSavings) ...[
+                      const SizedBox(height: 16),
+                      _roi(savings),
                     ],
-                  );
-                },
-              ),
-              if (hasSavings) ...[const SizedBox(height: 16), _roi(savings)],
-              const SizedBox(height: 20),
-              FaktButton(
-                onPressed: _subscribe,
-                loading: _busy,
-                icon: Icons.auto_awesome_rounded,
-                label: 'Essai gratuit de 7 jours',
-                tone: FaktButtonTone.premium,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                _plan == 'year'
-                    ? 'Puis 19,99 €/an. Annulable en 1 clic, à tout moment.'
-                    : 'Puis 4,99 €/mois. Annulable en 1 clic, à tout moment.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 12),
-              _trust(),
-              if (widget.onRestore != null) ...[
-                const SizedBox(height: 4),
-                TextButton(
-                  onPressed: _busy ? null : () => widget.onRestore!(),
-                  child: const Text('Restaurer mes achats'),
+                    const SizedBox(height: 20),
+                    FaktButton(
+                      onPressed: _subscribe,
+                      loading: _busy,
+                      icon: Icons.auto_awesome_rounded,
+                      label: 'Essai gratuit de 7 jours',
+                      tone: FaktButtonTone.premium,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      _plan == 'year'
+                          ? 'Puis 19,99 €/an. Annulable en 1 clic, à tout moment.'
+                          : 'Puis 4,99 €/mois. Annulable en 1 clic, à tout moment.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 12),
+                    _trust(),
+                    if (widget.onRestore != null) ...[
+                      const SizedBox(height: 4),
+                      TextButton(
+                        onPressed: _busy ? null : () => widget.onRestore!(),
+                        child: const Text('Restaurer mes achats'),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-            ],
+              ),
+            ),
           ),
         ),
       ),
@@ -355,59 +367,49 @@ class _PaywallScreenState extends State<PaywallScreen> {
               ? AppShadows.glow(AppColors.premium, strength: .16)
               : const [],
         ),
-        child: Stack(
-          clipBehavior: Clip.none,
+        child: Column(
           children: [
-            Column(
-              children: [
-                Text(
-                  price,
-                  style: const TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.w800,
-                    height: 1,
+            Visibility(
+              visible: ribbon != null,
+              maintainAnimation: true,
+              maintainSize: true,
+              maintainState: true,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.premium, Color(0xFFF59E0B)],
                   ),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  per,
-                  style: TextStyle(color: AppColors.muted, fontSize: 11),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  billed,
-                  style: TextStyle(color: AppColors.muted, fontSize: 10.5),
-                ),
-              ],
-            ),
-            if (ribbon != null)
-              Positioned(
-                top: -27,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.premium, Color(0xFFF59E0B)],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      ribbon,
-                      style: const TextStyle(
-                        color: Color(0xFF1A1303),
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                child: Text(
+                  ribbon ?? 'MEILLEURE OFFRE',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xFF1A1303),
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              price,
+              style: const TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.w800,
+                height: 1,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(per, style: TextStyle(color: AppColors.muted, fontSize: 11)),
+            const SizedBox(height: 5),
+            Text(
+              billed,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted, fontSize: 10.5),
+            ),
           ],
         ),
       ),

@@ -783,3 +783,12 @@ Le build Codemagic échouait car `Runner.entitlements` demandait `aps-environmen
 * **Aucun retrait fonctionnel** : les notifications push distantes restent actives ; retirer l’entitlement aurait seulement masqué l’erreur de signature en cassant le canal APNs déjà relié à Supabase.
 
 **Validation restante** : relancer le workflow `ios-release` sur Codemagic, puis vérifier que l’archive est signée et que le nouveau build arrive dans TestFlight. Le sandbox Linux ne peut ni interroger le compte Apple privé ni produire une archive Xcode signée.
+
+## 33. Passe de finition responsive — héros et superpositions (maj 2026-07-16)
+
+Correction transversale de la composition Flutter après revue visuelle sur téléphone et tablette, sans changement métier ni palette :
+* **Héros financiers plafonnés à 760 px** et restructurés : badge, contenu éditorial et illustration partagent désormais une grille cohérente sur écran large ; sur mobile ou avec texte agrandi, l’en-tête se compacte sans créer de grande zone vide.
+* **Illustrations trailing contraintes** à une zone sûre avec `FittedBox` afin que mascotte et aperçu de document ne réduisent plus la place du texte et ne débordent pas.
+* **Décor financier contenu** : suppression du décalage hors cadre, graphique limité à la partie droite (56–94 %, ou 62–94 % en compact) et opacité réduite. La grille, la courbe et le symbole € ne paraissent plus accidentellement tronqués.
+* **Historique adaptatif en hauteur** : héros complet uniquement quand le viewport le permet, variante condensée sous 720 px ou avec texte agrandi, champ de recherche et cartes plafonnés à 760 px pour préserver une largeur de lecture professionnelle sur tablette.
+* **Paywall sans chevauchement** : le ruban « MEILLEURE OFFRE » revient dans le flux de la carte, avec le même espace réservé sur les deux offres ; suppression du `Positioned` négatif.
