@@ -48,15 +48,15 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 54,
+        toolbarHeight: 60,
         title: Row(
           children: [
             Container(
-              width: 28,
-              height: 28,
+              width: 32,
+              height: 32,
               decoration: BoxDecoration(
-                color: AppColors.accent,
-                borderRadius: BorderRadius.circular(7),
+                gradient: AppColors.brandGradient,
+                borderRadius: BorderRadius.circular(9),
               ),
               child: const Center(
                 child: Text(
@@ -74,17 +74,23 @@ class HomeScreen extends StatelessWidget {
               'Fakt.',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                fontSize: 17,
-                letterSpacing: -.3,
+                fontSize: 18,
+                letterSpacing: -.4,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
+                color: isPremium
+                    ? AppColors.premium.withValues(alpha: .14)
+                    : AppColors.surfaceHigh,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(
+                  color: isPremium
+                      ? AppColors.premium.withValues(alpha: .30)
+                      : AppColors.border,
+                ),
               ),
               child: Text(
                 isPremium ? 'PREMIUM' : 'GRATUIT',
@@ -92,7 +98,7 @@ class HomeScreen extends StatelessWidget {
                   color: isPremium ? AppColors.premium : AppColors.muted,
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: .4,
+                  letterSpacing: .5,
                 ),
               ),
             ),
@@ -115,24 +121,24 @@ class HomeScreen extends StatelessWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
               children: staggered([
-                // Header éditorial — pas de gros eyebrow pill
                 Text(
                   firstName == null ? 'Bonjour.' : 'Bonjour $firstName.',
                   style: const TextStyle(
                     color: AppColors.text,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -.5,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.7,
                     height: 1.05,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 const Text(
-                  'Ton copilote factures. Une photo, un verdict, une économie.',
+                  'Photographie une facture.\nOn fait le reste.',
                   style: TextStyle(
                     color: AppColors.muted,
-                    fontSize: 13.5,
-                    height: 1.4,
+                    fontSize: 15,
+                    height: 1.45,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 12),

@@ -263,6 +263,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     // Flutter réutilise donc leurs State même lorsque leurs props évoluent.
     return Scaffold(
       backgroundColor: AppColors.canvas,
+      extendBody: true,
       body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: _FaktTabBar(
         index: _index,
@@ -286,45 +287,28 @@ class _FaktTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF0A1A24),
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
+      color: Colors.transparent,
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 62,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10, top: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0F2136),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: AppColors.border),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 28, offset: const Offset(0, 10)),
+            ],
+          ),
           child: Row(
             children: [
-              _tab(
-                context,
-                0,
-                Icons.home_outlined,
-                Icons.home_rounded,
-                'Accueil',
-              ),
-              _tab(
-                context,
-                1,
-                Icons.receipt_long_outlined,
-                Icons.receipt_long_rounded,
-                'Factures',
-              ),
+              _tab(context, 0, Icons.home_outlined, Icons.home_rounded, 'Accueil'),
+              _tab(context, 1, Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Factures'),
               _scanCenter(),
-              _tab(
-                context,
-                2,
-                Icons.workspace_premium_outlined,
-                Icons.workspace_premium_rounded,
-                'Premium',
-              ),
-              _tab(
-                context,
-                3,
-                Icons.settings_outlined,
-                Icons.settings_rounded,
-                'Réglages',
-              ),
+              _tab(context, 2, Icons.workspace_premium_outlined, Icons.workspace_premium_rounded, 'Premium'),
+              _tab(context, 3, Icons.settings_outlined, Icons.settings_rounded, 'Réglages'),
             ],
           ),
         ),
@@ -343,25 +327,33 @@ class _FaktTabBar extends StatelessWidget {
     return Expanded(
       child: InkWell(
         onTap: () => onSelect(i),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              active ? iconActive : iconOut,
-              color: active ? AppColors.text : AppColors.muted,
-              size: 22,
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                color: active ? AppColors.text : AppColors.muted,
-                fontSize: 10.5,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                letterSpacing: -.1,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            color: active ? AppColors.accent.withValues(alpha: .13) : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                active ? iconActive : iconOut,
+                color: active ? AppColors.accent : AppColors.muted,
+                size: 21,
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  color: active ? AppColors.accent : AppColors.muted,
+                  fontSize: 10,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  letterSpacing: .1,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -370,20 +362,20 @@ class _FaktTabBar extends StatelessWidget {
   Widget _scanCenter() {
     return Expanded(
       child: Center(
-        child: InkWell(
+        child: GestureDetector(
           onTap: onScan,
-          borderRadius: BorderRadius.circular(14),
           child: Container(
-            width: 48,
-            height: 48,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: BorderRadius.circular(14),
+              gradient: AppColors.brandGradient,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: AppShadows.glow(AppColors.accent, strength: .22),
             ),
             child: const Icon(
-              Icons.document_scanner_outlined,
+              Icons.document_scanner_rounded,
               color: AppColors.onAccent,
-              size: 22,
+              size: 24,
             ),
           ),
         ),

@@ -1,62 +1,65 @@
 import 'package:flutter/material.dart';
 
-/// MyFakt — Design system refondu.
-/// Direction : editorial financier, précision d'institution, chaleur maîtrisée.
-/// Pas de néons, pas d'aurora, pas de gradients violets : un ink profond,
-/// des surfaces découpées, des chiffres qui respirent, une typographie qui hiérarchise.
+/// MyFakt — Design system 2.0
+/// Direction : clair-obscur premium, beaucoup d'air, coins généreux,
+/// une seule famille d'accent (menthe → cyan), typographie qui respire.
+/// Objectif : moins d'info au cm², plus de hiérarchie, plus d'émotion.
 abstract final class AppColors {
-  // Fond — ink profond (plus bleu que noir) pour éviter l'aplat OLED triste.
-  static const canvas = Color(0xFF06121A);
+  // Fonds — ink profond mais plus doux, avec profondeur
+  static const canvas = Color(0xFF070F1C);
   static const bg = canvas;
-  static const canvasSoft = Color(0xFF0A1C28);
-  static const surfaceLow = Color(0xFF0E2230);
-  static const surface = Color(0xFF122A3A);
-  static const surfaceHigh = Color(0xFF17344A);
-  static const surfaceTop = Color(0xFF1E415A);
+  static const canvasSoft = Color(0xFF0B1A2E);
+  static const surfaceLow = Color(0xFF0F2136);
+  static const surface = Color(0xFF142A42);
+  static const surfaceHigh = Color(0xFF1A3652);
+  static const surfaceTop = Color(0xFF21425E);
 
-  // Accents — une seule famille : menthe → cyan (jamais violet/indigo).
-  static const accent = Color(0xFF2EE8A6);
-  static const accentMuted = Color(0xFF1FC08A);
-  static const accent2 = Color(0xFF3BC5FF);
-  static const accentSoft = Color(0xFFBFF3E0);
+  // Accents — menthe vibrante + cyan frais
+  static const accent = Color(0xFF22E8A0);
+  static const accentMuted = Color(0xFF1AC68A);
+  static const accent2 = Color(0xFF38B6FF);
+  static const accentSoft = Color(0xFFC8FFEA);
 
-  static const premium = Color(0xFFF0C356);
-  static const premiumDeep = Color(0xFFE8A828);
+  static const premium = Color(0xFFF2C14E);
+  static const premiumDeep = Color(0xFFE6A817);
   static const success = accent;
   static const info = accent2;
-  static const warning = Color(0xFFF0B429);
+  static const warning = Color(0xFFFFC84A);
   static const danger = Color(0xFFFF6B7A);
 
-  static const text = Color(0xFFF0F4F7);
-  static const textSoft = Color(0xFFB9CAD6);
-  static const muted = Color(0xFF7F98AA);
-  static const muted2 = Color(0xFF5F7B8E);
-  static const border = Color(0xFF1E3444);
-  static const borderStrong = Color(0xFF29485E);
-  static const borderSoft = Color(0xFF162B3B);
+  static const text = Color(0xFFF1F5F9);
+  static const textSoft = Color(0xFFC2D3E0);
+  static const muted = Color(0xFF8AA0B3);
+  static const muted2 = Color(0xFF6B8498);
+  static const border = Color(0xFF1E3550);
+  static const borderStrong = Color(0xFF2A4A6A);
+  static const borderSoft = Color(0xFF162A40);
   static const onAccent = Color(0xFF04201A);
   static const onPremium = Color(0xFF231A03);
 
-  // Dégradés — discrets, jamais hero violet. Uniquement en accent ponctuel.
   static const brandGradient = LinearGradient(
-    colors: [Color(0xFF2EE8A6), Color(0xFF3BC5FF)],
+    colors: [Color(0xFF22E8A0), Color(0xFF38B6FF)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
   static const premiumGradient = LinearGradient(
-    colors: [Color(0xFFFFE08A), premium],
+    colors: [Color(0xFFFFE8A0), premium],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
-  // Ancien ambient supprimé : remplacé par un ink uni + grille fine.
   static const ambientGradient = LinearGradient(
     colors: [canvasSoft, canvas],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
+  static const hairlineMint = Color(0xFF1AC68A);
 
-  // Liserés financiers : trait fin menthe/cyan pour ancrer sans glow.
-  static const hairlineMint = Color(0xFF1FC08A);
+  // Dégradé aurora très subtil pour le fond
+  static const aurora = RadialGradient(
+    center: Alignment(0, -0.8),
+    radius: 1.2,
+    colors: [Color(0xFF14E8A020), Color(0xFF00000000)],
+  );
 }
 
 @immutable
@@ -153,11 +156,12 @@ extension FaktThemeContext on BuildContext {
 }
 
 abstract final class AppRadius {
-  static const double xs = 8;
-  static const double sm = 10;
-  static const double md = 14;
-  static const double lg = 18;
-  static const double xl = 24;
+  static const double xs = 10;
+  static const double sm = 14;
+  static const double md = 16;
+  static const double lg = 20;
+  static const double xl = 28;
+  static const double xxl = 32;
   static const double pill = 999;
 }
 
@@ -170,6 +174,7 @@ abstract final class AppSpace {
   static const double xl = 24;
   static const double xxl = 32;
   static const double xxxl = 48;
+  static const double huge = 64;
 }
 
 abstract final class AppMotion {
@@ -185,24 +190,36 @@ abstract final class AppMotion {
 }
 
 abstract final class AppShadows {
-  // Ombres sèches, sans halo coloré. Une seule ombre par surface.
   static List<BoxShadow> get soft => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: .36),
-      blurRadius: 24,
-      offset: const Offset(0, 10),
+      color: Colors.black.withValues(alpha: .40),
+      blurRadius: 32,
+      offset: const Offset(0, 12),
     ),
   ];
 
   static List<BoxShadow> get subtle => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: .28),
-      blurRadius: 16,
-      offset: const Offset(0, 6),
+      color: Colors.black.withValues(alpha: .24),
+      blurRadius: 20,
+      offset: const Offset(0, 8),
     ),
   ];
 
-  static List<BoxShadow> glow(Color color, {double strength = .18}) => [
+  static List<BoxShadow> get card => [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: .28),
+      blurRadius: 24,
+      offset: const Offset(0, 10),
+    ),
+    BoxShadow(
+      color: Colors.black.withValues(alpha: .12),
+      blurRadius: 4,
+      offset: const Offset(0, 1),
+    ),
+  ];
+
+  static List<BoxShadow> glow(Color color, {double strength = .16}) => [
     BoxShadow(
       color: color.withValues(alpha: strength),
       blurRadius: 20,
@@ -212,14 +229,14 @@ abstract final class AppShadows {
 
   static List<BoxShadow> float(Color color) => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: .30),
-      blurRadius: 22,
-      offset: const Offset(0, 12),
+      color: Colors.black.withValues(alpha: .32),
+      blurRadius: 28,
+      offset: const Offset(0, 14),
     ),
   ];
 }
 
-const double kRadius = AppRadius.md;
+const double kRadius = AppRadius.lg;
 
 ThemeData buildAppTheme() {
   final scheme =
