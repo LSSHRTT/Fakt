@@ -476,7 +476,7 @@ const _textTheme = TextTheme(
     color: AppColors.text,
     fontSize: 26,
     height: 1.14,
-    fontWeight: FontWeight.w750,
+    fontWeight: FontWeight.w700,
     letterSpacing: -.6,
   ),
   headlineSmall: TextStyle(
@@ -497,7 +497,7 @@ const _textTheme = TextTheme(
     color: AppColors.text,
     fontSize: 15,
     height: 1.32,
-    fontWeight: FontWeight.w650,
+    fontWeight: FontWeight.w600,
     letterSpacing: -.15,
   ),
   titleSmall: TextStyle(
