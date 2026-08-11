@@ -237,6 +237,16 @@ Gros lot d'améliorations produit (backend testé node ; Flutter vérifié en CI
 > ⚠️ Environnement de dev sans SDK Flutter : le Dart n'a **pas** été compilé localement — validé par revue + **CI** (`flutter analyze`/`flutter test`/`build_runner`). Backend node re-testé **30 ✅**.
 
 
+### Vague « refonte visuelle 3.0 — papier, forêt & mascotte » (maj 2026-08-11)
+
+Refonte visuelle transversale de l'application Flutter, sans changement de parcours métier ni d'API de composants :
+* `core/theme/app_theme.dart` : passage d'un thème sombre bleu à une direction claire ivoire + encre forestière + vert de marque ; surfaces, boutons, champs, dialogues, navigation système et typographie harmonisés.
+* `core/widgets/fakt_ui.dart` : fond débarrassé de la grille technique, cartes brand/premium/danger réorientées vers des surfaces papier et des verts sémantiques ; les signatures publiques sont conservées.
+* `features/shell/presentation/main_shell.dart` : barre d'onglets claire, plus aérée, avec bouton scan central agrandi, bordure et ombre douce.
+* `core/widgets/visual_signature.dart` et `core/widgets/savings_gauge.dart` : illustrations, graphiques et jauge alignés sur le nouveau langage clair/vert.
+* `core/theme/bill_category_style.dart`, `features/home/presentation/home_screen.dart`, `core/widgets/skeleton.dart` : couleurs secondaires désaturées et surfaces codées en dur remises en phase.
+* Mascotte et vert de marque conservés comme éléments identitaires principaux.
+
 ### Vague « facturation Premium réelle + alertes de hausse de prix » (maj 2026-07-01)
 
 Branche la **monétisation réelle** (achats intégrés) et une **feature produit** clé du paywall (alertes de hausse de prix). Backend node re-testé **38 ✅** ; migrations rejouées sur Postgres jetable (**OK**) + trigger vérifié fonctionnellement.

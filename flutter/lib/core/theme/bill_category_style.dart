@@ -16,7 +16,7 @@ class BillCategoryStyle {
       const BillCategoryStyle(
         'Autre',
         Icons.receipt_long,
-        Color(0xFF8FA0AD),
+        Color(0xFF7B8C82),
       );
 
   factory BillCategoryStyle.of(BillCategory category) =>
@@ -50,57 +50,57 @@ class BillCategoryStyle {
     'electricite': BillCategoryStyle(
       'Électricité',
       Icons.bolt_rounded,
-      Color(0xFFF2B705),
+      Color(0xFF5F8D44),
     ),
     'gaz': BillCategoryStyle(
       'Gaz',
       Icons.local_fire_department_rounded,
-      Color(0xFFE85D5D),
+      Color(0xFF738C43),
     ),
     'energie_duale': BillCategoryStyle(
       'Énergie',
       Icons.energy_savings_leaf_rounded,
-      Color(0xFF2EC4A5),
+      Color(0xFF159B63),
     ),
     'telecom_mobile': BillCategoryStyle(
       'Mobile',
       Icons.smartphone_rounded,
-      Color(0xFF3AA0FF),
+      Color(0xFF168A66),
     ),
     'telecom_internet': BillCategoryStyle(
       'Internet',
       Icons.wifi_rounded,
-      Color(0xFF4A90E2),
+      Color(0xFF367B61),
     ),
     'assurance_auto': BillCategoryStyle(
       'Assurance auto',
       Icons.directions_car_rounded,
-      Color(0xFF8B7CF7),
+      Color(0xFF6C7D46),
     ),
     'assurance_habitation': BillCategoryStyle(
       'Assurance habitation',
       Icons.home_rounded,
-      Color(0xFF2EBFA5),
+      Color(0xFF3C9270),
     ),
     'assurance_sante': BillCategoryStyle(
       'Mutuelle',
       Icons.favorite_rounded,
-      Color(0xFFE07BA0),
+      Color(0xFF5D8F6C),
     ),
     'banque': BillCategoryStyle(
       'Banque',
       Icons.account_balance_rounded,
-      Color(0xFF7B8CFF),
+      Color(0xFF597A69),
     ),
     'eau': BillCategoryStyle(
       'Eau',
       Icons.water_drop_rounded,
-      Color(0xFF38BDF8),
+      Color(0xFF3E8D79),
     ),
     'autre': BillCategoryStyle(
       'Autre',
       Icons.receipt_long_rounded,
-      Color(0xFF8FA0AD),
+      Color(0xFF7B8C82),
     ),
   };
 

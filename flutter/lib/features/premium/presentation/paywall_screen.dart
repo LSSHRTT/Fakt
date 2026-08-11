@@ -378,7 +378,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [AppColors.premium, Color(0xFFF59E0B)],
+                    colors: [AppColors.premium, AppColors.premiumDeep],
                   ),
                   borderRadius: BorderRadius.circular(20),
                 ),
@@ -386,7 +386,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   ribbon ?? 'MEILLEURE OFFRE',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: Color(0xFF1A1303),
+                    color: AppColors.onPremium,
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
                   ),

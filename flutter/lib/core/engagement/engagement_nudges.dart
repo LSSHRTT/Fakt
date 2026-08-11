@@ -146,7 +146,7 @@ class EngagementNudges {
             },
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.premium,
-              foregroundColor: const Color(0xFF1A1303),
+              foregroundColor: AppColors.onPremium,
             ),
             child: const Text('Voir Premium'),
           ),

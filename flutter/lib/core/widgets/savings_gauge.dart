@@ -66,7 +66,7 @@ class _SavingsGaugeState extends State<SavingsGauge>
                     style: TextStyle(
                       fontSize: widget.size * .23,
                       fontWeight: FontWeight.w900,
-                      color: AppColors.accent,
+                      color: AppColors.accentMuted,
                       letterSpacing: -1,
                     ),
                   ),
@@ -102,7 +102,7 @@ class _GaugePainter extends CustomPainter {
       c,
       r,
       Paint()
-        ..color = Colors.white.withValues(alpha: .08)
+        ..color = AppColors.accentMuted.withValues(alpha: .13)
         ..style = PaintingStyle.stroke
         ..strokeWidth = sw
         ..strokeCap = StrokeCap.round,
@@ -110,7 +110,7 @@ class _GaugePainter extends CustomPainter {
 
     final rect = Rect.fromCircle(center: c, radius: r);
     const grad = SweepGradient(
-      colors: [AppColors.accent, AppColors.accent2, AppColors.accent],
+      colors: [AppColors.accent, AppColors.accent2, AppColors.accentMuted],
       transform: GradientRotation(-math.pi / 2),
     );
     canvas.drawArc(

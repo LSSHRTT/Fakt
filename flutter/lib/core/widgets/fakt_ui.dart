@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Fond MyFakt — ink profond + grille comptable fine.
-/// Calme, institutionnel, lisible. Remplace les halos aurora.
+/// Fond Fakt — papier ivoire, respiration et repère vert discret.
+/// Calme, chaleureux et lisible, sans texture de dashboard.
 class FaktBackground extends StatelessWidget {
   const FaktBackground({
     super.key,
@@ -23,46 +23,24 @@ class FaktBackground extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const Positioned.fill(child: _GridPaper()),
           if (showTopGlow)
             Positioned(
               top: 0,
-              left: 0,
-              right: 0,
-              height: 1,
-              child: Container(color: AppColors.accent.withValues(alpha: .18)),
+              left: 20,
+              right: 20,
+              height: 2,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: .42),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
             ),
           child,
         ],
       ),
     );
   }
-}
-
-class _GridPaper extends StatelessWidget {
-  const _GridPaper();
-  @override
-  Widget build(BuildContext context) =>
-      IgnorePointer(child: CustomPaint(painter: _GridPainter()));
-}
-
-class _GridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final line = Paint()
-      ..color = Colors.white.withValues(alpha: .022)
-      ..strokeWidth = 1;
-    const step = 28.0;
-    for (double x = 0; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
-    }
-    for (double y = 0; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Cadre responsive commun : garde une largeur de lecture confortable sur les
@@ -286,12 +264,11 @@ class FaktCard extends StatelessWidget {
       ),
       FaktCardTone.brand => (
         AppColors.surface,
-        AppColors.accent.withValues(alpha: .32),
+        AppColors.accent.withValues(alpha: .36),
         LinearGradient(
           colors: [
-            AppColors.accent.withValues(alpha: .16),
-            AppColors.accent2.withValues(alpha: .05),
-            AppColors.surface.withValues(alpha: .96),
+            AppColors.accentSoft,
+            AppColors.surface.withValues(alpha: .98),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -300,11 +277,11 @@ class FaktCard extends StatelessWidget {
       ),
       FaktCardTone.premium => (
         AppColors.surface,
-        AppColors.premium.withValues(alpha: .38),
+        AppColors.premium.withValues(alpha: .42),
         LinearGradient(
           colors: [
-            AppColors.premium.withValues(alpha: .16),
-            AppColors.surface.withValues(alpha: .96),
+            AppColors.surfaceHigh,
+            AppColors.surface.withValues(alpha: .98),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -316,8 +293,8 @@ class FaktCard extends StatelessWidget {
         AppColors.danger.withValues(alpha: .32),
         LinearGradient(
           colors: [
-            AppColors.danger.withValues(alpha: .10),
-            AppColors.surface.withValues(alpha: .96),
+            AppColors.danger.withValues(alpha: .08),
+            AppColors.surface.withValues(alpha: .98),
           ],
         ),
         const <BoxShadow>[],
@@ -379,7 +356,7 @@ class FaktSectionHeader extends StatelessWidget {
                 Text(
                   eyebrow!.toUpperCase(),
                   style: const TextStyle(
-                    color: AppColors.accent,
+                    color: AppColors.accentMuted,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.2,
@@ -420,21 +397,24 @@ class FaktPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foreground = color == AppColors.accent
+        ? AppColors.accentMuted
+        : color;
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 9 : 12,
         vertical: compact ? 5 : 7,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .12),
+        color: foreground.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: color.withValues(alpha: .28)),
+        border: Border.all(color: foreground.withValues(alpha: .28)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: compact ? 13 : 16, color: color),
+            Icon(icon, size: compact ? 13 : 16, color: foreground),
             SizedBox(width: compact ? 5 : 7),
           ],
           Flexible(
@@ -444,7 +424,7 @@ class FaktPill extends StatelessWidget {
               softWrap: true,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: color,
+                color: foreground,
                 fontSize: compact ? 10.5 : 12.5,
                 fontWeight: FontWeight.w800,
               ),

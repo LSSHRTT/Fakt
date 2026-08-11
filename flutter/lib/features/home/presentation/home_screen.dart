@@ -338,9 +338,9 @@ class _StreakChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF231E0A),
+        color: AppColors.surfaceHigh,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.premium.withValues(alpha: .28)),
+        border: Border.all(color: AppColors.premium.withValues(alpha: .34)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -763,9 +763,9 @@ class _PromoBanner extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFF1B2316),
+          color: AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: const Color(0xFF2E331E)),
+          border: Border.all(color: AppColors.premium.withValues(alpha: .26)),
         ),
         child: Row(
           children: [

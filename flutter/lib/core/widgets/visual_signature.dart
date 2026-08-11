@@ -4,8 +4,8 @@ import '../theme/app_theme.dart';
 
 enum FaktSceneTone { brand, premium, calm, danger }
 
-/// Toile graphique signature de MyFakt : grille comptable, courbe de dépenses
-/// et barres de budget installent immédiatement un vocabulaire financier.
+/// Toile graphique signature de MyFakt : courbe de dépenses organique et
+/// barres de budget installent immédiatement un vocabulaire financier.
 /// L'animation est courte, décorative et supprimée lorsque l'utilisateur réduit
 /// les animations.
 class FaktScene extends StatefulWidget {
@@ -111,13 +111,13 @@ class _FaktSceneState extends State<FaktScene>
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
-                                      Colors.black.withValues(
-                                        alpha: compactVisual ? .42 : .3,
+                                      AppColors.text.withValues(
+                                        alpha: compactVisual ? .08 : .04,
                                       ),
-                                      Colors.black.withValues(
-                                        alpha: compactVisual ? .24 : .14,
+                                      AppColors.text.withValues(
+                                        alpha: compactVisual ? .04 : .02,
                                       ),
-                                      Colors.black.withValues(alpha: .08),
+                                      Colors.transparent,
                                     ],
                                     stops: const [0, .56, 1],
                                     begin: Alignment.centerLeft,
@@ -166,24 +166,24 @@ class _ScenePalette {
 
   factory _ScenePalette.fromTone(FaktSceneTone tone) => switch (tone) {
     FaktSceneTone.brand => const _ScenePalette(
-      primary: AppColors.accent,
+      primary: AppColors.accentMuted,
       secondary: AppColors.accent2,
-      background: [Color(0xFF153229), Color(0xFF102633), Color(0xFF0B1921)],
+      background: [AppColors.surfaceHigh, AppColors.canvasSoft, AppColors.surface],
     ),
     FaktSceneTone.premium => const _ScenePalette(
-      primary: AppColors.premium,
-      secondary: Color(0xFFFF9D5C),
-      background: [Color(0xFF392D13), Color(0xFF202519), Color(0xFF101B20)],
+      primary: AppColors.premiumDeep,
+      secondary: AppColors.accentMuted,
+      background: [Color(0xFFE7F0C8), AppColors.surfaceHigh, AppColors.surface],
     ),
     FaktSceneTone.calm => const _ScenePalette(
       primary: AppColors.accent2,
       secondary: AppColors.accent,
-      background: [Color(0xFF172B3C), Color(0xFF132630), Color(0xFF0C1820)],
+      background: [AppColors.canvasSoft, AppColors.surface, AppColors.surfaceHigh],
     ),
     FaktSceneTone.danger => const _ScenePalette(
       primary: AppColors.danger,
-      secondary: AppColors.warning,
-      background: [Color(0xFF382026), Color(0xFF251B22), Color(0xFF111920)],
+      secondary: AppColors.premiumDeep,
+      background: [Color(0xFFF9E9E5), AppColors.surface, AppColors.surfaceHigh],
     ),
   };
 }
@@ -224,7 +224,7 @@ class _FaktScenePainter extends CustomPainter {
       size.height * .82,
     );
     final ledger = Paint()
-      ..color = Colors.white.withValues(alpha: .045 * p * opacity)
+      ..color = AppColors.text.withValues(alpha: .08 * p * opacity)
       ..strokeWidth = 1;
 
     for (var row = 0; row <= 4; row++) {

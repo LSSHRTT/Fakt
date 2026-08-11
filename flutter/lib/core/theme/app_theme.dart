@@ -1,49 +1,50 @@
 import 'package:flutter/material.dart';
 
-/// MyFakt — Design system 2.0
-/// Direction : clair-obscur premium, beaucoup d'air, coins généreux,
-/// une seule famille d'accent (menthe → cyan), typographie qui respire.
-/// Objectif : moins d'info au cm², plus de hiérarchie, plus d'émotion.
+/// Fakt — Design system 3.0
+/// Direction : papier ivoire, encre forestière et vert de marque.
+/// La mascotte reste expressive ; l'interface autour d'elle devient plus calme,
+/// plus lisible et plus éditoriale, avec moins d'effets « dashboard technique ».
 abstract final class AppColors {
-  // Fonds — ink profond mais plus doux, avec profondeur
-  static const canvas = Color(0xFF070F1C);
+  // Fonds papier et surfaces : la profondeur vient de contrastes doux, pas du bleu.
+  static const canvas = Color(0xFFF7F9F4);
   static const bg = canvas;
-  static const canvasSoft = Color(0xFF0B1A2E);
-  static const surfaceLow = Color(0xFF0F2136);
-  static const surface = Color(0xFF142A42);
-  static const surfaceHigh = Color(0xFF1A3652);
-  static const surfaceTop = Color(0xFF21425E);
+  static const canvasSoft = Color(0xFFEEF4EC);
+  static const surfaceLow = Color(0xFFF2F6F0);
+  static const surface = Color(0xFFFFFFFF);
+  static const surfaceHigh = Color(0xFFE8F0E7);
+  static const surfaceTop = Color(0xFFDCE9DB);
 
-  // Accents — menthe vibrante + cyan frais
-  static const accent = Color(0xFF22E8A0);
-  static const accentMuted = Color(0xFF1AC68A);
-  static const accent2 = Color(0xFF38B6FF);
-  static const accentSoft = Color(0xFFC8FFEA);
+  // Vert de marque et déclinaisons naturelles.
+  static const accent = Color(0xFF0E9F63);
+  static const accentMuted = Color(0xFF087A4D);
+  static const accent2 = Color(0xFF166B52);
+  static const accentSoft = Color(0xFFDDF8EA);
 
-  static const premium = Color(0xFFF2C14E);
-  static const premiumDeep = Color(0xFFE6A817);
-  static const success = accent;
+  static const premium = Color(0xFF7C9A32);
+  static const premiumDeep = Color(0xFF5F7921);
+  static const success = accentMuted;
   static const info = accent2;
-  static const warning = Color(0xFFFFC84A);
-  static const danger = Color(0xFFFF6B7A);
+  static const warning = Color(0xFFAD751C);
+  static const danger = Color(0xFFC75B57);
 
-  static const text = Color(0xFFF1F5F9);
-  static const textSoft = Color(0xFFC2D3E0);
-  static const muted = Color(0xFF8AA0B3);
-  static const muted2 = Color(0xFF6B8498);
-  static const border = Color(0xFF1E3550);
-  static const borderStrong = Color(0xFF2A4A6A);
-  static const borderSoft = Color(0xFF162A40);
-  static const onAccent = Color(0xFF04201A);
-  static const onPremium = Color(0xFF231A03);
+  // Encre forestière : contraste accessible sur fond clair.
+  static const text = Color(0xFF10271B);
+  static const textSoft = Color(0xFF40594A);
+  static const muted = Color(0xFF6D8173);
+  static const muted2 = Color(0xFF91A196);
+  static const border = Color(0xFFDCE7DC);
+  static const borderStrong = Color(0xFFC2D5C1);
+  static const borderSoft = Color(0xFFEAF1E9);
+  static const onAccent = Color(0xFF06271A);
+  static const onPremium = text;
 
   static const brandGradient = LinearGradient(
-    colors: [Color(0xFF22E8A0), Color(0xFF38B6FF)],
+    colors: [accent, accent2],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
   static const premiumGradient = LinearGradient(
-    colors: [Color(0xFFFFE8A0), premium],
+    colors: [Color(0xFFA8C85B), premium],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -52,13 +53,11 @@ abstract final class AppColors {
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
-  static const hairlineMint = Color(0xFF1AC68A);
-
-  // Dégradé aurora très subtil pour le fond
+  static const hairlineMint = Color(0xFF8BDDB4);
   static const aurora = RadialGradient(
     center: Alignment(0, -0.8),
     radius: 1.2,
-    colors: [Color(0x2014E8A0), Color(0x00000000)],
+    colors: [Color(0x261BC982), Color(0x00000000)],
   );
 }
 
@@ -90,6 +89,7 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   final Color premium;
   final Color onPremium;
 
+  // Le nom est conservé pour compatibilité avec les écrans existants.
   static const dark = FaktTheme(
     canvas: AppColors.canvas,
     surfaceLow: AppColors.surfaceLow,
@@ -156,12 +156,12 @@ extension FaktThemeContext on BuildContext {
 }
 
 abstract final class AppRadius {
-  static const double xs = 10;
-  static const double sm = 14;
-  static const double md = 16;
-  static const double lg = 20;
-  static const double xl = 28;
-  static const double xxl = 32;
+  static const double xs = 8;
+  static const double sm = 12;
+  static const double md = 14;
+  static const double lg = 18;
+  static const double xl = 24;
+  static const double xxl = 28;
   static const double pill = 999;
 }
 
@@ -192,46 +192,41 @@ abstract final class AppMotion {
 abstract final class AppShadows {
   static List<BoxShadow> get soft => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: .40),
-      blurRadius: 32,
+      color: Colors.black.withValues(alpha: .09),
+      blurRadius: 28,
       offset: const Offset(0, 12),
     ),
   ];
 
   static List<BoxShadow> get subtle => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: .24),
-      blurRadius: 20,
-      offset: const Offset(0, 8),
+      color: Colors.black.withValues(alpha: .06),
+      blurRadius: 16,
+      offset: const Offset(0, 6),
     ),
   ];
 
   static List<BoxShadow> get card => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: .28),
-      blurRadius: 24,
-      offset: const Offset(0, 10),
-    ),
-    BoxShadow(
-      color: Colors.black.withValues(alpha: .12),
-      blurRadius: 4,
-      offset: const Offset(0, 1),
-    ),
-  ];
-
-  static List<BoxShadow> glow(Color color, {double strength = .16}) => [
-    BoxShadow(
-      color: color.withValues(alpha: strength),
+      color: Colors.black.withValues(alpha: .07),
       blurRadius: 20,
       offset: const Offset(0, 8),
     ),
   ];
 
+  static List<BoxShadow> glow(Color color, {double strength = .14}) => [
+    BoxShadow(
+      color: color.withValues(alpha: strength),
+      blurRadius: 18,
+      offset: const Offset(0, 7),
+    ),
+  ];
+
   static List<BoxShadow> float(Color color) => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: .32),
-      blurRadius: 28,
-      offset: const Offset(0, 14),
+      color: Colors.black.withValues(alpha: .10),
+      blurRadius: 24,
+      offset: const Offset(0, 12),
     ),
   ];
 }
@@ -239,38 +234,37 @@ abstract final class AppShadows {
 const double kRadius = AppRadius.lg;
 
 ThemeData buildAppTheme() {
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: AppColors.accent,
-        brightness: Brightness.dark,
-      ).copyWith(
-        primary: AppColors.accent,
-        onPrimary: AppColors.onAccent,
-        secondary: AppColors.accent2,
-        onSecondary: AppColors.canvas,
-        error: AppColors.danger,
-        onError: Colors.white,
-        surface: AppColors.surface,
-        onSurface: AppColors.text,
-        surfaceContainerLowest: AppColors.surfaceLow,
-        surfaceContainerLow: AppColors.surface,
-        surfaceContainer: AppColors.surface,
-        surfaceContainerHigh: AppColors.surfaceHigh,
-        surfaceContainerHighest: AppColors.surfaceTop,
-        outline: AppColors.borderStrong,
-        outlineVariant: AppColors.border,
-      );
+  final scheme = ColorScheme.fromSeed(
+    seedColor: AppColors.accent,
+    brightness: Brightness.light,
+  ).copyWith(
+    primary: AppColors.accentMuted,
+    onPrimary: Colors.white,
+    secondary: AppColors.accent2,
+    onSecondary: Colors.white,
+    error: AppColors.danger,
+    onError: Colors.white,
+    surface: AppColors.surface,
+    onSurface: AppColors.text,
+    surfaceContainerLowest: AppColors.surfaceLow,
+    surfaceContainerLow: AppColors.surfaceLow,
+    surfaceContainer: AppColors.surface,
+    surfaceContainerHigh: AppColors.surfaceHigh,
+    surfaceContainerHighest: AppColors.surfaceTop,
+    outline: AppColors.borderStrong,
+    outlineVariant: AppColors.border,
+  );
 
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     colorScheme: scheme,
     extensions: const [FaktTheme.dark],
     scaffoldBackgroundColor: AppColors.canvas,
     canvasColor: AppColors.canvas,
-    splashColor: AppColors.accent.withValues(alpha: .08),
-    highlightColor: AppColors.accent.withValues(alpha: .05),
-    focusColor: AppColors.accent.withValues(alpha: .12),
+    splashColor: AppColors.accent.withValues(alpha: .10),
+    highlightColor: AppColors.accent.withValues(alpha: .06),
+    focusColor: AppColors.accent.withValues(alpha: .15),
     textTheme: _textTheme,
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
@@ -279,13 +273,13 @@ ThemeData buildAppTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleSpacing: 16,
-      toolbarHeight: 56,
+      titleSpacing: 20,
+      toolbarHeight: 64,
       titleTextStyle: TextStyle(
         color: AppColors.text,
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -.3,
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -.35,
       ),
       iconTheme: IconThemeData(color: AppColors.text, size: 22),
     ),
@@ -293,14 +287,14 @@ ThemeData buildAppTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.onAccent,
-        disabledBackgroundColor: AppColors.surfaceHigh,
+        disabledBackgroundColor: AppColors.surfaceTop,
         disabledForegroundColor: AppColors.muted,
         minimumSize: const Size.fromHeight(52),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         textStyle: const TextStyle(
           fontSize: 15,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -.2,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -.1,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -314,7 +308,7 @@ ThemeData buildAppTheme() {
         minimumSize: const Size.fromHeight(52),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         side: const BorderSide(color: AppColors.borderStrong, width: 1.1),
-        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
@@ -322,9 +316,9 @@ ThemeData buildAppTheme() {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.accent,
+        foregroundColor: AppColors.accentMuted,
         minimumSize: const Size(44, 44),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
@@ -341,12 +335,12 @@ ThemeData buildAppTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surfaceLow,
+      fillColor: AppColors.surface,
       hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14.5),
       labelStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
       floatingLabelStyle: const TextStyle(
-        color: AppColors.accent,
-        fontWeight: FontWeight.w600,
+        color: AppColors.accentMuted,
+        fontWeight: FontWeight.w800,
         fontSize: 13,
       ),
       prefixIconColor: AppColors.muted,
@@ -362,7 +356,7 @@ ThemeData buildAppTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: AppColors.accent, width: 1.4),
+        borderSide: const BorderSide(color: AppColors.accentMuted, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -402,26 +396,26 @@ ThemeData buildAppTheme() {
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? AppColors.onAccent
-            : Colors.white,
+            ? Colors.white
+            : AppColors.surface,
       ),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? AppColors.accent
+            ? AppColors.accentMuted
             : AppColors.surfaceTop,
       ),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: AppColors.accent,
-      linearTrackColor: AppColors.surfaceHigh,
-      circularTrackColor: AppColors.surfaceHigh,
+      color: AppColors.accentMuted,
+      linearTrackColor: AppColors.surfaceTop,
+      circularTrackColor: AppColors.surfaceTop,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: AppColors.surfaceHigh,
+      backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       titleTextStyle: _textTheme.titleLarge,
       contentTextStyle: _textTheme.bodyMedium?.copyWith(
@@ -429,7 +423,7 @@ ThemeData buildAppTheme() {
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: AppColors.surfaceHigh,
+      backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: AppColors.borderStrong,
@@ -438,9 +432,9 @@ ThemeData buildAppTheme() {
       ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: const Color(0xFF1A2F3F),
+      backgroundColor: AppColors.text,
       contentTextStyle: const TextStyle(
-        color: AppColors.text,
+        color: Colors.white,
         fontSize: 13.5,
         height: 1.4,
       ),
@@ -449,80 +443,75 @@ ThemeData buildAppTheme() {
       insetPadding: const EdgeInsets.all(14),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(color: AppColors.borderStrong),
       ),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: AppColors.surfaceHigh,
+      color: AppColors.surface,
       surfaceTintColor: Colors.transparent,
-      elevation: 0,
+      elevation: 4,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
         side: const BorderSide(color: AppColors.border),
       ),
     ),
     timePickerTheme: TimePickerThemeData(
-      backgroundColor: AppColors.surfaceHigh,
-      dialBackgroundColor: AppColors.surface,
-      hourMinuteColor: AppColors.surface,
+      backgroundColor: AppColors.surface,
+      dialBackgroundColor: AppColors.surfaceLow,
+      hourMinuteColor: AppColors.surfaceHigh,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
     ),
   );
 }
 
-// Typo : hiérarchie serrée, sans Inter partout. On garde la police système
-// mais on varie fortement poids/taille/interlignage pour créer une vraie grille.
 const _textTheme = TextTheme(
   displayLarge: TextStyle(
     color: AppColors.text,
     fontSize: 42,
     height: 1.02,
     fontWeight: FontWeight.w800,
-    letterSpacing: -1.4,
+    letterSpacing: -1.2,
   ),
   displaySmall: TextStyle(
     color: AppColors.text,
     fontSize: 32,
     height: 1.06,
     fontWeight: FontWeight.w800,
-    letterSpacing: -1.0,
+    letterSpacing: -.8,
   ),
   headlineMedium: TextStyle(
     color: AppColors.text,
     fontSize: 26,
     height: 1.14,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -.6,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -.5,
   ),
   headlineSmall: TextStyle(
     color: AppColors.text,
     fontSize: 21,
     height: 1.2,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -.4,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -.25,
   ),
   titleLarge: TextStyle(
     color: AppColors.text,
     fontSize: 18,
     height: 1.25,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -.25,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -.2,
   ),
   titleMedium: TextStyle(
     color: AppColors.text,
     fontSize: 15,
     height: 1.32,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -.15,
+    fontWeight: FontWeight.w700,
   ),
   titleSmall: TextStyle(
     color: AppColors.textSoft,
     fontSize: 13.5,
     height: 1.32,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -.1,
+    fontWeight: FontWeight.w700,
   ),
   bodyLarge: TextStyle(color: AppColors.textSoft, fontSize: 15.5, height: 1.55),
   bodyMedium: TextStyle(color: AppColors.textSoft, fontSize: 14, height: 1.5),
@@ -530,19 +519,18 @@ const _textTheme = TextTheme(
   labelLarge: TextStyle(
     color: AppColors.text,
     fontSize: 13.5,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -.1,
+    fontWeight: FontWeight.w800,
   ),
   labelMedium: TextStyle(
     color: AppColors.muted,
     fontSize: 11.5,
-    fontWeight: FontWeight.w600,
-    letterSpacing: .3,
+    fontWeight: FontWeight.w700,
+    letterSpacing: .2,
   ),
   labelSmall: TextStyle(
     color: AppColors.muted2,
     fontSize: 11,
-    fontWeight: FontWeight.w600,
-    letterSpacing: .4,
+    fontWeight: FontWeight.w700,
+    letterSpacing: .3,
   ),
 );

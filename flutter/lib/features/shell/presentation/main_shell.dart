@@ -285,14 +285,15 @@ class _FaktTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF0A1A24),
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: const Border(top: BorderSide(color: AppColors.border)),
+        boxShadow: AppShadows.subtle,
       ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 62,
+          height: 72,
           child: Row(
             children: [
               _tab(
@@ -347,14 +348,14 @@ class _FaktTabBar extends StatelessWidget {
           children: [
             Icon(
               active ? iconActive : iconOut,
-              color: active ? AppColors.text : AppColors.muted,
+              color: active ? AppColors.accentMuted : AppColors.muted,
               size: 22,
             ),
             const SizedBox(height: 3),
             Text(
               label,
               style: TextStyle(
-                color: active ? AppColors.text : AppColors.muted,
+                color: active ? AppColors.accentMuted : AppColors.muted,
                 fontSize: 10.5,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                 letterSpacing: -.1,
@@ -373,11 +374,13 @@ class _FaktTabBar extends StatelessWidget {
           onTap: onScan,
           borderRadius: BorderRadius.circular(14),
           child: Container(
-            width: 48,
-            height: 48,
+            width: 54,
+            height: 54,
             decoration: BoxDecoration(
               color: AppColors.accent,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: AppShadows.glow(AppColors.accent, strength: .22),
+              border: Border.all(color: AppColors.surface, width: 4),
             ),
             child: const Icon(
               Icons.document_scanner_outlined,

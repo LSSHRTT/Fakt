@@ -156,7 +156,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               label: const Text('Découvrir Premium'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.premium,
-                foregroundColor: const Color(0xFF1A1303),
+                foregroundColor: AppColors.onPremium,
                 minimumSize: const Size.fromHeight(50),
                 textStyle: const TextStyle(
                   fontSize: 15,

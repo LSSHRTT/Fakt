@@ -67,9 +67,9 @@ class _SkeletonState extends State<Skeleton>
               begin: Alignment(-1 - 2 * (1 - t), 0),
               end: Alignment(1 - 2 * (1 - t), 0),
               colors: const [
-                AppColors.surface,
+                AppColors.surfaceLow,
                 AppColors.surfaceHigh,
-                AppColors.surface,
+                AppColors.surfaceLow,
               ],
               stops: const [0.25, 0.5, 0.75],
             ),
