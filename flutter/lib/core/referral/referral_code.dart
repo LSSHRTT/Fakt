@@ -10,7 +10,8 @@ String normalizeReferralCode(String input) =>
     input.replaceAll(RegExp(r'\s+'), '').toUpperCase();
 
 /// Format attendu : 6 caractères hexadécimaux majuscules.
-bool isValidReferralCode(String code) => RegExp(r'^[0-9A-F]{6}$').hasMatch(code);
+bool isValidReferralCode(String code) =>
+    RegExp(r'^[0-9A-F]{6}$').hasMatch(code);
 
 /// Message de partage prêt à l'emploi (partagé via share_plus).
 String referralShareMessage(String code) =>

@@ -10,12 +10,14 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 }
 
 void main() {
-  testWidgets('affiche titre et message par défaut, sans bouton si onRetry null',
-      (tester) async {
-    await _pump(tester, const AppErrorScreen());
-    expect(find.text('Oups, un imprévu'), findsOneWidget);
-    expect(find.byType(FilledButton), findsNothing);
-  });
+  testWidgets(
+    'affiche titre et message par défaut, sans bouton si onRetry null',
+    (tester) async {
+      await _pump(tester, const AppErrorScreen());
+      expect(find.text('Oups, un imprévu'), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+    },
+  );
 
   testWidgets('variante offline affiche le bon libellé', (tester) async {
     await _pump(tester, const AppErrorScreen.offline());

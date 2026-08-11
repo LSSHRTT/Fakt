@@ -48,7 +48,10 @@ class EngagementService {
     final prevStreak = p.getInt(_kStreak) ?? 0;
     final daysSince = prevScanMs == null
         ? (1 << 30)
-        : retention.daysSince(DateTime.fromMillisecondsSinceEpoch(prevScanMs), now);
+        : retention.daysSince(
+            DateTime.fromMillisecondsSinceEpoch(prevScanMs),
+            now,
+          );
     final streak = logic.computeScanStreak(
       previousStreak: prevStreak,
       daysSinceLastScan: daysSince,
@@ -86,8 +89,10 @@ class EngagementService {
   Future<void> markFirstSavingCelebrated() async =>
       (await _prefs).setBool(_kFirstSavingCelebrated, true);
 
-  Future<void> markReminderShown() async =>
-      (await _prefs).setInt(_kLastReminderMs, DateTime.now().millisecondsSinceEpoch);
+  Future<void> markReminderShown() async => (await _prefs).setInt(
+    _kLastReminderMs,
+    DateTime.now().millisecondsSinceEpoch,
+  );
 
   /// Snapshot pour la décision post-scan (inclut le statut premium).
   Future<logic.EngagementSnapshot> snapshot() async {
@@ -105,7 +110,9 @@ class EngagementService {
 
   int _daysSince(int? ms) {
     if (ms == null) return 1 << 30; // « il y a très longtemps »
-    final d = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(ms)).inDays;
+    final d = DateTime.now()
+        .difference(DateTime.fromMillisecondsSinceEpoch(ms))
+        .inDays;
     return d < 0 ? 0 : d;
   }
 

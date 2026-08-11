@@ -23,7 +23,9 @@ class LetterRepository {
     try {
       base = await PdfGoogleFonts.openSansRegular();
       bold = await PdfGoogleFonts.openSansBold();
-    } catch (_) {/* hors-ligne : polices standard en repli */}
+    } catch (_) {
+      /* hors-ligne : polices standard en repli */
+    }
 
     final theme = base != null
         ? pw.ThemeData.withFont(base: base, bold: bold)
@@ -36,16 +38,17 @@ class LetterRepository {
     );
 
     pw.Widget para(String text) => pw.Padding(
-          padding: const pw.EdgeInsets.only(bottom: 11),
-          child: pw.Text(
-            r(text),
-            textAlign: pw.TextAlign.justify,
-            style: const pw.TextStyle(fontSize: 11, lineSpacing: 3.2),
-          ),
-        );
+      padding: const pw.EdgeInsets.only(bottom: 11),
+      child: pw.Text(
+        r(text),
+        textAlign: pw.TextAlign.justify,
+        style: const pw.TextStyle(fontSize: 11, lineSpacing: 3.2),
+      ),
+    );
 
     final providerAddress = r('{{provider_address}}');
-    final hasProviderAddress = providerAddress.trim().isNotEmpty && providerAddress != '________';
+    final hasProviderAddress =
+        providerAddress.trim().isNotEmpty && providerAddress != '________';
 
     doc.addPage(
       pw.Page(
@@ -57,10 +60,21 @@ class LetterRepository {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               // --- Expéditeur (haut gauche) ---
-              pw.Text(r('{{customer_name}}'),
-                  style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
-              pw.Text(r('{{customer_address}}'), style: const pw.TextStyle(fontSize: 11)),
-              pw.Text(r('{{postal_code}} {{city}}'), style: const pw.TextStyle(fontSize: 11)),
+              pw.Text(
+                r('{{customer_name}}'),
+                style: pw.TextStyle(
+                  fontSize: 11,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+              pw.Text(
+                r('{{customer_address}}'),
+                style: const pw.TextStyle(fontSize: 11),
+              ),
+              pw.Text(
+                r('{{postal_code}} {{city}}'),
+                style: const pw.TextStyle(fontSize: 11),
+              ),
 
               pw.SizedBox(height: 26),
 
@@ -70,11 +84,22 @@ class LetterRepository {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text(r('{{provider_name}}'),
-                        style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+                    pw.Text(
+                      r('{{provider_name}}'),
+                      style: pw.TextStyle(
+                        fontSize: 11,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
                     if (hasProviderAddress)
-                      pw.Text(providerAddress, style: const pw.TextStyle(fontSize: 11)),
-                    pw.Text('Service Résiliations', style: const pw.TextStyle(fontSize: 11)),
+                      pw.Text(
+                        providerAddress,
+                        style: const pw.TextStyle(fontSize: 11),
+                      ),
+                    pw.Text(
+                      'Service Résiliations',
+                      style: const pw.TextStyle(fontSize: 11),
+                    ),
                   ],
                 ),
               ),
@@ -84,34 +109,48 @@ class LetterRepository {
               // --- Date (droite) ---
               pw.Align(
                 alignment: pw.Alignment.centerRight,
-                child: pw.Text(r('À {{city}}, le {{today}}'),
-                    style: const pw.TextStyle(fontSize: 11)),
+                child: pw.Text(
+                  r('À {{city}}, le {{today}}'),
+                  style: const pw.TextStyle(fontSize: 11),
+                ),
               ),
 
               pw.SizedBox(height: 22),
 
               // --- Mention LRAR ---
               if (spec.registeredMail) ...[
-                pw.Text('Lettre recommandée avec accusé de réception',
-                    style: pw.TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: pw.FontWeight.bold,
-                        fontStyle: pw.FontStyle.italic)),
+                pw.Text(
+                  'Lettre recommandée avec accusé de réception',
+                  style: pw.TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: pw.FontWeight.bold,
+                    fontStyle: pw.FontStyle.italic,
+                  ),
+                ),
                 pw.SizedBox(height: 12),
               ],
 
               // --- Objet + référence ---
-              pw.Text('Objet : ${r(spec.subject)}',
-                  style: pw.TextStyle(fontSize: 11.5, fontWeight: pw.FontWeight.bold)),
+              pw.Text(
+                'Objet : ${r(spec.subject)}',
+                style: pw.TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
               pw.SizedBox(height: 3),
-              pw.Text('${spec.referenceLabel} : ${r('{{contract_number}}')}',
-                  style: const pw.TextStyle(fontSize: 11)),
+              pw.Text(
+                '${spec.referenceLabel} : ${r('{{contract_number}}')}',
+                style: const pw.TextStyle(fontSize: 11),
+              ),
 
               pw.SizedBox(height: 20),
 
               // --- Corps ---
-              pw.Text('Madame, Monsieur,',
-                  style: const pw.TextStyle(fontSize: 11)),
+              pw.Text(
+                'Madame, Monsieur,',
+                style: const pw.TextStyle(fontSize: 11),
+              ),
               pw.SizedBox(height: 12),
               ...spec.paragraphs.map(para),
               pw.SizedBox(height: 4),
@@ -125,10 +164,21 @@ class LetterRepository {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.center,
                   children: [
-                    pw.Text('Signature', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
+                    pw.Text(
+                      'Signature',
+                      style: const pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
                     pw.SizedBox(height: 4),
-                    pw.Text(r('{{customer_name}}'),
-                        style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+                    pw.Text(
+                      r('{{customer_name}}'),
+                      style: pw.TextStyle(
+                        fontSize: 11,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -140,17 +190,30 @@ class LetterRepository {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text('Généré avec MyFakt — myfakt.fr',
-                      style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey500)),
+                  pw.Text(
+                    'Généré avec MyFakt — myfakt.fr',
+                    style: const pw.TextStyle(
+                      fontSize: 8,
+                      color: PdfColors.grey500,
+                    ),
+                  ),
                   pw.Container(
-                    padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: pw.BoxDecoration(
                       color: accent,
                       borderRadius: pw.BorderRadius.circular(3),
                     ),
-                    child: pw.Text('MyFakt',
-                        style: pw.TextStyle(
-                            fontSize: 8, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
+                    child: pw.Text(
+                      'MyFakt',
+                      style: pw.TextStyle(
+                        fontSize: 8,
+                        color: PdfColors.white,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ],
               ),

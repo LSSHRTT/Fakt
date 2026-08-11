@@ -11,7 +11,11 @@ void main() {
         'document_type': 'facture',
         'category': 'electricite',
         'provider': {'name': 'EDF', 'raw_name': 'EDF'},
-        'customer': {'name': 'M. Martin', 'postal_code': '75011', 'contract_number': 'C123'},
+        'customer': {
+          'name': 'M. Martin',
+          'postal_code': '75011',
+          'contract_number': 'C123',
+        },
         'billing': {
           'currency': 'EUR',
           'total_amount_incl_tax': 128.47,
@@ -22,14 +26,27 @@ void main() {
           'period_start': '2026-01-01',
           'period_end': '2026-02-28',
         },
-        'contract': {'plan_name': 'Tarif Bleu', 'subscription_monthly': null,
-          'engagement_end_date': null, 'option_type': 'heures_creuses'},
-        'consumption': {'energy_kwh': 542, 'data_go': null, 'unit_price_kwh': null},
+        'contract': {
+          'plan_name': 'Tarif Bleu',
+          'subscription_monthly': null,
+          'engagement_end_date': null,
+          'option_type': 'heures_creuses',
+        },
+        'consumption': {
+          'energy_kwh': 542,
+          'data_go': null,
+          'unit_price_kwh': null,
+        },
         'line_items': [
           {'label': 'Abonnement', 'amount': 12.5},
           {'label': 'Consommation', 'amount': 94.56},
         ],
-        'confidence': {'overall': 0.92, 'total_amount': 0.97, 'provider': 0.99, 'period': 0.95},
+        'confidence': {
+          'overall': 0.92,
+          'total_amount': 0.97,
+          'provider': 0.99,
+          'period': 0.95,
+        },
         'extraction_notes': null,
       };
 
@@ -63,15 +80,21 @@ void main() {
       expect(bill.billing.currency, 'EUR'); // valeur par défaut
     });
 
-    test('faible confiance correctement lue (déclenche needs_review côté UI)', () {
-      final bill = Bill.fromJson({
-        'schema_version': '1.0',
-        'category': 'telecom_mobile',
-        'billing': {'total_amount_incl_tax': 24.99, 'subscription_monthly': 24.99},
-        'confidence': {'overall': 0.45, 'total_amount': 0.5},
-      });
-      expect(bill.confidence.totalAmount, lessThan(0.6));
-    });
+    test(
+      'faible confiance correctement lue (déclenche needs_review côté UI)',
+      () {
+        final bill = Bill.fromJson({
+          'schema_version': '1.0',
+          'category': 'telecom_mobile',
+          'billing': {
+            'total_amount_incl_tax': 24.99,
+            'subscription_monthly': 24.99,
+          },
+          'confidence': {'overall': 0.45, 'total_amount': 0.5},
+        });
+        expect(bill.confidence.totalAmount, lessThan(0.6));
+      },
+    );
   });
 
   group('ComparisonResult.fromJson', () {

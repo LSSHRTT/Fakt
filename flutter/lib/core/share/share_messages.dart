@@ -11,9 +11,9 @@ import '../format/money.dart';
 String savingsShareMessage(int annualSavings, {String? referralCode}) {
   final base = annualSavings > 0
       ? 'J\'ai trouvé jusqu\'à ${euros(annualSavings)}/an d\'économies sur mes '
-          'factures avec MyFakt 💸 Scanne les tiennes, tu paies peut-être trop cher.'
+            'factures avec MyFakt 💸 Scanne les tiennes, tu paies peut-être trop cher.'
       : 'MyFakt scanne tes factures et te dit où tu paies trop cher. '
-          'Essaie, c\'est gratuit 💸';
+            'Essaie, c\'est gratuit 💸';
 
   final ref = (referralCode != null && referralCode.isNotEmpty)
       ? '\n\nMon code parrainage : $referralCode (30 jours de Premium offerts pour toi).'

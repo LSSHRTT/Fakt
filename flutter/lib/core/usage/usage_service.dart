@@ -17,7 +17,10 @@ class UsageService {
 
   Future<int> _countThisMonth(String table) async {
     try {
-      final rows = await supabase.from(table).select('id').gte('created_at', _startOfMonthIso);
+      final rows = await supabase
+          .from(table)
+          .select('id')
+          .gte('created_at', _startOfMonthIso);
       return (rows as List).length;
     } catch (_) {
       return 0; // en cas d'erreur réseau, ne pas bloquer abusivement
@@ -30,7 +33,10 @@ class UsageService {
   /// L'utilisateur peut-il lancer un nouveau scan ?
   Future<bool> canScan() async {
     if (await PremiumService.instance.isPremium()) return true;
-    return limits.canScan(usedThisMonth: await scansThisMonth(), isPremium: false);
+    return limits.canScan(
+      usedThisMonth: await scansThisMonth(),
+      isPremium: false,
+    );
   }
 
   /// Scans gratuits restants ce mois (-1 = illimité).
@@ -47,6 +53,9 @@ class UsageService {
   /// L'utilisateur peut-il générer une nouvelle lettre ?
   Future<bool> canGenerateLetter() async {
     if (await PremiumService.instance.isPremium()) return true;
-    return limits.canGenerateLetter(usedThisMonth: await lettersThisMonth(), isPremium: false);
+    return limits.canGenerateLetter(
+      usedThisMonth: await lettersThisMonth(),
+      isPremium: false,
+    );
   }
 }

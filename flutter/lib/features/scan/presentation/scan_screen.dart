@@ -279,58 +279,56 @@ class _ScanScreenState extends State<ScanScreen> {
       key: const ValueKey('scan-choice'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Center(
-          child: FaktPill(
-            label: '1 minute pour y voir clair',
-            icon: Icons.bolt_rounded,
-            color: AppColors.accent,
+        const SizedBox(height: 6),
+        const Center(child: FaktMascot(size: 84)),
+        const SizedBox(height: 16),
+        const Text(
+          'Ajouter une facture',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: AppColors.text,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -.4,
           ),
         ),
-        const SizedBox(height: 18),
-        const Center(child: BobbingMascot(size: 102)),
-        const SizedBox(height: 18),
-        Text(
-          'Comment veux-tu ajouter\nta facture ?',
+        const SizedBox(height: 7),
+        const Text(
+          'Choisis la voie la plus simple. Chiffré, vérifiable, supprimable.',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineMedium,
+          style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4),
         ),
-        const SizedBox(height: 10),
-        Text(
-          'Choisis le chemin le plus simple. Le document reste privé et tu pourras tout vérifier.',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         _ScanSourceCard(
-          icon: Icons.document_scanner_rounded,
+          icon: Icons.document_scanner_outlined,
           title: 'Scanner maintenant',
-          subtitle: 'Cadre automatiquement la facture',
+          subtitle: 'Cadre auto · netteté vérifiée',
           badge: 'Recommandé',
           onTap: _startScan,
           primary: true,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         _ScanSourceCard(
-          icon: Icons.upload_file_rounded,
-          title: 'Importer un document',
-          subtitle: 'PDF, JPG, PNG ou HEIC déjà reçu',
+          icon: Icons.upload_file_outlined,
+          title: 'Importer un fichier',
+          subtitle: 'PDF, JPG, PNG, HEIC',
           onTap: _importFile,
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 20),
         const FaktStepIndicator(
           labels: ['Ajout', 'Lecture', 'Comparaison', 'Décision'],
           current: 0,
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         const Wrap(
           alignment: WrapAlignment.center,
           spacing: 14,
           runSpacing: 8,
           children: [
-            _ScanTrust(icon: Icons.lock_outline_rounded, label: 'Privé'),
+            _ScanTrust(icon: Icons.lock_outline_rounded, label: 'Chiffré'),
             _ScanTrust(
               icon: Icons.delete_outline_rounded,
-              label: 'Conservation minimale',
+              label: 'Supprimable',
             ),
             _ScanTrust(icon: Icons.tune_rounded, label: 'Corrigeable'),
           ],
@@ -438,33 +436,96 @@ class _ScanSourceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = primary ? AppColors.accent : AppColors.accent2;
     return Pressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: FaktCard(
-        tone: primary ? FaktCardTone.brand : FaktCardTone.neutral,
-        padding: const EdgeInsets.all(16),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: primary ? AppColors.surface : AppColors.surfaceLow,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(
+            color: primary
+                ? AppColors.accent.withValues(alpha: .28)
+                : AppColors.border,
+          ),
+        ),
         child: Row(
           children: [
-            FaktIconBadge(icon: icon, color: color, size: 50),
-            const SizedBox(width: 14),
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: primary
+                    ? AppColors.accent.withValues(alpha: .14)
+                    : AppColors.surfaceHigh,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: primary
+                      ? AppColors.accent.withValues(alpha: .22)
+                      : AppColors.border,
+                ),
+              ),
+              child: Icon(
+                icon,
+                color: primary ? AppColors.accent : AppColors.muted,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (badge != null) ...[
-                    FaktPill(label: badge!, color: color, compact: true),
-                    const SizedBox(height: 7),
-                  ],
-                  Text(title, style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 3),
-                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                  Row(
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: AppColors.text,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (badge != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.accent.withValues(alpha: .12),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            badge!,
+                            style: const TextStyle(
+                              color: AppColors.accent,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Icon(Icons.arrow_forward_rounded, color: color, size: 20),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.muted,
+              size: 18,
+            ),
           ],
         ),
       ),

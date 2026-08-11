@@ -28,7 +28,10 @@ class ReferralRepository {
     final uid = supabase.auth.currentUser?.id;
     if (uid == null) return 0;
     try {
-      final rows = await supabase.from('referrals').select('id').eq('referrer_id', uid);
+      final rows = await supabase
+          .from('referrals')
+          .select('id')
+          .eq('referrer_id', uid);
       return (rows as List).length;
     } catch (_) {
       return 0;
@@ -51,17 +54,26 @@ class ReferralRepository {
   /// Lance [ReferralException] avec un message lisible en cas d'échec.
   Future<void> redeem(String code) async {
     try {
-      final res = await supabase.functions.invoke('redeem-referral', body: {'code': code});
+      final res = await supabase.functions.invoke(
+        'redeem-referral',
+        body: {'code': code},
+      );
       final data = res.data;
       if (data is Map && data['ok'] == true) {
-        await PremiumService.instance.isPremium(refresh: true); // reflète le bonus
+        await PremiumService.instance.isPremium(
+          refresh: true,
+        ); // reflète le bonus
         return;
       }
-      throw ReferralException(_messageFor((data is Map ? data['error'] : null)?.toString()));
+      throw ReferralException(
+        _messageFor((data is Map ? data['error'] : null)?.toString()),
+      );
     } on ReferralException {
       rethrow;
     } catch (_) {
-      throw ReferralException('Impossible de valider ce code. Vérifie ta connexion et réessaie.');
+      throw ReferralException(
+        'Impossible de valider ce code. Vérifie ta connexion et réessaie.',
+      );
     }
   }
 

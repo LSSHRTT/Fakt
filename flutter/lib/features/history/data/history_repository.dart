@@ -11,7 +11,9 @@ class HistoryRepository {
   Future<List<Map<String, dynamic>>> list() async {
     final rows = await supabase
         .from('bills')
-        .select('id, category, provider_raw_name, total_amount_incl_tax, created_at, raw_extraction')
+        .select(
+          'id, category, provider_raw_name, total_amount_incl_tax, created_at, raw_extraction',
+        )
         .order('created_at', ascending: false);
     return List<Map<String, dynamic>>.from(rows);
   }
@@ -26,13 +28,18 @@ class HistoryRepository {
     Map<String, dynamic> comparison = {'comparison_available': false};
     if (billId != null) {
       try {
-        final compare = await supabase.functions
-            .invoke('compare-bill', body: {'billId': billId});
+        final compare = await supabase.functions.invoke(
+          'compare-bill',
+          body: {'billId': billId},
+        );
         if (compare.data is Map) {
           comparison = Map<String, dynamic>.from(compare.data as Map);
         }
       } catch (_) {
-        comparison = {'comparison_available': false, 'reason': 'comparison_failed'};
+        comparison = {
+          'comparison_available': false,
+          'reason': 'comparison_failed',
+        };
       }
     }
 

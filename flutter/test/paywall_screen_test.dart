@@ -18,14 +18,22 @@ void main() {
     expect(find.text('Essai gratuit de 7 jours'), findsOneWidget);
   });
 
-  testWidgets('headline d\'aversion à la perte basée sur les vraies économies', (tester) async {
-    await _pump(tester, const PaywallScreen(savingsFound: 166));
-    expect(find.textContaining('166', findRichText: true), findsWidgets);
-  });
+  testWidgets(
+    'headline d\'aversion à la perte basée sur les vraies économies',
+    (tester) async {
+      await _pump(tester, const PaywallScreen(savingsFound: 166));
+      expect(find.textContaining('166', findRichText: true), findsWidgets);
+    },
+  );
 
-  testWidgets('le CTA déclenche l\'abonnement avec le plan annuel par défaut', (tester) async {
+  testWidgets('le CTA déclenche l\'abonnement avec le plan annuel par défaut', (
+    tester,
+  ) async {
     String? chosen;
-    await _pump(tester, PaywallScreen(onSubscribe: (plan) async => chosen = plan));
+    await _pump(
+      tester,
+      PaywallScreen(onSubscribe: (plan) async => chosen = plan),
+    );
 
     await tester.ensureVisible(find.text('Essai gratuit de 7 jours'));
     await tester.tap(find.text('Essai gratuit de 7 jours'));
@@ -34,9 +42,14 @@ void main() {
     expect(chosen, 'year');
   });
 
-  testWidgets('choisir l\'offre mensuelle change le plan souscrit', (tester) async {
+  testWidgets('choisir l\'offre mensuelle change le plan souscrit', (
+    tester,
+  ) async {
     String? chosen;
-    await _pump(tester, PaywallScreen(onSubscribe: (plan) async => chosen = plan));
+    await _pump(
+      tester,
+      PaywallScreen(onSubscribe: (plan) async => chosen = plan),
+    );
 
     await tester.ensureVisible(find.text('4,99 €'));
     await tester.tap(find.text('4,99 €'));

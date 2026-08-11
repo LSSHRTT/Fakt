@@ -3,7 +3,8 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/foundation.dart' show compute;
 import 'package:image/image.dart' as img;
-import 'package:supabase_flutter/supabase_flutter.dart' show StorageException, FileOptions;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show StorageException, FileOptions;
 import '../../../core/config/supabase_client.dart';
 
 /// Compresse/redimensionne l'image AVANT l'upload (exécuté dans un isolate via
@@ -20,7 +21,9 @@ Uint8List _compressForUpload(Uint8List input) {
     if (decoded == null) return input; // indécodable -> on garde l'original
     const maxSide = 2000;
     img.Image out = decoded;
-    final longest = decoded.width > decoded.height ? decoded.width : decoded.height;
+    final longest = decoded.width > decoded.height
+        ? decoded.width
+        : decoded.height;
     if (longest > maxSide) {
       out = decoded.width >= decoded.height
           ? img.copyResize(decoded, width: maxSide)
@@ -59,7 +62,9 @@ class ScanRepository {
     }
     final ext = image.path.split('.').last.toLowerCase();
     if (!_allowedExt.contains(ext)) {
-      throw ScanException('Format non supporté ($ext). Utilise une photo JPG ou PNG.');
+      throw ScanException(
+        'Format non supporté ($ext). Utilise une photo JPG ou PNG.',
+      );
     }
     final raw = await image.readAsBytes();
     if (raw.isEmpty) throw ScanException('Image vide. Reprends la photo.');
@@ -68,7 +73,9 @@ class ScanRepository {
     // Supabase ET le coût IA, sans perte de lisibilité (voir _compressForUpload).
     final bytes = await compute(_compressForUpload, raw);
     if (bytes.length > _maxBytes) {
-      throw ScanException('Image trop lourde (max 10 Mo). Réduis la qualité et réessaie.');
+      throw ScanException(
+        'Image trop lourde (max 10 Mo). Réduis la qualité et réessaie.',
+      );
     }
 
     final hash = sha256.convert(bytes).toString();
@@ -77,26 +84,44 @@ class ScanRepository {
     try {
       // Évite la double extraction : si déjà présent, on réutilise le document.
       final existing = await supabase
-          .from('documents').select('id').eq('user_id', uid).eq('image_hash', hash).maybeSingle();
+          .from('documents')
+          .select('id')
+          .eq('user_id', uid)
+          .eq('image_hash', hash)
+          .maybeSingle();
       if (existing != null) return existing['id'] as String;
 
-      await supabase.storage.from(_bucket).uploadBinary(
-            path, bytes,
-            fileOptions: const FileOptions(upsert: true, contentType: 'image/jpeg'),
+      await supabase.storage
+          .from(_bucket)
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+            ),
           );
 
-      final doc = await supabase.from('documents').insert({
-        'user_id': uid,
-        'storage_path': path,
-        'image_hash': hash,
-        'status': 'uploaded',
-      }).select('id').single();
+      final doc = await supabase
+          .from('documents')
+          .insert({
+            'user_id': uid,
+            'storage_path': path,
+            'image_hash': hash,
+            'status': 'uploaded',
+          })
+          .select('id')
+          .single();
       return doc['id'] as String;
     } on StorageException catch (e) {
       // Quota dépassé, droits, etc.
-      throw ScanException('Envoi impossible (${e.message}). Vérifie ta connexion et réessaie.');
+      throw ScanException(
+        'Envoi impossible (${e.message}). Vérifie ta connexion et réessaie.',
+      );
     } catch (e) {
-      throw ScanException('Une erreur est survenue pendant l\'envoi. Réessaie.');
+      throw ScanException(
+        'Une erreur est survenue pendant l\'envoi. Réessaie.',
+      );
     }
   }
 
@@ -106,7 +131,10 @@ class ScanRepository {
   ///   le résultat d'extraction avec comparison_available=false.
   Future<Map<String, dynamic>> analyze(String documentId) async {
     final extract = await _withRetry(
-      () => supabase.functions.invoke('extract-bill', body: {'documentId': documentId}),
+      () => supabase.functions.invoke(
+        'extract-bill',
+        body: {'documentId': documentId},
+      ),
     );
     final billId = (extract.data as Map?)?['bill_id'] as String?;
     if (billId == null) {
@@ -116,14 +144,18 @@ class ScanRepository {
     Map<String, dynamic> comparison = {'comparison_available': false};
     try {
       final compare = await _withRetry(
-        () => supabase.functions.invoke('compare-bill', body: {'billId': billId}),
+        () =>
+            supabase.functions.invoke('compare-bill', body: {'billId': billId}),
       );
       if (compare.data is Map) {
         comparison = Map<String, dynamic>.from(compare.data as Map);
       }
     } catch (_) {
       // La comparaison a échoué : on n'empêche pas l'affichage de l'extraction.
-      comparison = {'comparison_available': false, 'reason': 'comparison_failed'};
+      comparison = {
+        'comparison_available': false,
+        'reason': 'comparison_failed',
+      };
     }
 
     return {

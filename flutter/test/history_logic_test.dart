@@ -4,9 +4,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fakt/features/history/domain/history_logic.dart';
 
 final _bills = <Map<String, dynamic>>[
-  {'provider_raw_name': 'EDF', 'category': 'electricite', 'total_amount_incl_tax': 120, 'created_at': '2026-01-01'},
-  {'provider_raw_name': 'Orange', 'category': 'telecom_mobile', 'total_amount_incl_tax': 20, 'created_at': '2026-06-01'},
-  {'provider_raw_name': 'MAIF', 'category': 'assurance_auto', 'total_amount_incl_tax': 60, 'created_at': '2026-03-01'},
+  {
+    'provider_raw_name': 'EDF',
+    'category': 'electricite',
+    'total_amount_incl_tax': 120,
+    'created_at': '2026-01-01',
+  },
+  {
+    'provider_raw_name': 'Orange',
+    'category': 'telecom_mobile',
+    'total_amount_incl_tax': 20,
+    'created_at': '2026-06-01',
+  },
+  {
+    'provider_raw_name': 'MAIF',
+    'category': 'assurance_auto',
+    'total_amount_incl_tax': 60,
+    'created_at': '2026-03-01',
+  },
 ];
 
 void main() {

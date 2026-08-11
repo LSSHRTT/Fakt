@@ -31,17 +31,22 @@ class EngagementNudges {
   /// Célèbre le franchissement d'un palier d'économies cumulées (jalon).
   /// À appeler au chargement de l'accueil avec le total d'économies réel.
   static Future<void> maybeCelebrateMilestone(
-      BuildContext context, int totalSavings) async {
-    final reached =
-        await EngagementService.instance.checkSavingsMilestone(totalSavings);
+    BuildContext context,
+    int totalSavings,
+  ) async {
+    final reached = await EngagementService.instance.checkSavingsMilestone(
+      totalSavings,
+    );
     if (reached == null || !context.mounted) return;
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         icon: const Text('🏆', style: TextStyle(fontSize: 40)),
-        title: Text('$reached € d\'économies atteints !',
-            textAlign: TextAlign.center),
+        title: Text(
+          '$reached € d\'économies atteints !',
+          textAlign: TextAlign.center,
+        ),
         content: Text(
           'Grâce à MyFakt, tu as déjà repéré $reached € d\'économies par an. '
           'Continue à scanner : chaque facture peut en cacher d\'autres.',
@@ -66,8 +71,10 @@ class EngagementNudges {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Ça fait un moment ! Scanne une facture récente, '
-            'les prix ont peut-être changé 👀'),
+        content: const Text(
+          'Ça fait un moment ! Scanne une facture récente, '
+          'les prix ont peut-être changé 👀',
+        ),
         action: SnackBarAction(
           label: 'Scanner',
           textColor: AppColors.accent,
@@ -86,7 +93,10 @@ class EngagementNudges {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         icon: const Text('🎉', style: TextStyle(fontSize: 40)),
-        title: const Text('Première économie repérée !', textAlign: TextAlign.center),
+        title: const Text(
+          'Première économie repérée !',
+          textAlign: TextAlign.center,
+        ),
         content: Text(
           'MyFakt a trouvé jusqu\'à $savings € / an d\'économies sur cette facture. '
           'Continue à scanner tes autres contrats pour empocher le maximum.',
@@ -109,8 +119,15 @@ class EngagementNudges {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        icon: const Icon(Icons.workspace_premium, color: AppColors.premium, size: 40),
-        title: const Text('Ne laisse pas filer ces économies', textAlign: TextAlign.center),
+        icon: const Icon(
+          Icons.workspace_premium,
+          color: AppColors.premium,
+          size: 40,
+        ),
+        title: const Text(
+          'Ne laisse pas filer ces économies',
+          textAlign: TextAlign.center,
+        ),
         content: Text(
           'Avec Premium, surveille tes contrats 24/7, reçois une alerte à chaque '
           'hausse de prix et garde tes $savings € d\'économies année après année.',
@@ -146,6 +163,8 @@ class EngagementNudges {
       if (await review.isAvailable()) {
         await review.requestReview();
       }
-    } catch (_) {/* jamais bloquant */}
+    } catch (_) {
+      /* jamais bloquant */
+    }
   }
 }

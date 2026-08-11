@@ -11,18 +11,17 @@ Map<String, dynamic> bill({
   String? issue,
   String? created,
   String? provider,
-}) =>
-    {
-      'id': id,
-      'category': category,
-      'total_amount_incl_tax': total,
-      'subscription_monthly': monthly,
-      'period_start': start,
-      'period_end': end,
-      'issue_date': issue,
-      'created_at': created,
-      'provider_raw_name': provider,
-    };
+}) => {
+  'id': id,
+  'category': category,
+  'total_amount_incl_tax': total,
+  'subscription_monthly': monthly,
+  'period_start': start,
+  'period_end': end,
+  'issue_date': issue,
+  'created_at': created,
+  'provider_raw_name': provider,
+};
 
 void main() {
   group('monthlyEquivalent', () {
@@ -33,7 +32,9 @@ void main() {
     });
 
     test('total ramené au mois via la période', () {
-      final m = monthlyEquivalent(bill(total: 120, start: '2026-01-01', end: '2026-03-01'))!;
+      final m = monthlyEquivalent(
+        bill(total: 120, start: '2026-01-01', end: '2026-03-01'),
+      )!;
       // 120 € sur 59 jours -> ~61 €/mois
       expect(m.basis, PriceBasis.periodNormalized);
       expect(m.value, closeTo(120 * 30 / 59, 0.001));
@@ -55,7 +56,12 @@ void main() {
     test('hausse notable sur abonnement -> détectée', () {
       final current = bill(id: 'c', monthly: 24.99, created: '2026-06-01');
       final history = [
-        bill(id: 'p', monthly: 19.99, created: '2026-03-01', provider: 'Opérateur X'),
+        bill(
+          id: 'p',
+          monthly: 19.99,
+          created: '2026-03-01',
+          provider: 'Opérateur X',
+        ),
       ];
       final inc = detectIncrease(current: current, history: history)!;
       expect(inc.previousMonthly, 19.99);
@@ -81,7 +87,9 @@ void main() {
 
     test('hausse sous le seuil absolu (< 1 €/mois) -> ignorée', () {
       final current = bill(id: 'c', monthly: 6.50, created: '2026-06-01');
-      final history = [bill(id: 'p', monthly: 6.00, created: '2026-03-01')]; // +8 % mais +0,50 €
+      final history = [
+        bill(id: 'p', monthly: 6.00, created: '2026-03-01'),
+      ]; // +8 % mais +0,50 €
       expect(detectIncrease(current: current, history: history), isNull);
     });
 
@@ -93,8 +101,20 @@ void main() {
     });
 
     test('autre catégorie -> ignorée', () {
-      final current = bill(id: 'c', category: 'gaz', monthly: 30, created: '2026-06-01');
-      final history = [bill(id: 'p', category: 'telecom_mobile', monthly: 10, created: '2026-03-01')];
+      final current = bill(
+        id: 'c',
+        category: 'gaz',
+        monthly: 30,
+        created: '2026-06-01',
+      );
+      final history = [
+        bill(
+          id: 'p',
+          category: 'telecom_mobile',
+          monthly: 10,
+          created: '2026-03-01',
+        ),
+      ];
       expect(detectIncrease(current: current, history: history), isNull);
     });
 

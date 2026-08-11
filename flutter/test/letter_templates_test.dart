@@ -7,16 +7,37 @@ import 'package:fakt/features/extraction/domain/bill.dart';
 void main() {
   group('LetterTemplates.kindFor', () {
     test('mappe chaque catégorie au bon cadre légal', () {
-      expect(LetterTemplates.kindFor(BillCategory.electricite), LetterKind.energie);
+      expect(
+        LetterTemplates.kindFor(BillCategory.electricite),
+        LetterKind.energie,
+      );
       expect(LetterTemplates.kindFor(BillCategory.gaz), LetterKind.energie);
-      expect(LetterTemplates.kindFor(BillCategory.assurance_auto), LetterKind.assuranceHamon);
-      expect(LetterTemplates.kindFor(BillCategory.assurance_habitation), LetterKind.assuranceHamon);
-      expect(LetterTemplates.kindFor(BillCategory.assurance_sante), LetterKind.mutuelleInfraAnnuelle);
-      expect(LetterTemplates.kindFor(BillCategory.telecom_mobile), LetterKind.telecomChatel);
-      expect(LetterTemplates.kindFor(BillCategory.telecom_internet), LetterKind.telecomChatel);
+      expect(
+        LetterTemplates.kindFor(BillCategory.assurance_auto),
+        LetterKind.assuranceHamon,
+      );
+      expect(
+        LetterTemplates.kindFor(BillCategory.assurance_habitation),
+        LetterKind.assuranceHamon,
+      );
+      expect(
+        LetterTemplates.kindFor(BillCategory.assurance_sante),
+        LetterKind.mutuelleInfraAnnuelle,
+      );
+      expect(
+        LetterTemplates.kindFor(BillCategory.telecom_mobile),
+        LetterKind.telecomChatel,
+      );
+      expect(
+        LetterTemplates.kindFor(BillCategory.telecom_internet),
+        LetterKind.telecomChatel,
+      );
       // Catégories sans cadre légal dédié -> lettre générique (pas de loi inapplicable).
       expect(LetterTemplates.kindFor(BillCategory.eau), LetterKind.generique);
-      expect(LetterTemplates.kindFor(BillCategory.banque), LetterKind.generique);
+      expect(
+        LetterTemplates.kindFor(BillCategory.banque),
+        LetterKind.generique,
+      );
       expect(LetterTemplates.kindFor(BillCategory.autre), LetterKind.generique);
     });
 
@@ -47,12 +68,16 @@ void main() {
 
   group('LetterTemplates.render', () {
     test('substitue les variables présentes', () {
-      final out = LetterTemplates.render('Bonjour {{customer_name}}', {'customer_name': 'Dupont'});
+      final out = LetterTemplates.render('Bonjour {{customer_name}}', {
+        'customer_name': 'Dupont',
+      });
       expect(out, 'Bonjour Dupont');
     });
 
     test('remplace une variable vide par un champ à compléter', () {
-      final out = LetterTemplates.render('N° {{contract_number}}', {'contract_number': ''});
+      final out = LetterTemplates.render('N° {{contract_number}}', {
+        'contract_number': '',
+      });
       expect(out, contains('________'));
     });
 
@@ -70,7 +95,7 @@ void main() {
       final body = LetterTemplates.body(LetterKind.generique);
       expect(body, contains('résilier le contrat'));
       expect(body, isNot(contains('L.224-15'))); // pas le cadre énergie
-      expect(body, isNot(contains('Hamon')));    // pas le cadre assurance
+      expect(body, isNot(contains('Hamon'))); // pas le cadre assurance
       expect(body, isNot(contains('10 jours'))); // pas le préavis télécom
     });
   });

@@ -11,8 +11,17 @@ part 'bill.freezed.dart';
 part 'bill.g.dart';
 
 enum BillCategory {
-  electricite, gaz, energie_duale, telecom_mobile, telecom_internet,
-  assurance_auto, assurance_habitation, assurance_sante, banque, eau, autre,
+  electricite,
+  gaz,
+  energie_duale,
+  telecom_mobile,
+  telecom_internet,
+  assurance_auto,
+  assurance_habitation,
+  assurance_sante,
+  banque,
+  eau,
+  autre,
 }
 
 @freezed
@@ -26,7 +35,9 @@ abstract class Bill with _$Bill {
     required Billing billing,
     Contract? contract,
     Consumption? consumption,
-    @JsonKey(name: 'line_items') @Default(<LineItem>[]) List<LineItem> lineItems,
+    @JsonKey(name: 'line_items')
+    @Default(<LineItem>[])
+    List<LineItem> lineItems,
     required Confidence confidence,
     @JsonKey(name: 'extraction_notes') String? extractionNotes,
   }) = _Bill;
@@ -40,7 +51,8 @@ abstract class ProviderInfo with _$ProviderInfo {
     String? name,
     @JsonKey(name: 'raw_name') String? rawName,
   }) = _ProviderInfo;
-  factory ProviderInfo.fromJson(Map<String, dynamic> j) => _$ProviderInfoFromJson(j);
+  factory ProviderInfo.fromJson(Map<String, dynamic> j) =>
+      _$ProviderInfoFromJson(j);
 }
 
 @freezed
@@ -50,7 +62,8 @@ abstract class CustomerInfo with _$CustomerInfo {
     @JsonKey(name: 'postal_code') String? postalCode,
     @JsonKey(name: 'contract_number') String? contractNumber,
   }) = _CustomerInfo;
-  factory CustomerInfo.fromJson(Map<String, dynamic> j) => _$CustomerInfoFromJson(j);
+  factory CustomerInfo.fromJson(Map<String, dynamic> j) =>
+      _$CustomerInfoFromJson(j);
 }
 
 @freezed
@@ -86,7 +99,8 @@ abstract class Consumption with _$Consumption {
     @JsonKey(name: 'data_go') double? dataGo,
     @JsonKey(name: 'unit_price_kwh') double? unitPriceKwh,
   }) = _Consumption;
-  factory Consumption.fromJson(Map<String, dynamic> j) => _$ConsumptionFromJson(j);
+  factory Consumption.fromJson(Map<String, dynamic> j) =>
+      _$ConsumptionFromJson(j);
 }
 
 @freezed
@@ -103,7 +117,8 @@ abstract class Confidence with _$Confidence {
     @Default(0) double provider,
     @Default(0) double period,
   }) = _Confidence;
-  factory Confidence.fromJson(Map<String, dynamic> j) => _$ConfidenceFromJson(j);
+  factory Confidence.fromJson(Map<String, dynamic> j) =>
+      _$ConfidenceFromJson(j);
 }
 
 /// Résultat renvoyé par l'Edge Function compare-bill (docs/04).
@@ -123,5 +138,6 @@ abstract class ComparisonResult with _$ComparisonResult {
     /// | 'comparison_failed') — permet un message actionnable côté écran résultat.
     String? reason,
   }) = _ComparisonResult;
-  factory ComparisonResult.fromJson(Map<String, dynamic> j) => _$ComparisonResultFromJson(j);
+  factory ComparisonResult.fromJson(Map<String, dynamic> j) =>
+      _$ComparisonResultFromJson(j);
 }

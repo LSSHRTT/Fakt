@@ -50,7 +50,8 @@ class PriceIncrease {
   double get deltaAnnual => deltaMonthly * 12;
 
   /// Hausse en proportion (0.10 = +10 %).
-  double get deltaPct => previousMonthly > 0 ? deltaMonthly / previousMonthly : 0;
+  double get deltaPct =>
+      previousMonthly > 0 ? deltaMonthly / previousMonthly : 0;
 }
 
 double _asDouble(Object? v) {
@@ -135,10 +136,12 @@ PriceIncrease? detectIncrease({
 
   for (final b in history) {
     if ((b['category'] ?? '').toString() != category) continue;
-    if (curId != null && b['id'] == curId) continue; // exclut la facture courante
+    if (curId != null && b['id'] == curId)
+      continue; // exclut la facture courante
 
     final amount = monthlyEquivalent(b);
-    if (amount == null || amount.basis != cur.basis) continue; // bases comparables uniquement
+    if (amount == null || amount.basis != cur.basis)
+      continue; // bases comparables uniquement
 
     final d = billDate(b);
     // Antériorité stricte quand les deux dates sont connues.

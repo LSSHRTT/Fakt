@@ -16,20 +16,22 @@ void main() {
     expect(find.text('user@example.com'), findsOneWidget);
   });
 
-  testWidgets('taper « Supprimer mon compte » ouvre une confirmation sans rien supprimer',
-      (tester) async {
-    var deleted = false;
-    await _pump(
-      tester,
-      SettingsScreen(onDeleteAccount: () async => deleted = true),
-    );
+  testWidgets(
+    'taper « Supprimer mon compte » ouvre une confirmation sans rien supprimer',
+    (tester) async {
+      var deleted = false;
+      await _pump(
+        tester,
+        SettingsScreen(onDeleteAccount: () async => deleted = true),
+      );
 
-    await tester.tap(find.text('Supprimer mon compte'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Supprimer mon compte'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Supprimer mon compte ?'), findsOneWidget);
-    expect(deleted, isFalse, reason: 'aucune suppression avant confirmation');
-  });
+      expect(find.text('Supprimer mon compte ?'), findsOneWidget);
+      expect(deleted, isFalse, reason: 'aucune suppression avant confirmation');
+    },
+  );
 
   testWidgets('annuler la confirmation ne supprime pas', (tester) async {
     var deleted = false;

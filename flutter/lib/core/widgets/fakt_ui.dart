@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Fond de page MyFakt : profondeur sombre, halos colorés et grain lumineux.
-/// L'ambiance reste volontairement calme pour laisser les montants dominer.
+/// Fond MyFakt — ink profond + grille comptable fine.
+/// Calme, institutionnel, lisible. Remplace les halos aurora.
 class FaktBackground extends StatelessWidget {
   const FaktBackground({
     super.key,
@@ -19,27 +19,19 @@ class FaktBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppColors.ambientGradient),
+      decoration: const BoxDecoration(color: AppColors.canvas),
       child: Stack(
         fit: StackFit.expand,
         children: [
+          const Positioned.fill(child: _GridPaper()),
           if (showTopGlow)
-            const Positioned(
-              top: -170,
-              right: -120,
-              child: _AmbientOrb(color: AppColors.accent2, size: 330),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 1,
+              child: Container(color: AppColors.accent.withValues(alpha: .18)),
             ),
-          Positioned(
-            top: 180,
-            left: -175,
-            child: _AmbientOrb(color: accent, size: 310),
-          ),
-          Positioned(
-            bottom: -220,
-            right: -180,
-            child: _AmbientOrb(color: accent, size: 360, opacity: .055),
-          ),
-          const Positioned.fill(child: _AmbientGrain()),
           child,
         ],
       ),
@@ -47,58 +39,25 @@ class FaktBackground extends StatelessWidget {
   }
 }
 
-class _AmbientOrb extends StatelessWidget {
-  const _AmbientOrb({
-    required this.color,
-    required this.size,
-    this.opacity = .09,
-  });
-
-  final Color color;
-  final double size;
-  final double opacity;
-
+class _GridPaper extends StatelessWidget {
+  const _GridPaper();
   @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              color.withValues(alpha: opacity),
-              color.withValues(alpha: 0),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      IgnorePointer(child: CustomPaint(painter: _GridPainter()));
 }
 
-/// Trame à peine visible qui évite l'effet d'aplat numérique sans ajouter
-/// d'asset ni de coût d'animation permanent.
-class _AmbientGrain extends StatelessWidget {
-  const _AmbientGrain();
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(child: CustomPaint(painter: _AmbientGrainPainter()));
-  }
-}
-
-class _AmbientGrainPainter extends CustomPainter {
+class _GridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.white.withValues(alpha: .013);
-    const spacing = 22.0;
-    for (double y = 8; y < size.height; y += spacing) {
-      final offset = ((y / spacing).round().isEven) ? 8.0 : 18.0;
-      for (double x = offset; x < size.width; x += spacing) {
-        canvas.drawCircle(Offset(x, y), .65, paint);
-      }
+    final line = Paint()
+      ..color = Colors.white.withValues(alpha: .022)
+      ..strokeWidth = 1;
+    const step = 28.0;
+    for (double x = 0; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
+    }
+    for (double y = 0; y < size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
     }
   }
 

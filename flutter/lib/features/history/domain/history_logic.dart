@@ -7,11 +7,11 @@ enum BillSort { dateDesc, dateAsc, amountDesc, amountAsc }
 
 extension BillSortLabel on BillSort {
   String get label => switch (this) {
-        BillSort.dateDesc => 'Plus récentes',
-        BillSort.dateAsc => 'Plus anciennes',
-        BillSort.amountDesc => 'Montant décroissant',
-        BillSort.amountAsc => 'Montant croissant',
-      };
+    BillSort.dateDesc => 'Plus récentes',
+    BillSort.dateAsc => 'Plus anciennes',
+    BillSort.amountDesc => 'Montant décroissant',
+    BillSort.amountAsc => 'Montant croissant',
+  };
 }
 
 String _s(Object? v) => (v ?? '').toString().toLowerCase();
@@ -34,10 +34,12 @@ List<Map<String, dynamic>> filterAndSortBills(
   final out = q.isEmpty
       ? List<Map<String, dynamic>>.from(bills)
       : bills
-          .where((b) =>
-              _s(b['provider_raw_name']).contains(q) ||
-              _s(b['category']).contains(q))
-          .toList();
+            .where(
+              (b) =>
+                  _s(b['provider_raw_name']).contains(q) ||
+                  _s(b['category']).contains(q),
+            )
+            .toList();
 
   switch (sort) {
     case BillSort.dateDesc:

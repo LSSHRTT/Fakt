@@ -10,20 +10,22 @@ EngagementSnapshot _snap({
   bool isPremium = false,
   bool ratingRequested = false,
   bool firstSavingCelebrated = false,
-}) =>
-    EngagementSnapshot(
-      scanCount: scanCount,
-      letterCount: letterCount,
-      lastSavings: lastSavings,
-      isPremium: isPremium,
-      ratingRequested: ratingRequested,
-      firstSavingCelebrated: firstSavingCelebrated,
-    );
+}) => EngagementSnapshot(
+  scanCount: scanCount,
+  letterCount: letterCount,
+  lastSavings: lastSavings,
+  isPremium: isPremium,
+  ratingRequested: ratingRequested,
+  firstSavingCelebrated: firstSavingCelebrated,
+);
 
 void main() {
   group('postScanNudge', () {
     test('1re économie -> célébration', () {
-      expect(postScanNudge(_snap(lastSavings: 120)), PostScanNudge.celebrateSaving);
+      expect(
+        postScanNudge(_snap(lastSavings: 120)),
+        PostScanNudge.celebrateSaving,
+      );
     });
 
     test('économie + pas premium, déjà célébré -> upsell premium', () {
@@ -35,7 +37,9 @@ void main() {
 
     test('premium ne reçoit pas d\'upsell', () {
       expect(
-        postScanNudge(_snap(lastSavings: 120, firstSavingCelebrated: true, isPremium: true)),
+        postScanNudge(
+          _snap(lastSavings: 120, firstSavingCelebrated: true, isPremium: true),
+        ),
         PostScanNudge.none,
       );
     });
@@ -49,7 +53,9 @@ void main() {
 
     test('note déjà demandée -> plus rien', () {
       expect(
-        postScanNudge(_snap(scanCount: 5, lastSavings: 0, ratingRequested: true)),
+        postScanNudge(
+          _snap(scanCount: 5, lastSavings: 0, ratingRequested: true),
+        ),
         PostScanNudge.none,
       );
     });
@@ -65,28 +71,44 @@ void main() {
   group('shouldRemindToScan', () {
     test('jamais scanné -> pas de relance', () {
       expect(
-        shouldRemindToScan(scanCount: 0, daysSinceLastScan: 30, daysSinceLastReminder: 30),
+        shouldRemindToScan(
+          scanCount: 0,
+          daysSinceLastScan: 30,
+          daysSinceLastReminder: 30,
+        ),
         isFalse,
       );
     });
 
     test('encore actif (< 14 j) -> pas de relance', () {
       expect(
-        shouldRemindToScan(scanCount: 3, daysSinceLastScan: 5, daysSinceLastReminder: 30),
+        shouldRemindToScan(
+          scanCount: 3,
+          daysSinceLastScan: 5,
+          daysSinceLastReminder: 30,
+        ),
         isFalse,
       );
     });
 
     test('inactif + pas relancé récemment -> relance', () {
       expect(
-        shouldRemindToScan(scanCount: 3, daysSinceLastScan: 20, daysSinceLastReminder: 10),
+        shouldRemindToScan(
+          scanCount: 3,
+          daysSinceLastScan: 20,
+          daysSinceLastReminder: 10,
+        ),
         isTrue,
       );
     });
 
     test('inactif mais déjà relancé cette semaine -> pas de relance', () {
       expect(
-        shouldRemindToScan(scanCount: 3, daysSinceLastScan: 20, daysSinceLastReminder: 2),
+        shouldRemindToScan(
+          scanCount: 3,
+          daysSinceLastScan: 20,
+          daysSinceLastReminder: 2,
+        ),
         isFalse,
       );
     });
@@ -103,7 +125,13 @@ void main() {
       expect(computeScanStreak(previousStreak: 5, daysSinceLastScan: 20), 1);
     });
     test('scan pile à la limite -> prolonge', () {
-      expect(computeScanStreak(previousStreak: 2, daysSinceLastScan: kStreakMaxGapDays), 3);
+      expect(
+        computeScanStreak(
+          previousStreak: 2,
+          daysSinceLastScan: kStreakMaxGapDays,
+        ),
+        3,
+      );
     });
   });
 

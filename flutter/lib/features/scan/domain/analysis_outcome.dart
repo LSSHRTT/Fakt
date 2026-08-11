@@ -64,29 +64,36 @@ AnalysisOutcome parseAnalysis(Map<String, dynamic> result) {
   final bill = Bill.fromJson(Map<String, dynamic>.from(rawBill));
 
   final compMap = Map<String, dynamic>.from(
-      (result['comparison'] as Map?) ?? const {'comparison_available': false});
+    (result['comparison'] as Map?) ?? const {'comparison_available': false},
+  );
   final comparison = ComparisonResult.fromJson(compMap);
 
   // Offres du moment : `best_offers` (nouveau, enrichi) sinon `suggested_providers`
   // (compat). Renvoyées même quand l'utilisateur est bien placé (framing adapté).
-  final rawOffers = (compMap['best_offers'] as List?) ??
+  final rawOffers =
+      (compMap['best_offers'] as List?) ??
       (compMap['suggested_providers'] as List?) ??
       const [];
   final offers = rawOffers
       .whereType<Map>()
-      .map((m) => SuggestedOffer(
-            (m['name'] ?? '').toString(),
-            (m['url'] as String?)?.isNotEmpty == true ? m['url'] as String : null,
-            label: (m['label'] as String?)?.isNotEmpty == true ? m['label'] as String : null,
-            monthlyPrice: (m['monthly_price'] as num?)?.toDouble(),
-            highlight: m['highlight'] == true,
-          ))
+      .map(
+        (m) => SuggestedOffer(
+          (m['name'] ?? '').toString(),
+          (m['url'] as String?)?.isNotEmpty == true ? m['url'] as String : null,
+          label: (m['label'] as String?)?.isNotEmpty == true
+              ? m['label'] as String
+              : null,
+          monthlyPrice: (m['monthly_price'] as num?)?.toDouble(),
+          highlight: m['highlight'] == true,
+        ),
+      )
       .where((o) => o.name.isNotEmpty)
       .toList();
 
   final framing = _framingFrom(compMap['offers_framing'] as String?);
 
-  final needsReview = extract['status'] == 'needs_review' || bill.confidence.totalAmount < 0.6;
+  final needsReview =
+      extract['status'] == 'needs_review' || bill.confidence.totalAmount < 0.6;
 
   return AnalysisOutcome(
     billId: billId,

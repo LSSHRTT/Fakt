@@ -36,7 +36,11 @@ void main() {
   });
 
   test('priorité : la taille prime sur la confiance', () {
-    final q = assessScanQuality(imageBytes: 1024, overallConfidence: 0.99, amountConfidence: 0.99);
+    final q = assessScanQuality(
+      imageBytes: 1024,
+      overallConfidence: 0.99,
+      amountConfidence: 0.99,
+    );
     expect(q.verdict, ScanVerdict.retake);
   });
 }

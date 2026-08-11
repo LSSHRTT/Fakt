@@ -15,7 +15,9 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 
 void main() {
   group('LoginScreen', () {
-    testWidgets('e-mail invalide -> message d\'erreur, pas d\'envoi', (tester) async {
+    testWidgets('e-mail invalide -> message d\'erreur, pas d\'envoi', (
+      tester,
+    ) async {
       await _pump(tester, const LoginScreen());
       await tester.enterText(find.byType(TextField), 'pas-un-email');
       await tester.tap(find.text('Recevoir mon code'));
@@ -39,7 +41,9 @@ void main() {
       expect(find.text('Code postal invalide (5 chiffres)'), findsOneWidget);
     });
 
-    testWidgets('code postal non numérique -> message d\'erreur', (tester) async {
+    testWidgets('code postal non numérique -> message d\'erreur', (
+      tester,
+    ) async {
       await _pump(tester, const OnboardingScreen());
       await tester.enterText(find.byType(TextField), 'ABCDE');
       await tester.tap(find.text('Commencer'));

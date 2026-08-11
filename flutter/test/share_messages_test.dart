@@ -24,6 +24,9 @@ void main() {
 
   test('pas de bloc parrainage si code vide ou absent', () {
     expect(savingsShareMessage(120).contains('parrainage'), isFalse);
-    expect(savingsShareMessage(120, referralCode: '').contains('parrainage'), isFalse);
+    expect(
+      savingsShareMessage(120, referralCode: '').contains('parrainage'),
+      isFalse,
+    );
   });
 }

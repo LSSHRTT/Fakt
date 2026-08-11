@@ -7,9 +7,18 @@ void main() {
   group('canScan', () {
     test('gratuit : autorisé sous le quota, bloqué au-delà', () {
       expect(canScan(usedThisMonth: 0, isPremium: false), isTrue);
-      expect(canScan(usedThisMonth: kFreeScansPerMonth - 1, isPremium: false), isTrue);
-      expect(canScan(usedThisMonth: kFreeScansPerMonth, isPremium: false), isFalse);
-      expect(canScan(usedThisMonth: kFreeScansPerMonth + 5, isPremium: false), isFalse);
+      expect(
+        canScan(usedThisMonth: kFreeScansPerMonth - 1, isPremium: false),
+        isTrue,
+      );
+      expect(
+        canScan(usedThisMonth: kFreeScansPerMonth, isPremium: false),
+        isFalse,
+      );
+      expect(
+        canScan(usedThisMonth: kFreeScansPerMonth + 5, isPremium: false),
+        isFalse,
+      );
     });
 
     test('premium : toujours autorisé', () {

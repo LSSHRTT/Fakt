@@ -19,7 +19,9 @@ class DashboardSummary {
 
 class DashboardRepository {
   Future<DashboardSummary> fetch() async {
-    final actions = await supabase.from('savings_actions').select('estimated_savings');
+    final actions = await supabase
+        .from('savings_actions')
+        .select('estimated_savings');
     num total = 0;
     for (final row in (actions as List)) {
       final v = row['estimated_savings'];
@@ -27,8 +29,11 @@ class DashboardRepository {
     }
 
     // Factures : sert au comptage ET au suivi des dépenses par catégorie.
-    final billRows = await supabase.from('bills').select(
-        'category, total_amount_incl_tax, subscription_monthly, period_start, period_end');
+    final billRows = await supabase
+        .from('bills')
+        .select(
+          'category, total_amount_incl_tax, subscription_monthly, period_start, period_end',
+        );
     final bills = List<Map<String, dynamic>>.from(billRows as List);
     final spending = buildSpendingSummary(bills);
 
@@ -37,12 +42,24 @@ class DashboardRepository {
     try {
       final uid = supabase.auth.currentUser?.id;
       if (uid != null) {
-        final p = await supabase.from('profiles').select('full_name').eq('id', uid).maybeSingle();
+        final p = await supabase
+            .from('profiles')
+            .select('full_name')
+            .eq('id', uid)
+            .maybeSingle();
         final full = (p?['full_name'] as String?)?.trim();
-        if (full != null && full.isNotEmpty) firstName = full.split(RegExp(r'\s+')).first;
+        if (full != null && full.isNotEmpty)
+          firstName = full.split(RegExp(r'\s+')).first;
       }
-    } catch (_) {/* non bloquant */}
+    } catch (_) {
+      /* non bloquant */
+    }
 
-    return DashboardSummary(total, bills.length, spending: spending, firstName: firstName);
+    return DashboardSummary(
+      total,
+      bills.length,
+      spending: spending,
+      firstName: firstName,
+    );
   }
 }

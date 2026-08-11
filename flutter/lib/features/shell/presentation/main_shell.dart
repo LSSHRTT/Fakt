@@ -285,48 +285,46 @@ class _FaktTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    return ColoredBox(
-      color: AppColors.canvas,
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFF0A1A24),
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
       child: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(12, 7, 12, 10),
-        child: Container(
-          height: 72,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                AppColors.surfaceHigh.withValues(alpha: .96),
-                AppColors.surfaceLow.withValues(alpha: .98),
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.borderStrong),
-            boxShadow: AppShadows.soft,
-          ),
+        child: SizedBox(
+          height: 62,
           child: Row(
             children: [
-              _tab(context, 0, Icons.home_rounded, 'Accueil', reduceMotion),
+              _tab(
+                context,
+                0,
+                Icons.home_outlined,
+                Icons.home_rounded,
+                'Accueil',
+              ),
               _tab(
                 context,
                 1,
+                Icons.receipt_long_outlined,
                 Icons.receipt_long_rounded,
                 'Factures',
-                reduceMotion,
               ),
-              _scanFab(),
+              _scanCenter(),
               _tab(
                 context,
                 2,
-                Icons.auto_awesome_rounded,
+                Icons.workspace_premium_outlined,
+                Icons.workspace_premium_rounded,
                 'Premium',
-                reduceMotion,
               ),
-              _tab(context, 3, Icons.tune_rounded, 'Réglages', reduceMotion),
+              _tab(
+                context,
+                3,
+                Icons.settings_outlined,
+                Icons.settings_rounded,
+                'Réglages',
+              ),
             ],
           ),
         ),
@@ -337,106 +335,55 @@ class _FaktTabBar extends StatelessWidget {
   Widget _tab(
     BuildContext context,
     int i,
-    IconData icon,
+    IconData iconOut,
+    IconData iconActive,
     String label,
-    bool reduceMotion,
   ) {
     final active = index == i;
-    final color = active ? AppColors.accent : AppColors.muted;
     return Expanded(
-      child: Semantics(
-        button: true,
-        selected: active,
-        label: label,
-        child: Pressable(
-          onTap: () => onSelect(i),
-          scale: .94,
-          haptic: true,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: AnimatedContainer(
-            duration: reduceMotion ? Duration.zero : AppMotion.standard,
-            curve: Curves.easeOutCubic,
-            decoration: BoxDecoration(
-              color: active
-                  ? AppColors.accent.withValues(alpha: .10)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadius.md),
+      child: InkWell(
+        onTap: () => onSelect(i),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              active ? iconActive : iconOut,
+              color: active ? AppColors.text : AppColors.muted,
+              size: 22,
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedContainer(
-                  width: active ? 18 : 4,
-                  height: 3,
-                  duration: reduceMotion ? Duration.zero : AppMotion.standard,
-                  curve: AppMotion.enter,
-                  decoration: BoxDecoration(
-                    color: active ? AppColors.accent : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                AnimatedScale(
-                  scale: active && !reduceMotion ? 1.08 : 1,
-                  duration: reduceMotion ? Duration.zero : AppMotion.standard,
-                  curve: Curves.easeOutBack,
-                  child: Icon(icon, color: color, size: 22),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 9.5,
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                color: active ? AppColors.text : AppColors.muted,
+                fontSize: 10.5,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                letterSpacing: -.1,
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _scanFab() {
+  Widget _scanCenter() {
     return Expanded(
-      child: Semantics(
-        button: true,
-        label: 'Scanner une facture',
-        child: Pressable(
+      child: Center(
+        child: InkWell(
           onTap: onScan,
-          scale: .92,
-          borderRadius: BorderRadius.circular(20),
-          child: Center(
-            child: Transform.translate(
-              offset: const Offset(0, -8),
-              child: Container(
-                width: 60,
-                height: 60,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: AppColors.canvas,
-                  borderRadius: BorderRadius.circular(23),
-                  border: Border.all(color: AppColors.borderStrong),
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: AppColors.brandGradient,
-                    borderRadius: BorderRadius.circular(19),
-                    border: Border.all(
-                      color: AppColors.text.withValues(alpha: .18),
-                    ),
-                    boxShadow: AppShadows.float(AppColors.accent),
-                  ),
-                  child: const Icon(
-                    Icons.document_scanner_rounded,
-                    color: AppColors.onAccent,
-                    size: 26,
-                  ),
-                ),
-              ),
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.accent,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.document_scanner_outlined,
+              color: AppColors.onAccent,
+              size: 22,
             ),
           ),
         ),

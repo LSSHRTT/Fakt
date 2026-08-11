@@ -25,19 +25,41 @@ void main() {
   });
 
   group('shouldDeliver', () {
-    test('livre uniquement un achat/restauration abouti d\'un produit connu', () {
-      expect(shouldDeliver(productId: kProductYearly, state: PurchaseState.purchased), isTrue);
-      expect(shouldDeliver(productId: kProductMonthly, state: PurchaseState.restored), isTrue);
-    });
+    test(
+      'livre uniquement un achat/restauration abouti d\'un produit connu',
+      () {
+        expect(
+          shouldDeliver(
+            productId: kProductYearly,
+            state: PurchaseState.purchased,
+          ),
+          isTrue,
+        );
+        expect(
+          shouldDeliver(
+            productId: kProductMonthly,
+            state: PurchaseState.restored,
+          ),
+          isTrue,
+        );
+      },
+    );
 
     test('ne livre pas les états non aboutis', () {
-      for (final s in [PurchaseState.pending, PurchaseState.error, PurchaseState.canceled]) {
+      for (final s in [
+        PurchaseState.pending,
+        PurchaseState.error,
+        PurchaseState.canceled,
+      ]) {
         expect(shouldDeliver(productId: kProductYearly, state: s), isFalse);
       }
     });
 
     test('ne livre jamais un produit inconnu', () {
-      expect(shouldDeliver(productId: 'hack', state: PurchaseState.purchased), isFalse);
+      expect(
+        shouldDeliver(productId: 'hack', state: PurchaseState.purchased),
+        isFalse,
+      );
     });
   });
 

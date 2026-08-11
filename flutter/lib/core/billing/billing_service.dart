@@ -56,7 +56,9 @@ class BillingService {
     }
     final productId = productIdForPlan(plan);
     final resp = await _iap.queryProductDetails({productId});
-    final details = resp.productDetails.where((p) => p.id == productId).toList();
+    final details = resp.productDetails
+        .where((p) => p.id == productId)
+        .toList();
     if (details.isEmpty) {
       onError?.call('Offre indisponible pour le moment. Réessaie plus tard.');
       return false;
@@ -92,16 +94,21 @@ class BillingService {
   /// base (service_role), puis rafraîchit le cache premium local.
   Future<void> _grantPremium(PurchaseDetails p) async {
     try {
-      await supabase.functions.invoke('validate-purchase', body: {
-        'platform': _platform,
-        'productId': p.productID,
-        'token': p.verificationData.serverVerificationData,
-      });
+      await supabase.functions.invoke(
+        'validate-purchase',
+        body: {
+          'platform': _platform,
+          'productId': p.productID,
+          'token': p.verificationData.serverVerificationData,
+        },
+      );
       await PremiumService.instance.isPremium(refresh: true);
       onPremiumGranted?.call();
     } catch (e) {
-      onError?.call("Paiement reçu, activation en cours. Si le Premium n'apparaît "
-          "pas, relance l'app. ($e)");
+      onError?.call(
+        "Paiement reçu, activation en cours. Si le Premium n'apparaît "
+        "pas, relance l'app. ($e)",
+      );
     }
   }
 

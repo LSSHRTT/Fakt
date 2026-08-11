@@ -32,11 +32,16 @@ void main() {
       final s = buildSpendingSummary([
         {'category': 'telecom_mobile', 'subscription_monthly': 20}, // 240/an
         {'category': 'electricite', 'subscription_monthly': 60}, // 720/an
-        {'category': 'telecom_mobile', 'subscription_monthly': 10}, // +120 -> 360/an
+        {
+          'category': 'telecom_mobile',
+          'subscription_monthly': 10,
+        }, // +120 -> 360/an
       ]);
       expect(s.byCategory.first.category, 'electricite');
       expect(s.byCategory.first.annualizedEstimate, 720);
-      final mobile = s.byCategory.firstWhere((e) => e.category == 'telecom_mobile');
+      final mobile = s.byCategory.firstWhere(
+        (e) => e.category == 'telecom_mobile',
+      );
       expect(mobile.annualizedEstimate, 360);
       expect(mobile.count, 2);
       expect(s.totalAnnualized, 1080);

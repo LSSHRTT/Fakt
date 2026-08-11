@@ -17,9 +17,12 @@ class ScanQuality {
 }
 
 /// Seuils (ajustables après mesure sur le golden set).
-const int kMinImageBytes = 30 * 1024; // ~30 Ko : en dessous, image vide/trop compressée
-const double kIllegibleConfidence = 0.35; // confiance globale en dessous → illisible
-const double kReviewAmountConfidence = 0.6; // confiance montant en dessous → à vérifier
+const int kMinImageBytes =
+    30 * 1024; // ~30 Ko : en dessous, image vide/trop compressée
+const double kIllegibleConfidence =
+    0.35; // confiance globale en dessous → illisible
+const double kReviewAmountConfidence =
+    0.6; // confiance montant en dessous → à vérifier
 
 ScanQuality assessScanQuality({
   int? imageBytes,

@@ -4,7 +4,13 @@ import '../../extraction/domain/bill.dart';
 /// `generique` = catégories sans cadre légal de résiliation dédié (eau, banque,
 /// autre) : on n'invoque AUCUNE loi qui ne s'appliquerait pas, on s'en remet au
 /// préavis contractuel.
-enum LetterKind { energie, assuranceHamon, mutuelleInfraAnnuelle, telecomChatel, generique }
+enum LetterKind {
+  energie,
+  assuranceHamon,
+  mutuelleInfraAnnuelle,
+  telecomChatel,
+  generique,
+}
 
 /// Représentation structurée d'une lettre : permet une mise en page PDF
 /// professionnelle (blocs expéditeur/destinataire, objet, corps, signature)
@@ -20,7 +26,8 @@ class LetterSpec {
     required this.referenceLabel,
     required this.registeredMail,
     required this.paragraphs,
-    this.closing = 'Je vous prie d\'agréer, Madame, Monsieur, mes salutations distinguées.',
+    this.closing =
+        'Je vous prie d\'agréer, Madame, Monsieur, mes salutations distinguées.',
   });
 }
 
@@ -141,7 +148,8 @@ class LetterTemplates {
   /// compatibilité (aperçu texte, tests) ; le PDF utilise `spec()` directement.
   static String body(LetterKind kind) {
     final s = spec(kind);
-    final ref = '$_header\n\nObjet : ${s.subject}\n${s.referenceLabel} : {{contract_number}}'
+    final ref =
+        '$_header\n\nObjet : ${s.subject}\n${s.referenceLabel} : {{contract_number}}'
         '${s.registeredMail ? '\nLettre recommandée avec accusé de réception' : ''}';
     final corps = s.paragraphs.join('\n\n');
     return '$ref\n\nMadame, Monsieur,\n\n$corps\n\n${s.closing}\n\n{{customer_name}}';
@@ -159,7 +167,9 @@ class LetterTemplates {
   /// Substitution simple et sûre ; champ vide -> souligné à compléter.
   static String render(String template, Map<String, String> vars) {
     var t = template;
-    vars.forEach((k, v) => t = t.replaceAll('{{$k}}', v.trim().isEmpty ? '________' : v));
+    vars.forEach(
+      (k, v) => t = t.replaceAll('{{$k}}', v.trim().isEmpty ? '________' : v),
+    );
     return t;
   }
 }

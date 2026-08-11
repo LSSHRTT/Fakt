@@ -16,7 +16,12 @@ void main() {
     var opened = false;
     await _pump(
       tester,
-      HomeScreen(onScan: () {}, onGoPremium: () {}, onAlerts: () => opened = true, alertCount: 3),
+      HomeScreen(
+        onScan: () {},
+        onGoPremium: () {},
+        onAlerts: () => opened = true,
+        alertCount: 3,
+      ),
     );
     // Le badge affiche le compteur.
     expect(find.text('3'), findsOneWidget);
@@ -25,7 +30,9 @@ void main() {
     expect(opened, isTrue);
   });
 
-  testWidgets('le chip de série s\'affiche à partir de 2 scans', (tester) async {
+  testWidgets('le chip de série s\'affiche à partir de 2 scans', (
+    tester,
+  ) async {
     await _pump(
       tester,
       HomeScreen(onScan: () {}, onGoPremium: () {}, streak: 4),
@@ -41,27 +48,33 @@ void main() {
     expect(find.textContaining('Série'), findsNothing);
   });
 
-  testWidgets('bouton Partager visible avec des économies et déclenche onShare',
-      (tester) async {
-    var shared = false;
-    await _pump(
-      tester,
-      HomeScreen(
-        onScan: () {},
-        onGoPremium: () {},
-        summary: const DashboardSummary(
-          166,
-          2,
-          spending: SpendingSummary(byCategory: [], totalScanned: 0, totalAnnualized: 0),
+  testWidgets(
+    'bouton Partager visible avec des économies et déclenche onShare',
+    (tester) async {
+      var shared = false;
+      await _pump(
+        tester,
+        HomeScreen(
+          onScan: () {},
+          onGoPremium: () {},
+          summary: const DashboardSummary(
+            166,
+            2,
+            spending: SpendingSummary(
+              byCategory: [],
+              totalScanned: 0,
+              totalAnnualized: 0,
+            ),
+          ),
+          onShare: () => shared = true,
         ),
-        onShare: () => shared = true,
-      ),
-    );
-    final btn = find.text('Partager mes économies');
-    expect(btn, findsOneWidget);
-    await tester.ensureVisible(btn);
-    await tester.tap(btn);
-    await tester.pump();
-    expect(shared, isTrue);
-  });
+      );
+      final btn = find.text('Partager mes économies');
+      expect(btn, findsOneWidget);
+      await tester.ensureVisible(btn);
+      await tester.tap(btn);
+      await tester.pump();
+      expect(shared, isTrue);
+    },
+  );
 }

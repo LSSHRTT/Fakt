@@ -21,11 +21,11 @@ class AppErrorScreen extends StatelessWidget {
 
   /// Variante « hors-ligne » prête à l'emploi.
   const AppErrorScreen.offline({super.key, this.onRetry})
-      : title = 'Pas de connexion',
-        message =
-            'Tu sembles hors-ligne. Reconnecte-toi à Internet pour continuer.',
-        icon = Icons.wifi_off_rounded,
-        retryLabel = 'Réessayer';
+    : title = 'Pas de connexion',
+      message =
+          'Tu sembles hors-ligne. Reconnecte-toi à Internet pour continuer.',
+      icon = Icons.wifi_off_rounded,
+      retryLabel = 'Réessayer';
 
   final String title;
   final String message;
@@ -73,10 +73,7 @@ class AppErrorScreen extends StatelessWidget {
                 ),
                 if (onRetry != null) ...[
                   const SizedBox(height: AppSpace.xl),
-                  FilledButton(
-                    onPressed: onRetry,
-                    child: Text(retryLabel),
-                  ),
+                  FilledButton(onPressed: onRetry, child: Text(retryLabel)),
                 ],
               ],
             ),

@@ -18,7 +18,11 @@ void main() {
     });
 
     test('retombe sur la catégorie brute si pas de label', () {
-      const inc = PriceIncrease(category: 'gaz', previousMonthly: 40, currentMonthly: 46);
+      const inc = PriceIncrease(
+        category: 'gaz',
+        previousMonthly: 40,
+        currentMonthly: 46,
+      );
       final n = priceIncreaseNotif(inc);
       expect(n.title, contains('gaz'));
     });
@@ -44,7 +48,10 @@ void main() {
     test('les messages tournent et gèrent un index négatif', () {
       final a = dailyEngagementNotif(0);
       final b = dailyEngagementNotif(1);
-      expect(a.title == b.title && a.body == b.body, isFalse); // deux jours consécutifs diffèrent
+      expect(
+        a.title == b.title && a.body == b.body,
+        isFalse,
+      ); // deux jours consécutifs diffèrent
 
       // Rotation : en balayant l'horizon, on retombe forcément sur le 1er message.
       var cycled = false;
@@ -69,13 +76,19 @@ void main() {
     });
     test('notifié il y a moins de l\'écart min -> non', () {
       expect(
-        shouldNotifyIncrease(lastNotified: now.subtract(const Duration(days: 3)), now: now),
+        shouldNotifyIncrease(
+          lastNotified: now.subtract(const Duration(days: 3)),
+          now: now,
+        ),
         isFalse,
       );
     });
     test('notifié il y a plus de l\'écart min -> oui', () {
       expect(
-        shouldNotifyIncrease(lastNotified: now.subtract(const Duration(days: 10)), now: now),
+        shouldNotifyIncrease(
+          lastNotified: now.subtract(const Duration(days: 10)),
+          now: now,
+        ),
         isTrue,
       );
     });
@@ -85,31 +98,41 @@ void main() {
     final now = DateTime(2026, 6, 1);
     test('déjà accepté -> jamais reproposer', () {
       expect(
-        shouldPrimeNotifications(alreadyAccepted: true, lastPrompt: null, now: now),
+        shouldPrimeNotifications(
+          alreadyAccepted: true,
+          lastPrompt: null,
+          now: now,
+        ),
         isFalse,
       );
     });
     test('jamais proposé -> oui', () {
       expect(
-        shouldPrimeNotifications(alreadyAccepted: false, lastPrompt: null, now: now),
+        shouldPrimeNotifications(
+          alreadyAccepted: false,
+          lastPrompt: null,
+          now: now,
+        ),
         isTrue,
       );
     });
     test('proposé récemment -> non (respecte l\'écart)', () {
       expect(
         shouldPrimeNotifications(
-            alreadyAccepted: false,
-            lastPrompt: now.subtract(const Duration(days: 2)),
-            now: now),
+          alreadyAccepted: false,
+          lastPrompt: now.subtract(const Duration(days: 2)),
+          now: now,
+        ),
         isFalse,
       );
     });
     test('proposé il y a longtemps -> oui', () {
       expect(
         shouldPrimeNotifications(
-            alreadyAccepted: false,
-            lastPrompt: now.subtract(const Duration(days: 30)),
-            now: now),
+          alreadyAccepted: false,
+          lastPrompt: now.subtract(const Duration(days: 30)),
+          now: now,
+        ),
         isTrue,
       );
     });
@@ -120,31 +143,44 @@ void main() {
     test('jamais accepté -> pas de relance (on ne harcèle pas)', () {
       expect(
         shouldNudgeToSettings(
-            primedAccepted: false, systemEnabled: false, lastNudge: null, now: now),
+          primedAccepted: false,
+          systemEnabled: false,
+          lastNudge: null,
+          now: now,
+        ),
         isFalse,
       );
     });
     test('accepté mais permission coupée, jamais relancé -> oui', () {
       expect(
         shouldNudgeToSettings(
-            primedAccepted: true, systemEnabled: false, lastNudge: null, now: now),
+          primedAccepted: true,
+          systemEnabled: false,
+          lastNudge: null,
+          now: now,
+        ),
         isTrue,
       );
     });
     test('accepté et notifs actives -> non', () {
       expect(
         shouldNudgeToSettings(
-            primedAccepted: true, systemEnabled: true, lastNudge: null, now: now),
+          primedAccepted: true,
+          systemEnabled: true,
+          lastNudge: null,
+          now: now,
+        ),
         isFalse,
       );
     });
     test('relancé récemment -> non', () {
       expect(
         shouldNudgeToSettings(
-            primedAccepted: true,
-            systemEnabled: false,
-            lastNudge: now.subtract(const Duration(days: 3)),
-            now: now),
+          primedAccepted: true,
+          systemEnabled: false,
+          lastNudge: now.subtract(const Duration(days: 3)),
+          now: now,
+        ),
         isFalse,
       );
     });

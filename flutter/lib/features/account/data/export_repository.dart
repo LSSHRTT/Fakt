@@ -22,12 +22,27 @@ class ExportRepository {
     if (user == null) throw ExportException('Tu dois être connecté.');
     try {
       // RLS garantit que chaque requête ne renvoie que les données de l'utilisateur.
-      final profile =
-          await supabase.from('profiles').select().eq('id', user.id).maybeSingle();
-      final bills = await supabase.from('bills').select().eq('user_id', user.id);
-      final documents = await supabase.from('documents').select().eq('user_id', user.id);
-      final actions = await supabase.from('savings_actions').select().eq('user_id', user.id);
-      final letters = await supabase.from('generated_letters').select().eq('user_id', user.id);
+      final profile = await supabase
+          .from('profiles')
+          .select()
+          .eq('id', user.id)
+          .maybeSingle();
+      final bills = await supabase
+          .from('bills')
+          .select()
+          .eq('user_id', user.id);
+      final documents = await supabase
+          .from('documents')
+          .select()
+          .eq('user_id', user.id);
+      final actions = await supabase
+          .from('savings_actions')
+          .select()
+          .eq('user_id', user.id);
+      final letters = await supabase
+          .from('generated_letters')
+          .select()
+          .eq('user_id', user.id);
 
       final export = buildDataExport(
         userEmail: user.email,
@@ -43,10 +58,9 @@ class ExportRepository {
       final file = File('${Directory.systemTemp.path}/fakt-export.json');
       await file.writeAsString(pretty);
 
-      await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'application/json')],
-        subject: 'Mes données MyFakt',
-      );
+      await Share.shareXFiles([
+        XFile(file.path, mimeType: 'application/json'),
+      ], subject: 'Mes données MyFakt');
     } on ExportException {
       rethrow;
     } catch (_) {

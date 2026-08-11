@@ -20,7 +20,8 @@ class CategorySpending {
 }
 
 class SpendingSummary {
-  final List<CategorySpending> byCategory; // trié par estimation annualisée décroissante
+  final List<CategorySpending>
+  byCategory; // trié par estimation annualisée décroissante
   final double totalScanned;
   final double totalAnnualized;
   const SpendingSummary({
@@ -75,15 +76,18 @@ SpendingSummary buildSpendingSummary(List<Map<String, dynamic>> bills) {
     counts[cat] = (counts[cat] ?? 0) + 1;
   }
 
-  final list = scanned.keys
-      .map((c) => CategorySpending(
-            category: c,
-            scannedTotal: scanned[c] ?? 0,
-            annualizedEstimate: annual[c] ?? 0,
-            count: counts[c] ?? 0,
-          ))
-      .toList()
-    ..sort((a, b) => b.annualizedEstimate.compareTo(a.annualizedEstimate));
+  final list =
+      scanned.keys
+          .map(
+            (c) => CategorySpending(
+              category: c,
+              scannedTotal: scanned[c] ?? 0,
+              annualizedEstimate: annual[c] ?? 0,
+              count: counts[c] ?? 0,
+            ),
+          )
+          .toList()
+        ..sort((a, b) => b.annualizedEstimate.compareTo(a.annualizedEstimate));
 
   double totalScanned = 0, totalAnnual = 0;
   for (final e in list) {

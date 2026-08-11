@@ -33,9 +33,8 @@ GoRouter _buildRouter() {
   return GoRouter(
     initialLocation: '/',
     refreshListenable: _AuthListenable(),
-    errorBuilder: (context, state) => AppErrorScreen(
-      onRetry: () => context.go('/'),
-    ),
+    errorBuilder: (context, state) =>
+        AppErrorScreen(onRetry: () => context.go('/')),
     redirect: (context, state) async {
       final loggedIn = Supabase.instance.client.auth.currentSession != null;
       final loc = state.matchedLocation;
@@ -53,7 +52,10 @@ GoRouter _buildRouter() {
     },
     routes: [
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
-      GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
+      GoRoute(
+        path: '/onboarding',
+        builder: (_, __) => const OnboardingScreen(),
+      ),
       // Coque à onglets : Accueil · Factures · Premium · Réglages.
       GoRoute(path: '/', builder: (_, __) => const MainShell()),
       GoRoute(
@@ -70,17 +72,20 @@ GoRouter _buildRouter() {
       ),
       GoRoute(
         path: '/notifications',
-        pageBuilder: (_, __) => _fadeThrough(const NotificationSettingsScreen()),
+        pageBuilder: (_, __) =>
+            _fadeThrough(const NotificationSettingsScreen()),
       ),
       // Paywall poussé en plein écran (depuis le nudge du résultat, p.ex.).
       GoRoute(
         path: '/premium',
-        pageBuilder: (context, __) => _fadeThrough(PaywallScreen(
-          onSubscribe: (plan) async {
-            await BillingService.instance.buy(plan);
-          },
-          onRestore: BillingService.instance.restore,
-        )),
+        pageBuilder: (context, __) => _fadeThrough(
+          PaywallScreen(
+            onSubscribe: (plan) async {
+              await BillingService.instance.buy(plan);
+            },
+            onRestore: BillingService.instance.restore,
+          ),
+        ),
       ),
     ],
   );
@@ -94,12 +99,17 @@ CustomTransitionPage<void> _fadeThrough(Widget child) {
     transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 240),
     transitionsBuilder: (context, animation, secondary, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero)
-              .animate(curved),
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.02),
+            end: Offset.zero,
+          ).animate(curved),
           child: child,
         ),
       );
@@ -110,6 +120,8 @@ CustomTransitionPage<void> _fadeThrough(Widget child) {
 /// Rafraîchit le routeur quand l'auth change.
 class _AuthListenable extends ChangeNotifier {
   _AuthListenable() {
-    Supabase.instance.client.auth.onAuthStateChange.listen((_) => notifyListeners());
+    Supabase.instance.client.auth.onAuthStateChange.listen(
+      (_) => notifyListeners(),
+    );
   }
 }

@@ -27,8 +27,9 @@ class NotificationPriming {
     final p = await SharedPreferences.getInstance();
     final accepted = p.getBool(_kAccepted) ?? false;
     final lastMs = p.getInt(_kLastPromptMs);
-    final lastPrompt =
-        lastMs != null ? DateTime.fromMillisecondsSinceEpoch(lastMs) : null;
+    final lastPrompt = lastMs != null
+        ? DateTime.fromMillisecondsSinceEpoch(lastMs)
+        : null;
 
     if (!shouldPrimeNotifications(
       alreadyAccepted: accepted,
@@ -61,11 +62,13 @@ class NotificationPriming {
     if (!accepted) return; // il n'a jamais voulu -> on ne le harcèle pas
 
     final enabled = await NotificationService.instance.isEnabled();
-    if (enabled != false) return; // true ou null (indéterminé) -> on ne relance pas
+    if (enabled != false)
+      return; // true ou null (indéterminé) -> on ne relance pas
 
     final lastMs = p.getInt(_kLastSettingsNudgeMs);
-    final lastNudge =
-        lastMs != null ? DateTime.fromMillisecondsSinceEpoch(lastMs) : null;
+    final lastNudge = lastMs != null
+        ? DateTime.fromMillisecondsSinceEpoch(lastMs)
+        : null;
     if (!shouldNudgeToSettings(
       primedAccepted: accepted,
       systemEnabled: false,
@@ -76,13 +79,17 @@ class NotificationPriming {
     }
     if (!context.mounted) return;
 
-    await p.setInt(_kLastSettingsNudgeMs, DateTime.now().millisecondsSinceEpoch);
+    await p.setInt(
+      _kLastSettingsNudgeMs,
+      DateTime.now().millisecondsSinceEpoch,
+    );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text(
-            'Les notifications sont désactivées. Active-les pour être alerté '
-            'des hausses de prix.'),
+          'Les notifications sont désactivées. Active-les pour être alerté '
+          'des hausses de prix.',
+        ),
         duration: const Duration(seconds: 8),
         action: SnackBarAction(
           label: 'Réglages',
@@ -91,7 +98,9 @@ class NotificationPriming {
             try {
               // iOS : ouvre directement la fiche Réglages de l'app.
               await launchUrl(Uri.parse('app-settings:'));
-            } catch (_) {/* jamais bloquant */}
+            } catch (_) {
+              /* jamais bloquant */
+            }
           },
         ),
       ),
@@ -104,7 +113,11 @@ class NotificationPriming {
       isScrollControlled: true,
       builder: (ctx) => Padding(
         padding: const EdgeInsets.fromLTRB(
-            AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.xl),
+          AppSpace.xl,
+          AppSpace.sm,
+          AppSpace.xl,
+          AppSpace.xl,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -115,15 +128,21 @@ class NotificationPriming {
                 gradient: AppColors.brandGradient,
                 borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
-              child: const Icon(Icons.notifications_active_rounded,
-                  color: AppColors.onAccent, size: 36),
+              child: const Icon(
+                Icons.notifications_active_rounded,
+                color: AppColors.onAccent,
+                size: 36,
+              ),
             ),
             const SizedBox(height: AppSpace.lg),
             const Text(
               'Reste au bon prix, sans y penser',
               textAlign: TextAlign.center,
               style: TextStyle(
-                  color: AppColors.text, fontSize: 20, fontWeight: FontWeight.w800),
+                color: AppColors.text,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
             ),
             const SizedBox(height: AppSpace.sm),
             const Text(
@@ -131,7 +150,11 @@ class NotificationPriming {
               'tes prix grimpe, et un rappel malin pour vérifier tes factures. '
               'Tu peux les couper quand tu veux.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, fontSize: 14, height: 1.4),
+              style: TextStyle(
+                color: AppColors.muted,
+                fontSize: 14,
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: AppSpace.xl),
             FilledButton(
@@ -141,8 +164,10 @@ class NotificationPriming {
             const SizedBox(height: AppSpace.sm),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Plus tard',
-                  style: TextStyle(color: AppColors.muted)),
+              child: const Text(
+                'Plus tard',
+                style: TextStyle(color: AppColors.muted),
+              ),
             ),
           ],
         ),

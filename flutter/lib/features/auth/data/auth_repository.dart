@@ -28,7 +28,8 @@ class AuthRepository {
   Future<void> verifyCode(String email, String code) async {
     // Compte démo App Review : code fixe -> session par mot de passe dédié.
     // Un mauvais code suit le chemin normal (verifyOTP) et échoue proprement.
-    if (email.toLowerCase() == kDemoReviewEmail && code.trim() == kDemoReviewCode) {
+    if (email.toLowerCase() == kDemoReviewEmail &&
+        code.trim() == kDemoReviewCode) {
       await supabase.auth.signInWithPassword(
         email: kDemoReviewEmail,
         password: _kDemoReviewPassword,
@@ -47,7 +48,10 @@ class AuthRepository {
   Session? get currentSession => supabase.auth.currentSession;
 
   /// Enregistre/maj le profil (code postal nécessaire à la comparaison marché).
-  Future<void> saveProfile({String? fullName, required String postalCode}) async {
+  Future<void> saveProfile({
+    String? fullName,
+    required String postalCode,
+  }) async {
     final uid = supabase.auth.currentUser!.id;
     await supabase.from('profiles').upsert({
       'id': uid,
@@ -60,7 +64,10 @@ class AuthRepository {
     final uid = supabase.auth.currentUser?.id;
     if (uid == null) return false;
     final row = await supabase
-        .from('profiles').select('postal_code').eq('id', uid).maybeSingle();
+        .from('profiles')
+        .select('postal_code')
+        .eq('id', uid)
+        .maybeSingle();
     return row != null && (row['postal_code'] as String?)?.isNotEmpty == true;
   }
 }

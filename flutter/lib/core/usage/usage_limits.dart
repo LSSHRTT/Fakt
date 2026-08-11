@@ -17,16 +17,14 @@ bool canScan({
   required int usedThisMonth,
   required bool isPremium,
   int limit = kFreeScansPerMonth,
-}) =>
-    isPremium || usedThisMonth < limit;
+}) => isPremium || usedThisMonth < limit;
 
 /// Autorisé à générer une lettre ?
 bool canGenerateLetter({
   required int usedThisMonth,
   required bool isPremium,
   int limit = kFreeLettersPerMonth,
-}) =>
-    isPremium || usedThisMonth < limit;
+}) => isPremium || usedThisMonth < limit;
 
 /// Scans gratuits restants ce mois (-1 = illimité pour les premium).
 int remaining({

@@ -55,11 +55,15 @@ void main() {
   });
 
   test('comparaison disponible correctement parsée', () {
-    final o = parseAnalysis(_result(comparison: {
-      'comparison_available': true,
-      'savings_vs_avg': 120,
-      'is_well_positioned': false,
-    }));
+    final o = parseAnalysis(
+      _result(
+        comparison: {
+          'comparison_available': true,
+          'savings_vs_avg': 120,
+          'is_well_positioned': false,
+        },
+      ),
+    );
     expect(o.comparison.comparisonAvailable, isTrue);
     expect(o.comparison.savingsVsAvg, 120);
   });

@@ -6,12 +6,12 @@ import 'package:fakt/features/extraction/domain/bill.dart';
 import 'package:fakt/features/result/presentation/result_screen.dart';
 
 Bill _bill({double? amount, double conf = 0.9, String? plan}) => Bill(
-      category: BillCategory.telecom_mobile,
-      provider: const ProviderInfo(name: 'Orange', rawName: 'Orange'),
-      billing: Billing(totalAmountInclTax: amount),
-      contract: Contract(planName: plan),
-      confidence: Confidence(overall: conf, totalAmount: conf),
-    );
+  category: BillCategory.telecom_mobile,
+  provider: const ProviderInfo(name: 'Orange', rawName: 'Orange'),
+  billing: Billing(totalAmountInclTax: amount),
+  contract: Contract(planName: plan),
+  confidence: Confidence(overall: conf, totalAmount: conf),
+);
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
   // Surface haute : tout le contenu (jauge incluse) tient sans scroll, ce qui
@@ -27,7 +27,9 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 }
 
 void main() {
-  testWidgets('économie positive : affiche le montant et le CTA changement', (tester) async {
+  testWidgets('économie positive : affiche le montant et le CTA changement', (
+    tester,
+  ) async {
     await _pump(
       tester,
       ResultScreen(
@@ -67,20 +69,25 @@ void main() {
     expect(find.textContaining('Changer'), findsNothing);
   });
 
-  testWidgets('comparaison indisponible : bandeau d\'info, pas de chiffres marché', (tester) async {
-    await _pump(
-      tester,
-      ResultScreen(
-        bill: _bill(amount: 50),
-        comparison: const ComparisonResult(comparisonAvailable: false),
-      ),
-    );
+  testWidgets(
+    'comparaison indisponible : bandeau d\'info, pas de chiffres marché',
+    (tester) async {
+      await _pump(
+        tester,
+        ResultScreen(
+          bill: _bill(amount: 50),
+          comparison: const ComparisonResult(comparisonAvailable: false),
+        ),
+      );
 
-    expect(find.textContaining('Comparaison indisponible'), findsOneWidget);
-    expect(find.text('Moyenne du marché'), findsNothing);
-  });
+      expect(find.textContaining('Comparaison indisponible'), findsOneWidget);
+      expect(find.text('Moyenne du marché'), findsNothing);
+    },
+  );
 
-  testWidgets('faible confiance : affiche l\'avertissement de vérification', (tester) async {
+  testWidgets('faible confiance : affiche l\'avertissement de vérification', (
+    tester,
+  ) async {
     await _pump(
       tester,
       ResultScreen(

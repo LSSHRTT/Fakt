@@ -7,13 +7,17 @@ import 'package:fakt/features/extraction/domain/bill.dart';
 import 'package:fakt/features/actions/presentation/letter_screen.dart';
 
 Bill _bill(BillCategory cat) => Bill(
-      category: cat,
-      provider: const ProviderInfo(name: 'Orange', rawName: 'Orange'),
-      customer: const CustomerInfo(name: 'M. Martin', postalCode: '75011', contractNumber: 'C123'),
-      billing: const Billing(totalAmountInclTax: 24.99),
-      contract: const Contract(planName: 'Forfait 100 Go'),
-      confidence: const Confidence(overall: 0.9, totalAmount: 0.9),
-    );
+  category: cat,
+  provider: const ProviderInfo(name: 'Orange', rawName: 'Orange'),
+  customer: const CustomerInfo(
+    name: 'M. Martin',
+    postalCode: '75011',
+    contractNumber: 'C123',
+  ),
+  billing: const Billing(totalAmountInclTax: 24.99),
+  contract: const Contract(planName: 'Forfait 100 Go'),
+  confidence: const Confidence(overall: 0.9, totalAmount: 0.9),
+);
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpWidget(MaterialApp(home: child));
@@ -21,7 +25,9 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 }
 
 void main() {
-  testWidgets('télécom : titre Chatel + préavis 10 jours affiché', (tester) async {
+  testWidgets('télécom : titre Chatel + préavis 10 jours affiché', (
+    tester,
+  ) async {
     await _pump(tester, LetterScreen(bill: _bill(BillCategory.telecom_mobile)));
     expect(find.textContaining('Prise d\'effet estimée'), findsOneWidget);
     expect(find.textContaining('préavis 10 j'), findsOneWidget);
@@ -40,7 +46,9 @@ void main() {
     expect(find.textContaining('préavis 30 j'), findsOneWidget);
   });
 
-  testWidgets('assurance Hamon : avertit qu\'il faut + d\'1 an de contrat', (tester) async {
+  testWidgets('assurance Hamon : avertit qu\'il faut + d\'1 an de contrat', (
+    tester,
+  ) async {
     await _pump(tester, LetterScreen(bill: _bill(BillCategory.assurance_auto)));
     expect(find.textContaining('après 1 an de contrat'), findsOneWidget);
   });
@@ -50,7 +58,9 @@ void main() {
     expect(find.textContaining('après 1 an de contrat'), findsNothing);
   });
 
-  testWidgets('avertissement « pas un conseil juridique » présent', (tester) async {
+  testWidgets('avertissement « pas un conseil juridique » présent', (
+    tester,
+  ) async {
     await _pump(tester, LetterScreen(bill: _bill(BillCategory.electricite)));
     expect(find.textContaining('pas un conseil juridique'), findsOneWidget);
   });
