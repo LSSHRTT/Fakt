@@ -34,9 +34,12 @@ class EngagementSnapshot {
 
 /// Choisit le pop-up à montrer après un scan (priorité décroissante).
 PostScanNudge postScanNudge(EngagementSnapshot s) {
-  if (s.lastSavings > 0 && !s.firstSavingCelebrated)
+  if (s.lastSavings > 0 && !s.firstSavingCelebrated) {
     return PostScanNudge.celebrateSaving;
-  if (!s.isPremium && s.lastSavings > 0) return PostScanNudge.goPremium;
+  }
+  if (!s.isPremium && s.lastSavings > 0) {
+    return PostScanNudge.goPremium;
+  }
   if (!s.ratingRequested && (s.scanCount >= 3 || s.letterCount >= 1)) {
     return PostScanNudge.rateApp;
   }

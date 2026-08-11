@@ -135,17 +135,23 @@ PriceIncrease? detectIncrease({
   DateTime? bestDate;
 
   for (final b in history) {
-    if ((b['category'] ?? '').toString() != category) continue;
-    if (curId != null && b['id'] == curId)
-      continue; // exclut la facture courante
+    if ((b['category'] ?? '').toString() != category) {
+      continue;
+    }
+    if (curId != null && b['id'] == curId) {
+      continue;
+    } // exclut la facture courante
 
     final amount = monthlyEquivalent(b);
-    if (amount == null || amount.basis != cur.basis)
-      continue; // bases comparables uniquement
+    if (amount == null || amount.basis != cur.basis) {
+      continue;
+    } // bases comparables uniquement
 
     final d = billDate(b);
     // Antériorité stricte quand les deux dates sont connues.
-    if (curDate != null && d != null && !d.isBefore(curDate)) continue;
+    if (curDate != null && d != null && !d.isBefore(curDate)) {
+      continue;
+    }
 
     // Garde la plus récente des factures antérieures. Une date connue prime sur
     // une date inconnue (jugée plus ancienne).

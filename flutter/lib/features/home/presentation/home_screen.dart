@@ -3,12 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/engagement/retention_counter.dart';
-import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 import '../../../core/widgets/skeleton.dart';
-import '../../../core/widgets/visual_signature.dart';
 import '../data/dashboard_repository.dart';
 import '../domain/spending_summary.dart';
 

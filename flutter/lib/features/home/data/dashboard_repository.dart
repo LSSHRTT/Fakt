@@ -48,8 +48,9 @@ class DashboardRepository {
             .eq('id', uid)
             .maybeSingle();
         final full = (p?['full_name'] as String?)?.trim();
-        if (full != null && full.isNotEmpty)
+        if (full != null && full.isNotEmpty) {
           firstName = full.split(RegExp(r'\s+')).first;
+        }
       }
     } catch (_) {
       /* non bloquant */

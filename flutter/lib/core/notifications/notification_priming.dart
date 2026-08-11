@@ -59,11 +59,14 @@ class NotificationPriming {
   static Future<void> maybeNudgeToSettings(BuildContext context) async {
     final p = await SharedPreferences.getInstance();
     final accepted = p.getBool(_kAccepted) ?? false;
-    if (!accepted) return; // il n'a jamais voulu -> on ne le harcèle pas
+    if (!accepted) {
+      return;
+    } // il n'a jamais voulu -> on ne le harcèle pas
 
     final enabled = await NotificationService.instance.isEnabled();
-    if (enabled != false)
-      return; // true ou null (indéterminé) -> on ne relance pas
+    if (enabled != false) {
+      return;
+    } // true ou null (indéterminé) -> on ne relance pas
 
     final lastMs = p.getInt(_kLastSettingsNudgeMs);
     final lastNudge = lastMs != null

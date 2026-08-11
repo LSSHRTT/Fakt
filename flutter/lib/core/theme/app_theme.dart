@@ -58,7 +58,7 @@ abstract final class AppColors {
   static const aurora = RadialGradient(
     center: Alignment(0, -0.8),
     radius: 1.2,
-    colors: [Color(0xFF14E8A020), Color(0xFF00000000)],
+    colors: [Color(0x2014E8A0), Color(0x00000000)],
   );
 }
 
