@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 
 import 'app.dart';
+import 'core/theme/theme_controller.dart';
 import 'core/config/supabase_client.dart';
 import 'core/notifications/notification_service.dart';
 import 'core/notifications/push_token_service.dart';
@@ -20,6 +21,7 @@ Future<void> main() async {
     // ignore: deprecated_member_use — délibéré tant que le serveur parle verifyReceipt
     await InAppPurchaseStoreKitPlatform.enableStoreKit1();
   }
+  await ThemeController.instance.load();
   await initSupabase();
   await PushTokenService.instance.init(); // pont APNs iOS, no-op Android v1
   await NotificationService.instance.init(); // plugin + fuseau local

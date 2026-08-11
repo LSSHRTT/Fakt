@@ -18,6 +18,8 @@ class SettingsScreen extends StatefulWidget {
   final VoidCallback? onPremium;
   final VoidCallback? onReferral;
   final VoidCallback? onNotifications;
+  final ThemeMode themeMode;
+  final Future<void> Function(ThemeMode mode)? onThemeModeChanged;
 
   const SettingsScreen({
     super.key,
@@ -28,6 +30,8 @@ class SettingsScreen extends StatefulWidget {
     this.onPremium,
     this.onReferral,
     this.onNotifications,
+    this.themeMode = ThemeMode.system,
+    this.onThemeModeChanged,
   });
 
   @override
@@ -36,6 +40,13 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
+  late ThemeMode _selectedTheme;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedTheme = widget.themeMode;
+  }
 
   Future<void> _confirmDelete() async {
     final confirmed = await showDialog<bool>(
@@ -261,6 +272,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ],
             ),
+            if (widget.onThemeModeChanged != null) ...[
+              const SizedBox(height: 16),
+              FaktSettingsGroup(
+                title: 'Apparence',
+                children: [
+                  ListTile(
+                    leading: const _SettingsIcon(
+                      icon: Icons.brightness_6_rounded,
+                      color: AppColors.accent2,
+                    ),
+                    title: const Text('Thème'),
+                    subtitle: Text(_themeLabel(_selectedTheme)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _selectTheme(context),
+                  ),
+                ],
+              ),
+            ],
             if (_busy) ...[
               const SizedBox(height: 20),
               const LinearProgressIndicator(minHeight: 4),
@@ -270,6 +299,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+
+  Future<void> _selectTheme(BuildContext context) async {
+    final selected = await showModalBottomSheet<ThemeMode>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text('Choisir l’apparence'),
+              subtitle: Text('Le changement est appliqué immédiatement.'),
+            ),
+            for (final mode in ThemeMode.values)
+              RadioListTile<ThemeMode>(
+                value: mode,
+                groupValue: _selectedTheme,
+                title: Text(_themeLabel(mode)),
+                onChanged: (value) => Navigator.of(sheetContext).pop(value),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (selected != null) {
+      setState(() => _selectedTheme = selected);
+      await widget.onThemeModeChanged?.call(selected);
+    }
+  }
+
+  static String _themeLabel(ThemeMode mode) => switch (mode) {
+        ThemeMode.light => 'Clair',
+        ThemeMode.dark => 'Sombre',
+        ThemeMode.system => 'Système',
+      };
 }
 
 class _SettingsIcon extends StatelessWidget {

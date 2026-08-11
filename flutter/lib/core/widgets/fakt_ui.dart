@@ -18,8 +18,9 @@ class FaktBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return DecoratedBox(
-      decoration: const BoxDecoration(color: AppColors.canvas),
+      decoration: BoxDecoration(color: theme.canvas),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -251,24 +252,24 @@ class FaktCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (background, border, gradient, shadows) = switch (tone) {
       FaktCardTone.neutral => (
-        AppColors.surface,
-        AppColors.border,
+        context.faktTheme.surface,
+        context.faktTheme.border,
         null,
         const <BoxShadow>[],
       ),
       FaktCardTone.raised => (
-        AppColors.surfaceHigh,
-        AppColors.borderStrong,
+        context.faktTheme.surfaceHigh,
+        context.faktTheme.border,
         null,
         AppShadows.soft,
       ),
       FaktCardTone.brand => (
-        AppColors.surface,
+        context.faktTheme.surface,
         AppColors.accent.withValues(alpha: .36),
         LinearGradient(
           colors: [
             AppColors.accentSoft,
-            AppColors.surface.withValues(alpha: .98),
+            context.faktTheme.surface.withValues(alpha: .98),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -276,12 +277,12 @@ class FaktCard extends StatelessWidget {
         AppShadows.glow(AppColors.accent, strength: .10),
       ),
       FaktCardTone.premium => (
-        AppColors.surface,
+        context.faktTheme.surface,
         AppColors.premium.withValues(alpha: .42),
         LinearGradient(
           colors: [
-            AppColors.surfaceHigh,
-            AppColors.surface.withValues(alpha: .98),
+            context.faktTheme.surfaceHigh,
+            context.faktTheme.surface.withValues(alpha: .98),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -289,12 +290,12 @@ class FaktCard extends StatelessWidget {
         AppShadows.glow(AppColors.premium, strength: .10),
       ),
       FaktCardTone.danger => (
-        AppColors.surface,
+        context.faktTheme.surface,
         AppColors.danger.withValues(alpha: .32),
         LinearGradient(
           colors: [
             AppColors.danger.withValues(alpha: .08),
-            AppColors.surface.withValues(alpha: .98),
+            context.faktTheme.surface.withValues(alpha: .98),
           ],
         ),
         const <BoxShadow>[],

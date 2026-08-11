@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/share/share_messages.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/theme_controller.dart';
 import '../../../core/billing/billing_service.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/notifications/notification_priming.dart';
@@ -26,9 +27,9 @@ import '../../home/presentation/home_screen.dart';
 import '../../premium/presentation/paywall_screen.dart';
 import '../../price_watch/data/price_alerts_repository.dart';
 
-/// Coque principale : navigation par onglets (Accueil · Factures · Premium ·
-/// Réglages) avec un bouton scan central flottant. Les écrans « poussés »
-/// (scan, résultat, lettre…) s'ouvrent par-dessus, sans barre d'onglets.
+/// Coque principale : un accueil unique centré sur le scan. Les fonctions
+/// secondaires restent accessibles depuis un menu compact pour ne pas diluer
+/// la décision principale (scanner puis économiser).
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
   @override
@@ -39,7 +40,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   final _dash = DashboardRepository();
   final _account = AccountRepository();
   final _export = ExportRepository();
-  int _index = 0;
   DashboardSummary? _summary;
   bool _isPremium = false;
   int _scansLeft = kFreeScansPerMonth; // -1 = illimité (premium)
@@ -165,7 +165,97 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
   }
 
-  void _select(int i) => setState(() => _index = i);
+  Future<void> _openPremium() async {
+    await context.push('/premium');
+    _load();
+  }
+
+  Future<void> _openHistory() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const HistoryScreen()),
+    );
+    _load();
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SettingsScreen(
+          email: _account.email,
+          onSignOut: _account.signOut,
+          onDeleteAccount: _account.deleteAccount,
+          onExportData: _export.exportMyData,
+          onPremium: () {
+            _openPremium();
+          },
+          onReferral: () => context.push('/parrainage'),
+          onNotifications: () => context.push('/notifications'),
+          themeMode: ThemeController.instance.mode,
+          onThemeModeChanged: ThemeController.instance.setMode,
+        ),
+      ),
+    );
+    _load();
+  }
+
+  Future<void> _openMenu() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Ton espace', style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 4),
+              Text('Tout le reste, au même endroit.', style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 14),
+              _MenuAction(
+                icon: Icons.receipt_long_rounded,
+                title: 'Mes factures',
+                subtitle: 'Historique et analyses sauvegardées',
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _openHistory();
+                },
+              ),
+              _MenuAction(
+                icon: Icons.notifications_none_rounded,
+                title: 'Surveillance des prix',
+                subtitle: _alertCount == 0 ? 'Aucune nouvelle alerte' : '$_alertCount nouvelle${_alertCount > 1 ? 's' : ''} alerte${_alertCount > 1 ? 's' : ''}',
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _openAlerts();
+                },
+              ),
+              _MenuAction(
+                icon: Icons.workspace_premium_rounded,
+                title: _isPremium ? 'Premium actif' : 'Passer à Premium',
+                subtitle: _isPremium ? 'Tout est débloqué' : 'Automatise la surveillance et économise plus',
+                color: AppColors.premium,
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _openPremium();
+                },
+              ),
+              _MenuAction(
+                icon: Icons.settings_rounded,
+                title: 'Réglages',
+                subtitle: 'Compte, notifications et apparence',
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _openSettings();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   /// Ouvre le feed de surveillance puis rafraîchit le badge au retour.
   Future<void> _openAlerts() async {
@@ -225,11 +315,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      HomeScreen(
+    return HomeScreen(
         summary: _summary,
         onScan: _openScan,
-        onGoPremium: () => _select(2),
+        onGoPremium: () {
+          _openPremium();
+        },
         isPremium: _isPremium,
         scansLeft: _scansLeft,
         loyaltyDays: _loyaltyDays,
@@ -238,158 +329,47 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onAlerts: _openAlerts,
         streak: _streak,
         onShare: _shareSavings,
-      ),
-      const HistoryScreen(),
-      PaywallScreen(
-        embedded: true,
-        savingsFound: _summary?.totalSavings.round(),
-        onSubscribe: _subscribe,
-        onRestore: BillingService.instance.restore,
-      ),
-      SettingsScreen(
-        email: _account.email,
-        onSignOut: _account.signOut,
-        onDeleteAccount: _account.deleteAccount,
-        onExportData: _export.exportMyData,
-        onPremium: () => _select(2),
-        onReferral: () => context.push('/parrainage'),
-        onNotifications: () => context.push('/notifications'),
-      ),
-    ];
-
-    // L'IndexedStack conserve l'état, la recherche et la position de scroll de
-    // chaque onglet. Les widgets gardent une position stable dans la liste :
-    // Flutter réutilise donc leurs State même lorsque leurs props évoluent.
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
-      body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: _FaktTabBar(
-        index: _index,
-        onSelect: _select,
-        onScan: _openScan,
-      ),
+        onMenu: () {
+          _openMenu();
+        },
+        persistentScan: true,
     );
   }
 }
 
-class _FaktTabBar extends StatelessWidget {
-  final int index;
-  final ValueChanged<int> onSelect;
-  final VoidCallback onScan;
-  const _FaktTabBar({
-    required this.index,
-    required this.onSelect,
-    required this.onScan,
+class _MenuAction extends StatelessWidget {
+  const _MenuAction({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.color,
   });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: const Border(top: BorderSide(color: AppColors.border)),
-        boxShadow: AppShadows.subtle,
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 72,
-          child: Row(
-            children: [
-              _tab(
-                context,
-                0,
-                Icons.home_outlined,
-                Icons.home_rounded,
-                'Accueil',
-              ),
-              _tab(
-                context,
-                1,
-                Icons.receipt_long_outlined,
-                Icons.receipt_long_rounded,
-                'Factures',
-              ),
-              _scanCenter(),
-              _tab(
-                context,
-                2,
-                Icons.workspace_premium_outlined,
-                Icons.workspace_premium_rounded,
-                'Premium',
-              ),
-              _tab(
-                context,
-                3,
-                Icons.settings_outlined,
-                Icons.settings_rounded,
-                'Réglages',
-              ),
-            ],
-          ),
+    final tint = color ?? Theme.of(context).colorScheme.primary;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: tint.withValues(alpha: .12),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
+        child: Icon(icon, color: tint),
       ),
-    );
-  }
-
-  Widget _tab(
-    BuildContext context,
-    int i,
-    IconData iconOut,
-    IconData iconActive,
-    String label,
-  ) {
-    final active = index == i;
-    return Expanded(
-      child: InkWell(
-        onTap: () => onSelect(i),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              active ? iconActive : iconOut,
-              color: active ? AppColors.accentMuted : AppColors.muted,
-              size: 22,
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                color: active ? AppColors.accentMuted : AppColors.muted,
-                fontSize: 10.5,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                letterSpacing: -.1,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _scanCenter() {
-    return Expanded(
-      child: Center(
-        child: InkWell(
-          onTap: onScan,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: AppShadows.glow(AppColors.accent, strength: .22),
-              border: Border.all(color: AppColors.surface, width: 4),
-            ),
-            child: const Icon(
-              Icons.document_scanner_outlined,
-              color: AppColors.onAccent,
-              size: 22,
-            ),
-          ),
-        ),
-      ),
+      title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
     );
   }
 }

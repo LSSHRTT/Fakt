@@ -14,6 +14,8 @@ class HomeScreen extends StatelessWidget {
   final DashboardSummary? summary;
   final VoidCallback onScan;
   final VoidCallback onGoPremium;
+  final VoidCallback? onMenu;
+  final bool persistentScan;
   final bool isPremium;
   final int scansLeft;
   final int loyaltyDays;
@@ -26,6 +28,8 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.onScan,
     required this.onGoPremium,
+    this.onMenu,
+    this.persistentScan = false,
     this.summary,
     this.isPremium = false,
     this.scansLeft = -1,
@@ -44,6 +48,7 @@ class HomeScreen extends StatelessWidget {
     final firstName = summary?.firstName;
     final spending = summary?.spending;
 
+    final theme = context.faktTheme;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 54,
@@ -53,14 +58,14 @@ class HomeScreen extends StatelessWidget {
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                color: AppColors.accent,
+                color: Theme.of(context).colorScheme.primary,
                 borderRadius: BorderRadius.circular(7),
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
                   '€',
                   style: TextStyle(
-                    color: AppColors.onAccent,
+                    color: Theme.of(context).colorScheme.onPrimary,
                     fontWeight: FontWeight.w900,
                     fontSize: 16,
                   ),
@@ -80,9 +85,10 @@ class HomeScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
+                color: theme.surfaceHigh,
+
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: theme.border),
               ),
               child: Text(
                 isPremium ? 'PREMIUM' : 'GRATUIT',
@@ -97,22 +103,45 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         actions: [
-          if (onAlerts != null)
+          if (onMenu != null)
+            IconButton(
+              tooltip: 'Ouvrir le menu',
+              onPressed: onMenu,
+              icon: const Icon(Icons.menu_rounded),
+            )
+          else if (onAlerts != null)
             _AlertsBell(count: alertCount, onTap: onAlerts!),
           const SizedBox(width: 4),
         ],
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: persistentScan
+          ? SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onScan,
+                  icon: const Icon(Icons.document_scanner_outlined),
+                  label: const Text('Scanner une facture'),
+                ),
+              ),
+            )
+          : null,
       body: FaktBackground(
         child: SafeArea(
           top: false,
           child: RefreshIndicator(
             onRefresh: onRefresh ?? () async {},
-            color: AppColors.accent,
-            backgroundColor: AppColors.surfaceHigh,
+            color: Theme.of(context).colorScheme.primary,
+            backgroundColor: theme.surfaceHigh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-              children: staggered([
+              // Le bouton flottant du shell recouvre le bas : on garde une
+              // marge de lecture confortable sans dupliquer le CTA.
+              children: [
+                ...staggered([
                 // Header éditorial — pas de gros eyebrow pill
                 Text(
                   firstName == null ? 'Bonjour.' : 'Bonjour $firstName.',
@@ -164,26 +193,16 @@ class HomeScreen extends StatelessWidget {
                 else
                   _DashCard(savings: savings, bills: bills, onShare: onShare),
                 const SizedBox(height: 12),
-                // CTA principal — sobre, large, pas de gradient
-                SizedBox(
-                  height: 52,
-                  child: FilledButton.icon(
-                    onPressed: onScan,
-                    icon: const Icon(Icons.document_scanner_outlined, size: 18),
-                    label: const Text('Scanner une facture'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: AppColors.onAccent,
-                      textStyle: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14.5,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
+                if (onMenu == null && !persistentScan)
+                  SizedBox(
+                    height: 52,
+                    child: FilledButton.icon(
+                      onPressed: onScan,
+                      icon: const Icon(Icons.document_scanner_outlined, size: 18),
+                      label: const Text('Scanner une facture'),
                     ),
                   ),
-                ),
+                // Le CTA persistant du shell reste la seule action principale.
                 const SizedBox(height: 8),
                 const Center(
                   child: Text(
@@ -192,7 +211,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 22),
-                const _ScanJourney(),
+                _ScanJourney(theme: theme),
                 if (spending != null && !spending.isEmpty) ...[
                   const SizedBox(height: 22),
                   FaktSectionHeader(
@@ -218,7 +237,9 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 _PromoBanner(onTap: onGoPremium),
-              ]),
+                ]),
+                const SizedBox(height: 96),
+              ],
             ),
           ),
         ),
@@ -228,7 +249,9 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _ScanJourney extends StatelessWidget {
-  const _ScanJourney();
+  const _ScanJourney({required this.theme});
+
+  final FaktTheme theme;
   @override
   Widget build(BuildContext context) {
     const steps = [
@@ -239,9 +262,9 @@ class _ScanJourney extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
+        color: theme.surfaceLow,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: theme.border),
       ),
       child: Row(
         children: [
@@ -584,6 +607,7 @@ class _SpendingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     final top = spending.byCategory.take(4).toList();
     return Container(
       padding: const EdgeInsets.all(14),
@@ -620,9 +644,9 @@ class _SpendingCard extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceHigh,
+                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
