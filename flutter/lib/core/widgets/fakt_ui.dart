@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Fond MyFakt — ink uni + aurora radial très subtile.
-/// Fond canvas uni avec aurora menthe diffuse en haut (40% opacité) + vignette soft en bas
-/// et liseré hairline mint 1px en haut si showTopGlow.
+/// Fond MyFakt — ink profond + grille comptable fine.
+/// Calme, institutionnel, lisible. Remplace les halos aurora.
 class FaktBackground extends StatelessWidget {
   const FaktBackground({
     super.key,
@@ -19,72 +18,51 @@ class FaktBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return DecoratedBox(
       decoration: const BoxDecoration(color: AppColors.canvas),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Aurora radial très subtil en haut — 40% opacité
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 520,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.4,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(0, -0.9),
-                      radius: 1.4,
-                      colors: [
-                        accent.withValues(alpha: .18),
-                        Colors.transparent,
-                      ],
-                      stops: const [0.0, 1.0],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Vignette soft en bas
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: 280,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: .18),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          const Positioned.fill(child: _GridPaper()),
           if (showTopGlow)
             Positioned(
               top: 0,
               left: 0,
               right: 0,
               height: 1,
-              child: Container(
-                color: AppColors.hairlineMint.withValues(alpha: .9),
-              ),
+              child: Container(color: AppColors.accent.withValues(alpha: .18)),
             ),
           child,
         ],
       ),
     );
   }
+}
+
+class _GridPaper extends StatelessWidget {
+  const _GridPaper();
+  @override
+  Widget build(BuildContext context) =>
+      IgnorePointer(child: CustomPaint(painter: _GridPainter()));
+}
+
+class _GridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = Colors.white.withValues(alpha: .022)
+      ..strokeWidth = 1;
+    const step = 28.0;
+    for (double x = 0; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
+    }
+    for (double y = 0; y < size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Cadre responsive commun : garde une largeur de lecture confortable sur les
@@ -278,7 +256,7 @@ class FaktCard extends StatelessWidget {
     super.key,
     required this.child,
     this.tone = FaktCardTone.neutral,
-    this.padding = const EdgeInsets.all(20),
+    this.padding = const EdgeInsets.all(AppSpace.lg),
     this.margin,
     this.onTap,
     this.radius = AppRadius.lg,
@@ -304,7 +282,7 @@ class FaktCard extends StatelessWidget {
         AppColors.surfaceHigh,
         AppColors.borderStrong,
         null,
-        AppShadows.card,
+        AppShadows.soft,
       ),
       FaktCardTone.brand => (
         AppColors.surface,
@@ -359,10 +337,6 @@ class FaktCard extends StatelessWidget {
         border: Border.all(color: border),
         boxShadow: shadows,
       ),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: Colors.white.withValues(alpha: .06)),
-      ),
       child: child,
     );
 
@@ -408,12 +382,12 @@ class FaktSectionHeader extends StatelessWidget {
                     color: AppColors.accent,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
+                    letterSpacing: 1.2,
                   ),
                 ),
                 const SizedBox(height: AppSpace.sm),
               ],
-              Text(title, style: Theme.of(context).textTheme.headlineSmall),
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
               if (subtitle != null) ...[
                 const SizedBox(height: AppSpace.xs),
                 Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
@@ -448,8 +422,8 @@ class FaktPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 10 : 14,
-        vertical: compact ? 6 : 7,
+        horizontal: compact ? 9 : 12,
+        vertical: compact ? 5 : 7,
       ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: .12),
@@ -460,7 +434,7 @@ class FaktPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: compact ? 13 : 15, color: color),
+            Icon(icon, size: compact ? 13 : 16, color: color),
             SizedBox(width: compact ? 5 : 7),
           ],
           Flexible(

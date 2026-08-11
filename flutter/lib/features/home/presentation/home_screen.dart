@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/engagement/retention_counter.dart';
+import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 import '../../../core/widgets/skeleton.dart';
+import '../../../core/widgets/visual_signature.dart';
 import '../data/dashboard_repository.dart';
 import '../domain/spending_summary.dart';
 
@@ -46,15 +48,15 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 60,
+        toolbarHeight: 54,
         title: Row(
           children: [
             Container(
-              width: 32,
-              height: 32,
+              width: 28,
+              height: 28,
               decoration: BoxDecoration(
-                gradient: AppColors.brandGradient,
-                borderRadius: BorderRadius.circular(9),
+                color: AppColors.accent,
+                borderRadius: BorderRadius.circular(7),
               ),
               child: const Center(
                 child: Text(
@@ -72,23 +74,17 @@ class HomeScreen extends StatelessWidget {
               'Fakt.',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                fontSize: 18,
-                letterSpacing: -.4,
+                fontSize: 17,
+                letterSpacing: -.3,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: BoxDecoration(
-                color: isPremium
-                    ? AppColors.premium.withValues(alpha: .14)
-                    : AppColors.surfaceHigh,
+                color: AppColors.surfaceHigh,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isPremium
-                      ? AppColors.premium.withValues(alpha: .30)
-                      : AppColors.border,
-                ),
+                border: Border.all(color: AppColors.border),
               ),
               child: Text(
                 isPremium ? 'PREMIUM' : 'GRATUIT',
@@ -96,7 +92,7 @@ class HomeScreen extends StatelessWidget {
                   color: isPremium ? AppColors.premium : AppColors.muted,
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: .5,
+                  letterSpacing: .4,
                 ),
               ),
             ),
@@ -119,24 +115,24 @@ class HomeScreen extends StatelessWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
               children: staggered([
+                // Header éditorial — pas de gros eyebrow pill
                 Text(
                   firstName == null ? 'Bonjour.' : 'Bonjour $firstName.',
                   style: const TextStyle(
                     color: AppColors.text,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -.7,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.5,
                     height: 1.05,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 const Text(
-                  'Photographie une facture.\nOn fait le reste.',
+                  'Ton copilote factures. Une photo, un verdict, une économie.',
                   style: TextStyle(
                     color: AppColors.muted,
-                    fontSize: 15,
-                    height: 1.45,
-                    fontWeight: FontWeight.w400,
+                    fontSize: 13.5,
+                    height: 1.4,
                   ),
                 ),
                 const SizedBox(height: 12),
