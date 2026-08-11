@@ -15,7 +15,7 @@ class BillCategoryStyle {
       _byKey[key] ??
       const BillCategoryStyle(
         'Autre',
-        Icons.receipt_long_rounded,
+        Icons.receipt_long,
         Color(0xFF8FA0AD),
       );
 

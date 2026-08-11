@@ -305,7 +305,7 @@ class _AlertsBell extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         IconButton(
-          tooltip: 'Alertes',
+          tooltip: 'Surveillance des prix',
           onPressed: onTap,
           icon: const Icon(Icons.notifications_none_rounded, size: 22),
         ),
@@ -557,7 +557,7 @@ class _DashCard extends StatelessWidget {
                           ),
                           SizedBox(width: 6),
                           Text(
-                            'Partager',
+                            'Partager mes économies',
                             style: TextStyle(
                               color: AppColors.textSoft,
                               fontSize: 13,
