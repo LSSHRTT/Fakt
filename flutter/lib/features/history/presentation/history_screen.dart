@@ -503,7 +503,7 @@ class _HistoryBillCard extends StatelessWidget {
               children: [
                 Text(
                   amount,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: theme.text,
                     fontWeight: FontWeight.w900,
                     fontSize: 17,

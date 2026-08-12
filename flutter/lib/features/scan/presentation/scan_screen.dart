@@ -484,7 +484,7 @@ class _ScanSourceCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: theme.text,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -503,7 +503,7 @@ class _ScanSourceCard extends StatelessWidget {
                           ),
                           child: Text(
                             badge!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: theme.primary,
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -516,7 +516,7 @@ class _ScanSourceCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: theme.muted,
                       fontSize: 12,
                     ),
