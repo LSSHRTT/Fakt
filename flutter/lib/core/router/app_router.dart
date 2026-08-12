@@ -60,7 +60,7 @@ GoRouter _buildRouter() {
       GoRoute(path: '/', builder: (_, __) => const MainShell()),
       GoRoute(
         path: '/scan',
-        pageBuilder: (_, __) => _fadeThrough(const ScanScreen()),
+        pageBuilder: (_, __) => _fadeThrough(const ScanScreen(autoStart: true)),
       ),
       GoRoute(
         path: '/parrainage',

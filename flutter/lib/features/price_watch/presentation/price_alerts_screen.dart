@@ -6,16 +6,23 @@ import 'package:go_router/go_router.dart';
 import '../../../core/format/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
+import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
 import '../data/price_alerts_repository.dart';
 
 /// Centre unique des alertes et des repères financiers calculés à partir des
 /// données réellement présentes dans Supabase.
 class PriceAlertsScreen extends StatefulWidget {
-  const PriceAlertsScreen({super.key, PriceAlertsRepository? repository})
-    : _repo = repository;
+  const PriceAlertsScreen({
+    super.key,
+    PriceAlertsRepository? repository,
+    this.embedded = false,
+    this.alertCount = 0,
+  }) : _repo = repository;
 
   final PriceAlertsRepository? _repo;
+  final bool embedded;
+  final int alertCount;
 
   @override
   State<PriceAlertsScreen> createState() => _PriceAlertsScreenState();
@@ -127,9 +134,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Centre d’alertes')),
-      body: FaktBackground(
+    final content = FaktBackground(
         accent: AppColors.accent2,
         child: RefreshIndicator(
           onRefresh: _refresh,
@@ -156,7 +161,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                       AppSpace.xxxl,
                     ),
                     children: [
-                      const _IntroCard(),
+                      _IntroCard(embedded: widget.embedded),
                       const SizedBox(height: AppSpace.xl),
                       _buildAlertsSection(context, data),
                       const SizedBox(height: AppSpace.xxxl),
@@ -168,7 +173,30 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
             },
           ),
         ),
-      ),
+      );
+
+    if (widget.embedded) {
+      return SafeArea(
+        top: true,
+        bottom: false,
+        child: Column(
+          children: [
+            FaktBrandHeader(
+              status: 'BUDGET',
+              onAction: () => context.push('/notifications'),
+              actionIcon: Icons.notifications_none_rounded,
+              actionTooltip: 'Notifications',
+              badge: alertCount,
+            ),
+            Expanded(child: content),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Centre d’alertes')),
+      body: content,
     );
   }
 
@@ -188,7 +216,10 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Alertes', style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          widget.embedded ? 'À surveiller' : 'Alertes',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
         const SizedBox(height: AppSpace.xs),
         Text(
           '$unread non lue${unread > 1 ? 's' : ''} sur ${data.alerts.length}',
@@ -305,7 +336,9 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
 }
 
 class _IntroCard extends StatelessWidget {
-  const _IntroCard();
+  const _IntroCard({required this.embedded});
+
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -314,21 +347,23 @@ class _IntroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FaktIconBadge(
-            icon: Icons.notifications_active_outlined,
+          FaktIconBadge(
+            icon: embedded
+                ? Icons.account_balance_wallet_outlined
+                : Icons.notifications_active_outlined,
             color: AppColors.accent2,
             size: 52,
           ),
           const SizedBox(height: AppSpace.md),
           Text(
-            'Alertes et repères financiers',
+            embedded ? 'Ton budget, en un coup d’œil' : 'Alertes et repères financiers',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'Les montants, échéances et évolutions ci-dessous proviennent '
-            'uniquement de tes factures et des sources enregistrées. '
-            'Aucune projection décorative n’est ajoutée.',
+            embedded
+                ? 'Les économies, échéances et changements importants qui méritent ton attention.'
+                : 'Les montants, échéances et évolutions ci-dessous proviennent uniquement de tes factures et des sources enregistrées.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],

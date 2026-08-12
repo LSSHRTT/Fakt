@@ -25,6 +25,7 @@ import '../../home/data/dashboard_repository.dart';
 import '../../home/presentation/home_screen.dart';
 import '../../premium/presentation/paywall_screen.dart';
 import '../../price_watch/data/price_alerts_repository.dart';
+import '../../price_watch/presentation/budget_screen.dart';
 
 /// Coque principale : les destinations sont visibles en bas et l'action Scan
 /// reste au centre, toujours disponible et immédiatement compréhensible.
@@ -160,9 +161,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _load();
   }
 
-  Future<void> _openAlerts() async {
-    await context.push('/alertes');
-    _load();
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => _settingsScreen()),
+    );
   }
 
   Future<void> _shareSavings() async {
@@ -236,20 +238,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           loyaltyDays: _loyaltyDays,
           onRefresh: _load,
           onAlerts: () {
-            _openAlerts();
+            _selectTab(1);
           },
           alertCount: _alertCount,
           streak: _streak,
           onShare: _shareSavings,
         ),
+        BudgetScreen(alertCount: _alertCount),
         const HistoryScreen(),
-        PaywallScreen(
-          embedded: true,
-          savingsFound: _summary?.totalSavings.round(),
-          onSubscribe: _subscribe,
-          onRestore: BillingService.instance.restore,
-        ),
-        _settingsScreen(),
       ];
 
   @override
@@ -285,9 +281,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 ),
                 Expanded(
                   child: _ShellNavItem(
-                    icon: Icons.receipt_long_outlined,
-                    activeIcon: Icons.receipt_long_rounded,
-                    label: 'Factures',
+                    icon: Icons.account_balance_wallet_outlined,
+                    activeIcon: Icons.account_balance_wallet_rounded,
+                    label: 'Budget',
                     selected: _selectedIndex == 1,
                     onTap: () => _selectTab(1),
                   ),
@@ -295,20 +291,20 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 const SizedBox(width: 76),
                 Expanded(
                   child: _ShellNavItem(
-                    icon: Icons.workspace_premium_outlined,
-                    activeIcon: Icons.workspace_premium_rounded,
-                    label: 'Premium',
+                    icon: Icons.receipt_long_outlined,
+                    activeIcon: Icons.receipt_long_rounded,
+                    label: 'Factures',
                     selected: _selectedIndex == 2,
                     onTap: () => _selectTab(2),
                   ),
                 ),
                 Expanded(
                   child: _ShellNavItem(
-                    icon: Icons.settings_outlined,
-                    activeIcon: Icons.settings_rounded,
-                    label: 'Réglages',
-                    selected: _selectedIndex == 3,
-                    onTap: () => _selectTab(3),
+                    icon: Icons.person_outline_rounded,
+                    activeIcon: Icons.person_rounded,
+                    label: 'Profil',
+                    selected: false,
+                    onTap: _openSettings,
                   ),
                 ),
               ],

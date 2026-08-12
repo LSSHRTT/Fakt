@@ -13,6 +13,7 @@ class FaktScene extends StatefulWidget {
     super.key,
     required this.child,
     this.tone = FaktSceneTone.brand,
+    this.showVisual = true,
     this.padding = const EdgeInsets.all(AppSpace.xl),
     this.minHeight = 180,
     this.radius = AppRadius.xl,
@@ -21,6 +22,7 @@ class FaktScene extends StatefulWidget {
 
   final Widget child;
   final FaktSceneTone tone;
+  final bool showVisual;
   final EdgeInsetsGeometry padding;
   final double minHeight;
   final double radius;
@@ -62,6 +64,23 @@ class _FaktSceneState extends State<FaktScene>
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.showVisual) {
+      final theme = context.faktTheme;
+      return Semantics(
+        container: widget.semanticLabel != null,
+        label: widget.semanticLabel,
+        child: Container(
+          constraints: BoxConstraints(minHeight: widget.minHeight),
+          padding: widget.padding,
+          decoration: BoxDecoration(
+            color: theme.surface,
+            borderRadius: BorderRadius.circular(widget.radius),
+            border: Border.all(color: theme.border),
+          ),
+          child: widget.child,
+        ),
+      );
+    }
     final palette = _ScenePalette.fromTone(widget.tone);
     return Semantics(
       container: widget.semanticLabel != null,
@@ -354,6 +373,7 @@ class FaktPageHero extends StatelessWidget {
     required this.subtitle,
     required this.icon,
     this.tone = FaktSceneTone.brand,
+    this.showVisual = true,
     this.trailing,
     this.footer,
   });
@@ -363,6 +383,7 @@ class FaktPageHero extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final FaktSceneTone tone;
+  final bool showVisual;
   final Widget? trailing;
   final Widget? footer;
 
@@ -428,6 +449,7 @@ class FaktPageHero extends StatelessWidget {
             width: double.infinity,
             child: FaktScene(
               tone: tone,
+              showVisual: showVisual,
               minHeight: 0,
               child: LayoutBuilder(
                 builder: (context, constraints) {

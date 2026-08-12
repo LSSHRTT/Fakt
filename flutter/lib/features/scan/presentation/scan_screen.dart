@@ -26,7 +26,12 @@ import '../domain/scan_quality.dart';
 /// Parcours scan : capture OU import (PDF/photo déjà enregistrée) -> upload ->
 /// analyse -> résultat. Vise les TAP 1/2 du parcours < 3 clics.
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key});
+  const ScanScreen({super.key, this.autoStart = false});
+
+  /// Opens the native camera as soon as the route is ready. The explicit
+  /// choice screen remains available for deep links and tests.
+  final bool autoStart;
+
   @override
   State<ScanScreen> createState() => _ScanScreenState();
 }
@@ -39,16 +44,27 @@ class _ScanScreenState extends State<ScanScreen> {
   // Affiche le choix Scanner/Importer au lieu de lancer la caméra direct.
   bool _choiceMade = false;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_choiceMade) _startScan();
+      });
+    }
+  }
+
   Future<void> _startScan() async {
     setState(() => _choiceMade = true);
     try {
       final images = await CunningDocumentScanner.getPictures();
       if (images == null || images.isEmpty) {
-        if (mounted) Navigator.of(context).pop();
+        if (mounted) setState(() => _choiceMade = false);
         return;
       }
       await _process(File(images.first));
     } catch (_) {
+      if (!mounted) return;
       setState(() => _status = 'Scan annulé ou indisponible.');
     }
   }
@@ -64,7 +80,7 @@ class _ScanScreenState extends State<ScanScreen> {
       );
       final path = picked?.files.single.path;
       if (path == null) {
-        if (mounted) Navigator.of(context).pop();
+        if (mounted) setState(() => _choiceMade = false);
         return;
       }
 

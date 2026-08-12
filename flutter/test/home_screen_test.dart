@@ -12,6 +12,35 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 }
 
 void main() {
+  testWidgets('affiche un état explicite pendant le chargement des économies', (tester) async {
+    await _pump(
+      tester,
+      HomeScreen(onScan: () {}, onGoPremium: () {}),
+    );
+    expect(find.text('Tes économies arrivent ici'), findsOneWidget);
+  });
+
+  testWidgets('met le scan en avant quand aucune facture n\'est suivie', (tester) async {
+    await _pump(
+      tester,
+      HomeScreen(
+        onScan: () {},
+        onGoPremium: () {},
+        summary: const DashboardSummary(
+          0,
+          0,
+          spending: SpendingSummary(
+            byCategory: [],
+            totalScanned: 0,
+            totalAnnualized: 0,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Commence par une facture'), findsOneWidget);
+    expect(find.text('Scanner ma première facture'), findsOneWidget);
+  });
+
   testWidgets('la cloche ouvre le feed d\'alertes', (tester) async {
     var opened = false;
     await _pump(

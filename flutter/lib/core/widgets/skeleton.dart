@@ -41,6 +41,7 @@ class _SkeletonState extends State<Skeleton>
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     final radius = widget.borderRadius ?? BorderRadius.circular(AppRadius.sm);
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
@@ -49,7 +50,7 @@ class _SkeletonState extends State<Skeleton>
         width: widget.width,
         height: widget.height,
         decoration: BoxDecoration(
-          color: AppColors.surfaceHigh,
+          color: theme.surfaceHigh,
           borderRadius: radius,
         ),
       );
@@ -66,10 +67,10 @@ class _SkeletonState extends State<Skeleton>
             gradient: LinearGradient(
               begin: Alignment(-1 - 2 * (1 - t), 0),
               end: Alignment(1 - 2 * (1 - t), 0),
-              colors: const [
-                AppColors.surfaceLow,
-                AppColors.surfaceHigh,
-                AppColors.surfaceLow,
+              colors: [
+                theme.surfaceLow,
+                theme.surfaceHigh,
+                theme.surfaceLow,
               ],
               stops: const [0.25, 0.5, 0.75],
             ),

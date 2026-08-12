@@ -2,13 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/engagement/retention_counter.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/pressable.dart';
-import '../../../core/widgets/skeleton.dart';
 import '../data/dashboard_repository.dart';
-import '../domain/spending_summary.dart';
 
 /// Accueil de Fakt : une seule décision visible à la fois, scanner puis agir.
 /// `embedded` permet au shell de fournir la navigation basse sans empiler deux
@@ -21,7 +18,6 @@ class HomeScreen extends StatelessWidget {
     required this.onGoPremium,
     this.embedded = false,
     this.onMenu,
-    this.persistentScan = false,
     this.summary,
     this.isPremium = false,
     this.scansLeft = -1,
@@ -38,7 +34,6 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onGoPremium;
   final bool embedded;
   final VoidCallback? onMenu;
-  final bool persistentScan;
   final bool isPremium;
   final int scansLeft;
   final int loyaltyDays;
@@ -92,8 +87,6 @@ class HomeScreen extends StatelessWidget {
     final savings = (summary?.totalSavings ?? 0).round();
     final bills = summary?.billCount ?? 0;
     final firstName = summary?.firstName;
-    final spending = summary?.spending;
-
     return FaktBackground(
       child: RefreshIndicator(
         onRefresh: onRefresh ?? () async {},
@@ -142,36 +135,22 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             if (summary == null)
-              Skeleton(
-                height: 218,
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-              )
+              const _SavingsLoadingCard()
             else
-              _SavingsHero(
+              _NextActionCard(
                 savings: savings,
                 bills: bills,
                 onShare: onShare,
                 onScan: onScan,
               ),
-            const SizedBox(height: 14),
-            if (!embedded && !persistentScan) _InlineScanButton(onScan: onScan),
-            const SizedBox(height: 14),
-            _JourneyCard(),
-            if (spending != null && !spending.isEmpty) ...[
-              const SizedBox(height: 24),
-              _SpendingPreview(
-                spending: spending,
-                isPremium: isPremium,
-                onGoPremium: onGoPremium,
-              ),
-            ],
+            const SizedBox(height: 14),,
             const SizedBox(height: 24),
-            if (!isPremium)
+            if (!isPremium && (savings > 0 || scansLeft == 0))
               _PremiumCard(
                 savings: savings,
                 onTap: onGoPremium,
               )
-            else
+            else if (isPremium)
               _ActivePremiumCard(onTap: onGoPremium),
             const SizedBox(height: 12),
             Text(
@@ -215,6 +194,124 @@ class _StatusChip extends StatelessWidget {
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SavingsLoadingCard extends StatelessWidget {
+  const _SavingsLoadingCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Container(
+      height: 218,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: theme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: theme.primary.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Icon(Icons.savings_outlined, color: theme.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Tes économies arrivent ici',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Scanne ta première facture pour obtenir un montant réel, pas une estimation décorative.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 14),
+          LinearProgressIndicator(
+            minHeight: 4,
+            backgroundColor: theme.surfaceTop,
+            valueColor: AlwaysStoppedAnimation(theme.primary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NextActionCard extends StatelessWidget {
+  const _NextActionCard({
+    required this.savings,
+    required this.bills,
+    required this.onShare,
+    required this.onScan,
+  });
+
+  final int savings;
+  final int bills;
+  final VoidCallback? onShare;
+  final VoidCallback onScan;
+
+  @override
+  Widget build(BuildContext context) {
+    if (savings > 0) {
+      return _SavingsHero(
+        savings: savings,
+        bills: bills,
+        onShare: onShare,
+        onScan: onScan,
+      );
+    }
+
+    final theme = context.faktTheme;
+    final firstScan = bills == 0;
+    return FaktCard(
+      tone: FaktCardTone.brand,
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FaktIconBadge(
+            icon: firstScan
+                ? Icons.document_scanner_outlined
+                : Icons.verified_rounded,
+            color: theme.primary,
+            size: 48,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            firstScan ? 'Commence par une facture' : 'Tout est sous contrôle',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            firstScan
+                ? 'Une photo suffit pour vérifier ton contrat et repérer une économie réelle.'
+                : '$bills facture${bills > 1 ? 's' : ''} suivie${bills > 1 ? 's' : ''}. Aucun potentiel d’économie détecté pour le moment.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 16),
+          FaktButton(
+            onPressed: onScan,
+            icon: Icons.document_scanner_outlined,
+            label: firstScan ? 'Scanner ma première facture' : 'Scanner une autre facture',
           ),
         ],
       ),
@@ -369,147 +466,6 @@ class _SavingsHero extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _InlineScanButton extends StatelessWidget {
-  const _InlineScanButton({required this.onScan});
-  final VoidCallback onScan;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: onScan,
-        icon: const Icon(Icons.document_scanner_outlined),
-        label: const Text('Scanner une autre facture'),
-      ),
-    );
-  }
-}
-
-class _JourneyCard extends StatelessWidget {
-  const _JourneyCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    const steps = [
-      (Icons.photo_camera_outlined, 'Capture'),
-      (Icons.insights_outlined, 'Verdict'),
-      (Icons.savings_outlined, 'Économie'),
-    ];
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.surfaceLow,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: theme.border),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < steps.length; i++) ...[
-            Expanded(
-              child: Column(
-                children: [
-                  Icon(steps[i].$1, color: i == 2 ? theme.primary : theme.muted, size: 21),
-                  const SizedBox(height: 7),
-                  Text(steps[i].$2, style: Theme.of(context).textTheme.labelLarge),
-                ],
-              ),
-            ),
-            if (i != steps.length - 1)
-              Icon(Icons.chevron_right_rounded, color: theme.borderStrong, size: 17),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _SpendingPreview extends StatelessWidget {
-  const _SpendingPreview({
-    required this.spending,
-    required this.isPremium,
-    required this.onGoPremium,
-  });
-
-  final SpendingSummary spending;
-  final bool isPremium;
-  final VoidCallback onGoPremium;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    final categories = spending.byCategory.take(3).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Ta vision budget', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 4),
-        Text(
-          'Les catégories qui pèsent le plus dans ton année.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: 10),
-        FaktCard(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Column(
-            children: [
-              for (final category in categories) ...[
-                _CategoryRow(category: category),
-                if (category != categories.last) Divider(color: theme.border, height: 18),
-              ],
-              if (!isPremium) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: onGoPremium,
-                    icon: const Icon(Icons.lock_outline_rounded, size: 16),
-                    label: const Text('Débloquer la vue complète'),
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({required this.category});
-  final CategorySpending category;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    final style = BillCategoryStyle.fromKey(category.category);
-    return Row(
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: style.color.withValues(alpha: .13),
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-          ),
-          child: Icon(style.icon, color: style.color, size: 17),
-        ),
-        const SizedBox(width: 10),
-        Expanded(child: Text(style.label, style: Theme.of(context).textTheme.bodyMedium)),
-        Text(
-          '${category.annualizedEstimate.round()} €',
-          style: TextStyle(color: theme.text, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(width: 4),
-        Text('/ an', style: Theme.of(context).textTheme.bodySmall),
-      ],
     );
   }
 }

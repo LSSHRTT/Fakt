@@ -168,6 +168,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
       subtitle: subtitle,
       icon: Icons.auto_awesome_rounded,
       tone: FaktSceneTone.premium,
+      showVisual: false,
       trailing: const FaktMascot(size: 72),
       footer: Wrap(
         spacing: 8,

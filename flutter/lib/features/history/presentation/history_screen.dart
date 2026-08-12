@@ -223,6 +223,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       'Retrouve tes contrats, observe leur trajectoire et reviens sur chaque décision importante.',
                   icon: Icons.timeline_rounded,
                   tone: FaktSceneTone.calm,
+                  showVisual: false,
                   footer: FaktSignalRail(
                     labels: ['Scan', 'Analyse', 'Suivi', 'Décision'],
                     active: 2,
@@ -240,6 +241,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: ExcludeSemantics(
                     child: FaktScene(
                       tone: FaktSceneTone.calm,
+                      showVisual: false,
                       minHeight: 0,
                       radius: AppRadius.lg,
                       padding: const EdgeInsets.all(AppSpace.lg),
