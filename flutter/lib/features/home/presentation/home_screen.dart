@@ -143,7 +143,7 @@ class HomeScreen extends StatelessWidget {
                 onShare: onShare,
                 onScan: onScan,
               ),
-            const SizedBox(height: 14),,
+            const SizedBox(height: 14),
             const SizedBox(height: 24),
             if (!isPremium && (savings > 0 || scansLeft == 0))
               _PremiumCard(
