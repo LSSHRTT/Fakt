@@ -186,7 +186,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
               onAction: () => context.push('/notifications'),
               actionIcon: Icons.notifications_none_rounded,
               actionTooltip: 'Notifications',
-              badge: alertCount,
+              badge: widget.alertCount,
             ),
             Expanded(child: content),
           ],
