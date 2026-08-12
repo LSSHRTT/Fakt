@@ -69,7 +69,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                           'Gratuit pour commencer. Premium pour tout automatiser.',
                     ),
                     const SizedBox(height: 12),
-                    FaktCard(child: _comparison()),
+                    FaktCard(child: _comparison(context)),
                     const SizedBox(height: 24),
                     const FaktSectionHeader(
                       eyebrow: 'Ton abonnement',
@@ -84,6 +84,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                             constraints.maxWidth < 350 ||
                             MediaQuery.textScalerOf(context).scale(1) > 1.15;
                         final month = _planCard(
+                          context,
                           'month',
                           '4,99 €',
                           'par mois',
@@ -91,6 +92,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                           null,
                         );
                         final year = _planCard(
+                          context,
                           'year',
                           '1,66 €',
                           'par mois',
@@ -115,7 +117,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                     ),
                     if (hasSavings) ...[
                       const SizedBox(height: 16),
-                      _roi(savings),
+                      _roi(context, savings),
                     ],
                     const SizedBox(height: 20),
                     FaktButton(
@@ -192,21 +194,22 @@ class _PaywallScreenState extends State<PaywallScreen> {
     );
   }
 
-  Widget _comparison() {
+  Widget _comparison(BuildContext context) {
+    final theme = context.faktTheme;
     Widget row(String label, Widget free, Widget prem, {bool last = false}) =>
         Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             border: last
                 ? null
-                : const Border(bottom: BorderSide(color: AppColors.border)),
+                : Border(bottom: BorderSide(color: theme.border)),
           ),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   label,
-                  style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                  style: TextStyle(color: theme.muted, fontSize: 12.5),
                 ),
               ),
               SizedBox(width: 64, child: Center(child: free)),
@@ -214,16 +217,16 @@ class _PaywallScreenState extends State<PaywallScreen> {
             ],
           ),
         );
-    const yes = Icon(Icons.check, color: AppColors.accent, size: 17);
+    final yes = Icon(Icons.check, color: theme.primary, size: 17);
     final no = Icon(
       Icons.close,
-      color: AppColors.muted.withValues(alpha: .5),
+      color: theme.muted.withValues(alpha: .5),
       size: 16,
     );
     Widget t(String s, {bool premium = false}) => Text(
       s,
       style: TextStyle(
-        color: premium ? AppColors.text : AppColors.muted,
+        color: premium ? theme.text : theme.muted,
         fontSize: 12.5,
         fontWeight: premium ? FontWeight.w700 : FontWeight.w500,
       ),
@@ -249,7 +252,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 child: Text(
                   'Premium',
                   style: TextStyle(
-                    color: AppColors.premium,
+                    color: theme.premium,
                     fontWeight: FontWeight.w800,
                     fontSize: 12,
                   ),
@@ -272,31 +275,33 @@ class _PaywallScreenState extends State<PaywallScreen> {
     );
   }
 
-  Widget _roi(int savings) => Container(
+  Widget _roi(BuildContext context, int savings) {
+    final theme = context.faktTheme;
+    return Container(
     padding: const EdgeInsets.all(13),
     decoration: BoxDecoration(
-      color: AppColors.accent.withValues(alpha: .10),
+      color: theme.primary.withValues(alpha: .10),
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: AppColors.accent.withValues(alpha: .3)),
+      border: Border.all(color: theme.primary.withValues(alpha: .3)),
     ),
     child: Row(
       children: [
-        const Icon(Icons.verified_outlined, color: AppColors.accent, size: 20),
+        Icon(Icons.verified_outlined, color: theme.primary, size: 20),
         const SizedBox(width: 10),
         Expanded(
           child: RichText(
             text: TextSpan(
-              style: const TextStyle(
-                color: AppColors.text,
+              style: TextStyle(
+                color: theme.text,
                 fontSize: 12.5,
                 height: 1.45,
               ),
               children: [
                 const TextSpan(text: 'Premium se rembourse '),
-                const TextSpan(
+                TextSpan(
                   text: 'dès ta 1ʳᵉ résiliation',
                   style: TextStyle(
-                    color: AppColors.accent,
+                    color: theme.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -311,14 +316,16 @@ class _PaywallScreenState extends State<PaywallScreen> {
       ],
     ),
   );
+  }
 
   Widget _trust() {
+    final theme = context.faktTheme;
     Widget item(IconData i, String s) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(i, color: AppColors.accent, size: 13),
+        Icon(i, color: theme.primary, size: 13),
         const SizedBox(width: 4),
-        Text(s, style: TextStyle(color: AppColors.muted, fontSize: 10.5)),
+        Text(s, style: TextStyle(color: theme.muted, fontSize: 10.5)),
       ],
     );
     return Wrap(
@@ -334,12 +341,14 @@ class _PaywallScreenState extends State<PaywallScreen> {
   }
 
   Widget _planCard(
+    BuildContext context,
     String id,
     String price,
     String per,
     String billed,
     String? ribbon,
   ) {
+    final theme = context.faktTheme;
     final active = _plan == id;
     return Pressable(
       onTap: () => setState(() => _plan = id),
@@ -350,21 +359,21 @@ class _PaywallScreenState extends State<PaywallScreen> {
           gradient: active
               ? LinearGradient(
                   colors: [
-                    AppColors.premium.withValues(alpha: .18),
-                    AppColors.premium.withValues(alpha: .04),
+                    theme.premium.withValues(alpha: .18),
+                    theme.premium.withValues(alpha: .04),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 )
               : null,
-          color: active ? null : AppColors.surfaceLow,
+          color: active ? null : theme.surfaceLow,
           border: Border.all(
-            color: active ? AppColors.premium : AppColors.border,
+            color: active ? theme.premium : theme.border,
             width: 1.5,
           ),
           borderRadius: BorderRadius.circular(AppRadius.lg),
           boxShadow: active
-              ? AppShadows.glow(AppColors.premium, strength: .16)
+              ? AppShadows.glow(theme.premium, strength: .16)
               : const [],
         ),
         child: Column(
@@ -377,16 +386,16 @@ class _PaywallScreenState extends State<PaywallScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.premium, AppColors.premiumDeep],
+                  gradient: LinearGradient(
+                    colors: [theme.premium, theme.premium.withValues(alpha: .78)],
                   ),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   ribbon ?? 'MEILLEURE OFFRE',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.onPremium,
+                  style: TextStyle(
+                    color: theme.onPremium,
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
                   ),
@@ -403,12 +412,12 @@ class _PaywallScreenState extends State<PaywallScreen> {
               ),
             ),
             const SizedBox(height: 3),
-            Text(per, style: TextStyle(color: AppColors.muted, fontSize: 11)),
+            Text(per, style: TextStyle(color: theme.muted, fontSize: 11)),
             const SizedBox(height: 5),
             Text(
               billed,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, fontSize: 10.5),
+              style: TextStyle(color: theme.muted, fontSize: 10.5),
             ),
           ],
         ),

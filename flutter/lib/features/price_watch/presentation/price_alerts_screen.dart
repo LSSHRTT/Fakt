@@ -126,14 +126,15 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Centre d’alertes')),
       body: FaktBackground(
         accent: AppColors.accent2,
         child: RefreshIndicator(
           onRefresh: _refresh,
-          color: AppColors.accent,
-          backgroundColor: AppColors.surfaceHigh,
+          color: theme.primary,
+          backgroundColor: theme.surfaceHigh,
           child: FutureBuilder<_HubData>(
             future: _future,
             builder: (context, snapshot) {

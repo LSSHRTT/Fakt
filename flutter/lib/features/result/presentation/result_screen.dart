@@ -41,12 +41,13 @@ class ResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     final c = comparison;
     final hasComparison = c.comparisonAvailable;
     final wellPositioned = c.isWellPositioned;
     final savings = c.savingsVsAvg ?? 0;
 
-    final accent = wellPositioned ? AppColors.accent2 : AppColors.accent;
+    final accent = wellPositioned ? theme.info : theme.primary;
 
     return Scaffold(
       appBar: AppBar(
@@ -112,7 +113,7 @@ class ResultScreen extends StatelessWidget {
                 wellPositioned: wellPositioned,
                 savings: savings,
                 percent: (c.annualCostUser != null && c.annualCostUser! > 0)
-                    ? (savings / c.annualCostUser! * 100).round().clamp(0, 99)
+                    ? (savings / c.annualCostUser! * 100).round().clamp(0, 99).toInt()
                     : 0,
                 eur: _eur,
               )
@@ -336,10 +337,11 @@ class _ResultActionDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.canvas.withValues(alpha: .98),
-        border: const Border(top: BorderSide(color: AppColors.border)),
+        color: theme.canvas.withValues(alpha: .98),
+        border: Border(top: BorderSide(color: theme.border)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: .35),
@@ -440,6 +442,7 @@ class _SavingsHeroState extends State<_SavingsHero>
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     final accent = widget.accent;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
@@ -451,7 +454,7 @@ class _SavingsHeroState extends State<_SavingsHero>
           colors: [
             accent.withValues(alpha: .22),
             accent.withValues(alpha: .07),
-            AppColors.surface.withValues(alpha: .96),
+            theme.surface.withValues(alpha: .96),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -623,6 +626,7 @@ class _ComparisonBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     final userValue = (user ?? 0).toDouble();
     final marketValue = (market ?? 0).toDouble();
     final maxValue = math.max(userValue, marketValue);
@@ -643,7 +647,7 @@ class _ComparisonBars extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.pill),
               child: Container(
                 height: 9,
-                color: AppColors.surfaceTop,
+                color: theme.surfaceTop,
                 alignment: Alignment.centerLeft,
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: fraction),
@@ -665,9 +669,9 @@ class _ComparisonBars extends StatelessWidget {
 
     return Column(
       children: [
-        bar('Toi', userFraction, AppColors.accent),
+        bar('Toi', userFraction, theme.primary),
         const SizedBox(height: 10),
-        bar('Marché', marketFraction, AppColors.accent2),
+        bar('Marché', marketFraction, theme.info),
       ],
     );
   }
@@ -685,7 +689,9 @@ class _CompareRow extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -694,7 +700,7 @@ class _CompareRow extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: strong ? AppColors.text : AppColors.muted,
+              color: strong ? theme.text : theme.muted,
               fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
@@ -705,7 +711,7 @@ class _CompareRow extends StatelessWidget {
             value,
             textAlign: TextAlign.right,
             style: TextStyle(
-              color: positive ? AppColors.accent : AppColors.text,
+              color: positive ? theme.primary : theme.text,
               fontWeight: strong || positive
                   ? FontWeight.w900
                   : FontWeight.w700,
@@ -716,6 +722,7 @@ class _CompareRow extends StatelessWidget {
       ],
     ),
   );
+  }
 }
 
 class _FactRow extends StatelessWidget {

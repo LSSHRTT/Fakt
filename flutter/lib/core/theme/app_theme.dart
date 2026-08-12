@@ -65,6 +65,14 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     required this.surface,
     required this.surfaceHigh,
     required this.border,
+    required this.borderStrong,
+    required this.surfaceTop,
+    required this.text,
+    required this.textSoft,
+    required this.muted,
+    required this.muted2,
+    required this.primary,
+    required this.onPrimary,
     required this.success,
     required this.info,
     required this.warning,
@@ -77,7 +85,15 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   final Color surfaceLow;
   final Color surface;
   final Color surfaceHigh;
+  final Color surfaceTop;
   final Color border;
+  final Color borderStrong;
+  final Color text;
+  final Color textSoft;
+  final Color muted;
+  final Color muted2;
+  final Color primary;
+  final Color onPrimary;
   final Color success;
   final Color info;
   final Color warning;
@@ -86,17 +102,25 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   final Color onPremium;
 
   static const dark = FaktTheme(
-    canvas: AppColors.canvas,
-    surfaceLow: AppColors.surfaceLow,
-    surface: AppColors.surface,
-    surfaceHigh: AppColors.surfaceHigh,
-    border: AppColors.border,
-    success: AppColors.success,
-    info: AppColors.info,
-    warning: AppColors.warning,
-    danger: AppColors.danger,
-    premium: AppColors.premium,
-    onPremium: AppColors.onPremium,
+    canvas: Color(0xFF0D1712),
+    surfaceLow: Color(0xFF15231B),
+    surface: Color(0xFF1A2B21),
+    surfaceHigh: const Color(0xFF20382A),
+    surfaceTop: const Color(0xFF2A4634),
+    border: const Color(0xFF2D4937),
+    borderStrong: const Color(0xFF41624C),
+    text: const Color(0xFFEAF5EC),
+    textSoft: const Color(0xFFB7CDBD),
+    muted: const Color(0xFF8DA595),
+    muted2: const Color(0xFF678071),
+    primary: const Color(0xFF62D69A),
+    onPrimary: const Color(0xFF06271A),
+    success: const Color(0xFF62D69A),
+    info: const Color(0xFF75C9A2),
+    warning: const Color(0xFFE9B45D),
+    danger: const Color(0xFFFF8D84),
+    premium: const Color(0xFFC5E36A),
+    onPremium: const Color(0xFF16220F),
   );
 
   @override
@@ -106,6 +130,14 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     Color? surface,
     Color? surfaceHigh,
     Color? border,
+    Color? borderStrong,
+    Color? surfaceTop,
+    Color? text,
+    Color? textSoft,
+    Color? muted,
+    Color? muted2,
+    Color? primary,
+    Color? onPrimary,
     Color? success,
     Color? info,
     Color? warning,
@@ -117,7 +149,15 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     surfaceLow: surfaceLow ?? this.surfaceLow,
     surface: surface ?? this.surface,
     surfaceHigh: surfaceHigh ?? this.surfaceHigh,
+    surfaceTop: surfaceTop ?? this.surfaceTop,
     border: border ?? this.border,
+    borderStrong: borderStrong ?? this.borderStrong,
+    text: text ?? this.text,
+    textSoft: textSoft ?? this.textSoft,
+    muted: muted ?? this.muted,
+    muted2: muted2 ?? this.muted2,
+    primary: primary ?? this.primary,
+    onPrimary: onPrimary ?? this.onPrimary,
     success: success ?? this.success,
     info: info ?? this.info,
     warning: warning ?? this.warning,
@@ -134,7 +174,15 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
       surfaceLow: Color.lerp(surfaceLow, other.surfaceLow, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
       surfaceHigh: Color.lerp(surfaceHigh, other.surfaceHigh, t)!,
+      surfaceTop: Color.lerp(surfaceTop, other.surfaceTop, t)!,
       border: Color.lerp(border, other.border, t)!,
+      borderStrong: Color.lerp(borderStrong, other.borderStrong, t)!,
+      text: Color.lerp(text, other.text, t)!,
+      textSoft: Color.lerp(textSoft, other.textSoft, t)!,
+      muted: Color.lerp(muted, other.muted, t)!,
+      muted2: Color.lerp(muted2, other.muted2, t)!,
+      primary: Color.lerp(primary, other.primary, t)!,
+      onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
       success: Color.lerp(success, other.success, t)!,
       info: Color.lerp(info, other.info, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
@@ -262,6 +310,14 @@ ThemeData _buildTheme(Brightness brightness) {
         surface: surface,
         surfaceHigh: surfaceHigh,
         border: border,
+        borderStrong: borderStrong,
+        surfaceTop: surfaceTop,
+        text: text,
+        textSoft: textSoft,
+        muted: muted,
+        muted2: muted2,
+        primary: primary,
+        onPrimary: onPrimary,
         success: primary,
         info: dark ? const Color(0xFF75C9A2) : AppColors.info,
         warning: dark ? const Color(0xFFE9B45D) : AppColors.warning,

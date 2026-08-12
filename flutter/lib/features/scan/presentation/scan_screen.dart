@@ -275,6 +275,7 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Widget _buildChoice() {
+    final theme = context.faktTheme;
     return Column(
       key: const ValueKey('scan-choice'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -282,21 +283,21 @@ class _ScanScreenState extends State<ScanScreen> {
         const SizedBox(height: 6),
         const Center(child: FaktMascot(size: 84)),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'Ajouter une facture',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: AppColors.text,
+            color: theme.text,
             fontSize: 22,
             fontWeight: FontWeight.w700,
             letterSpacing: -.4,
           ),
         ),
         const SizedBox(height: 7),
-        const Text(
+        Text(
           'Choisis la voie la plus simple. Chiffré, vérifiable, supprimable.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4),
+          style: TextStyle(color: theme.muted, fontSize: 13, height: 1.4),
         ),
         const SizedBox(height: 20),
         _ScanSourceCard(
@@ -315,9 +316,10 @@ class _ScanScreenState extends State<ScanScreen> {
           onTap: _importFile,
         ),
         const SizedBox(height: 20),
-        const FaktStepIndicator(
-          labels: ['Ajout', 'Lecture', 'Comparaison', 'Décision'],
+        FaktStepIndicator(
+          labels: const ['Ajout', 'Lecture', 'Comparaison', 'Décision'],
           current: 0,
+          color: theme.primary,
         ),
         const SizedBox(height: 16),
         const Wrap(
@@ -436,18 +438,19 @@ class _ScanSourceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Pressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: primary ? AppColors.surface : AppColors.surfaceLow,
+          color: primary ? theme.surface : theme.surfaceLow,
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(
             color: primary
-                ? AppColors.accent.withValues(alpha: .28)
-                : AppColors.border,
+                ? theme.primary.withValues(alpha: .28)
+                : theme.border,
           ),
         ),
         child: Row(
@@ -457,18 +460,18 @@ class _ScanSourceCard extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 color: primary
-                    ? AppColors.accent.withValues(alpha: .14)
-                    : AppColors.surfaceHigh,
+                    ? theme.primary.withValues(alpha: .14)
+                    : theme.surfaceHigh,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: primary
-                      ? AppColors.accent.withValues(alpha: .22)
-                      : AppColors.border,
+                      ? theme.primary.withValues(alpha: .22)
+                      : theme.border,
                 ),
               ),
               child: Icon(
                 icon,
-                color: primary ? AppColors.accent : AppColors.muted,
+                color: primary ? theme.primary : theme.muted,
                 size: 22,
               ),
             ),
@@ -482,7 +485,7 @@ class _ScanSourceCard extends StatelessWidget {
                       Text(
                         title,
                         style: const TextStyle(
-                          color: AppColors.text,
+                          color: theme.text,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -495,13 +498,13 @@ class _ScanSourceCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.accent.withValues(alpha: .12),
+                            color: theme.primary.withValues(alpha: .12),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             badge!,
                             style: const TextStyle(
-                              color: AppColors.accent,
+                              color: theme.primary,
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                             ),
@@ -514,16 +517,16 @@ class _ScanSourceCard extends StatelessWidget {
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      color: AppColors.muted,
+                      color: theme.muted,
                       fontSize: 12,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: AppColors.muted,
+              color: theme.muted,
               size: 18,
             ),
           ],
@@ -588,6 +591,7 @@ class _AnalyzingMascotState extends State<_AnalyzingMascot>
 
   Widget _ring(double phase) {
     final t = (_c.value + phase) % 1.0;
+    final theme = context.faktTheme;
     final size = 120 + t * 70;
     return Container(
       width: size,
@@ -595,7 +599,7 @@ class _AnalyzingMascotState extends State<_AnalyzingMascot>
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: AppColors.accent.withValues(alpha: (1 - t) * .45),
+          color: theme.primary.withValues(alpha: (1 - t) * .45),
           width: 2,
         ),
       ),

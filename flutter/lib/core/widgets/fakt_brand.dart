@@ -32,11 +32,16 @@ class FaktLogo extends StatelessWidget {
   final double size;
   const FaktLogo({super.key, this.size = 72});
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: _LogoPainter());
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size),
+        painter: _LogoPainter(context.faktTheme.primary),
+      );
 }
 
 class _LogoPainter extends CustomPainter {
+  _LogoPainter(this.color);
+
+  final Color color;
   static const _dark = Color(0xFF04130C);
   @override
   void paint(Canvas canvas, Size size) {
@@ -46,7 +51,7 @@ class _LogoPainter extends CustomPainter {
         Rect.fromLTWH(s * .04, s * .04, s * .92, s * .92),
         Radius.circular(s * .26),
       ),
-      Paint()..color = AppColors.accent,
+      Paint()..color = color,
     );
     final lens = Offset(s * .44, s * .44);
     canvas.drawCircle(
@@ -69,7 +74,8 @@ class _LogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _LogoPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// Mascotte : petit personnage menthe à ventre « € ».
@@ -77,11 +83,16 @@ class FaktMascot extends StatelessWidget {
   final double size;
   const FaktMascot({super.key, this.size = 108});
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: _MascotPainter());
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size),
+        painter: _MascotPainter(context.faktTheme.primary),
+      );
 }
 
 class _MascotPainter extends CustomPainter {
+  _MascotPainter(this.bodyColor);
+
+  final Color bodyColor;
   static const _dark = Color(0xFF0E1116);
   static const _cheek = Color(0xFFFF8AA0);
 
@@ -145,7 +156,7 @@ class _MascotPainter extends CustomPainter {
       ..cubicTo(u(37), u(105), u(21), u(91), u(21), u(65))
       ..cubicTo(u(21), u(46), u(33), u(27), u(60), u(27))
       ..close();
-    canvas.drawPath(body, Paint()..color = AppColors.accent);
+    canvas.drawPath(body, Paint()..color = bodyColor);
 
     // Ventre clair.
     canvas.drawOval(
@@ -228,7 +239,8 @@ class _MascotPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _MascotPainter oldDelegate) =>
+      oldDelegate.bodyColor != bodyColor;
 }
 
 /// Mascotte avec animation d'idle (flottement doux + léger balancement).
@@ -290,21 +302,113 @@ class FaktWordmark extends StatelessWidget {
   const FaktWordmark({super.key, this.fontSize = 32});
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Text.rich(
       TextSpan(
         style: TextStyle(
           fontSize: fontSize,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.5,
-          color: AppColors.text,
+          color: theme.text,
         ),
-        children: const [
-          TextSpan(text: 'MyFakt'),
+        children: [
+          const TextSpan(text: 'MyFakt'),
           TextSpan(
             text: '.',
-            style: TextStyle(color: AppColors.accent),
+            style: TextStyle(color: theme.primary),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// En-tête de marque stable utilisé par l'accueil et les écrans principaux.
+/// Le logo reste toujours le même : seul le contraste s'adapte au thème actif.
+class FaktBrandHeader extends StatelessWidget {
+  const FaktBrandHeader({
+    super.key,
+    this.onAction,
+    this.actionIcon = Icons.account_circle_outlined,
+    this.actionTooltip = 'Ouvrir ton espace',
+    this.status,
+    this.badge = 0,
+  });
+
+  final VoidCallback? onAction;
+  final IconData actionIcon;
+  final String actionTooltip;
+  final String? status;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return SizedBox(
+      height: 64,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            FaktLogo(size: 34),
+            const SizedBox(width: 10),
+            FaktWordmark(fontSize: 19),
+            if (status != null) ...[
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: theme.surfaceHigh,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  border: Border.all(color: theme.border),
+                ),
+                child: Text(
+                  status!,
+                  style: TextStyle(
+                    color: theme.primary,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .4,
+                  ),
+                ),
+              ),
+            ],
+            const Spacer(),
+            if (onAction != null)
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    tooltip: actionTooltip,
+                    onPressed: onAction,
+                    icon: Icon(actionIcon, color: theme.textSoft),
+                  ),
+                  if (badge > 0)
+                    Positioned(
+                      right: 4,
+                      top: 5,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: theme.danger,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Text(
+                          badge > 9 ? '9+' : '$badge',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: theme.onPrimary,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }

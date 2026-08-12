@@ -265,20 +265,7 @@ class FaktCard extends StatelessWidget {
       ),
       FaktCardTone.brand => (
         context.faktTheme.surface,
-        AppColors.accent.withValues(alpha: .36),
-        LinearGradient(
-          colors: [
-            AppColors.accentSoft,
-            context.faktTheme.surface.withValues(alpha: .98),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        AppShadows.glow(AppColors.accent, strength: .10),
-      ),
-      FaktCardTone.premium => (
-        context.faktTheme.surface,
-        AppColors.premium.withValues(alpha: .42),
+        context.faktTheme.primary.withValues(alpha: .36),
         LinearGradient(
           colors: [
             context.faktTheme.surfaceHigh,
@@ -287,14 +274,27 @@ class FaktCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        AppShadows.glow(AppColors.premium, strength: .10),
+        AppShadows.glow(context.faktTheme.primary, strength: .10),
+      ),
+      FaktCardTone.premium => (
+        context.faktTheme.surface,
+        context.faktTheme.premium.withValues(alpha: .42),
+        LinearGradient(
+          colors: [
+            context.faktTheme.surfaceHigh,
+            context.faktTheme.surface.withValues(alpha: .98),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        AppShadows.glow(context.faktTheme.premium, strength: .10),
       ),
       FaktCardTone.danger => (
         context.faktTheme.surface,
-        AppColors.danger.withValues(alpha: .32),
+        context.faktTheme.danger.withValues(alpha: .32),
         LinearGradient(
           colors: [
-            AppColors.danger.withValues(alpha: .08),
+            context.faktTheme.danger.withValues(alpha: .08),
             context.faktTheme.surface.withValues(alpha: .98),
           ],
         ),
@@ -353,11 +353,10 @@ class FaktSectionHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (eyebrow != null) ...[
-                Text(
+              if (eyebrow != null) ...[                  Text(
                   eyebrow!.toUpperCase(),
-                  style: const TextStyle(
-                    color: AppColors.accentMuted,
+                  style: TextStyle(
+                    color: context.faktTheme.primary,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.2,
@@ -535,16 +534,17 @@ class FaktButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final action = loading ? null : onPressed;
+    final theme = context.faktTheme;
     final spinner = SizedBox(
       width: 20,
       height: 20,
       child: CircularProgressIndicator(
         strokeWidth: 2.2,
         color: tone == FaktButtonTone.premium
-            ? AppColors.onPremium
+            ? theme.onPremium
             : tone == FaktButtonTone.primary
-            ? AppColors.onAccent
-            : AppColors.text,
+            ? theme.onPrimary
+            : theme.text,
       ),
     );
     final child = loading
@@ -566,10 +566,10 @@ class FaktButton extends StatelessWidget {
     }
 
     final (background, foreground) = switch (tone) {
-      FaktButtonTone.primary => (AppColors.accent, AppColors.onAccent),
-      FaktButtonTone.premium => (AppColors.premium, AppColors.onPremium),
-      FaktButtonTone.danger => (AppColors.danger, AppColors.canvas),
-      FaktButtonTone.secondary => (AppColors.surface, AppColors.text),
+      FaktButtonTone.primary => (theme.primary, theme.onPrimary),
+      FaktButtonTone.premium => (theme.premium, theme.onPremium),
+      FaktButtonTone.danger => (theme.danger, theme.canvas),
+      FaktButtonTone.secondary => (theme.surface, theme.text),
     };
     return FilledButton(
       onPressed: action,
@@ -658,8 +658,8 @@ class FaktSettingsGroup extends StatelessWidget {
           padding: const EdgeInsets.only(left: 4, bottom: AppSpace.sm),
           child: Text(
             title.toUpperCase(),
-            style: const TextStyle(
-              color: AppColors.muted,
+            style: TextStyle(
+              color: context.faktTheme.muted,
               fontSize: 10.5,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.2,

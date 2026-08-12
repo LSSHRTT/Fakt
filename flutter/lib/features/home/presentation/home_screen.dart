@@ -1,33 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/engagement/retention_counter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
-import '../../../core/engagement/retention_counter.dart';
+import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/pressable.dart';
-import '../../../core/widgets/reveal.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../data/dashboard_repository.dart';
 import '../domain/spending_summary.dart';
 
+/// Accueil de Fakt : une seule décision visible à la fois, scanner puis agir.
+/// `embedded` permet au shell de fournir la navigation basse sans empiler deux
+/// Scaffold, tandis que les tests et les deep-links peuvent encore afficher
+/// l'écran seul.
 class HomeScreen extends StatelessWidget {
-  final DashboardSummary? summary;
-  final VoidCallback onScan;
-  final VoidCallback onGoPremium;
-  final VoidCallback? onMenu;
-  final bool persistentScan;
-  final bool isPremium;
-  final int scansLeft;
-  final int loyaltyDays;
-  final Future<void> Function()? onRefresh;
-  final VoidCallback? onAlerts;
-  final int alertCount;
-  final int streak;
-  final VoidCallback? onShare;
   const HomeScreen({
     super.key,
     required this.onScan,
     required this.onGoPremium,
+    this.embedded = false,
     this.onMenu,
     this.persistentScan = false,
     this.summary,
@@ -41,226 +33,376 @@ class HomeScreen extends StatelessWidget {
     this.onShare,
   });
 
+  final DashboardSummary? summary;
+  final VoidCallback onScan;
+  final VoidCallback onGoPremium;
+  final bool embedded;
+  final VoidCallback? onMenu;
+  final bool persistentScan;
+  final bool isPremium;
+  final int scansLeft;
+  final int loyaltyDays;
+  final Future<void> Function()? onRefresh;
+  final VoidCallback? onAlerts;
+  final int alertCount;
+  final int streak;
+  final VoidCallback? onShare;
+
   @override
   Widget build(BuildContext context) {
+    final shell = _content(context);
+    if (embedded) {
+      return SafeArea(
+        top: true,
+        bottom: false,
+        child: Column(
+          children: [
+            _brandHeader(context),
+            Expanded(child: shell),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(64),
+        child: _brandHeader(context),
+      ),
+      body: shell,
+    );
+  }
+
+  Widget _brandHeader(BuildContext context) {
+    return FaktBrandHeader(
+      status: isPremium ? 'PREMIUM' : 'GRATUIT',
+      onAction: onMenu ?? onAlerts,
+      actionIcon: onMenu == null
+          ? Icons.notifications_none_rounded
+          : Icons.account_circle_outlined,
+      actionTooltip: onMenu == null
+          ? 'Surveillance des prix'
+          : 'Ouvrir ton espace',
+      badge: alertCount,
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final theme = context.faktTheme;
     final savings = (summary?.totalSavings ?? 0).round();
     final bills = summary?.billCount ?? 0;
     final firstName = summary?.firstName;
     final spending = summary?.spending;
 
-    final theme = context.faktTheme;
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 54,
-        title: Row(
+    return FaktBackground(
+      child: RefreshIndicator(
+        onRefresh: onRefresh ?? () async {},
+        color: theme.primary,
+        backgroundColor: theme.surface,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, embedded ? 128 : 32),
           children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: Center(
-                child: Text(
-                  '€',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onPrimary,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
+            Text(
+              firstName == null ? 'Bonjour.' : 'Bonjour $firstName.',
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
-            const SizedBox(width: 10),
-            const Text(
-              'Fakt.',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 17,
-                letterSpacing: -.3,
-              ),
+            const SizedBox(height: 4),
+            Text(
+              'Une photo suffit pour savoir où tu peux payer moins.',
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: theme.surfaceHigh,
-
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: theme.border),
-              ),
-              child: Text(
-                isPremium ? 'PREMIUM' : 'GRATUIT',
-                style: TextStyle(
-                  color: isPremium ? AppColors.premium : AppColors.muted,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: .4,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          if (onMenu != null)
-            IconButton(
-              tooltip: 'Ouvrir le menu',
-              onPressed: onMenu,
-              icon: const Icon(Icons.menu_rounded),
-            )
-          else if (onAlerts != null)
-            _AlertsBell(count: alertCount, onTap: onAlerts!),
-          const SizedBox(width: 4),
-        ],
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: persistentScan
-          ? SafeArea(
-              minimum: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: onScan,
-                  icon: const Icon(Icons.document_scanner_outlined),
-                  label: const Text('Scanner une facture'),
-                ),
-              ),
-            )
-          : null,
-      body: FaktBackground(
-        child: SafeArea(
-          top: false,
-          child: RefreshIndicator(
-            onRefresh: onRefresh ?? () async {},
-            color: Theme.of(context).colorScheme.primary,
-            backgroundColor: theme.surfaceHigh,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-              // Le bouton flottant du shell recouvre le bas : on garde une
-              // marge de lecture confortable sans dupliquer le CTA.
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                ...staggered([
-                // Header éditorial — pas de gros eyebrow pill
-                Text(
-                  firstName == null ? 'Bonjour.' : 'Bonjour $firstName.',
-                  style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -.5,
-                    height: 1.05,
-                  ),
+                _StatusChip(
+                  icon: Icons.verified_user_outlined,
+                  label: loyaltyLabel(loyaltyDays),
+                  color: theme.primary,
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Ton copilote factures. Une photo, un verdict, une économie.',
-                  style: TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 13.5,
-                    height: 1.4,
+                if (streak >= 2)
+                  _StatusChip(
+                    icon: Icons.local_fire_department_rounded,
+                    label: streakLabel(streak),
+                    color: theme.premium,
                   ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _LoyaltyChip(days: loyaltyDays),
-                    if (streak >= 2) _StreakChip(streak: streak),
-                    if (!isPremium && scansLeft >= 0)
-                      FaktPill(
-                        icon: scansLeft == 0
-                            ? Icons.lock_outline_rounded
-                            : Icons.bolt_rounded,
-                        label: scansLeft == 0
-                            ? 'Quota atteint'
-                            : '$scansLeft scan${scansLeft > 1 ? 's' : ''} restant${scansLeft > 1 ? 's' : ''}',
-                        color: scansLeft == 0
-                            ? AppColors.premium
-                            : AppColors.muted,
-                        compact: true,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                if (summary == null)
-                  Skeleton(
-                    height: 196,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                  )
-                else
-                  _DashCard(savings: savings, bills: bills, onShare: onShare),
-                const SizedBox(height: 12),
-                if (onMenu == null && !persistentScan)
-                  SizedBox(
-                    height: 52,
-                    child: FilledButton.icon(
-                      onPressed: onScan,
-                      icon: const Icon(Icons.document_scanner_outlined, size: 18),
-                      label: const Text('Scanner une facture'),
-                    ),
+                if (!isPremium && scansLeft >= 0)
+                  _StatusChip(
+                    icon: scansLeft == 0
+                        ? Icons.lock_outline_rounded
+                        : Icons.bolt_rounded,
+                    label: scansLeft == 0
+                        ? 'Quota atteint'
+                        : '$scansLeft scan${scansLeft > 1 ? 's' : ''} restant${scansLeft > 1 ? 's' : ''}',
+                    color: scansLeft == 0 ? theme.premium : theme.muted,
                   ),
-                // Le CTA persistant du shell reste la seule action principale.
-                const SizedBox(height: 8),
-                const Center(
-                  child: Text(
-                    'PDF ou photo · chiffré · supprimable à tout moment',
-                    style: TextStyle(color: AppColors.muted2, fontSize: 11.5),
-                  ),
-                ),
-                const SizedBox(height: 22),
-                _ScanJourney(theme: theme),
-                if (spending != null && !spending.isEmpty) ...[
-                  const SizedBox(height: 22),
-                  FaktSectionHeader(
-                    eyebrow: 'Vue annuelle',
-                    title: 'Dépenses estimées',
-                    subtitle: 'Annualisé à partir de tes factures.',
-                  ),
-                  const SizedBox(height: 10),
-                  _SpendingCard(
-                    spending: spending,
-                    isPremium: isPremium,
-                    onGoPremium: onGoPremium,
-                  ),
-                ],
-                const SizedBox(height: 22),
-                FaktSectionHeader(
-                  eyebrow: 'Surveillance',
-                  title: 'Ne rate plus une hausse',
-                  trailing: TextButton(
-                    onPressed: onGoPremium,
-                    child: const Text('Voir Premium'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _PromoBanner(onTap: onGoPremium),
-                ]),
-                const SizedBox(height: 96),
               ],
             ),
-          ),
+            const SizedBox(height: 18),
+            if (summary == null)
+              Skeleton(
+                height: 218,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+              )
+            else
+              _SavingsHero(
+                savings: savings,
+                bills: bills,
+                onShare: onShare,
+                onScan: onScan,
+              ),
+            const SizedBox(height: 14),
+            if (!embedded && !persistentScan) _InlineScanButton(onScan: onScan),
+            const SizedBox(height: 14),
+            _JourneyCard(),
+            if (spending != null && !spending.isEmpty) ...[
+              const SizedBox(height: 24),
+              _SpendingPreview(
+                spending: spending,
+                isPremium: isPremium,
+                onGoPremium: onGoPremium,
+              ),
+            ],
+            const SizedBox(height: 24),
+            if (!isPremium)
+              _PremiumCard(
+                savings: savings,
+                onTap: onGoPremium,
+              )
+            else
+              _ActivePremiumCard(onTap: onGoPremium),
+            const SizedBox(height: 12),
+            Text(
+              'Tes données restent privées, chiffrées et supprimables à tout moment.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _ScanJourney extends StatelessWidget {
-  const _ScanJourney({required this.theme});
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.icon, required this.label, required this.color});
 
-  final FaktTheme theme;
+  final IconData icon;
+  final String label;
+  final Color color;
+
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .11),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: color.withValues(alpha: .24)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: color == theme.muted ? theme.textSoft : color,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SavingsHero extends StatelessWidget {
+  const _SavingsHero({
+    required this.savings,
+    required this.bills,
+    required this.onShare,
+    required this.onScan,
+  });
+
+  final int savings;
+  final int bills;
+  final VoidCallback? onShare;
+  final VoidCallback onScan;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    final progress = bills == 0
+        ? 0.0
+        : (bills / 5).clamp(.08, 1.0).toDouble();
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [theme.surfaceHigh, theme.surface],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: theme.primary.withValues(alpha: .30)),
+        boxShadow: AppShadows.glow(theme.primary, strength: .10),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -35,
+            top: -42,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: theme.primary.withValues(alpha: .09),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'TON POTENTIEL D’ÉCONOMIE',
+                      style: TextStyle(
+                        color: theme.primary,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                    const Spacer(),
+                    Icon(Icons.auto_graph_rounded, color: theme.primary, size: 20),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '$savings €',
+                      style: TextStyle(
+                        color: theme.text,
+                        fontSize: 42,
+                        height: 1,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1.8,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text('/ an', style: Theme.of(context).textTheme.bodyMedium),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  bills == 0
+                      ? 'Scanne ta première facture pour obtenir un verdict concret.'
+                      : '$bills facture${bills > 1 ? 's' : ''} analysée${bills > 1 ? 's' : ''} · estimation basée sur tes données',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 5,
+                    backgroundColor: theme.surfaceTop,
+                    valueColor: AlwaysStoppedAnimation(theme.primary),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: onScan,
+                        icon: const Icon(Icons.document_scanner_outlined, size: 18),
+                        label: const Text('Scanner maintenant'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(46),
+                        ),
+                      ),
+                    ),
+                    if (savings > 0 && onShare != null) ...[
+                      const SizedBox(width: 8),
+                      IconButton.filledTonal(
+                        tooltip: 'Partager mes économies',
+                        onPressed: onShare,
+                        icon: const Icon(Icons.ios_share_rounded, size: 18),
+                      ),
+                    ],
+                  ],
+                ),
+                if (savings > 0 && onShare != null) ...[
+                  const SizedBox(height: 10),
+                  InkWell(
+                    onTap: onShare,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Text(
+                        'Partager mes économies',
+                        style: TextStyle(
+                          color: theme.textSoft,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InlineScanButton extends StatelessWidget {
+  const _InlineScanButton({required this.onScan});
+  final VoidCallback onScan;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: onScan,
+        icon: const Icon(Icons.document_scanner_outlined),
+        label: const Text('Scanner une autre facture'),
+      ),
+    );
+  }
+}
+
+class _JourneyCard extends StatelessWidget {
+  const _JourneyCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     const steps = [
-      (Icons.photo_camera_outlined, 'Scanne', '1 tap'),
-      (Icons.receipt_long_outlined, 'Lis', 'montant & contrat'),
-      (Icons.tune_rounded, 'Compare', 'vs marché'),
+      (Icons.photo_camera_outlined, 'Capture'),
+      (Icons.insights_outlined, 'Verdict'),
+      (Icons.savings_outlined, 'Économie'),
     ];
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.surfaceLow,
         borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -272,39 +414,14 @@ class _ScanJourney extends StatelessWidget {
             Expanded(
               child: Column(
                 children: [
-                  Icon(
-                    steps[i].$1,
-                    color: i == 2 ? AppColors.accent : AppColors.muted,
-                    size: 20,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    steps[i].$2,
-                    style: const TextStyle(
-                      color: AppColors.text,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    steps[i].$3,
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 11,
-                    ),
-                  ),
+                  Icon(steps[i].$1, color: i == 2 ? theme.primary : theme.muted, size: 21),
+                  const SizedBox(height: 7),
+                  Text(steps[i].$2, style: Theme.of(context).textTheme.labelLarge),
                 ],
               ),
             ),
             if (i != steps.length - 1)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 18),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.borderStrong,
-                  size: 16,
-                ),
-              ),
+              Icon(Icons.chevron_right_rounded, color: theme.borderStrong, size: 17),
           ],
         ],
       ),
@@ -312,532 +429,176 @@ class _ScanJourney extends StatelessWidget {
   }
 }
 
-class _AlertsBell extends StatelessWidget {
-  final int count;
-  final VoidCallback onTap;
-  const _AlertsBell({required this.count, required this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        IconButton(
-          tooltip: 'Surveillance des prix',
-          onPressed: onTap,
-          icon: const Icon(Icons.notifications_none_rounded, size: 22),
-        ),
-        if (count > 0)
-          Positioned(
-            right: 6,
-            top: 6,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-              constraints: const BoxConstraints(minWidth: 16),
-              decoration: BoxDecoration(
-                color: AppColors.danger,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                count > 9 ? '9+' : '$count',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _StreakChip extends StatelessWidget {
-  final int streak;
-  const _StreakChip({required this.streak});
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceHigh,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.premium.withValues(alpha: .34)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.local_fire_department_rounded,
-            color: AppColors.premium,
-            size: 14,
-          ),
-          const SizedBox(width: 5),
-          Text(
-            streakLabel(streak),
-            style: const TextStyle(
-              color: AppColors.premium,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LoyaltyChip extends StatelessWidget {
-  final int days;
-  const _LoyaltyChip({required this.days});
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.verified_user_outlined,
-            color: AppColors.muted,
-            size: 14,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            loyaltyLabel(days),
-            style: const TextStyle(
-              color: AppColors.textSoft,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DashCard extends StatelessWidget {
-  final int savings;
-  final int bills;
-  final VoidCallback? onShare;
-  const _DashCard({required this.savings, required this.bills, this.onShare});
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = bills == 0 ? 0.0 : (bills / 5).clamp(0.08, 1.0);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(height: 2, color: AppColors.accent),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.accent.withValues(alpha: .12),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: AppColors.accent.withValues(alpha: .22),
-                          ),
-                        ),
-                        child: const Text(
-                          'ÉCONOMIES / AN',
-                          style: TextStyle(
-                            color: AppColors.accent,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: .5,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      if (savings > 0)
-                        const Text(
-                          'estimation TTC',
-                          style: TextStyle(
-                            color: AppColors.muted2,
-                            fontSize: 11,
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        '$savings €',
-                        style: const TextStyle(
-                          color: AppColors.text,
-                          fontSize: 38,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -1.2,
-                          height: 1,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        '/ an',
-                        style: TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    bills == 0
-                        ? 'Scanne ta première facture pour estimer.'
-                        : '$bills facture${bills > 1 ? 's' : ''} analysée${bills > 1 ? 's' : ''} · calcul vs prix marché',
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 12.5,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 4,
-                      backgroundColor: AppColors.surfaceHigh,
-                      valueColor: const AlwaysStoppedAnimation(
-                        AppColors.accent,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        bills == 0
-                            ? 'À découvrir'
-                            : '${(progress * 100).round()}% exploré',
-                        style: const TextStyle(
-                          color: AppColors.muted2,
-                          fontSize: 11,
-                        ),
-                      ),
-                      Text(
-                        bills == 0
-                            ? '5 catégories suivies'
-                            : 'Objectif : 5 catégories',
-                        style: const TextStyle(
-                          color: AppColors.muted2,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (savings > 0 && onShare != null) ...[
-                    const SizedBox(height: 12),
-                    const Divider(height: 1, color: AppColors.border),
-                    const SizedBox(height: 10),
-                    InkWell(
-                      onTap: onShare,
-                      borderRadius: BorderRadius.circular(8),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.ios_share_rounded,
-                            size: 14,
-                            color: AppColors.muted,
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            'Partager mes économies',
-                            style: TextStyle(
-                              color: AppColors.textSoft,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SpendingCard extends StatelessWidget {
-  final SpendingSummary spending;
-  final bool isPremium;
-  final VoidCallback onGoPremium;
-  const _SpendingCard({
+class _SpendingPreview extends StatelessWidget {
+  const _SpendingPreview({
     required this.spending,
     required this.isPremium,
     required this.onGoPremium,
   });
 
+  final SpendingSummary spending;
+  final bool isPremium;
+  final VoidCallback onGoPremium;
+
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final top = spending.byCategory.take(4).toList();
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final categories = spending.byCategory.take(3).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Ta vision budget', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 4),
+        Text(
+          'Les catégories qui pèsent le plus dans ton année.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 10),
+        FaktCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
             children: [
-              const Icon(
-                Icons.table_rows_outlined,
-                color: AppColors.muted,
-                size: 16,
-              ),
-              const SizedBox(width: 6),
-              const Expanded(
-                child: Text(
-                  'Détail par catégorie',
-                  style: TextStyle(
-                    color: AppColors.textSoft,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (!isPremium)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.lock_outline_rounded,
-                        color: AppColors.muted,
-                        size: 10,
-                      ),
-                      SizedBox(width: 4),
-                      Text(
-                        'Premium',
-                        style: TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Estimation annualisée à partir de tes factures.',
-            style: TextStyle(color: AppColors.muted2, fontSize: 11.5),
-          ),
-          const SizedBox(height: 12),
-          Stack(
-            children: [
-              Column(children: top.map((c) => _row(c)).toList()),
-              if (!isPremium)
-                Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          AppColors.surfaceLow.withValues(alpha: .0),
-                          AppColors.surfaceLow.withValues(alpha: .92),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (isPremium) ...[
-            const Divider(height: 20, color: AppColors.border),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Total estimé',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-                Text(
-                  '${spending.totalAnnualized.round()} € / an',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: AppColors.text,
+              for (final category in categories) ...[
+                _CategoryRow(category: category),
+                if (category != categories.last) Divider(color: theme.border, height: 18),
+              ],
+              if (!isPremium) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: onGoPremium,
+                    icon: const Icon(Icons.lock_outline_rounded, size: 16),
+                    label: const Text('Débloquer la vue complète'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)),
                   ),
                 ),
               ],
-            ),
-          ] else ...[
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: onGoPremium,
-                icon: const Icon(Icons.workspace_premium_rounded, size: 16),
-                label: const Text('Débloquer le détail'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(42),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
+            ],
+          ),
+        ),
+      ],
     );
   }
+}
 
-  Widget _row(CategorySpending c) {
-    final style = BillCategoryStyle.fromKey(c.category);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              color: style.color.withValues(alpha: .12),
-              borderRadius: BorderRadius.circular(7),
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({required this.category});
+  final CategorySpending category;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    final style = BillCategoryStyle.fromKey(category.category);
+    return Row(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: style.color.withValues(alpha: .13),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
+          child: Icon(style.icon, color: style.color, size: 17),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Text(style.label, style: Theme.of(context).textTheme.bodyMedium)),
+        Text(
+          '${category.annualizedEstimate.round()} €',
+          style: TextStyle(color: theme.text, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(width: 4),
+        Text('/ an', style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
+class _PremiumCard extends StatelessWidget {
+  const _PremiumCard({required this.savings, required this.onTap});
+  final int savings;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [theme.premium.withValues(alpha: .28), theme.surfaceHigh],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(color: theme.premium.withValues(alpha: .42)),
+          boxShadow: AppShadows.glow(theme.premium, strength: .08),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: theme.premium.withValues(alpha: .20),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Icon(Icons.workspace_premium_rounded, color: theme.premium, size: 25),
             ),
-            child: Icon(style.icon, color: style.color, size: 15),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              style.label,
-              style: const TextStyle(fontSize: 13, color: AppColors.textSoft),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Passe en mode automatique', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 3),
+                  Text(
+                    savings > 0
+                        ? 'Protège les $savings € déjà repérés avec la surveillance 24/7.'
+                        : 'Alertes, scans illimités et suivi de tes contrats.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
-          ),
-          Text(
-            '${c.annualizedEstimate.round()} €',
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-              color: AppColors.text,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(width: 4),
-          const Text(
-            '/ an',
-            style: TextStyle(color: AppColors.muted2, fontSize: 11),
-          ),
-        ],
+            Icon(Icons.arrow_forward_rounded, color: theme.premium),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _PromoBanner extends StatelessWidget {
+class _ActivePremiumCard extends StatelessWidget {
+  const _ActivePremiumCard({required this.onTap});
   final VoidCallback onTap;
-  const _PromoBanner({required this.onTap});
+
   @override
   Widget build(BuildContext context) {
-    return Pressable(
+    final theme = context.faktTheme;
+    return FaktCard(
+      tone: FaktCardTone.brand,
+      padding: const EdgeInsets.all(16),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceHigh,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.premium.withValues(alpha: .26)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: AppColors.premium.withValues(alpha: .14),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: const Icon(
-                Icons.radar_rounded,
-                color: AppColors.premium,
-                size: 20,
-              ),
+      child: Row(
+        children: [
+          Icon(Icons.verified_rounded, color: theme.primary, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Premium est actif', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text('Tout est débloqué. Continue à surveiller tes contrats.', style: Theme.of(context).textTheme.bodySmall),
+              ],
             ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Surveillance auto',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
-                      color: AppColors.text,
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Alerte si un tarif grimpe. Sans bruit, utile.',
-                    style: TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 12,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.muted,
-              size: 20,
-            ),
-          ],
-        ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: theme.primary),
+        ],
       ),
     );
   }

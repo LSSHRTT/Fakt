@@ -4,18 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../core/share/share_messages.dart';
-
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/theme_controller.dart';
 import '../../../core/billing/billing_service.dart';
-import '../../../core/notifications/notification_service.dart';
-import '../../../core/notifications/notification_priming.dart';
-import '../../../core/notifications/notification_prefs.dart';
-import '../../../core/notifications/push_token_service.dart';
 import '../../../core/engagement/engagement_nudges.dart';
 import '../../../core/engagement/engagement_service.dart';
+import '../../../core/notifications/notification_prefs.dart';
+import '../../../core/notifications/notification_priming.dart';
+import '../../../core/notifications/notification_service.dart';
+import '../../../core/notifications/push_token_service.dart';
 import '../../../core/premium/premium_service.dart';
+import '../../../core/share/share_messages.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/theme_controller.dart';
 import '../../../core/usage/usage_limits.dart' show kFreeScansPerMonth;
 import '../../../core/usage/usage_service.dart';
 import '../../account/data/account_repository.dart';
@@ -27,11 +26,11 @@ import '../../home/presentation/home_screen.dart';
 import '../../premium/presentation/paywall_screen.dart';
 import '../../price_watch/data/price_alerts_repository.dart';
 
-/// Coque principale : un accueil unique centré sur le scan. Les fonctions
-/// secondaires restent accessibles depuis un menu compact pour ne pas diluer
-/// la décision principale (scanner puis économiser).
+/// Coque principale : les destinations sont visibles en bas et l'action Scan
+/// reste au centre, toujours disponible et immédiatement compréhensible.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
+
   @override
   State<MainShell> createState() => _MainShellState();
 }
@@ -40,34 +39,28 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   final _dash = DashboardRepository();
   final _account = AccountRepository();
   final _export = ExportRepository();
+  final _alerts = PriceAlertsRepository();
+
   DashboardSummary? _summary;
   bool _isPremium = false;
-  int _scansLeft = kFreeScansPerMonth; // -1 = illimité (premium)
-  int _loyaltyDays = 0; // jours depuis la 1ʳᵉ ouverture (rétention)
-  int _alertCount = 0; // alertes de surveillance non lues (badge)
-  int _streak = 0; // série de scans en cours
-  bool _openingFlowDone =
-      false; // vrai une fois les interruptions d'ouverture passées
-  final _alerts = PriceAlertsRepository();
+  int _scansLeft = kFreeScansPerMonth;
+  int _loyaltyDays = 0;
+  int _alertCount = 0;
+  int _streak = 0;
+  int _selectedIndex = 0;
+  bool _openingFlowDone = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _initBilling();
-    // Flux d'OUVERTURE séquencé : on ne montre qu'une interruption à la fois
-    // (priming/relance Réglages puis deep-link), et on n'autorise les pop-ups
-    // de _load (jalon, relance scan) qu'une fois ce flux terminé — évite deux
-    // modales superposées au 1er lancement.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         if (!mounted) return;
         await NotificationPriming.maybePrime(context);
-        // Relance douce vers les Réglages si l'utilisateur avait accepté mais que
-        // la permission système est en fait coupée (sinon no-op).
         if (mounted) await NotificationPriming.maybeNudgeToSettings(context);
         if (!mounted) return;
-        // Deep-link : app lancée à froid via un tap de notification locale ou APNs.
         final route =
             NotificationService.instance.consumeLaunchRoute() ??
             PushTokenService.instance.consumeLaunchRoute();
@@ -76,8 +69,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         _openingFlowDone = true;
       }
     });
-    // Au retour de session : actualise le fuseau, synchronise les préférences,
-    // nettoie les anciens digests locaux et réactive le token APNs.
     unawaited(_syncNotificationContext());
     _load();
   }
@@ -95,22 +86,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
   }
 
-  /// Démarre l'écoute des achats intégrés. Un achat abouti est validé par le
-  /// webhook (bascule is_premium) puis on rafraîchit l'UI.
   void _initBilling() {
     final billing = BillingService.instance;
     billing.onPremiumGranted = () {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bienvenue dans Premium ! 🎉 Tout est débloqué.'),
-        ),
+        const SnackBar(content: Text('Bienvenue dans Premium ! 🎉 Tout est débloqué.')),
       );
-      _load(); // relit is_premium + quotas
+      _load();
     };
-    billing.onError = (msg) {
+    billing.onError = (message) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     };
     billing.start();
   }
@@ -124,45 +111,48 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   Future<void> _load() async {
     try {
-      final s = await _dash.fetch();
-      if (mounted) setState(() => _summary = s);
+      final summary = await _dash.fetch();
+      if (mounted) setState(() => _summary = summary);
     } catch (_) {
-      /* hors-ligne / non connecté : on garde l'état précédent */
+      // L'accueil reste utilisable hors connexion.
     }
     try {
-      final prem = await PremiumService.instance.isPremium();
-      final left = await UsageService.instance.remainingScans();
+      final premium = await PremiumService.instance.isPremium();
+      final scans = await UsageService.instance.remainingScans();
       final days = await EngagementService.instance.daysSinceFirstUse();
       final streak = await EngagementService.instance.currentStreak();
       if (mounted) {
         setState(() {
-          _isPremium = prem;
-          _scansLeft = left;
+          _isPremium = premium;
+          _scansLeft = scans;
           _loyaltyDays = days;
           _streak = streak;
         });
       }
     } catch (_) {
-      /* non bloquant */
+      // Non bloquant : les valeurs par défaut restent visibles.
     }
     try {
       final unseen = await _alerts.unseenCount();
       if (mounted) setState(() => _alertCount = unseen);
     } catch (_) {
-      /* non bloquant */
+      // Le badge n'empêche jamais d'utiliser Fakt.
     }
-    // Pop-ups de _load : seulement après le flux d'ouverture (anti-superposition
-    // de modales au 1er lancement), et une seule interruption à la fois.
     if (mounted && _openingFlowDone && _summary != null) {
       await EngagementNudges.maybeCelebrateMilestone(
         context,
         _summary!.totalSavings.round(),
       );
     }
-    // Rappel doux « reviens scanner » si inactif depuis un moment (max 1×/sem).
     if (mounted && _openingFlowDone) {
       await EngagementNudges.maybeShowScanReminder(context);
     }
+  }
+
+  void _selectTab(int index) {
+    if (index == _selectedIndex) return;
+    setState(() => _selectedIndex = index);
+    if (index == 0) _load();
   }
 
   Future<void> _openPremium() async {
@@ -170,129 +160,32 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _load();
   }
 
-  Future<void> _openHistory() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const HistoryScreen()),
-    );
-    _load();
-  }
-
-  Future<void> _openSettings() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SettingsScreen(
-          email: _account.email,
-          onSignOut: _account.signOut,
-          onDeleteAccount: _account.deleteAccount,
-          onExportData: _export.exportMyData,
-          onPremium: () {
-            _openPremium();
-          },
-          onReferral: () => context.push('/parrainage'),
-          onNotifications: () => context.push('/notifications'),
-          themeMode: ThemeController.instance.mode,
-          onThemeModeChanged: ThemeController.instance.setMode,
-        ),
-      ),
-    );
-    _load();
-  }
-
-  Future<void> _openMenu() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Ton espace', style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 4),
-              Text('Tout le reste, au même endroit.', style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(height: 14),
-              _MenuAction(
-                icon: Icons.receipt_long_rounded,
-                title: 'Mes factures',
-                subtitle: 'Historique et analyses sauvegardées',
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _openHistory();
-                },
-              ),
-              _MenuAction(
-                icon: Icons.notifications_none_rounded,
-                title: 'Surveillance des prix',
-                subtitle: _alertCount == 0 ? 'Aucune nouvelle alerte' : '$_alertCount nouvelle${_alertCount > 1 ? 's' : ''} alerte${_alertCount > 1 ? 's' : ''}',
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _openAlerts();
-                },
-              ),
-              _MenuAction(
-                icon: Icons.workspace_premium_rounded,
-                title: _isPremium ? 'Premium actif' : 'Passer à Premium',
-                subtitle: _isPremium ? 'Tout est débloqué' : 'Automatise la surveillance et économise plus',
-                color: AppColors.premium,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _openPremium();
-                },
-              ),
-              _MenuAction(
-                icon: Icons.settings_rounded,
-                title: 'Réglages',
-                subtitle: 'Compte, notifications et apparence',
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _openSettings();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Ouvre le feed de surveillance puis rafraîchit le badge au retour.
   Future<void> _openAlerts() async {
     await context.push('/alertes');
     _load();
   }
 
-  /// Partage viral des économies trouvées (feuille de partage native).
   Future<void> _shareSavings() async {
     final savings = _summary?.totalSavings.round() ?? 0;
     try {
       await Share.share(savingsShareMessage(savings));
     } catch (_) {
-      /* jamais bloquant */
+      // Le partage est optionnel.
     }
   }
 
   Future<void> _openScan() async {
-    // Freemium : quota mensuel de scans pour le plan gratuit.
-    final can = await UsageService.instance.canScan();
+    final canScan = await UsageService.instance.canScan();
     if (!mounted) return;
-    if (!can) {
+    if (!canScan) {
       _showScanLimitPaywall();
       return;
     }
     await context.push('/scan');
-    // On attend le rafraîchissement (qui peut célébrer un jalon) AVANT le
-    // pop-up post-scan → pas de deux modales superposées.
     await _load();
-    if (mounted) {
-      // Pop-up de rétention contextualisé (célébration / premium / note).
-      await EngagementNudges.maybeShowPostScan(context);
-    }
+    if (mounted) await EngagementNudges.maybeShowPostScan(context);
   }
 
-  /// Paywall bloquant quand le quota gratuit de scans est atteint. On y injecte
-  /// les économies déjà repérées (aversion à la perte, honnête).
   void _showScanLimitPaywall() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -306,70 +199,229 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   Future<void> _subscribe(String plan) async {
-    // Lance l'achat via le store. Le déblocage effectif (is_premium) se fait au
-    // retour du store, via le purchaseStream -> webhook -> onPremiumGranted.
-    final launched = await BillingService.instance.buy(plan);
-    if (!mounted || launched) return;
-    // Si l'achat n'a pas pu être lancé, onError a déjà informé l'utilisateur.
+    await BillingService.instance.buy(plan);
   }
+
+  SettingsScreen _settingsScreen() {
+    return SettingsScreen(
+      email: _account.email,
+      onSignOut: _account.signOut,
+      onDeleteAccount: _account.deleteAccount,
+      onExportData: _export.exportMyData,
+      onPremium: () {
+        _openPremium();
+      },
+      onReferral: () {
+        context.push('/parrainage');
+      },
+      onNotifications: () {
+        context.push('/notifications');
+      },
+      themeMode: ThemeController.instance.mode,
+      onThemeModeChanged: ThemeController.instance.setMode,
+    );
+  }
+
+  List<Widget> _tabs() => [
+        HomeScreen(
+          embedded: true,
+          onScan: () {
+            _openScan();
+          },
+          onGoPremium: () {
+            _openPremium();
+          },
+          isPremium: _isPremium,
+          scansLeft: _scansLeft,
+          loyaltyDays: _loyaltyDays,
+          onRefresh: _load,
+          onAlerts: () {
+            _openAlerts();
+          },
+          alertCount: _alertCount,
+          streak: _streak,
+          onShare: _shareSavings,
+        ),
+        const HistoryScreen(),
+        PaywallScreen(
+          embedded: true,
+          savingsFound: _summary?.totalSavings.round(),
+          onSubscribe: _subscribe,
+          onRestore: BillingService.instance.restore,
+        ),
+        _settingsScreen(),
+      ];
 
   @override
   Widget build(BuildContext context) {
-    return HomeScreen(
-        summary: _summary,
-        onScan: _openScan,
-        onGoPremium: () {
-          _openPremium();
-        },
-        isPremium: _isPremium,
-        scansLeft: _scansLeft,
-        loyaltyDays: _loyaltyDays,
-        onRefresh: _load,
-        alertCount: _alertCount,
-        onAlerts: _openAlerts,
-        streak: _streak,
-        onShare: _shareSavings,
-        onMenu: () {
-          _openMenu();
-        },
-        persistentScan: true,
+    final theme = context.faktTheme;
+    return Scaffold(
+      body: IndexedStack(index: _selectedIndex, children: _tabs()),
+      floatingActionButton: _ScanButton(onPressed: () {
+        _openScan();
+      }),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      bottomNavigationBar: BottomAppBar(
+        color: theme.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 12,
+        shadowColor: Colors.black.withValues(alpha: .16),
+        shape: const CircularNotchedRectangle(),
+        notchMargin: 8,
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 66,
+            child: Row(
+              children: [
+                Expanded(
+                  child: _ShellNavItem(
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
+                    label: 'Accueil',
+                    selected: _selectedIndex == 0,
+                    onTap: () => _selectTab(0),
+                  ),
+                ),
+                Expanded(
+                  child: _ShellNavItem(
+                    icon: Icons.receipt_long_outlined,
+                    activeIcon: Icons.receipt_long_rounded,
+                    label: 'Factures',
+                    selected: _selectedIndex == 1,
+                    onTap: () => _selectTab(1),
+                  ),
+                ),
+                const SizedBox(width: 76),
+                Expanded(
+                  child: _ShellNavItem(
+                    icon: Icons.workspace_premium_outlined,
+                    activeIcon: Icons.workspace_premium_rounded,
+                    label: 'Premium',
+                    selected: _selectedIndex == 2,
+                    onTap: () => _selectTab(2),
+                  ),
+                ),
+                Expanded(
+                  child: _ShellNavItem(
+                    icon: Icons.settings_outlined,
+                    activeIcon: Icons.settings_rounded,
+                    label: 'Réglages',
+                    selected: _selectedIndex == 3,
+                    onTap: () => _selectTab(3),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
-class _MenuAction extends StatelessWidget {
-  const _MenuAction({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.color,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final Color? color;
+class _ScanButton extends StatelessWidget {
+  const _ScanButton({required this.onPressed});
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final tint = color ?? Theme.of(context).colorScheme.primary;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: tint.withValues(alpha: .12),
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+    final theme = context.faktTheme;
+    return Semantics(
+      button: true,
+      label: 'Scanner une facture',
+      child: SizedBox(
+        width: 64,
+        height: 64,
+        child: FloatingActionButton(
+          heroTag: 'main-scan-button',
+          tooltip: 'Scanner une facture',
+          onPressed: onPressed,
+          backgroundColor: theme.primary,
+          foregroundColor: theme.onPrimary,
+          elevation: 6,
+          shape: const CircleBorder(),
+          child: const Icon(Icons.document_scanner_outlined, size: 27),
         ),
-        child: Icon(icon, color: tint),
       ),
-      title: Text(title, style: Theme.of(context).textTheme.titleMedium),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: onTap,
+    );
+  }
+}
+
+class _ShellNavItem extends StatelessWidget {
+  const _ShellNavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.badge = 0,
+  });
+
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool selected;
+  final int badge;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    final color = selected ? theme.primary : theme.muted;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(selected ? activeIcon : icon, color: color, size: 22),
+                  if (badge > 0)
+                    Positioned(
+                      right: -9,
+                      top: -5,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: theme.danger,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Text(
+                          badge > 9 ? '9+' : '$badge',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: theme.onPrimary,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 10.5,
+                  fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

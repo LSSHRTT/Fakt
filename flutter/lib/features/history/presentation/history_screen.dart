@@ -106,9 +106,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   void _showPremiumNudge() {
+    final theme = context.faktTheme;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: theme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -141,7 +142,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               'comparaison à jour et meilleures offres du moment — autant de fois que tu veux.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.muted,
+                color: theme.muted,
                 fontSize: 13.5,
                 height: 1.4,
               ),
@@ -180,6 +181,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     final shortViewport = MediaQuery.sizeOf(context).height < 720;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
@@ -424,7 +426,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                   if (_opening)
                     Container(
-                      color: AppColors.canvas.withValues(alpha: .72),
+                      color: theme.canvas.withValues(alpha: .72),
                       child: const Center(child: CircularProgressIndicator()),
                     ),
                 ],
@@ -456,6 +458,7 @@ class _HistoryBillCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     return Pressable(
       onTap: onTap,
@@ -501,7 +504,7 @@ class _HistoryBillCard extends StatelessWidget {
                 Text(
                   amount,
                   style: const TextStyle(
-                    color: AppColors.text,
+                    color: theme.text,
                     fontWeight: FontWeight.w900,
                     fontSize: 17,
                   ),
@@ -532,7 +535,7 @@ class _HistoryBillCard extends StatelessWidget {
                           color: AppColors.accent,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.surface,
+                            color: theme.surface,
                             width: 2,
                           ),
                           boxShadow: AppShadows.glow(
