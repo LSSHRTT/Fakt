@@ -92,7 +92,7 @@ class _IdleBobState extends State<_IdleBob>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimations.of(context)) {
+    if (MediaQuery.disableAnimationsOf(context)) {
       _c.stop();
     } else if (!_c.isAnimating) {
       _c.repeat();
@@ -107,7 +107,7 @@ class _IdleBobState extends State<_IdleBob>
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimations.of(context)) return widget.child;
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
     return RepaintBoundary(
       child: AnimatedBuilder(
         animation: _c,

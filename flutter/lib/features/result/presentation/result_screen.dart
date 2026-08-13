@@ -12,7 +12,6 @@ import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/reveal.dart';
 import '../../../core/price_watch/price_increase.dart';
-import '../../../core/widgets/savings_gauge.dart';
 import '../../extraction/domain/bill.dart';
 import '../../scan/domain/analysis_outcome.dart'
     show SuggestedOffer, OffersFraming;

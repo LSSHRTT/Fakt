@@ -1,3 +1,5 @@
+import 'dart:ui' show Offset;
+
 import 'package:flutter/foundation.dart';
 
 /// Échelle d'espacement partagée par tous les écrans Fakt (basée sur 4 dp).

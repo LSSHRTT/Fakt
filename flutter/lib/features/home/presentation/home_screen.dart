@@ -156,9 +156,8 @@ class HomeScreen extends StatelessWidget {
             else
               ..._spendingRows(spending),
             const SizedBox(height: 24),
-            if (onGoPremium != null && !isPremium)
-              _PremiumCompactRow(onTap: onGoPremium!),
-            if (onGoPremium != null && !isPremium) const SizedBox(height: 6),
+            if (!isPremium) _PremiumCompactRow(onTap: onGoPremium),
+            if (!isPremium) const SizedBox(height: 6),
             if (width < 380)
               const SizedBox.shrink()
             else

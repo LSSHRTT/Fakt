@@ -123,6 +123,7 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   final FaktRadii radii;
   final FaktMotion motion;
   final FaktElevation elevation;
+  @override
   final FaktTypeScale type;
 
   /// Mode sombre — vert vibrant / conversion.

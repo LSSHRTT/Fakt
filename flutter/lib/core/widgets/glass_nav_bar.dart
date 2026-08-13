@@ -35,7 +35,7 @@ class GlassNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final glass = FaktGlass.instance;
+    const glass = FaktGlass.instance;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final radius = BorderRadius.circular(glass.radius);
@@ -123,7 +123,7 @@ class _GlassNavBarContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final glass = FaktGlass.instance;
+    const glass = FaktGlass.instance;
     return LayoutBuilder(
       builder: (context, constraints) {
         final itemWidth = (constraints.maxWidth - notchWidth) / 4;
