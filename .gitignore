@@ -1,0 +1,62 @@
+# === Secrets & environnement (NE JAMAIS committer) ===
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+passwordsql.txt
+*password*.txt
+
+# === Flutter / Dart ===
+.dart_tool/
+build/
+*.iml
+flutter/.dart_tool/
+flutter/.flutter-plugins
+flutter/.flutter-plugins-dependencies
+flutter/build/
+flutter/.pub-cache/
+flutter/.pub/
+flutter/ios/Pods/
+flutter/ios/.symlinks/
+flutter/android/.gradle/
+flutter/android/local.properties
+# Code généré (regénéré via build_runner)
+flutter/**/*.freezed.dart
+flutter/**/*.g.dart
+
+# === Supabase ===
+supabase/.branches/
+supabase/.temp/
+
+# === Évaluation ===
+# Golden set réel, prédictions et sorties générées peuvent contenir des données de factures
+eval/golden_*.json
+eval/predictions*.json
+eval/out*.json
+eval/images/
+# ...mais on garde les exemples versionnés
+!eval/predictions.example.json
+!eval/golden_set.example.json
+
+# === Node (si outillage JS ajouté) ===
+node_modules/
+npm-debug.log*
+
+# === Python ===
+__pycache__/
+*.pyc
+
+# === OS / éditeurs ===
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.log
+
+# Captures marketing (donnees personnelles sur les factures)
+marketing/screenshots_raw/
+marketing/screenshots_appstore/
+!eval/golden_set_synth.json

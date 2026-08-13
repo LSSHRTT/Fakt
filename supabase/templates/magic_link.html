@@ -1,0 +1,57 @@
+<!--
+  Template e-mail MyFakt — code de connexion à 6 chiffres.
+  À coller dans : Supabase Dashboard → Authentication → Email Templates →
+  « Magic Link ». La variable {{ .Token }} affiche le code OTP.
+  (Le sujet conseillé : « Ton code de connexion MyFakt »)
+-->
+<!DOCTYPE html>
+<html lang="fr">
+  <body style="margin:0;padding:0;background:#0B0F14;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0B0F14;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#151B23;border:1px solid #232C37;border-radius:20px;overflow:hidden;">
+            <!-- En-tête / marque -->
+            <tr>
+              <td style="padding:32px 32px 8px;text-align:center;">
+                <span style="display:inline-block;font-size:26px;font-weight:800;color:#E7EDF3;letter-spacing:-0.5px;">
+                  My<span style="color:#34D399;">Fakt</span><span style="color:#34D399;">.</span>
+                </span>
+              </td>
+            </tr>
+            <!-- Titre -->
+            <tr>
+              <td style="padding:8px 32px 0;text-align:center;">
+                <h1 style="margin:0;font-size:20px;font-weight:700;color:#E7EDF3;">Ton code de connexion</h1>
+                <p style="margin:10px 0 0;font-size:15px;line-height:1.5;color:#93A1B0;">
+                  Entre ce code dans l'application pour te connecter. Il expire dans 1 heure.
+                </p>
+              </td>
+            </tr>
+            <!-- Le code -->
+            <tr>
+              <td style="padding:28px 32px;text-align:center;">
+                <div style="display:inline-block;background:#0B0F14;border:1px solid #232C37;border-radius:14px;padding:18px 28px;">
+                  <span style="font-size:38px;font-weight:800;letter-spacing:12px;color:#34D399;">{{ .Token }}</span>
+                </div>
+              </td>
+            </tr>
+            <!-- Sécurité -->
+            <tr>
+              <td style="padding:0 32px 32px;text-align:center;">
+                <p style="margin:0;font-size:13px;line-height:1.6;color:#93A1B0;">
+                  Si tu n'es pas à l'origine de cette demande, ignore cet e-mail —
+                  ton compte reste protégé.
+                </p>
+              </td>
+            </tr>
+          </table>
+          <!-- Pied -->
+          <p style="margin:20px 0 0;font-size:12px;color:#5b6675;">
+            MyFakt — Scan&nbsp;→&nbsp;Analyse&nbsp;→&nbsp;Économie
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

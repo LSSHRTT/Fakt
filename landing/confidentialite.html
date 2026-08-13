@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Politique de confidentialité — MyFakt</title>
+  <meta name="description" content="Comment MyFakt protège vos données : RGPD, sécurité, vos droits." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Politique de confidentialité — MyFakt" />
+  <meta property="og:description" content="Comment MyFakt protège vos données : RGPD, sécurité, vos droits." />
+  <meta property="og:locale" content="fr_FR" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+  <link rel="manifest" href="site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="pages.css" />
+</head>
+<body>
+  <div class="progress" id="prog"></div>
+  <div class="bg"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="grain"></div>
+
+  <header id="hdr">
+    <div class="wrap nav">
+      <a href="index.html" class="logo"><img src="favicon.png" class="logo-img" width="32" height="32" alt="MyFakt"> MyFakt<span class="dot">.</span></a>
+      <a href="index.html" class="back">← Retour</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="reveal">Politique de confidentialité</h1>
+      <div class="updated reveal">Dernière mise à jour : [date]</div>
+
+      <div class="note reveal">Modèle à compléter avant publication (champs entre crochets). À faire relire par un juriste. Ce document n'est pas un avis juridique.</div>
+
+      <div class="reveal">
+        <h2>1. Qui sommes-nous ?</h2>
+        <p>L'application <strong>MyFakt</strong> est éditée par <strong>[Raison sociale]</strong>, <strong>[forme juridique]</strong>, siège social <strong>[adresse]</strong>, immatriculée sous le n° <strong>[SIREN/SIRET]</strong>. Responsable du traitement : <strong>[nom]</strong>. Contact données : <a href="mailto:contact@myfakt.fr">contact@myfakt.fr</a>.</p>
+
+        <h2>2. Quelles données collectons-nous ?</h2>
+        <table>
+          <tr><th>Catégorie</th><th>Données</th></tr>
+          <tr><td>Compte</td><td>E-mail, identifiant (connexion par code à usage unique : pas de mot de passe)</td></tr>
+          <tr><td>Profil</td><td>Nom (optionnel), code postal</td></tr>
+          <tr><td>Documents</td><td>Photos de factures scannées</td></tr>
+          <tr><td>Données extraites</td><td>Fournisseur, montants, dates, période, consommation, n° de contrat, offre</td></tr>
+          <tr><td>Usage technique</td><td>Appareil, version d'app, diagnostics</td></tr>
+        </table>
+
+        <h2>3. Finalités et bases légales</h2>
+        <ul>
+          <li>Gérer votre compte — exécution du contrat (art. 6.1.b RGPD).</li>
+          <li>Analyser vos factures (OCR + IA) et calculer vos économies — exécution du contrat.</li>
+          <li>Générer des modèles de lettres — exécution du contrat.</li>
+          <li>Proposer des offres / liens partenaires — intérêt légitime / consentement.</li>
+          <li>Améliorer l'app et la fiabilité d'extraction — intérêt légitime.</li>
+          <li>Mesure d'audience / diagnostics — consentement (traceurs non essentiels).</li>
+        </ul>
+        <p>Nous <strong>n'utilisons pas</strong> vos données de factures pour de la publicité ciblée et nous <strong>ne les vendons pas</strong>.</p>
+
+        <h2>4. OCR et intelligence artificielle</h2>
+        <p>La photo de votre facture est analysée par un modèle d'IA multimodale (<strong>Google Gemini</strong>) qui la lit et en extrait les données en un seul traitement. Nous minimisons les identifiants directs envoyés et le transit est chiffré (TLS). Sur l'offre payante / Vertex AI, Google n'utilise pas vos données pour entraîner ses modèles.</p>
+
+        <h2>5. Sous-traitants</h2>
+        <p>Hébergement et base de données (<strong>Supabase</strong>, UE), OCR et IA (ci-dessus), diagnostics (<strong>[outil]</strong>). Tout transfert hors UE est encadré par des clauses contractuelles types.</p>
+
+        <h2>6. Sécurité</h2>
+        <p>Chiffrement en transit et au repos, cloisonnement par utilisateur (chaque compte n'accède qu'à ses données), accès interne restreint et journalisé, images stockées en espace privé via liens temporaires signés.</p>
+
+        <h2>7. Durées de conservation</h2>
+        <ul>
+          <li>Compte : tant qu'il est actif.</li>
+          <li>Factures et données extraites : jusqu'à suppression, ou <strong>36 mois</strong> après la dernière activité.</li>
+          <li>Diagnostics : <strong>13 mois</strong>.</li>
+          <li>Après suppression du compte : données applicatives <strong>effacées immédiatement</strong> ; sauvegardes purgées sous <strong>30 jours</strong>, hors obligations légales.</li>
+        </ul>
+        <p>Vous pouvez supprimer une facture ou l'intégralité de votre compte à tout moment depuis l'application (Réglages → Supprimer mon compte) — suppression immédiate et irréversible.</p>
+
+        <h2>8. Vos droits (RGPD)</h2>
+        <p>Accès, rectification, effacement, limitation, opposition, portabilité, et retrait du consentement à tout moment. Pour les exercer : <a href="mailto:contact@myfakt.fr">contact@myfakt.fr</a> (réponse sous un mois). Vous pouvez saisir la <a href="https://www.cnil.fr">CNIL</a>.</p>
+
+        <h2>9. Mineurs</h2>
+        <p>MyFakt n'est pas destinée aux moins de <strong>15 ans</strong> (âge du consentement numérique en France, RGPD art. 8) et ne collecte pas sciemment leurs données.</p>
+
+        <h2>10. Modifications</h2>
+        <p>Nous pouvons mettre à jour cette politique ; en cas de changement important, vous serez informé dans l'application.</p>
+
+        <h2>11. Contact</h2>
+        <p><strong>[Nom de l'éditeur]</strong> — <a href="mailto:contact@myfakt.fr">contact@myfakt.fr</a> — <strong>[adresse postale]</strong>.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="foot-cta">
+        <span class="foot-cta-txt">Analyse tes factures, paie moins cher.</span>
+        <a href="__APPSTORE_URL__" class="store-badge" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span class="sb-txt"><span class="sb-top">Télécharger sur l'</span><span class="sb-main">App Store</span></span></a>
+      </div>
+      <div>© <span id="year"></span> MyFakt</div>
+      <div class="foot-links">
+        <a href="support.html">Support</a>
+        <a href="cgu.html">CGU</a>
+        <a href="suppression-compte.html">Suppression de compte</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent=new Date().getFullYear();
+    const prog=document.getElementById('prog'), hdr=document.getElementById('hdr');
+    const onScroll=()=>{const h=document.documentElement;const sc=h.scrollTop/((h.scrollHeight-h.clientHeight)||1);
+      prog.style.width=(sc*100)+'%';hdr.classList.toggle('scrolled',h.scrollTop>10);};
+    document.addEventListener('scroll',onScroll,{passive:true});onScroll();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e, i) => {
+        if (e.isIntersecting) { setTimeout(() => e.target.classList.add('visible'), i * 80); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal:not(.visible)').forEach(el => io.observe(el));
+  </script>
+</body>
+</html>

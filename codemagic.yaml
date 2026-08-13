@@ -1,0 +1,154 @@
+# Recette de build cloud MyFakt (Codemagic) — compile l'app iOS, la signe et
+# l'envoie dans App Store Connect / TestFlight, sans Mac.
+#
+# ── À CONFIGURER UNE SEULE FOIS DANS CODEMAGIC (interface web) ───────────────
+# 1. Integrations → App Store Connect : ajouter une clé API ASC (Issuer ID, Key
+#    ID, fichier .p8) et la nommer EXACTEMENT « MyFakt ASC API key »
+#    (App Store Connect → Users and Access → Integrations → App Store Connect API).
+# 2. Environment variables → groupe « supabase » avec :
+#       SUPABASE_URL        = https://<projet>.supabase.co
+#       SUPABASE_ANON_KEY   = <clé anon du dashboard Supabase>
+#    (cocher « Secure » pour la clé).
+# 3. Connecter ce dépôt GitHub (LSSHRT/Fakt) à l'app Codemagic.
+# Ensuite : lancer le workflow « ios-release ». Le build apparaîtra dans
+# App Store Connect → TestFlight, puis sera sélectionnable pour la soumission.
+# ────────────────────────────────────────────────────────────────────────────
+
+workflows:
+  ios-release:
+    name: MyFakt iOS — TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: flutter
+    integrations:
+      app_store_connect: MyFakt ASC API key
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        - supabase            # SUPABASE_URL, SUPABASE_ANON_KEY
+        - ios_signing         # IOS_DISTRIBUTION_PRIVATE_KEY (clé privée fixe, base64)
+      vars:
+        BUNDLE_ID: "com.valentindelaunay.fakt"
+    # ⚠️ Pas de bloc `ios_signing` ici : il déclencherait la signature
+    # automatique de Codemagic, qui cherche un profil dans le magasin LOCAL
+    # (vide) et échoue « No matching profiles found » AVANT les scripts, sans
+    # jamais appeler Apple. Ce sont les scripts ci-dessous qui créent le
+    # certificat + profil via l'API (intégration « MyFakt ASC API key »).
+    scripts:
+      - name: "Créer le fichier .env (asset déclaré dans pubspec)"
+        script: |
+          cat > "$CM_BUILD_DIR/flutter/.env" <<EOF
+          SUPABASE_URL=$SUPABASE_URL
+          SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+          EOF
+      - name: Récupérer les dépendances Flutter
+        script: flutter pub get
+      - name: Générer le code (freezed / json_serializable)
+        script: dart run build_runner build --delete-conflicting-outputs
+      - name: Signature iOS (active Push + crée certificat/profil App Store)
+        script: |
+          set -e
+          keychain initialize
+          # La cible Runner embarque aps-environment : l'App ID Apple doit donc
+          # activer Push Notifications AVANT la création du profil App Store.
+          bundle_ids_json="$(app-store-connect bundle-ids list \
+            --bundle-id-identifier "$BUNDLE_ID" \
+            --strict-match-identifier \
+            --json)"
+          bundle_count="$(python3 -c '
+          import json, sys
+          items = json.load(sys.stdin)
+          print(len(items))
+          ' <<< "$bundle_ids_json")"
+          if [ "$bundle_count" -eq 0 ]; then
+            # Conserve le comportement de bootstrap de fetch-signing-files
+            # lorsqu'un nouvel App ID est utilisé.
+            app-store-connect bundle-ids create "$BUNDLE_ID" || true
+            bundle_ids_json="$(app-store-connect bundle-ids list \
+              --bundle-id-identifier "$BUNDLE_ID" \
+              --strict-match-identifier \
+              --json)"
+          fi
+          bundle_resource_id="$(python3 -c '
+          import json, sys
+          items = json.load(sys.stdin)
+          print(items[0]["id"]) if len(items) == 1 else sys.exit(
+              f"App ID attendu: 1, trouvé: {len(items)}"
+          )
+          ' <<< "$bundle_ids_json")"
+          capabilities_json="$(app-store-connect bundle-ids capabilities \
+            "$bundle_resource_id" --json)"
+          push_enabled="$(python3 -c '
+          import json, sys
+          capabilities = json.load(sys.stdin)
+          enabled = any(
+              item.get("attributes", {}).get("capabilityType") == "PUSH_NOTIFICATIONS"
+              for item in capabilities
+          )
+          print("true" if enabled else "false")
+          ' <<< "$capabilities_json")"
+          if [ "$push_enabled" = "true" ]; then
+            echo "Push Notifications est déjà activé pour $BUNDLE_ID."
+          elif ! app-store-connect bundle-ids enable-capabilities \
+            "$bundle_resource_id" \
+            --capability "Push Notifications"; then
+            # Un build concurrent a pu activer la capacité entre la lecture et
+            # l'écriture. On ne tolère l'erreur que si Apple confirme cet état.
+            capabilities_json="$(app-store-connect bundle-ids capabilities \
+              "$bundle_resource_id" --json)"
+            push_enabled="$(python3 -c '
+          import json, sys
+          capabilities = json.load(sys.stdin)
+          enabled = any(
+              item.get("attributes", {}).get("capabilityType") == "PUSH_NOTIFICATIONS"
+              for item in capabilities
+          )
+          print("true" if enabled else "false")
+          ' <<< "$capabilities_json")"
+            if [ "$push_enabled" != "true" ]; then
+              echo "Impossible d'activer Push Notifications pour $BUNDLE_ID." >&2
+              exit 1
+            fi
+          fi
+          # Clé privée de distribution FIXE (secret Codemagic, base64) réutilisée
+          # à chaque build : Apple limite à 2 certificats de distribution, donc on
+          # ne doit PAS en recréer un nouveau à chaque fois. Avec une clé stable,
+          # `fetch-signing-files` retrouve le même certificat (créé au 1er build)
+          # et le réutilise → jamais d'erreur 409 « already have a certificate ».
+          echo "$IOS_DISTRIBUTION_PRIVATE_KEY" | base64 --decode > /tmp/dist_key.pem
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key=@file:/tmp/dist_key.pem \
+            --create \
+            --delete-stale-profiles
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build IPA (release, signé App Store)
+        script: |
+          # `$BUILD_NUMBER` = compteur auto-incrémenté de Codemagic → chaque
+          # envoi a un numéro plus élevé que le précédent (Apple refuse les
+          # doublons : « bundle version must be higher than the previously
+          # uploaded version »). Le nom de version (1.0.0) reste celui du pubspec.
+          flutter build ipa --release \
+            --build-number=$BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      # `working_directory: flutter` → les chemins relatifs partent de `flutter/`.
+      # On liste les deux variantes (avec et sans préfixe) pour garantir que
+      # l'IPA est ramassé quelle que soit la règle de résolution : sans IPA dans
+      # les artifacts, l'étape « Publishing » ne trouve rien à envoyer.
+      - build/ios/ipa/*.ipa
+      - flutter/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - build/ios/archive/*.xcarchive
+      - flutter/build/ios/archive/*.xcarchive
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Envoie automatiquement le build sur TestFlight (béta interne).
+        submit_to_testflight: true
+        # Passer à true + remplir le groupe pour une diffusion béta externe :
+        # beta_groups:
+        #   - Testeurs MyFakt

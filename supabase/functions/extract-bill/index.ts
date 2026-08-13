@@ -1,0 +1,454 @@
+// Supabase Edge Function : extract-bill
+// Pipeline : image facture -> LLM vision -> JSON structuré -> validation -> écriture `bills`
+// Déploiement : supabase functions deploy extract-bill
+// Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY + UN des moteurs :
+//   • Compatible OpenAI (ex. kimchi.dev / autre passerelle) — prioritaire si défini :
+//       OPENAI_API_KEY  = clé du fournisseur
+//       OPENAI_BASE_URL = ex. https://llm.kimchi.dev/openai/v1
+//       OPENAI_MODEL    = modèle VISION (ex. kimi-k2.7 ou minimax-m3)
+//   • Vertex AI (utilise les crédits Google Cloud, pas de réutilisation des données) :
+//       GCP_SERVICE_ACCOUNT_JSON = contenu du fichier JSON du compte de service
+//       GCP_PROJECT_ID           = id du projet Google Cloud
+//       GCP_LOCATION             = région Vertex (ex. us-central1, europe-west1) — défaut us-central1
+//   • Google AI Studio (clé simple, palier gratuit), en repli :
+//       GEMINI_API_KEY           = clé generativelanguage.googleapis.com
+//   GEMINI_MODEL (optionnel) surcharge le modèle (défaut gemini-2.5-flash).
+//
+// Voir docs/01_moteur_extraction.md (contrat JSON v1.0) et docs/02_schema_base_de_donnees.md.
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "https://esm.sh/zod@3.23.8";
+import { parseBearer } from "../_shared/account.ts";
+import { businessValidate } from "../_shared/validation.ts";
+
+/// Quota serveur du palier gratuit (miroir du paywall « 3 analyses/mois »).
+/// Appliqué ICI (pas seulement dans l'app) : c'est la seule barrière réelle
+/// contre l'abus du moteur IA (coût Gemini par appel).
+const FREE_SCANS_PER_MONTH = 3;
+
+// ---------- Schéma de validation (= contrat JSON v1.0) ----------
+const CATEGORIES = [
+  "electricite", "gaz", "energie_duale", "telecom_mobile", "telecom_internet",
+  "assurance_auto", "assurance_habitation", "assurance_sante", "banque", "eau", "autre",
+] as const;
+
+const num = z.number().nullable();
+const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable();
+
+const BillSchema = z.object({
+  schema_version: z.literal("1.0"),
+  document_type: z.enum(["facture", "echeancier", "releve", "autre"]),
+  category: z.enum(CATEGORIES),
+  provider: z.object({ name: z.string().nullable(), raw_name: z.string().nullable() }),
+  customer: z.object({
+    name: z.string().nullable(),
+    postal_code: z.string().nullable(),
+    contract_number: z.string().nullable(),
+  }),
+  billing: z.object({
+    currency: z.string().default("EUR"),
+    total_amount_incl_tax: num, total_amount_excl_tax: num, vat_amount: num,
+    issue_date: dateStr, due_date: dateStr, period_start: dateStr, period_end: dateStr,
+  }),
+  contract: z.object({
+    plan_name: z.string().nullable(), subscription_monthly: num,
+    engagement_end_date: dateStr,
+    option_type: z.enum(["base", "heures_creuses", "autre"]).nullable(),
+  }),
+  consumption: z.object({
+    energy_kwh: num, data_go: num, unit_price_kwh: num,
+    // volume d'eau (m³) — optional+default : tolère les réponses sans la clé
+    water_m3: z.number().nullable().optional().default(null),
+  }),
+  line_items: z.array(z.object({ label: z.string(), amount: z.number() })).default([]),
+  confidence: z.object({
+    overall: z.number(), total_amount: z.number(),
+    provider: z.number(), period: z.number(),
+  }),
+  extraction_notes: z.string().nullable(),
+});
+type Bill = z.infer<typeof BillSchema>;
+
+// ---------- Prompt système (cf. doc 01) ----------
+const SYSTEM_PROMPT = `Tu es un moteur d'extraction de données de factures pour l'application Fakt.
+Ta seule tâche : convertir l'image d'UNE facture en un objet JSON conforme au schéma demandé.
+RÈGLES ABSOLUES
+1. N'invente JAMAIS de valeur. Information absente/illisible/ambiguë -> null.
+2. Recopie les montants exactement. Ne calcule un montant que si trivial et justifié, sinon null.
+3. Ne traduis pas les noms propres (fournisseur, plan).
+NORMALISATION
+- Montants : nombre décimal, point décimal, sans symbole, positif ("1 234,56 €" -> 1234.56).
+- Dates : ISO YYYY-MM-DD.
+- currency : "EUR" par défaut.
+CATÉGORISATION — choisis avec détermination, "autre" est un DERNIER recours :
+- electricite : électricité seule (kWh, abonnement élec ; EDF, TotalEnergies, Engie élec, Octopus, ekWateur, Enercoop, Mint, Vattenfall, Alpiq, Ohm Énergie, Ilek…).
+- gaz : gaz seul (kWh PCS, GRDF ; Engie, Gaz de Bordeaux…).
+- energie_duale : UNE facture combinant électricité ET gaz.
+- telecom_mobile : forfait mobile seul (Go, appels/SMS ; Orange, SFR, Bouygues, Free Mobile, Sosh, RED, B&You, Prixtel, YouPrice, Lebara, Syma, NRJ Mobile…).
+- telecom_internet : box internet/fibre/ADSL, ou facture combinée box+mobile (Livebox, Freebox, Bbox, SFR Box…).
+- assurance_auto : assurance d'un véhicule (auto, moto, scooter).
+- assurance_habitation : assurance du logement / multirisque habitation (locataire ou propriétaire).
+- assurance_sante : mutuelle / complémentaire santé (Harmonie, MGEN, Alan, Aésio, Malakoff Humanis, April…).
+- banque : frais bancaires — relevé/récapitulatif annuel des frais, cotisation carte, tenue de compte (BNP, Crédit Agricole, Société Générale, CIC, Caisse d'Épargne, Banque Postale, BoursoBank, Fortuneo…).
+- eau : eau / assainissement (m³ ; Veolia, Suez, SAUR, régie des eaux…).
+- autre : SEULEMENT si rien ci-dessus ne convient (loyer, crèche, e-commerce, artisan…).
+Indices : le nom/logo du fournisseur suffit souvent. Un échéancier ou un avis d'échéance appartient à la catégorie du service facturé (échéancier EDF -> electricite, avis d'échéance MAIF habitation -> assurance_habitation).
+- document_type : "echeancier" pour un plan de mensualités, "releve" pour un relevé (ex. frais bancaires), sinon "facture".
+CONFIANCE : chaque champ de confidence reflète ta certitude réelle (0-1), sois honnête.
+COHÉRENCE : si total TTC != HT + TVA (à 0.05 près) ou period_end < period_start, signale-le dans extraction_notes.`;
+
+// Modèle Gemini (commun Vertex / AI Studio). Flash = rapide ; surchargeable.
+const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
+
+// Sortie JSON forcée (controlled generation Gemini) : miroir du contrat v1.0.
+const S = "STRING", N = "NUMBER", O = "OBJECT";
+const nul = (type: string, extra: Record<string, unknown> = {}) => ({ type, nullable: true, ...extra });
+const GEMINI_SCHEMA = {
+  type: O,
+  properties: {
+    schema_version: { type: S, enum: ["1.0"] },
+    document_type: { type: S, enum: ["facture", "echeancier", "releve", "autre"] },
+    category: { type: S, enum: CATEGORIES },
+    provider: { type: O, properties: { name: nul(S), raw_name: nul(S) } },
+    customer: { type: O, properties: { name: nul(S), postal_code: nul(S), contract_number: nul(S) } },
+    billing: {
+      type: O,
+      properties: {
+        currency: { type: S }, total_amount_incl_tax: nul(N), total_amount_excl_tax: nul(N),
+        vat_amount: nul(N), issue_date: nul(S), due_date: nul(S), period_start: nul(S), period_end: nul(S),
+      },
+    },
+    contract: {
+      type: O,
+      properties: {
+        plan_name: nul(S), subscription_monthly: nul(N), engagement_end_date: nul(S),
+        option_type: nul(S, { enum: ["base", "heures_creuses", "autre"] }),
+      },
+    },
+    consumption: { type: O, properties: { energy_kwh: nul(N), data_go: nul(N), unit_price_kwh: nul(N), water_m3: nul(N) } },
+    line_items: { type: "ARRAY", items: { type: O, properties: { label: { type: S }, amount: { type: N } } } },
+    confidence: {
+      type: O,
+      properties: { overall: { type: N }, total_amount: { type: N }, provider: { type: N }, period: { type: N } },
+    },
+    extraction_notes: nul(S),
+  },
+  required: ["schema_version", "document_type", "category", "provider", "customer", "billing", "contract", "consumption", "confidence"],
+};
+
+// La validation métier (garde-fous + needs_review) est dans _shared/validation.ts.
+
+/// Encode des octets en base64 SANS étaler tout le tableau (`...buf`), ce qui
+/// dépasse la pile d'appels sur de grosses images ("Maximum call stack size
+/// exceeded"). On traite par blocs de 32 Ko.
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000; // 32 Ko : sous la limite d'arguments de fromCharCode
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+// Corps de requête commun (camelCase : accepté par AI Studio ET Vertex).
+function buildRequestBody(imageBase64: string, mediaType: string) {
+  return {
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: [{
+      role: "user",
+      parts: [
+        { inlineData: { mimeType: mediaType, data: imageBase64 } },
+        { text: "Extrais les données de cette facture au format JSON demandé." },
+      ],
+    }],
+    generationConfig: {
+      temperature: 0,
+      responseMimeType: "application/json",
+      responseSchema: GEMINI_SCHEMA,
+    },
+  };
+}
+
+// ---------- Auth Vertex : compte de service -> access token OAuth (RS256/JWT) ----------
+let _tokenCache: { token: string; exp: number } | null = null;
+function _b64url(bytes: Uint8Array): string {
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function _pemToDer(pem: string): ArrayBuffer {
+  const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const bin = atob(body);
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+}
+async function getAccessToken(saJson: string): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  if (_tokenCache && _tokenCache.exp - 60 > now) return _tokenCache.token;
+  const sa = JSON.parse(saJson);
+  const enc = (o: unknown) => _b64url(new TextEncoder().encode(JSON.stringify(o)));
+  const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
+    iss: sa.client_email,
+    scope: "https://www.googleapis.com/auth/cloud-platform",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600,
+  })}`;
+  const key = await crypto.subtle.importKey(
+    "pkcs8", _pemToDer(sa.private_key),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"],
+  );
+  const sig = new Uint8Array(
+    await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)),
+  );
+  const jwt = `${unsigned}.${_b64url(sig)}`;
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: jwt,
+    }),
+  });
+  if (!res.ok) throw new Error(`OAuth token HTTP ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  _tokenCache = { token: data.access_token, exp: now + (data.expires_in ?? 3600) };
+  return data.access_token;
+}
+
+// ---------- Dispatcher : OpenAI-compatible > Vertex > AI Studio ----------
+async function extractWithLLM(imageBase64: string, mediaType: string): Promise<Bill> {
+  if (Deno.env.get("OPENAI_API_KEY")) return extractOpenAICompatible(imageBase64, mediaType);
+  return extractGemini(imageBase64, mediaType);
+}
+
+// Structure JSON attendue (le mode OpenAI ne force pas le schéma : on la donne au prompt).
+const JSON_TEMPLATE = `Réponds UNIQUEMENT avec un objet JSON valide (aucun texte autour, pas de \`\`\`), `
+  + `conforme EXACTEMENT à cette structure (null si absent) :
+{"schema_version":"1.0","document_type":"facture|echeancier|releve|autre",`
+  + `"category":"electricite|gaz|energie_duale|telecom_mobile|telecom_internet|assurance_auto|assurance_habitation|assurance_sante|banque|eau|autre",`
+  + `"provider":{"name":null,"raw_name":null},"customer":{"name":null,"postal_code":null,"contract_number":null},`
+  + `"billing":{"currency":"EUR","total_amount_incl_tax":null,"total_amount_excl_tax":null,"vat_amount":null,"issue_date":null,"due_date":null,"period_start":null,"period_end":null},`
+  + `"contract":{"plan_name":null,"subscription_monthly":null,"engagement_end_date":null,"option_type":null},`
+  + `"consumption":{"energy_kwh":null,"data_go":null,"unit_price_kwh":null,"water_m3":null},`
+  + `"line_items":[],"confidence":{"overall":0,"total_amount":0,"provider":0,"period":0},"extraction_notes":null}`;
+
+// Extrait le 1er objet JSON d'un texte (au cas où le modèle ajoute du blabla ou des ```).
+function extractJsonObject(text: string): string {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start === -1 || end === -1 || end < start) throw new Error("Pas de JSON dans la réponse");
+  return text.slice(start, end + 1);
+}
+
+// ---------- Appel via une passerelle compatible OpenAI (chat/completions, vision) ----------
+async function extractOpenAICompatible(imageBase64: string, mediaType: string): Promise<Bill> {
+  const base = (Deno.env.get("OPENAI_BASE_URL") ?? "").replace(/\/$/, "");
+  const key = Deno.env.get("OPENAI_API_KEY")!;
+  const model = Deno.env.get("OPENAI_MODEL") ?? "kimi-k2.7";
+  if (!base) throw new Error("OPENAI_BASE_URL manquant (mode compatible OpenAI)");
+  const res = await fetch(`${base}/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model,
+      temperature: 0,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: `${SYSTEM_PROMPT}\n\n${JSON_TEMPLATE}` },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Extrais les données de cette facture au format JSON demandé." },
+            { type: "image_url", image_url: { url: `data:${mediaType};base64,${imageBase64}` } },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  const text = data.choices?.[0]?.message?.content;
+  if (!text) throw new Error("Réponse LLM vide");
+  return BillSchema.parse(JSON.parse(extractJsonObject(text)));
+}
+
+// ---------- Appel Gemini (Vertex AI si compte de service, sinon clé AI Studio) ----------
+async function extractGemini(imageBase64: string, mediaType: string): Promise<Bill> {
+  const body = JSON.stringify(buildRequestBody(imageBase64, mediaType));
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  let url: string;
+
+  const saJson = Deno.env.get("GCP_SERVICE_ACCOUNT_JSON");
+  if (saJson) {
+    const project = Deno.env.get("GCP_PROJECT_ID");
+    if (!project) throw new Error("GCP_PROJECT_ID manquant (mode Vertex)");
+    const location = Deno.env.get("GCP_LOCATION") ?? "us-central1";
+    headers["authorization"] = `Bearer ${await getAccessToken(saJson)}`;
+    const host = location === "global" ? "aiplatform.googleapis.com" : `${location}-aiplatform.googleapis.com`;
+    url = `https://${host}/v1/projects/${project}/locations/${location}/publishers/google/models/${GEMINI_MODEL}:generateContent`;
+  } else {
+    const key = Deno.env.get("GEMINI_API_KEY");
+    if (!key) throw new Error("Aucun moteur configuré : définir GCP_SERVICE_ACCOUNT_JSON (Vertex) ou GEMINI_API_KEY (AI Studio)");
+    url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
+  }
+
+  const res = await fetch(url, { method: "POST", headers, body });
+  if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error("Réponse LLM vide");
+  return BillSchema.parse(JSON.parse(text)); // lève si non conforme -> géré par l'appelant
+}
+
+// ---------- Handler ----------
+Deno.serve(async (req) => {
+  const admin = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+  let documentId: string | undefined;
+  try {
+    // 1. Identifier l'appelant par son JWT (jamais par le body). La fonction
+    //    tourne en service_role : sans ce contrôle, n'importe qui pourrait
+    //    déclencher des extractions (coût IA) sur des documents d'autrui.
+    const jwt = parseBearer(req.headers.get("Authorization"));
+    if (!jwt) return json({ error: "non authentifié" }, 401);
+    const { data: userData, error: userErr } = await admin.auth.getUser(jwt);
+    const userId = userData?.user?.id;
+    if (userErr || !userId) return json({ error: "session invalide" }, 401);
+
+    ({ documentId } = await req.json());
+    if (!documentId) return json({ error: "documentId requis" }, 400);
+
+    const { data: doc, error: docErr } = await admin
+      .from("documents").select("*").eq("id", documentId).single();
+    // Même réponse si absent ou possédé par un autre : ne pas révéler l'existence.
+    if (docErr || !doc || doc.user_id !== userId) {
+      return json({ error: "document introuvable" }, 404);
+    }
+
+    // Anti-doublon : si ce document a déjà une facture extraite, on la renvoie
+    // directement — pas de re-téléchargement (l'image a pu être supprimée du
+    // Storage) ni de nouvel appel IA (économie de coût).
+    const { data: existingBill } = await admin
+      .from("bills").select("id, raw_extraction, extraction_notes")
+      .eq("document_id", documentId).limit(1).maybeSingle();
+    if (existingBill?.raw_extraction) {
+      return json({
+        ok: true,
+        bill_id: existingBill.id,
+        status: doc.status ?? "extracted",
+        notes: existingBill.extraction_notes ?? null,
+        raw_extraction: existingBill.raw_extraction,
+      });
+    }
+
+    // 2. Quota serveur du palier gratuit (3 analyses/mois — le rejeu d'un
+    //    document déjà extrait ci-dessus ne compte pas). Premium : illimité.
+    const { data: profile } = await admin
+      .from("profiles").select("is_premium").eq("id", userId).maybeSingle();
+    if (!profile?.is_premium) {
+      const now = new Date();
+      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+      const { count } = await admin
+        .from("bills").select("id", { count: "exact", head: true })
+        .eq("user_id", userId).gte("created_at", monthStart);
+      if ((count ?? 0) >= FREE_SCANS_PER_MONTH) {
+        return json({
+          error: "quota_free_exceeded",
+          message: `Quota gratuit atteint (${FREE_SCANS_PER_MONTH} analyses/mois). Passe Premium pour continuer.`,
+        }, 402);
+      }
+    }
+
+    await admin.from("documents").update({ status: "processing" }).eq("id", documentId);
+
+    // Télécharger l'image depuis Storage (bucket privé "bills")
+    const { data: file, error: dlErr } = await admin.storage.from("bills").download(doc.storage_path);
+    if (dlErr || !file) throw new Error("téléchargement image échoué");
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const b64 = bytesToBase64(buf);
+    const mediaType = file.type || "image/jpeg";
+
+    // Extraction (1 re-try à froid si le JSON est invalide)
+    let bill: Bill;
+    try { bill = await extractWithLLM(b64, mediaType); }
+    catch { bill = await extractWithLLM(b64, mediaType); }
+
+    const { status, notes } = businessValidate(bill);
+    const mergedNotes = [bill.extraction_notes, ...notes].filter(Boolean).join("; ") || null;
+
+    // Lier / créer le fournisseur (best-effort)
+    let providerId: string | null = null;
+    if (bill.provider.name) {
+      const { data: prov } = await admin.from("providers")
+        .select("id").eq("name", bill.provider.name).eq("category", bill.category).maybeSingle();
+      providerId = prov?.id ?? null;
+    }
+
+    // Écrire la facture
+    const { data: inserted, error: insErr } = await admin.from("bills").insert({
+      document_id: documentId,
+      user_id: doc.user_id,
+      provider_id: providerId,
+      schema_version: bill.schema_version,
+      category: bill.category,
+      provider_raw_name: bill.provider.raw_name,
+      currency: bill.billing.currency,
+      total_amount_incl_tax: bill.billing.total_amount_incl_tax,
+      total_amount_excl_tax: bill.billing.total_amount_excl_tax,
+      vat_amount: bill.billing.vat_amount,
+      issue_date: bill.billing.issue_date,
+      due_date: bill.billing.due_date,
+      period_start: bill.billing.period_start,
+      period_end: bill.billing.period_end,
+      plan_name: bill.contract.plan_name,
+      subscription_monthly: bill.contract.subscription_monthly,
+      engagement_end_date: bill.contract.engagement_end_date,
+      option_type: bill.contract.option_type,
+      energy_kwh: bill.consumption.energy_kwh,
+      data_go: bill.consumption.data_go,
+      unit_price_kwh: bill.consumption.unit_price_kwh,
+      water_m3: bill.consumption.water_m3,
+      confidence_overall: bill.confidence.overall,
+      confidence_amount: bill.confidence.total_amount,
+      extraction_notes: mergedNotes,
+      raw_extraction: bill, // JSON brut conservé pour re-traitement futur
+    }).select("id").single();
+    if (insErr) throw new Error(`insert bills: ${insErr.message}`);
+
+    // Lignes de détail
+    if (bill.line_items.length) {
+      await admin.from("bill_line_items").insert(
+        bill.line_items.map((li) => ({ bill_id: inserted.id, label: li.label, amount: li.amount })),
+      );
+    }
+
+    await admin.from("documents").update({ status }).eq("id", documentId);
+
+    // Suppression de l'image du Storage : l'extraction est faite et conservée
+    // en base (`raw_extraction`), l'image ne sert plus -> stockage minimal
+    // (évite le « surstock »). Best-effort : n'échoue jamais le scan.
+    try {
+      await admin.storage.from("bills").remove([doc.storage_path]);
+    } catch (_) { /* best-effort : on ne bloque pas si la suppression rate */ }
+
+    // `raw_extraction` : l'app (parseAnalysis) reconstruit la facture à partir
+    // d'ici. Sans ça, `category` arrive null côté Dart -> "A value must be
+    // provided" (erreur d'énum). On renvoie donc le JSON de la facture.
+    return json({ ok: true, bill_id: inserted.id, status, notes: mergedNotes, raw_extraction: bill });
+  } catch (e) {
+    console.error("extract-bill error:", e);
+    // Ne pas laisser le document bloqué en 'processing'.
+    if (documentId) {
+      await admin.from("documents").update({ status: "failed" }).eq("id", documentId);
+    }
+    return json({ error: String(e instanceof Error ? e.message : e) }, 500);
+  }
+});
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { "content-type": "application/json" },
+  });
+}

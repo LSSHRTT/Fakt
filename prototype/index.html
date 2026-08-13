@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MyFakt — prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.17.0/dist/tabler-icons.min.css">
+<style>
+  :root{
+    --bg:#0E1116; --surface:#161B22; --surface2:#1C2530; --accent:#34D399; --accent2:#22D3EE;
+    --premium:#FBBF24; --text:#E7EDF3; --muted:#9AA7B4; --border:#222A33; --on-accent:#04130C; --danger:#E24B4A;
+  }
+  /* --- Design : logo, mascotte, animations, premium --- */
+  .glow-bg{background:radial-gradient(110% 55% at 50% 8%, rgba(52,211,153,.16), var(--bg) 56%) !important;}
+  .glow-gold{background:radial-gradient(120% 50% at 50% 4%, rgba(251,191,36,.16), var(--bg) 52%) !important;}
+  .mascot{width:108px; height:108px; animation:bob 3s ease-in-out infinite;}
+  .mascot.sm{width:62px; height:62px;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-9px) rotate(2deg);}}
+  .logo-mark{width:74px; height:74px;}
+  .brand{font-size:32px; font-weight:800; letter-spacing:-.02em; color:var(--text);}
+  .brand .dot{color:var(--accent);}
+  .pop-in{animation:popIn .5s cubic-bezier(.2,.8,.25,1) both;}
+  .pop-in.d1{animation-delay:.07s;} .pop-in.d2{animation-delay:.15s;} .pop-in.d3{animation-delay:.24s;} .pop-in.d4{animation-delay:.33s;}
+  @keyframes popIn{from{opacity:0; transform:translateY(16px) scale(.96);}to{opacity:1; transform:none;}}
+  .btn:active{transform:scale(.97);}
+  .hero.celebrate{animation:pulseGlow 1.1s ease-out;}
+  @keyframes pulseGlow{0%{box-shadow:0 0 0 0 rgba(52,211,153,.5);}100%{box-shadow:0 0 0 28px rgba(52,211,153,0);}}
+  .spark{position:absolute; width:7px; height:7px; border-radius:50%; background:var(--accent); pointer-events:none;
+    animation:spark .9s ease-out forwards;}
+  @keyframes spark{0%{opacity:1; transform:translate(0,0) scale(1);}100%{opacity:0; transform:translate(var(--dx),var(--dy)) scale(.2);}}
+
+  /* --- Accueil : tableau de bord d'économies --- */
+  .hello{font-size:21px; font-weight:800; color:var(--text); margin:6px 2px 14px;}
+  .dash-card{position:relative; overflow:hidden; border-radius:20px; padding:20px;
+    background:linear-gradient(155deg, rgba(52,211,153,.20), rgba(34,211,238,.07)); border:1px solid rgba(52,211,153,.35);}
+  .dash-card .dash-k{color:var(--accent); font-size:12.5px; font-weight:700; letter-spacing:.02em;}
+  .dash-card .dash-v{color:var(--text); font-size:40px; font-weight:800; letter-spacing:-.02em; margin:6px 0 2px; line-height:1;}
+  .dash-card .dash-v span{font-size:17px; font-weight:700; color:var(--muted);}
+  .dash-card .dash-sub{color:var(--muted); font-size:12.5px;}
+  .dash-bar{height:7px; border-radius:6px; background:rgba(255,255,255,.08); margin-top:14px; overflow:hidden;}
+  .dash-fill{height:100%; width:0; border-radius:6px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width 1s cubic-bezier(.2,.8,.25,1);}
+  .dash-card .ring{position:absolute; top:-30px; right:-30px; width:120px; height:120px; border-radius:50%;
+    background:radial-gradient(circle, rgba(52,211,153,.25), transparent 70%);}
+
+  /* --- Bannière promo premium --- */
+  .promo{position:relative; overflow:hidden; display:flex; align-items:center; gap:13px; margin-top:14px;
+    background:linear-gradient(135deg, rgba(251,191,36,.16), rgba(251,191,36,.04));
+    border:1px solid rgba(251,191,36,.4); border-radius:16px; padding:14px 15px; cursor:pointer;}
+  .promo>i{font-size:24px; color:var(--premium);}
+  .promo .promo-t{font-size:14px; font-weight:800; color:var(--text);}
+  .promo .promo-s{font-size:12px; color:var(--muted); margin-top:2px;}
+  .promo .promo-cta{background:var(--premium); color:#1a1303; font-size:11.5px; font-weight:800; padding:6px 12px; border-radius:20px;}
+  .promo .promo-shine{position:absolute; top:0; left:-60%; width:40%; height:100%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent); animation:shine 3.4s ease-in-out infinite;}
+  @keyframes shine{0%{left:-60%;}55%,100%{left:130%;}}
+  /* --- Paywall : conversion --- */
+  .premium-hero{position:relative; overflow:hidden; background:linear-gradient(160deg, rgba(251,191,36,.18), rgba(52,211,153,.08)); border:1px solid rgba(251,191,36,.4); border-radius:18px; padding:18px; text-align:center;}
+  .crown{display:inline-block; background:linear-gradient(135deg,var(--premium),#f59e0b); color:#1a1303; font-weight:800; font-size:11px; padding:5px 13px; border-radius:20px; letter-spacing:.06em;}
+  .loss-head{font-size:22px; font-weight:800; color:var(--text); margin:12px 0 4px; line-height:1.25;}
+  .loss-head b{color:var(--premium);}
+  .urgency{display:inline-flex; align-items:center; gap:6px; background:rgba(251,191,36,.14); color:var(--premium); font-size:11.5px; font-weight:700; padding:5px 11px; border-radius:20px; margin-top:10px;}
+  /* comparatif gratuit vs premium */
+  .cmp{width:100%; border-collapse:collapse; margin:6px 0 4px;}
+  .cmp th,.cmp td{padding:9px 6px; font-size:12.5px; border-bottom:1px solid var(--border); text-align:center;}
+  .cmp th:first-child,.cmp td:first-child{text-align:left; color:var(--muted); font-weight:500;}
+  .cmp tbody td{color:var(--muted);}
+  .cmp thead th{color:var(--text); font-weight:800; font-size:12px;}
+  .cmp thead th.pcol{color:var(--premium);}
+  .cmp .yes{color:var(--accent); font-size:16px;}
+  .cmp .no{color:#3f4854; font-size:15px;}
+  .cmp td.pcol{color:var(--text); font-weight:700;}
+  .plan{display:flex; gap:10px; margin:18px 0 4px;}
+  .plan-card{flex:1; border:1.5px solid var(--border); border-radius:16px; padding:16px 10px 13px; text-align:center; cursor:pointer; position:relative; transition:border-color .15s, background .15s, transform .12s;}
+  .plan-card.active{border-color:var(--premium); background:rgba(251,191,36,.08);}
+  .plan-card .big{font-size:23px; font-weight:800; color:var(--text); line-height:1;}
+  .plan-card .per{font-size:11px; color:var(--muted); margin-top:3px;}
+  .plan-card .billed{font-size:10.5px; color:var(--muted); margin-top:5px;}
+  .plan-card .ribbon{position:absolute; top:-11px; left:50%; transform:translateX(-50%); white-space:nowrap; background:linear-gradient(135deg,var(--premium),#f59e0b); color:#1a1303; font-size:9.5px; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:.03em;}
+  .feat-line{display:flex; align-items:center; gap:11px; padding:7px 0; color:var(--text); font-size:13.5px;}
+  .feat-line i{color:var(--accent); font-size:19px;}
+  .roi{display:flex; gap:10px; align-items:center; background:rgba(52,211,153,.10); border:1px solid rgba(52,211,153,.3); border-radius:12px; padding:11px 13px; margin:14px 0 2px;}
+  .roi i{color:var(--accent); font-size:20px;}
+  .roi span{color:var(--text); font-size:12.5px; line-height:1.45;}
+  .roi b{color:var(--accent);}
+  .btn-gold{background:linear-gradient(135deg,var(--premium),#f59e0b); color:#1a1303;}
+  .trust{display:flex; align-items:center; justify-content:center; gap:13px; flex-wrap:wrap; margin-top:11px; color:var(--muted); font-size:10.5px;}
+  .trust span{display:inline-flex; align-items:center; gap:4px;}
+  .trust i{color:var(--accent); font-size:13px;}
+  .premium-tile{background:linear-gradient(135deg, rgba(251,191,36,.16), rgba(52,211,153,.06)); border:1px solid rgba(251,191,36,.25); border-radius:14px; margin:4px 10px;}
+
+  /* --- Nudge premium sur le résultat --- */
+  .nudge{position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; margin:16px 0 4px;
+    background:linear-gradient(135deg, rgba(251,191,36,.14), rgba(34,211,238,.05));
+    border:1px solid rgba(251,191,36,.35); border-radius:16px; padding:14px; cursor:pointer;}
+  .nudge .lock{width:38px; height:38px; flex:0 0 auto; border-radius:11px; background:rgba(251,191,36,.18); display:flex; align-items:center; justify-content:center;}
+  .nudge .lock i{color:var(--premium); font-size:20px;}
+  .nudge .nt{font-size:13.5px; font-weight:800; color:var(--text);}
+  .nudge .ns{font-size:11.5px; color:var(--muted); margin-top:2px;}
+  .nudge .chev{color:var(--premium); font-size:18px;}
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; min-height:100vh; background:radial-gradient(120% 80% at 50% -10%, #0c1622, #05070a 60%); color:var(--text);
+    font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; letter-spacing:-.01em;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px 12px;}
+  /* le menu natif d'un <select> s'affiche avec les couleurs système : on force du sombre lisible */
+  select.field option{background:var(--surface); color:var(--text);}
+  .hint{color:#6b7785; font-size:13px; text-align:center; max-width:390px; line-height:1.5;}
+  .device{width:390px; max-width:100%; height:800px; max-height:90vh; background:var(--bg);
+    border:10px solid #1b212a; border-radius:46px; overflow:hidden; position:relative;
+    box-shadow:0 24px 60px rgba(0,0,0,.5);}
+  .notch{position:absolute; top:0; left:50%; transform:translateX(-50%); width:150px; height:26px;
+    background:#1b212a; border-radius:0 0 18px 18px; z-index:30;}
+  .screenwrap{position:absolute; inset:0; display:flex; flex-direction:column;}
+  .statusbar{display:flex; justify-content:space-between; align-items:center; padding:12px 26px 4px;
+    color:var(--text); font-size:13px; font-weight:500; flex:0 0 auto;}
+  .statusbar .right{display:flex; gap:7px; align-items:center; font-size:15px;}
+  .stage{position:relative; flex:1; overflow:hidden;}
+  .screen{position:absolute; inset:0; display:flex; flex-direction:column; background:var(--bg);
+    opacity:0; visibility:hidden; transform:translateX(12px); transition:opacity .22s ease, transform .22s ease;}
+  .screen.active{opacity:1; visibility:visible; transform:none;}
+  .appbar{display:flex; align-items:center; justify-content:center; position:relative;
+    padding:14px 16px; color:var(--text); flex:0 0 auto;}
+  .appbar .title{font-size:17px; font-weight:600;}
+  .appbar .left,.appbar .right{position:absolute; display:flex; gap:14px; align-items:center; font-size:22px; color:var(--muted);}
+  .appbar .left{left:16px;} .appbar .right{right:16px;}
+  .appbar .left .back{color:var(--text);}
+  .content{flex:1; overflow-y:auto; padding:16px 20px 28px;}
+  .center{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 26px 30px;}
+  .btn{display:flex; align-items:center; justify-content:center; gap:9px; width:100%; border:none;
+    border-radius:14px; padding:15px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit;}
+  .btn-lg{padding:17px; font-size:16px;}
+  .btn-accent{background:var(--accent); color:var(--on-accent);}
+  .btn-outline{background:transparent; color:var(--text); border:1px solid var(--border);}
+  .btn-ghost{background:transparent; color:var(--muted); border:none;}
+  .muted{color:var(--muted);} .accent{color:var(--accent);}
+  .h1{font-size:22px; font-weight:700; line-height:1.3; margin:18px 0 10px;}
+  .sub{color:var(--muted); font-size:14px; line-height:1.5; margin:0 0 30px;}
+  .field{width:100%; background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    padding:14px; color:var(--text); font-size:15px; font-family:inherit; margin-bottom:14px;}
+  .field::placeholder{color:#5d6772;}
+  .label{font-size:12px; color:var(--muted); margin:14px 2px 6px; display:block;}
+  /* result */
+  .hero{position:relative; overflow:hidden; background:rgba(52,211,153,.14); border:1px solid rgba(52,211,153,.4); border-radius:18px;
+    padding:22px; text-align:center; margin-bottom:6px;}
+  .hero .k{color:var(--accent); font-size:13px; font-weight:600; margin:0 0 8px;}
+  .hero .v{color:var(--text); font-size:34px; font-weight:800; margin:0; letter-spacing:-.02em;}
+  .hero .vsub{color:var(--muted); font-size:12px; margin:8px 0 0;}
+  .hero.well{background:rgba(34,211,238,.12); border-color:rgba(34,211,238,.4);}
+  .hero.well .k{color:var(--accent2);}
+  .hero.well .v{font-size:22px;}
+  .cat-chip{display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border-radius:20px; font-size:12.5px; font-weight:700; margin-bottom:14px;}
+  .row{display:flex; justify-content:space-between; align-items:center; padding:9px 0; color:var(--text); font-size:14px;}
+  .row .strong{font-size:19px; font-weight:800;}
+  .sec{color:var(--text); font-size:15px; font-weight:600; margin:18px 0 8px;}
+  .fact{display:flex; justify-content:space-between; padding:6px 0; font-size:14px;}
+  .fact .k{color:var(--muted);}
+  hr{border:none; border-top:1px solid #1a212a; margin:14px 0;}
+  /* list tiles */
+  .tile{display:flex; align-items:center; gap:14px; padding:15px 18px; color:var(--text); cursor:pointer;}
+  .tile i{font-size:22px; color:var(--muted); width:24px; text-align:center;}
+  .tile .t{font-size:15px;} .tile .s{font-size:12.5px; color:var(--muted); margin-top:2px;}
+  .tile.danger i,.tile.danger .t{color:var(--danger);}
+  .divider{height:1px; background:#1a212a; margin:4px 18px;}
+  /* avatars catégories (historique) */
+  .av-cat{width:42px; height:42px; flex:0 0 auto; border-radius:12px; display:flex; align-items:center; justify-content:center;}
+  .av-cat i{font-size:21px; width:auto;}
+  .hist-row{display:flex; align-items:center; gap:13px; padding:13px 16px; margin:0 10px 10px; background:var(--surface); border:1px solid var(--border); border-radius:14px;}
+  .hist-row .t{font-size:15px; font-weight:600; color:var(--text);}
+  .hist-row .s{font-size:12.5px; color:var(--muted); margin-top:2px;}
+  .hist-row .amt{font-weight:800; font-size:15px; color:var(--text);}
+  .hist-row .sav{font-size:11px; font-weight:700;}
+  /* bill card in scan */
+  .billcard{width:230px; height:300px; background:#fbfbf7; border-radius:10px; padding:16px;
+    color:#222; transform:rotate(-1.5deg); box-shadow:0 12px 30px rgba(0,0,0,.4); font-size:10px; line-height:1.5;}
+  .billcard .big{font-size:18px; font-weight:800; color:#000;}
+  .billcard .o{color:#e06a1f; font-weight:800; font-size:16px;}
+  .scanframe{flex:1; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 50% 40%, #11161d, #06080c); position:relative;}
+  .corner{position:absolute; width:34px; height:34px; border:3px solid var(--accent);}
+  .c1{top:90px; left:46px; border-right:none; border-bottom:none; border-radius:8px 0 0 0;}
+  .c2{top:90px; right:46px; border-left:none; border-bottom:none; border-radius:0 8px 0 0;}
+  .c3{bottom:120px; left:46px; border-right:none; border-top:none; border-radius:0 0 0 8px;}
+  .c4{bottom:120px; right:46px; border-left:none; border-top:none; border-radius:0 0 8px 0;}
+  .shutter{position:absolute; bottom:30px; left:50%; transform:translateX(-50%);
+    width:66px; height:66px; border-radius:50%; background:#fff; border:5px solid #c9ced6; cursor:pointer;}
+  /* overlays */
+  .overlay{position:absolute; inset:0; background:rgba(5,7,10,.72); display:none;
+    align-items:center; justify-content:center; flex-direction:column; gap:18px; z-index:40; padding:30px; text-align:center;}
+  .overlay.show{display:flex;}
+  .spinner{width:46px; height:46px; border:4px solid rgba(52,211,153,.25); border-top-color:var(--accent);
+    border-radius:50%; animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .dialog{background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:22px; width:300px; text-align:left;}
+  .dialog h3{margin:0 0 10px; color:var(--text); font-size:17px;}
+  .dialog p{margin:0 0 18px; color:var(--muted); font-size:13.5px; line-height:1.5;}
+  .dialog .acts{display:flex; gap:10px; justify-content:flex-end;}
+  .dialog button{padding:10px 16px; border-radius:10px; font-size:14px; font-weight:600; border:none; cursor:pointer; font-family:inherit;}
+  .toast{position:absolute; bottom:26px; left:50%; transform:translateX(-50%);
+    background:#1f2630; color:var(--text); padding:12px 18px; border-radius:12px; font-size:13.5px;
+    z-index:50; opacity:0; transition:opacity .25s; pointer-events:none; border:1px solid var(--border);}
+  .toast.show{opacity:1;}
+  .sheet{position:absolute; left:0; right:0; bottom:0; background:var(--surface);
+    border-radius:20px 20px 0 0; border-top:1px solid var(--border); padding:18px 20px 28px;
+    transform:translateY(100%); transition:transform .28s ease; z-index:45;}
+  .sheet.show{transform:none;}
+  .sheet h3{margin:4px 0 14px; font-size:16px; color:var(--text);}
+  .prov{display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-top:1px solid #1a212a;}
+  .prov .n{color:var(--text); font-size:14px; font-weight:600;}
+  .prov .p{color:var(--accent); font-size:13px;}
+  .badge{display:inline-block; background:rgba(34,211,238,.14); color:var(--accent2);
+    font-size:11px; padding:3px 9px; border-radius:20px; margin-bottom:10px;}
+  .home-ind{position:absolute; bottom:7px; left:50%; transform:translateX(-50%);
+    width:130px; height:5px; border-radius:3px; background:#3a424c; z-index:30;}
+
+  /* ===== Montée en gamme : structure, animations, profondeur ===== */
+  /* Ambiance lumineuse animée (orbes floutées dérivant lentement) */
+  .orbs{position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0;}
+  .orb{position:absolute; border-radius:50%; filter:blur(42px); opacity:.5;}
+  .orb.a{width:200px; height:200px; background:rgba(52,211,153,.30); top:-40px; left:-50px; animation:drift1 14s ease-in-out infinite;}
+  .orb.b{width:170px; height:170px; background:rgba(34,211,238,.22); bottom:40px; right:-50px; animation:drift2 17s ease-in-out infinite;}
+  .orb.gold{background:rgba(251,191,36,.22) !important;}
+  @keyframes drift1{0%,100%{transform:translate(0,0);}50%{transform:translate(34px,28px);}}
+  @keyframes drift2{0%,100%{transform:translate(0,0);}50%{transform:translate(-30px,-24px);}}
+  .screen>.content,.screen>.center,.screen>.appbar,.screen>.scanframe{position:relative; z-index:1;}
+
+  /* Entrée en cascade des éléments à l'activation d'un écran */
+  @keyframes rv{from{opacity:0; transform:translateY(14px);}to{opacity:1; transform:none;}}
+  .rv{animation:rv .5s cubic-bezier(.2,.8,.25,1) both;}
+
+  /* Profondeur : ombres douces + reliefs */
+  .dash-card{box-shadow:0 18px 40px -18px rgba(52,211,153,.45), inset 0 1px 0 rgba(255,255,255,.05);}
+  .premium-hero{box-shadow:0 18px 44px -18px rgba(251,191,36,.5), inset 0 1px 0 rgba(255,255,255,.06);}
+  .hero{box-shadow:0 16px 40px -20px rgba(52,211,153,.5);}
+  .promo,.nudge{transition:transform .15s ease, box-shadow .2s ease;}
+  .promo:active,.nudge:active{transform:scale(.985);}
+  .hist-row{transition:transform .14s ease, border-color .2s ease, background .2s ease;}
+  .hist-row:hover{transform:translateY(-2px); border-color:rgba(52,211,153,.4);}
+  .tile{transition:background .15s ease;}
+  .tile:hover{background:rgba(255,255,255,.03);}
+  .plan-card:hover{transform:translateY(-2px);}
+  .btn{transition:transform .12s ease, filter .2s ease, box-shadow .2s ease;}
+  .btn-accent{box-shadow:0 12px 26px -12px rgba(52,211,153,.7);}
+  .btn-accent:hover{filter:brightness(1.06);}
+  .btn-gold{box-shadow:0 12px 26px -10px rgba(251,191,36,.7);}
+  .btn-gold:hover{filter:brightness(1.05);}
+
+  /* Wordmark dans la barre d'accueil */
+  .appbar .wm{font-size:20px; font-weight:800; letter-spacing:-.02em;}
+  .appbar .wm .dot{color:var(--accent);}
+
+  /* ===== Barre d'onglets (navigation principale) ===== */
+  .tabbar{flex:0 0 auto; display:flex; align-items:flex-end; justify-content:space-around;
+    padding:8px 10px 20px; background:rgba(13,17,22,.86); backdrop-filter:blur(14px);
+    border-top:1px solid var(--border); position:relative; z-index:20;}
+  .tab{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 0;
+    background:none; border:none; cursor:pointer; color:var(--muted); font-family:inherit; font-size:10.5px; font-weight:600;
+    transition:color .18s ease;}
+  .tab i{font-size:22px; transition:transform .18s ease;}
+  .tab.active{color:var(--accent);}
+  .tab.active i{transform:translateY(-1px);}
+  .tab-scan{flex:0 0 auto; margin-top:-26px;}
+  .tab-scan .fab{width:58px; height:58px; border-radius:20px; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); color:var(--on-accent);
+    box-shadow:0 12px 26px -8px rgba(52,211,153,.8); transition:transform .15s ease;}
+  .tab-scan .fab i{font-size:26px;}
+  .tab-scan:active .fab{transform:scale(.92);}
+
+  /* ===== Ligne de scan animée ===== */
+  .scanline{position:absolute; left:46px; right:46px; height:3px; top:95px;
+    background:linear-gradient(90deg,transparent,var(--accent),transparent);
+    box-shadow:0 0 14px 2px rgba(52,211,153,.7); animation:sweep 2.4s ease-in-out infinite;}
+  @keyframes sweep{0%{top:95px; opacity:0;}12%{opacity:1;}88%{opacity:1;}100%{top:430px; opacity:0;}}
+  .corner{animation:cornerPulse 2.4s ease-in-out infinite;}
+  @keyframes cornerPulse{0%,100%{opacity:.55;}50%{opacity:1;}}
+
+  /* ===== Jauge circulaire d'économie (résultat) ===== */
+  .gauge{position:relative; width:128px; height:128px; margin:2px auto 6px;}
+  .gauge svg{transform:rotate(-90deg);}
+  .gauge .track{fill:none; stroke:rgba(255,255,255,.08); stroke-width:11;}
+  .gauge .prog{fill:none; stroke:url(#gaugeGrad); stroke-width:11; stroke-linecap:round;
+    stroke-dasharray:339.292; stroke-dashoffset:339.292; transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.25,1);}
+  .gauge .lbl{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+  .gauge .lbl .pct{font-size:30px; font-weight:900; letter-spacing:-.03em; line-height:1;}
+  .gauge .lbl .cap{font-size:10px; color:var(--muted); font-weight:600; margin-top:3px;}
+</style>
+</head>
+<body>
+
+<div class="device">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="logo-mark" viewBox="0 0 100 100">
+      <rect x="4" y="4" width="92" height="92" rx="26" fill="#34d399"/>
+      <circle cx="44" cy="44" r="21" fill="none" stroke="#04130c" stroke-width="7"/>
+      <text x="44" y="53" text-anchor="middle" font-size="24" font-weight="800" fill="#04130c" font-family="Arial,sans-serif">€</text>
+      <line x1="59" y1="59" x2="79" y2="79" stroke="#04130c" stroke-width="9" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="mascot" viewBox="0 0 120 120">
+      <ellipse cx="60" cy="113" rx="27" ry="5" fill="#000" opacity=".15"/>
+      <!-- pousse : l'épargne qui grandit -->
+      <rect x="58" y="20" width="4" height="11" rx="2" fill="#1f9d76"/>
+      <path d="M60 24 C60 14 52 9 44 11 C45 21 52 25 60 25 Z" fill="#9be7c6"/>
+      <path d="M60 24 C60 15 68 11 76 13 C75 22 68 25 60 25 Z" fill="#7ed9b4"/>
+      <!-- petits bras -->
+      <ellipse cx="21" cy="69" rx="8" ry="11" fill="#23a87d" transform="rotate(20 21 69)"/>
+      <ellipse cx="99" cy="69" rx="8" ry="11" fill="#23a87d" transform="rotate(-20 99 69)"/>
+      <!-- corps tout rond -->
+      <path d="M60 27 C87 27 99 46 99 65 C99 91 83 105 60 105 C37 105 21 91 21 65 C21 46 33 27 60 27 Z" fill="#34d399"/>
+      <!-- ventre clair -->
+      <ellipse cx="60" cy="73" rx="25" ry="23" fill="#eafff6"/>
+      <!-- sourcils mignons -->
+      <path d="M40 45 q7 -4 13 -0.5" fill="none" stroke="#0e1116" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M67 44.5 q6 -3.5 13 0.5" fill="none" stroke="#0e1116" stroke-width="2.4" stroke-linecap="round"/>
+      <!-- grands yeux pétillants -->
+      <circle cx="47" cy="56" r="9" fill="#0e1116"/>
+      <circle cx="73" cy="56" r="9" fill="#0e1116"/>
+      <circle cx="50" cy="52.5" r="3" fill="#fff"/>
+      <circle cx="76" cy="52.5" r="3" fill="#fff"/>
+      <circle cx="44" cy="59" r="1.5" fill="#fff" opacity=".85"/>
+      <circle cx="70" cy="59" r="1.5" fill="#fff" opacity=".85"/>
+      <!-- grosses joues roses -->
+      <circle cx="35" cy="66" r="6" fill="#ff8aa0" opacity=".55"/>
+      <circle cx="85" cy="66" r="6" fill="#ff8aa0" opacity=".55"/>
+      <!-- sourire ouvert tout content -->
+      <path d="M52 65 Q60 76 68 65 Z" fill="#0e1116"/>
+      <path d="M55.5 70.5 Q60 73.5 64.5 70.5 Z" fill="#ff8aa0"/>
+      <!-- € sur le ventre -->
+      <text x="60" y="92" text-anchor="middle" font-size="15" font-weight="800" fill="#0f6e56" font-family="Arial,sans-serif">€</text>
+      <!-- pieds -->
+      <ellipse cx="49" cy="105" rx="8.5" ry="5" fill="#0f6e56"/>
+      <ellipse cx="71" cy="105" rx="8.5" ry="5" fill="#0f6e56"/>
+    </symbol>
+  </svg>
+  <div class="notch"></div>
+  <div class="home-ind"></div>
+  <div class="screenwrap">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="right"><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-2"></i></span>
+    </div>
+    <div class="stage">
+
+      <!-- LOGIN -->
+      <section class="screen active glow-bg" id="s-login">
+        <div class="center">
+          <div class="pop-in"><svg class="mascot" viewBox="0 0 120 120"><use href="#mascot"/></svg></div>
+          <div class="brand pop-in d1" style="margin-top:12px;">MyFakt<span class="dot">.</span></div>
+          <div class="sub pop-in d1" style="margin-top:6px; margin-bottom:18px;">Scanne tes factures,<br>paie moins cher.</div>
+          <input class="field pop-in d2" id="email" type="email" placeholder="ton@email.com" value="valentin@example.com">
+          <button class="btn btn-accent pop-in d2" id="login-send"><i class="ti ti-mail"></i> Recevoir le lien magique</button>
+          <button class="btn btn-ghost pop-in d3" id="login-demo" style="margin-top:12px;">Entrer en mode démo →</button>
+        </div>
+      </section>
+
+      <!-- ONBOARDING -->
+      <section class="screen" id="s-onboarding">
+        <div class="appbar"><span class="title">Bienvenue 👋</span></div>
+        <div class="content" style="display:flex; flex-direction:column;">
+          <div style="text-align:center;"><svg class="mascot sm" viewBox="0 0 120 120"><use href="#mascot"/></svg></div>
+          <div style="height:14px;"></div>
+          <div style="font-size:19px; font-weight:700; color:var(--text);">Ton code postal</div>
+          <div class="muted" style="font-size:13.5px; margin:8px 0 24px; line-height:1.5;">Il nous sert uniquement à comparer tes factures aux prix de ta région.</div>
+          <span class="label">Code postal</span>
+          <input class="field" id="cp" inputmode="numeric" maxlength="5" placeholder="49000" value="49000">
+          <div style="flex:1; min-height:40px;"></div>
+          <button class="btn btn-accent" id="onb-start">Commencer</button>
+        </div>
+      </section>
+
+      <!-- HOME (tableau de bord) -->
+      <section class="screen glow-bg" id="s-home">
+        <div class="orbs"><span class="orb a"></span><span class="orb b"></span></div>
+        <div class="appbar" style="justify-content:flex-start;">
+          <span class="wm" style="position:absolute; left:20px;">MyFakt<span class="dot">.</span></span>
+        </div>
+        <div class="content">
+          <div class="hello">Salut Valentin 👋</div>
+
+          <div class="dash-card">
+            <div class="ring"></div>
+            <div class="dash-k">ÉCONOMIES TROUVÉES</div>
+            <div class="dash-v" id="dash-total">0 <span>/ an</span></div>
+            <div class="dash-sub">sur 2 factures scannées — il en reste sûrement d'autres.</div>
+            <div class="dash-bar"><div class="dash-fill" id="dash-fill"></div></div>
+          </div>
+
+          <div class="promo" id="home-premium">
+            <div class="promo-shine"></div>
+            <i class="ti ti-radar-2"></i>
+            <div style="flex:1;">
+              <div class="promo-t">Active la surveillance auto</div>
+              <div class="promo-s">MyFakt veille 24/7 et t'alerte si un prix grimpe.</div>
+            </div>
+            <span class="promo-cta">Premium</span>
+          </div>
+
+          <div style="height:18px;"></div>
+          <button class="btn btn-accent btn-lg" id="go-scan"><i class="ti ti-camera"></i> Scanner une facture</button>
+          <div class="muted" style="text-align:center; font-size:12px; margin-top:12px;">Énergie, télécom, assurance… analyse en quelques secondes.</div>
+        </div>
+      </section>
+
+      <!-- SCAN -->
+      <section class="screen" id="s-scan">
+        <div class="appbar">
+          <span class="left"><i class="ti ti-chevron-left back" data-to="s-home"></i></span>
+          <span class="title">Scanner</span>
+        </div>
+        <div class="scanframe">
+          <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+          <div class="scanline"></div>
+          <div class="billcard">
+            <div class="big">orange</div>
+            <div style="margin-top:8px;">Facture mobile</div>
+            <hr style="border-top:1px solid #ddd; margin:8px 0;">
+            <div>Forfait 100 Go 5G</div>
+            <div style="margin-top:4px;">Période : 01/06 → 30/06/2026</div>
+            <div style="margin-top:10px;">Total à payer</div>
+            <div class="o">30,00 €</div>
+            <div style="margin-top:14px; color:#888;">N° client 4815xxxx</div>
+          </div>
+          <div style="position:absolute; top:10px; left:50%; transform:translateX(-50%); display:flex; gap:8px;">
+            <button class="btn btn-ghost" id="scan-blurry-photo" style="width:auto; font-size:11.5px; padding:6px 11px; background:rgba(255,255,255,.06); border-radius:20px;"><i class="ti ti-photo-off"></i> Photo floue</button>
+            <button class="btn btn-ghost" id="scan-blurry" style="width:auto; font-size:11.5px; padding:6px 11px; background:rgba(255,255,255,.06); border-radius:20px;"><i class="ti ti-alert-circle"></i> Lecture incertaine</button>
+          </div>
+          <div id="legible-chip" style="position:absolute; bottom:108px; left:50%; transform:translateX(-50%); background:rgba(52,211,153,.16); color:var(--accent); font-size:12px; font-weight:600; padding:6px 12px; border-radius:20px; display:flex; align-items:center; gap:6px;"><i class="ti ti-eye-check"></i> Facture lisible</div>
+          <div class="shutter" id="do-scan" title="Prendre la photo"></div>
+        </div>
+      </section>
+
+      <!-- RESULT -->
+      <section class="screen" id="s-result">
+        <div class="appbar">
+          <span class="left"><i class="ti ti-chevron-left back" data-to="s-home"></i></span>
+          <span class="title" id="res-provider">Orange</span>
+        </div>
+        <div class="content">
+          <div style="text-align:center;"><span class="cat-chip" id="res-cat"><i class="ti ti-device-mobile"></i> Mobile</span></div>
+          <div class="hero" id="res-hero">
+            <p class="k" id="res-hero-k">Économie potentielle</p>
+            <div class="gauge" id="res-gauge">
+              <svg width="128" height="128" viewBox="0 0 128 128">
+                <defs><linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#22D3EE"/>
+                </linearGradient></defs>
+                <circle class="track" cx="64" cy="64" r="54"/>
+                <circle class="prog" id="gauge-prog" cx="64" cy="64" r="54"/>
+              </svg>
+              <div class="lbl"><div class="pct accent" id="gauge-pct">0%</div><div class="cap">moins cher</div></div>
+            </div>
+            <p class="v" id="res-hero-v">102 € / an</p>
+            <p class="vsub" id="res-hero-sub">soit 8,50 € chaque mois dans ta poche.</p>
+          </div>
+          <div id="res-rows" style="margin-top:14px;"></div>
+          <div class="muted" id="res-basis" style="font-size:12px; margin-top:4px;"></div>
+
+          <div class="nudge" id="res-nudge">
+            <div class="lock"><i class="ti ti-lock"></i></div>
+            <div style="flex:1;">
+              <div class="nt">Garde cette économie à vie</div>
+              <div class="ns">Premium surveille ce prix et t'alerte s'il remonte.</div>
+            </div>
+            <i class="ti ti-chevron-right chev"></i>
+          </div>
+
+          <div class="sec">Votre facture</div>
+          <div id="res-facts"></div>
+          <div style="height:22px;"></div>
+          <button class="btn btn-accent" id="go-change"><i class="ti ti-arrows-left-right"></i> Changer et économiser</button>
+          <div style="height:12px;"></div>
+          <button class="btn btn-outline" id="go-letter"><i class="ti ti-file-text"></i> Générer ma lettre de résiliation</button>
+        </div>
+        <div class="sheet" id="sheet-prov">
+          <h3>Offres à comparer</h3>
+          <div id="sheet-list"></div>
+          <div class="muted" style="font-size:11px; margin-top:12px; line-height:1.5;">
+            <i class="ti ti-info-circle" style="font-size:13px; vertical-align:-1px;"></i>
+            Prix <b>indicatifs</b>, issus de références publiques (ARCEP, CRE, tarifs officiels) mises à jour régulièrement. Vérifie le tarif exact sur le site du fournisseur avant de souscrire.
+          </div>
+          <div style="height:12px;"></div>
+          <button class="btn btn-outline" id="sheet-close">Fermer</button>
+        </div>
+      </section>
+
+      <!-- LETTER -->
+      <section class="screen" id="s-letter">
+        <div class="appbar">
+          <span class="left"><i class="ti ti-chevron-left back" data-to="s-result"></i></span>
+          <span class="title">Lettre de résiliation</span>
+        </div>
+        <div class="content">
+          <div class="badge">Cadre légal : loi Hamon (après 12 mois)</div>
+          <div style="display:flex; gap:10px; align-items:flex-start; background:#3a2e12; border:1px solid #b8860b; border-radius:12px; padding:11px 13px; margin:12px 0;">
+            <i class="ti ti-alert-triangle" style="color:#efb008; font-size:17px;"></i>
+            <span style="color:#ead9a0; font-size:12.5px; line-height:1.5;">Ce cadre n'est valable qu'après 1 an de contrat. Vérifie l'ancienneté avant d'envoyer.</span>
+          </div>
+          <span class="label">Ton nom</span>
+          <input class="field" value="Valentin Martin">
+          <span class="label">Ton adresse</span>
+          <input class="field" value="12 rue des Lilas, 49000 Angers">
+          <span class="label">Fournisseur</span>
+          <input class="field" value="Orange">
+          <span class="label">N° de contrat</span>
+          <input class="field" value="4815xxxx">
+          <div style="height:16px;"></div>
+          <button class="btn btn-accent" id="do-pdf"><i class="ti ti-file-download"></i> Aperçu / partager le PDF</button>
+          <div class="muted" style="font-size:12px; margin-top:14px; line-height:1.5;">
+            Modèle indicatif, à vérifier avant envoi. Préavis appliqué automatiquement selon la catégorie.
+          </div>
+        </div>
+      </section>
+
+      <!-- CORRECTION (facture needs_review) -->
+      <section class="screen" id="s-correction">
+        <div class="appbar">
+          <span class="left"><i class="ti ti-chevron-left back" data-to="s-home"></i></span>
+          <span class="title">Vérifier la facture</span>
+        </div>
+        <div class="content">
+          <div style="display:flex; gap:10px; align-items:flex-start; background:rgba(34,211,238,.10); border:1px solid rgba(34,211,238,.3); border-radius:12px; padding:12px 14px; margin-bottom:18px;">
+            <i class="ti ti-alert-triangle" style="color:var(--accent2); font-size:18px;"></i>
+            <span class="muted" style="font-size:13px; line-height:1.5;">On n'est pas sûrs d'avoir bien lu cette facture. Corrige si besoin :</span>
+          </div>
+          <span class="label">Montant TTC (€)</span>
+          <input class="field" id="corr-amount" inputmode="decimal" value="30">
+          <span class="label">Fournisseur</span>
+          <input class="field" value="Orange">
+          <span class="label">Catégorie</span>
+          <select class="field" id="corr-cat">
+            <option>Mobile</option><option>Internet</option><option>Électricité</option>
+            <option>Gaz</option><option>Assurance auto</option><option>Assurance habitation</option>
+            <option>Mutuelle</option><option>Eau</option><option>Autre</option>
+          </select>
+          <div style="height:20px;"></div>
+          <button class="btn btn-accent" id="corr-validate"><i class="ti ti-check"></i> Valider et analyser</button>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="screen" id="s-history">
+        <div class="appbar"><span class="title">Mes factures</span></div>
+        <div class="content" style="padding:14px 0;">
+          <div class="hist-row" data-bill="mobile_orange">
+            <div class="av-cat" style="background:rgba(34,211,238,.16);"><i class="ti ti-device-mobile" style="color:var(--accent2);"></i></div>
+            <div style="flex:1;"><div class="t">Orange</div><div class="s">Mobile · juin 2026</div></div>
+            <div style="text-align:right;"><div class="amt">30 €</div><div class="sav accent">−102 €/an</div></div>
+          </div>
+          <div class="hist-row" data-bill="gaz_engie">
+            <div class="av-cat" style="background:rgba(251,113,133,.16);"><i class="ti ti-flame" style="color:#FB7185;"></i></div>
+            <div style="flex:1;"><div class="t">Engie</div><div class="s">Gaz · mars 2026</div></div>
+            <div style="text-align:right;"><div class="amt">90 €</div><div class="sav accent">−64 €/an</div></div>
+          </div>
+          <div class="hist-row" data-bill="elec_edf">
+            <div class="av-cat" style="background:rgba(251,191,36,.16);"><i class="ti ti-bolt" style="color:var(--premium);"></i></div>
+            <div style="flex:1;"><div class="t">EDF</div><div class="s">Électricité · févr. 2026</div></div>
+            <div style="text-align:right;"><div class="amt">128 €</div><div class="sav muted">OK 👍</div></div>
+          </div>
+          <div class="hist-row" data-bill="auto_maif">
+            <div class="av-cat" style="background:rgba(167,139,250,.16);"><i class="ti ti-car" style="color:#A78BFA;"></i></div>
+            <div style="flex:1;"><div class="t">MAIF</div><div class="s">Assurance auto · mai 2026</div></div>
+            <div style="text-align:right;"><div class="amt">62 €</div><div class="sav muted">OK 👍</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAYWALL (conversion) -->
+      <section class="screen glow-gold" id="s-paywall">
+        <div class="orbs"><span class="orb a gold"></span><span class="orb b gold"></span></div>
+        <div class="appbar">
+          <span class="title">MyFakt Premium</span>
+        </div>
+        <div class="content">
+          <div class="premium-hero">
+            <svg class="mascot sm" viewBox="0 0 120 120"><use href="#mascot"/></svg>
+            <div style="margin-top:2px;"><span class="crown">★ PREMIUM</span></div>
+            <div class="loss-head">Tu laisses filer <b>166 €</b> par an</div>
+            <div class="muted" style="font-size:13px;">MyFakt a déjà repéré ces économies. Premium t'aide à les empocher — et à les garder.</div>
+            <div class="urgency"><i class="ti ti-discount-2"></i> −67% avec l'abonnement annuel</div>
+          </div>
+
+          <table class="cmp">
+            <thead><tr><th></th><th>Gratuit</th><th class="pcol">Premium</th></tr></thead>
+            <tbody>
+              <tr><td>Scan &amp; analyse</td><td><i class="ti ti-check yes"></i></td><td class="pcol"><i class="ti ti-check yes"></i></td></tr>
+              <tr><td>Lettres de résiliation</td><td>1 / mois</td><td class="pcol">illimité</td></tr>
+              <tr><td>Alertes hausse de prix</td><td><i class="ti ti-x no"></i></td><td class="pcol"><i class="ti ti-check yes"></i></td></tr>
+              <tr><td>Surveillance 24/7</td><td><i class="ti ti-x no"></i></td><td class="pcol"><i class="ti ti-check yes"></i></td></tr>
+              <tr><td>Suivi de toutes tes dépenses</td><td><i class="ti ti-x no"></i></td><td class="pcol"><i class="ti ti-check yes"></i></td></tr>
+            </tbody>
+          </table>
+
+          <div class="plan">
+            <div class="plan-card" id="plan-month">
+              <div class="big">4,99 €</div><div class="per">par mois</div>
+              <div class="billed">sans engagement</div>
+            </div>
+            <div class="plan-card active" id="plan-year">
+              <span class="ribbon">MEILLEURE OFFRE · −67%</span>
+              <div class="big">1,66 €</div><div class="per">par mois</div>
+              <div class="billed">soit 19,99 € / an</div>
+            </div>
+          </div>
+
+          <div class="roi">
+            <i class="ti ti-rosette-discount-check"></i>
+            <span>Premium se rembourse <b>dès ta 1ʳᵉ résiliation</b> : 19,99 €/an contre 166 € d'économies trouvées.</span>
+          </div>
+
+          <button class="btn btn-gold btn-lg" id="paywall-cta" style="margin-top:14px;"><i class="ti ti-sparkles"></i> Commencer mes 7 jours gratuits</button>
+          <div class="muted" id="paywall-price" style="font-size:11px; text-align:center; margin-top:9px;">Puis 19,99 €/an. Annulable en 1 clic, à tout moment.</div>
+
+          <div class="trust">
+            <span><i class="ti ti-lock"></i> Paiement sécurisé</span>
+            <span><i class="ti ti-bell"></i> Rappel avant la fin de l'essai</span>
+            <span><i class="ti ti-ban"></i> Sans engagement</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="screen" id="s-settings">
+        <div class="appbar"><span class="title">Réglages</span></div>
+        <div class="content" style="padding:8px 0;">
+          <div class="tile"><i class="ti ti-user-circle"></i><div><div class="t">Compte</div><div class="s">valentin@example.com</div></div></div>
+          <div class="tile premium-tile" id="go-premium"><i class="ti ti-star" style="color:var(--premium);"></i><div style="flex:1;"><div class="t">Passer à Premium</div><div class="s">Surveillance auto, alertes prix, et plus.</div></div><i class="ti ti-chevron-right" style="color:var(--muted);"></i></div>
+          <div class="divider"></div>
+          <div class="tile" id="do-export"><i class="ti ti-download"></i><div><div class="t">Exporter mes données</div><div class="s">Télécharge une copie (JSON) de tes données.</div></div></div>
+          <div class="tile" id="do-signout"><i class="ti ti-logout"></i><div class="t">Se déconnecter</div></div>
+          <div class="tile danger" id="do-delete"><i class="ti ti-trash"></i><div><div class="t">Supprimer mon compte</div><div class="s">Efface définitivement toutes tes données.</div></div></div>
+        </div>
+        <div class="overlay" id="delete-overlay">
+          <div class="dialog">
+            <h3>Supprimer mon compte ?</h3>
+            <p>Cette action est définitive. Toutes tes factures, analyses et données seront effacées immédiatement. Irréversible.</p>
+            <div class="acts">
+              <button id="del-cancel" style="background:transparent; color:var(--muted);">Annuler</button>
+              <button id="del-confirm" style="background:var(--danger); color:#fff;">Supprimer</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- analyse overlay (global within stage) -->
+      <div class="overlay" id="analyze-overlay">
+        <svg class="mascot" viewBox="0 0 120 120"><use href="#mascot"/></svg>
+        <div class="spinner" style="width:34px;height:34px;"></div>
+        <div style="color:var(--text); font-size:15px; font-weight:600;">Analyse de ta facture…</div>
+        <div class="muted" style="font-size:13px;">Lecture du montant, du fournisseur et de la période.</div>
+      </div>
+
+      <!-- reprise de photo (illisible) -->
+      <div class="overlay" id="retake-overlay">
+        <i class="ti ti-camera-off" style="font-size:46px; color:#efb008;"></i>
+        <div style="color:var(--text); font-size:16px; font-weight:700;">Photo peu lisible</div>
+        <div class="muted" style="font-size:13px; max-width:240px;">Pose la facture à plat, bien éclairée, sans reflet — puis reprends-la.</div>
+        <button class="btn btn-accent" id="retake-btn" style="width:auto; padding:12px 22px;"><i class="ti ti-camera"></i> Reprendre la photo</button>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+    <nav class="tabbar" id="tabbar">
+      <button class="tab active" data-go="s-home"><i class="ti ti-home-2"></i><span>Accueil</span></button>
+      <button class="tab" data-go="s-history"><i class="ti ti-receipt"></i><span>Factures</span></button>
+      <button class="tab tab-scan" data-go="s-scan"><span class="fab"><i class="ti ti-camera"></i></span></button>
+      <button class="tab" data-go="s-paywall"><i class="ti ti-star"></i><span>Premium</span></button>
+      <button class="tab" data-go="s-settings"><i class="ti ti-settings"></i><span>Réglages</span></button>
+    </nav>
+  </div>
+</div>
+
+<div class="hint">Prototype cliquable de MyFakt · démo des écrans. Le « scan » est simulé. Prix de comparaison indicatifs (références publiques).</div>
+
+<script>
+  const $ = (s)=>document.querySelector(s);
+  const screens = document.querySelectorAll('.screen');
+  const tabbar = $('#tabbar');
+  const TAB_SCREENS = ['s-home','s-history','s-paywall','s-settings'];
+  let dashAnimated = false;
+  function go(id){
+    screens.forEach(s=>s.classList.toggle('active', s.id===id));
+    // Barre d'onglets : visible sur les écrans principaux, masquée sur les écrans « poussés »
+    const isTab = TAB_SCREENS.includes(id);
+    tabbar.style.display = isTab ? 'flex' : 'none';
+    document.querySelectorAll('.tab').forEach(t=> t.classList.toggle('active', t.dataset.go===id));
+    triggerReveal(id);
+    if(id==='s-home') animateDash();
+  }
+  // Entrée en cascade des éléments d'un écran (sauf le hero qui a sa propre anim)
+  function triggerReveal(id){
+    const cont = document.getElementById(id).querySelector('.content, .center');
+    if(!cont) return;
+    [...cont.children].forEach((el,i)=>{
+      if(el.classList.contains('hero')) return;
+      el.style.animation='none'; void el.offsetWidth;
+      el.style.animation='rv .5s cubic-bezier(.2,.8,.25,1) both';
+      el.style.animationDelay=(0.03 + i*0.05)+'s';
+    });
+  }
+  document.querySelectorAll('.tab').forEach(t=> t.onclick=()=>go(t.dataset.go));
+  function toast(msg){
+    const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 1800);
+  }
+  document.querySelectorAll('.back').forEach(b=> b.onclick=()=>go(b.dataset.to));
+
+  // --- Tableau de bord : compteur d'économies + barre de progression ---
+  function animateDash(){
+    if(dashAnimated) return; dashAnimated = true;
+    countUp($('#dash-total'), 166, ' ', ' <span>/ an</span>');
+    setTimeout(()=> $('#dash-fill').style.width = '42%', 120);
+  }
+
+  $('#login-send').onclick = ()=> toast('Lien magique envoyé ✉️ (démo : utilise « mode démo »)');
+  $('#login-demo').onclick = ()=> go('s-onboarding');
+  $('#onb-start').onclick = ()=>{
+    const cp = ($('#cp').value||'').trim();
+    if(!/^\d{5}$/.test(cp)){ toast('Code postal invalide (5 chiffres)'); return; }
+    go('s-home');
+  };
+  $('#go-scan').onclick = ()=> go('s-scan');
+  $('#home-premium').onclick = ()=> go('s-paywall');
+
+  // Données de démo par facture (cohérentes avec le moteur de comparaison réel :
+  // énergie via prix du kWh, télécom/assurance via €/mois TTC ; parfois « bien placé »).
+  const BILLS = {
+    mobile_orange: { provider:'Orange', cat:'Mobile', icon:'ti-device-mobile', col:'34,211,238', well:false, savings:102, perMonth:'8,50', pct:28,
+      rows:[['Vous payez','360 €',true],['Moyenne du marché','258 €',false]],
+      basis:"Base : forfait mobile, comparé au prix moyen FR (ARCEP, TTC).",
+      facts:[['Montant','30 €'],['Offre','Forfait 100 Go'],['Période','01/06 → 30/06/2026']],
+      offers:[['B&You · 100 Go','≈ 11 €/mois'],['RED by SFR · 130 Go','≈ 13 €/mois'],['Sosh · 100 Go','≈ 14 €/mois']] },
+    elec_edf: { provider:'EDF', cat:'Électricité', icon:'ti-bolt', col:'251,191,36', well:true, savings:0,
+      rows:[['Vous payez','650 €',true],['Moyenne du marché','650 €',false]],
+      basis:"Base : électricité, prix moyen du kWh (TRVE, juin 2026).",
+      facts:[['Montant','128 €'],['Conso','542 kWh'],['Offre','Tarif Bleu']], offers:[] },
+    gaz_engie: { provider:'Engie', cat:'Gaz', icon:'ti-flame', col:'251,113,133', well:false, savings:64, perMonth:'5,30', pct:8,
+      rows:[['Vous payez','820 €',true],['Moyenne du marché','756 €',false]],
+      basis:"Base : gaz, prix repère CRE (juin 2026, TTC).",
+      facts:[['Montant','90 €'],['Conso','410 kWh'],['Période','mars 2026']],
+      offers:[['TotalEnergies',"Voir l'offre"],['ekWateur',"Voir l'offre"]] },
+    auto_maif: { provider:'MAIF', cat:'Assurance auto', icon:'ti-car', col:'167,139,250', well:true, savings:0,
+      rows:[['Vous payez','744 €',true],['Moyenne du marché','750 €',false]],
+      basis:"Base : assurance auto, prix moyen FR 2025 (à garanties comparables).",
+      facts:[['Montant','62 €/mois'],['Type','Assurance auto']], offers:[] },
+  };
+  function countUp(el, target, suffix, htmlSuffix){
+    let t0=null;
+    function step(ts){ if(!t0)t0=ts; const p=Math.min(1,(ts-t0)/700);
+      const val = Math.round(target*p);
+      el.innerHTML = val + (suffix||'') + (htmlSuffix||'');
+      if(p<1) requestAnimationFrame(step); }
+    requestAnimationFrame(step);
+  }
+  function animateGauge(pct){
+    const C = 339.292; // 2π·54
+    const prog = $('#gauge-prog');
+    void prog.offsetWidth;
+    prog.style.strokeDashoffset = C * (1 - pct/100);
+    const el = $('#gauge-pct');
+    let t0=null;
+    function step(ts){ if(!t0)t0=ts; const p=Math.min(1,(ts-t0)/1000);
+      el.textContent = '−' + Math.round(pct*p) + '%'; if(p<1) requestAnimationFrame(step); }
+    requestAnimationFrame(step);
+  }
+  function celebrate(hero){
+    hero.classList.remove('celebrate'); void hero.offsetWidth; hero.classList.add('celebrate');
+    hero.querySelectorAll('.spark').forEach(s=>s.remove());
+    for(let i=0;i<9;i++){ const s=document.createElement('span'); s.className='spark';
+      s.style.left='50%'; s.style.top='42%';
+      s.style.setProperty('--dx',(Math.random()*140-70).toFixed(0)+'px');
+      s.style.setProperty('--dy',(Math.random()*-100-20).toFixed(0)+'px');
+      hero.appendChild(s); }
+  }
+  function showResult(id){
+    const b = BILLS[id] || BILLS.mobile_orange;
+    $('#res-provider').textContent = b.provider;
+    // chip catégorie coloré
+    const chip = $('#res-cat');
+    chip.innerHTML = `<i class="ti ${b.icon}"></i> ${b.cat}`;
+    chip.style.background = `rgba(${b.col},.14)`;
+    chip.style.color = `rgb(${b.col})`;
+    chip.style.border = `1px solid rgba(${b.col},.35)`;
+    $('#res-hero').classList.toggle('well', b.well);
+    $('#res-hero-k').textContent = b.well ? 'Bonne nouvelle' : 'Économie potentielle';
+    const sub = $('#res-hero-sub');
+    const gauge = $('#res-gauge');
+    if(b.well){
+      $('#res-hero-v').textContent = 'Tu es déjà bien placé 👍';
+      sub.style.display='none';
+      gauge.style.display='none';
+      $('#res-nudge').style.display='none';
+    } else {
+      sub.style.display='block';
+      sub.textContent = `soit ${b.perMonth} € chaque mois dans ta poche.`;
+      gauge.style.display='block';
+      $('#gauge-prog').style.strokeDashoffset = 339.292; // reset
+      $('#res-hero-v').textContent = '0 € / an';
+      $('#res-nudge').style.display='flex';
+      // Anime après l'entrée d'écran (compteur + jauge + confettis)
+      setTimeout(()=>{
+        countUp($('#res-hero-v'), b.savings, ' € / an');
+        animateGauge(b.pct || 0);
+        celebrate($('#res-hero'));
+      }, 360);
+    }
+    $('#res-rows').innerHTML = b.rows.map(r=>`<div class="row"><span>${r[0]}</span><span class="${r[2]?'strong':''}">${r[1]}</span></div>`).join('');
+    $('#res-basis').textContent = b.basis;
+    $('#res-facts').innerHTML = b.facts.map(f=>`<div class="fact"><span class="k">${f[0]}</span><span>${f[1]}</span></div>`).join('');
+    const change = $('#go-change');
+    change.style.display = b.well ? 'none' : 'flex';
+    if(!b.well) change.innerHTML = '<i class="ti ti-arrows-left-right"></i> Changer et économiser ~'+b.savings+' €/an';
+    $('#sheet-list').innerHTML = b.offers.map(o=>`<div class="prov"><div class="n">${o[0]}</div><div class="p">${o[1]}</div></div>`).join('');
+    $('#sheet-prov').classList.remove('show');
+    go('s-result');
+  }
+  document.querySelectorAll('[data-bill]').forEach(t=> t.onclick=()=>showResult(t.dataset.bill));
+
+  function analyzeThen(fn, ms){
+    const ov=$('#analyze-overlay'); ov.classList.add('show');
+    setTimeout(()=>{ ov.classList.remove('show'); fn(); }, ms);
+  }
+  $('#do-scan').onclick = ()=> analyzeThen(()=>showResult('mobile_orange'), 1700);
+  $('#scan-blurry-photo').onclick = ()=> analyzeThen(()=>$('#retake-overlay').classList.add('show'), 1100);
+  $('#retake-btn').onclick = ()=> $('#retake-overlay').classList.remove('show');
+  $('#scan-blurry').onclick = ()=> analyzeThen(()=>go('s-correction'), 1500);
+  $('#corr-validate').onclick = ()=> analyzeThen(()=>showResult('mobile_orange'), 900);
+
+  $('#go-letter').onclick = ()=> go('s-letter');
+  $('#do-pdf').onclick = ()=> toast('PDF généré — prêt à partager (démo)');
+  $('#res-nudge').onclick = ()=> go('s-paywall');
+
+  $('#go-change').onclick = ()=> $('#sheet-prov').classList.add('show');
+  $('#sheet-close').onclick = ()=> $('#sheet-prov').classList.remove('show');
+
+  $('#do-export').onclick = ()=> toast('Export prêt à partager 📄 (démo)');
+  $('#go-premium').onclick = ()=> go('s-paywall');
+  // Sélecteur de plan : met à jour la ligne de prix sous le CTA (cadrage conversion)
+  function selectPlan(plan){
+    $('#plan-month').classList.toggle('active', plan==='month');
+    $('#plan-year').classList.toggle('active', plan==='year');
+    $('#paywall-price').textContent = plan==='year'
+      ? 'Puis 19,99 €/an. Annulable en 1 clic, à tout moment.'
+      : 'Puis 4,99 €/mois. Annulable en 1 clic, à tout moment.';
+  }
+  $('#plan-month').onclick = ()=> selectPlan('month');
+  $('#plan-year').onclick = ()=> selectPlan('year');
+  $('#paywall-cta').onclick = ()=> toast('Essai Premium activé 🎉 (démo)');
+  $('#do-signout').onclick = ()=>{ toast('Déconnecté'); setTimeout(()=>go('s-login'), 700); };
+  $('#do-delete').onclick = ()=> $('#delete-overlay').classList.add('show');
+  $('#del-cancel').onclick = ()=> $('#delete-overlay').classList.remove('show');
+  $('#del-confirm').onclick = ()=>{
+    $('#delete-overlay').classList.remove('show'); toast('Compte supprimé');
+    setTimeout(()=>go('s-login'), 800);
+  };
+
+  showResult('mobile_orange'); // pré-remplit l'écran résultat
+  go('s-login');               // démarre sur l'écran de connexion
+</script>
+</body>
+</html>

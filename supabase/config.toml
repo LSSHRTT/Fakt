@@ -1,0 +1,7 @@
+# Les deux fonctions sont appelées par pg_cron sans JWT utilisateur.
+# Elles restent protégées en fail-closed par SMART_ALERTS_CRON_SECRET.
+[functions.generate-smart-alerts]
+verify_jwt = false
+
+[functions.dispatch-alerts]
+verify_jwt = false

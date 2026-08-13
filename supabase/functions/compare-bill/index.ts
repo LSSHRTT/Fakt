@@ -1,0 +1,142 @@
+// Supabase Edge Function : compare-bill
+// Calcule l'économie potentielle d'une facture vs le marché (docs/04_moteur_comparaison.md).
+// Appelée après extract-bill. Crée une savings_action si l'économie dépasse un seuil.
+// La logique de calcul pure est dans _shared/comparison.ts (testée unitairement).
+// Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { parseBearer } from "../_shared/account.ts";
+import {
+  computeComparison,
+  isSwitchable,
+  metricFor,
+  offersFraming,
+  regionFrom,
+  round,
+  sortOffers,
+  type BillLike,
+  type MarketRef,
+  type ProviderRow,
+} from "../_shared/comparison.ts";
+
+const SAVINGS_THRESHOLD = 50; // €/an : en dessous, pas d'action « changement » créée
+const MAX_OFFERS = 4; // nombre d'offres « du moment » affichées
+
+Deno.serve(async (req) => {
+  const admin = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+  try {
+    // Identifier l'appelant par son JWT : la fonction tourne en service_role,
+    // sans ce contrôle n'importe quel billId permettrait de lire les données
+    // financières d'autrui.
+    const jwt = parseBearer(req.headers.get("Authorization"));
+    if (!jwt) return json({ error: "non authentifié" }, 401);
+    const { data: userData, error: userErr } = await admin.auth.getUser(jwt);
+    const userId = userData?.user?.id;
+    if (userErr || !userId) return json({ error: "session invalide" }, 401);
+
+    const { billId } = await req.json();
+    if (!billId) return json({ error: "billId requis" }, 400);
+
+    const { data: bill, error: bErr } = await admin.from("bills").select("*").eq("id", billId).single();
+    // Même réponse si absente ou possédée par un autre : ne pas révéler l'existence.
+    if (bErr || !bill || bill.user_id !== userId) return json({ error: "facture introuvable" }, 404);
+
+    const { data: profile } = await admin.from("profiles").select("*").eq("id", bill.user_id).single();
+    const metric = metricFor(bill.category);
+    const region = regionFrom(profile?.postal_code ?? null);
+
+    // Référence marché : on tente la région, fallback 'FR', version la plus récente.
+    const refRow = await findRef(admin, bill.category, metric, region);
+    const ref: MarketRef | null = refRow
+      ? { avg_value: Number(refRow.avg_value), p25_value: refRow.p25_value != null ? Number(refRow.p25_value) : null }
+      : null;
+
+    // Calcul pur (annualisation, garde-fous, économie).
+    const result = computeComparison(bill as BillLike, ref);
+
+    // --- Meilleures offres du moment : TOUJOURS renvoyées (même bien placé) ---
+    // On ne pousse au changement que s'il y a une vraie économie, mais on informe
+    // toujours des offres du moment (sauf catégories non switchables → 0 provider).
+    const providerRows = await listProviders(admin, bill.category);
+    const bestOffers = sortOffers(providerRows as ProviderRow[]).slice(0, MAX_OFFERS);
+    const framing = offersFraming(result);
+
+    if (!result.comparison_available) {
+      // Comparaison indisponible : on renvoie quand même les offres du moment.
+      return json({ ...result, offers_framing: framing, best_offers: bestOffers, suggested_providers: bestOffers });
+    }
+
+    // --- Création d'une savings_action si l'économie est significative ---
+    // Jamais pour une catégorie non switchable (eau = monopole local : la
+    // comparaison est informative, on ne suggère pas un changement impossible).
+    let actionId: string | null = null;
+    const savingsAvg = result.savings_vs_avg ?? 0;
+    if (savingsAvg >= SAVINGS_THRESHOLD && isSwitchable(bill.category)) {
+      const recId = bestOffers.length
+        ? (await recommendProvider(admin, bill.category))?.id ?? null
+        : null;
+      const { data: act } = await admin.from("savings_actions").insert({
+        bill_id: bill.id,
+        user_id: bill.user_id,
+        action_type: "changement",
+        title: `Changez et économisez ~${round(savingsAvg)} €/an`,
+        estimated_savings: round(savingsAvg),
+        recommended_provider_id: recId,
+        status: "suggested",
+      }).select("id").single();
+      actionId = act?.id ?? null;
+    }
+
+    // `best_offers` : nom + label + lien (affilié sinon officiel) + prix si connu
+    // (jamais inventé). `suggested_providers` conservé pour compat descendante.
+    return json({
+      ...result,
+      action_id: actionId,
+      offers_framing: framing,
+      best_offers: bestOffers,
+      suggested_providers: bestOffers,
+    });
+  } catch (e) {
+    console.error("compare-bill error:", e);
+    return json({ error: String(e instanceof Error ? e.message : e) }, 500);
+  }
+});
+
+// --- Helpers I/O (non purs, restent ici) ---
+
+async function findRef(admin: any, category: string, metric: string, region: string) {
+  for (const r of [region, "FR"]) {
+    const { data } = await admin.from("market_prices")
+      .select("*").eq("category", category).eq("metric", metric).eq("region_code", r)
+      .order("valid_from", { ascending: false }).limit(1).maybeSingle();
+    if (data) return data;
+  }
+  return null;
+}
+
+async function recommendProvider(admin: any, category: string) {
+  const { data } = await admin.from("providers")
+    .select("id, name, affiliate_url").eq("category", category)
+    .not("affiliate_url", "is", null).limit(1).maybeSingle();
+  return data;
+}
+
+/// Fournisseurs de la catégorie (offres du moment). On renvoie les colonnes
+/// d'offre (label/prix/mise en avant) ; le tri/normalisation est pur (sortOffers).
+/// Catégories non switchables (eau) : aucun provider seedé -> liste vide.
+async function listProviders(admin: any, category: string) {
+  const { data } = await admin.from("providers")
+    .select("name, website, affiliate_url, offer_label, monthly_price, highlight")
+    .eq("category", category)
+    .limit(12);
+  return data ?? [];
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { "content-type": "application/json" },
+  });
+}

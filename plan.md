@@ -1,0 +1,851 @@
+# Projet : Fakt (anciennement « OptiFacture »)
+
+> **Nom officiel : Fakt** — application disponible sur l'App Store.
+
+## 1. Vision du Projet
+L'objectif est de créer une application mobile "Photomath pour factures" qui permet aux utilisateurs de scanner leurs factures (Énergie, Télécoms, Assurances, etc.) pour obtenir instantanément :
+1. Une analyse de leurs coûts.
+2. Une comparaison avec le marché.
+3. Des actions concrètes pour économiser (résiliation, changement de contrat, réclamation).
+
+## 2. Public Cible & Problème
+* **Problème :** Les factures sont illisibles, les clients paient trop cher par manque de comparaison, les démarches de changement de contrat sont perçues comme trop complexes.
+* **Solution :** Un outil simple : "Snap -> Analyse -> Économie".
+
+## 3. Parcours Utilisateur (MVP)
+1.  **Onboarding :** Inscription simplifiée.
+2.  **Scan :** L'utilisateur prend en photo sa facture.
+3.  **Analyse IA :** Extraction des données (Fournisseur, montant, type de contrat, période).
+4.  **Résultat :** L'app affiche : "Vous payez X. Le prix moyen pour votre profil est Y. Vous pouvez économiser Z."
+5.  **Action :** Bouton "Générer modèle de lettre de résiliation" ou "Lien d'affiliation pour changer de fournisseur".
+
+## 4. Stack Technique Recommandée
+* **Frontend :** Flutter (pour une application cross-platform iOS/Android avec une seule base de code).
+* **Backend :** Firebase ou Supabase (pour l'authentification et la base de données rapide).
+* **IA & Extraction (Le Cœur du moteur) :**
+    * OCR : Google Vision API ou AWS Textract.
+    * Traitement : GPT-4o ou Claude 3.5 Sonnet (via API) pour transformer le texte brut de l'OCR en données structurées (JSON).
+* **Stockage :** Stockage sécurisé des documents (Cloud Storage).
+
+## 5. Fonctionnalités Clés (MVP)
+* **Scanner intelligent :** Détection des bords, recadrage automatique, optimisation de l'image.
+* **Moteur d'extraction (Prompt Engineering) :** Une logique qui envoie le texte extrait à l'IA pour extraire : `montant`, `date`, `fournisseur`, `type_energie`, `consommation`.
+* **Moteur de comparaison :** Une base de données simple ou une API externe pour comparer les prix.
+* **Générateur de documents :** Création de PDF basés sur des templates (lettres de résiliation).
+
+## 6. Sécurité & Confidentialité (Critique)
+* Chiffrement des données en transit (HTTPS/TLS) et au repos.
+* Anonymisation des données avant traitement par l'IA (si possible).
+* Politique claire sur la non-utilisation des données pour l'entraînement des modèles tiers.
+
+## 7. Instructions pour l'IA (Claude)
+Agis comme un architecte logiciel senior et développeur full-stack. 
+1. Aide-moi à structurer l'arborescence du projet Flutter.
+2. Propose un prompt efficace pour que l'IA extraie les données JSON de manière fiable à partir du texte de la facture.
+3. Aide-moi à concevoir la base de données (Schéma).
+4. Priorise la rapidité de développement (MVP).
+
+---
+*Note : Priorité maximale sur l'ergonomie (UX) : l'utilisateur ne doit pas faire plus de 3 clics entre le scan et l'affichage des économies potentielles.*
+
+---
+
+## 8. Avancement & Documentation technique (maj 2026-06-25)
+
+Documents de conception créés dans `docs/` :
+
+1. **`docs/01_moteur_extraction.md`** — Pipeline OCR→JSON, prompt d'extraction complet, schéma JSON de sortie (contrat v1.0), validation serveur, anti-hallucination, scoring de confiance, golden set.
+2. **`docs/02_schema_base_de_donnees.md`** — Schéma SQL Supabase/Postgres (8 tables) + politiques RLS.
+3. **`docs/03_arborescence_flutter.md`** — Architecture feature-first, packages, modèle `Bill`, parcours « < 3 clics ».
+4. **`docs/04_moteur_comparaison.md`** — Comparaison facture↔marché (`market_prices`), calcul d'économie annuelle, Edge Function `compare-bill`, garde-fous.
+5. **`docs/05_lettres_resiliation.md`** — Templates de lettres par cadre légal (Hamon, infra-annuelle, Chatel, énergie sans préavis), génération PDF Flutter.
+6. **`docs/06_politique_confidentialite.md`** — Politique de confidentialité RGPD/CNIL (à compléter par l'éditeur) + étiquettes App Privacy Apple.
+7. **`docs/07_fiche_app_store_aso.md`** — Nom, sous-titre, mots-clés, description, texte promo (longueurs Apple vérifiées) + conseils ASO.
+8. **`docs/08_securite_conformite.md`** — Sécurité & conformité RGPD/Apple : auth lien magique, RLS, Storage privé, traitement IA, **suppression de compte (art.17)**, droits RGPD, **check-list de soumission App Store**.
+9. **`docs/09_plan_lancement_marketing.md`** — Brief de campagne complet (objectifs SMART, audience, messages, canaux, calendrier S-2→S6, assets, KPI, budget, risques) pour le lancement France.
+
+Contenus de lancement (`marketing/`) :
+* **`01_scripts_videos.md`** — 8 scripts TikTok/Reels (hooks variés) + variantes A/B + checklist tournage.
+* **`02_sequence_email_lancement.md`** — Séquence de 5 e-mails (J-7→J+7), copy complète, objets A/B, flux et branchements, benchmarks.
+* **`03_kit_presse.md`** — Communiqué FR + pitch, chiffres, citations, angles, FAQ, liste de diffusion.
+* **`seo/article_resiliation.md`** — Guide SEO résiliation (énergie/assurance/mobile), faits légaux vérifiés, CTA Fakt.
+* **`seo/article_electricite.md`** — Guide SEO « payer moins cher l'électricité » (7 leviers), CTA Fakt.
+* **`landing/liste-attente.html`** — Page liste d'attente avec capture e-mail (branchée sur table Supabase `waitlist`).
+* **`marketing/04_calendrier_publication_sociale.md`** — Calendrier social détaillé S-2→S6 (plateformes, formats, réf. scripts, moments réactifs).
+* **`supabase/migrations/0002_waitlist.sql`** — Table `waitlist` + RLS (insert anonyme, lecture réservée au back-office) + dédup e-mail.
+
+Code & site :
+* **`landing/index.html`** — Page d'atterrissage Fakt (hero, parcours 3 étapes, bénéfices, confidentialité, CTA App Store).
+* **`landing/confidentialite.html`** — Politique de confidentialité en HTML (URL publique requise par Apple).
+* **`supabase/functions/extract-bill/index.ts`** — Edge Function (Deno) : image→LLM vision→validation Zod→écriture `bills`. Implémente le contrat JSON v1.0.
+* **`supabase/functions/compare-bill/index.ts`** — Edge Function : annualisation + comparaison `market_prices`, calcul d'économie, création `savings_action` si > 50 €/an.
+* **`supabase/migrations/0001_init.sql`** — Schéma complet exécutable (tables, enums, index, RLS).
+* **`supabase/migrations/0003_market_prices_seed.sql`** — Références de marché **sourcées** (élec TRVE, gaz prix repère CRE, mobile ARCEP T4 2025). Internet box + assurances laissés `À RENSEIGNER` (règle « ne jamais inventer »).
+* **`supabase/migrations/0004_storage_policies.sql`** — Politiques Storage bucket privé `bills` (chaque utilisateur n'accède qu'à `bills/<uid>/`).
+* **`supabase/migrations/0005_providers_seed.sql`** — Fournisseurs FR par catégorie pour la recommandation (`affiliate_url` = site officiel pour le MVP, à remplacer par de vrais liens d'affiliation).
+* **Projet Supabase lié** (`supabase/.temp/`, ignoré par git) — ref `oekfkpqxacliyzxzisbm`.
+* **`eval/golden_set.json`** (réel, gitignoré) — 6 cas dont une vraie facture Free Mobile 5G+ avec image (`eval/images/`).
+* **`flutter/lib/features/extraction/domain/bill.dart`** — Modèles freezed `Bill` + `ComparisonResult` alignés sur les contrats JSON.
+* **`flutter/lib/features/result/presentation/result_screen.dart`** — Écran « Vous payez / Moyenne / Économie » + CTA (lettre / changement).
+* **App shell** : `pubspec.yaml`, `.env.example`, `lib/main.dart`, `lib/app.dart`, `core/config/supabase_client.dart`, `core/theme/app_theme.dart`, `core/router/app_router.dart`.
+* **Écrans** : `home`, `auth/login` (lien magique), `auth/onboarding` (code postal), `scan` (capture→upload→analyse), `history`. Repos : `auth_repository`, `scan_repository`.
+* **Lettres** : `actions/data/letter_templates.dart` (cadres Hamon/infra-annuelle/Chatel/énergie + calcul préavis), `actions/data/letter_repository.dart` (PDF + trace `generated_letters`), `actions/presentation/letter_screen.dart` (champs + aperçu/partage PDF).
+* **Correction** : `extraction/presentation/correction_screen.dart` (factures `needs_review` : montant/fournisseur/catégorie → relance `compare-bill`).
+* **Câblage** : `scan_screen` route vers correction si confiance faible, puis vers le résultat avec CTA lettre branchés.
+* **`README.md`** (racine) — Guide de déploiement pas-à-pas (Supabase, bucket, Edge Functions + secrets, deep link auth, Flutter/build_runner, landing, App Store) + checklist prod.
+* **`eval/`** — Harnais d'évaluation de l'extraction (KPI #1) : `golden_set.example.json`, `predictions.example.json`, `evaluate.py` (métriques + barrière de non-régression `--gate`), `run_extraction.py` (orchestre l'extraction sur le golden set, miroir d'`extract-bill`, mode `--mock`), `README.md`. Testé bout-en-bout : orchestration → évaluation → gate (codes retour OK).
+* **`.github/workflows/ci.yml`** — CI GitHub Actions : 4 jobs (éval extraction avec gate, tests Edge Functions `node --test`, `flutter analyze` + `flutter test` + build_runner, validation migrations SQL sur Postgres). Déclenché sur push main + PR. YAML validé.
+
+### Robustesse / tests (maj 2026-06-25)
+* **`supabase/functions/_shared/comparison.ts`** + **`comparison.test.ts`** — logique de comparaison extraite, pure et testée (calcul d'économie, garde-fous).
+* **`supabase/functions/_shared/validation.ts`** + **`validation.test.ts`** — validation métier de l'extraction (needs_review, TVA, période, montant aberrant).
+* `compare-bill` et `extract-bill` refactorés pour importer ces modules. **17 tests unitaires passants** (node --test).
+* **`flutter/test/letter_templates_test.dart`** — tests des templates de lettres (cadre légal, préavis, rendu) pour `flutter test`.
+* Routeur Flutter : redirection vers `/onboarding` si profil incomplet (gap corrigé).
+* **`extract-bill`** : statut `documents.status='failed'` en cas d'erreur (plus de document bloqué en `processing`).
+* **`scan_repository`** : retry réseau (backoff) sur extract/compare + comparaison best-effort (l'échec de `compare-bill` n'empêche plus l'affichage de l'extraction).
+* **`flutter/test/bill_parsing_test.dart`** — tests de `Bill.fromJson` et `ComparisonResult.fromJson` (mapping contrat v1.0, valeurs nulles, défauts).
+* **`scan_repository`** : validation image (format, taille max 10 Mo, vide) + erreurs typées `ScanException` (messages clairs : format, quota Storage, connexion).
+* **`flutter/test/result_screen_test.dart`** — tests widget de l'écran Résultat : économie positive (montant + CTA), bien placé (pas de CTA), comparaison indisponible, avertissement faible confiance, déclenchement du callback lettre.
+* **`flutter/test/letter_screen_test.dart`** — tests widget écran Lettre : préavis correct selon catégorie (Chatel 10 j / Hamon 30 j), champs pré-remplis depuis la facture, avertissement juridique.
+* **`flutter/test/auth_validation_test.dart`** — tests widget validation Login (e-mail) et Onboarding (code postal) sur les chemins d'erreur (sans réseau).
+* **`flutter/lib/features/scan/domain/analysis_outcome.dart`** — logique pure `parseAnalysis()` (réponse analyze → Bill/Comparison/needsReview) extraite de `scan_screen` ; **`flutter/test/analysis_outcome_test.dart`** la couvre (raw_extraction présent/absent, needs_review par statut/confiance, comparaison disponible/absente).
+
+### Suppression de compte & RGPD (maj 2026-06-25)
+Manque de conformité **bloquant pour l'App Store** (toute app avec compte doit permettre sa suppression) **et RGPD art.17** (droit à l'effacement) — désormais comblé :
+* **`supabase/functions/delete-account/index.ts`** — Edge Function : identifie l'appelant **par son JWT** (jamais un id du body), purge ses fichiers Storage (`bills/<uid>/`), puis `auth.admin.deleteUser` → **cascade** sur toutes les tables. CORS + OPTIONS.
+* **`supabase/functions/_shared/account.ts`** + **`account.test.ts`** — logique pure (parse Bearer, chemins Storage) **6 tests node** (→ **23 tests node au total ✅**).
+* **`flutter/lib/features/account/data/account_repository.dart`** — `signOut()` + `deleteAccount()` (invoke Edge Function puis déconnexion), erreurs typées `AccountException`.
+* **`flutter/lib/features/account/presentation/settings_screen.dart`** — écran **Réglages** : e-mail du compte, déconnexion, **suppression protégée par confirmation explicite** (dialogue irréversible). Auparavant l'app n'avait **aucun moyen de se déconnecter** — corrigé.
+* **Câblage** : route `/settings` (le changement d'état auth après suppression/déconnexion redirige vers `/login`), bouton ⚙️ dans l'accueil.
+* **`flutter/test/settings_screen_test.dart`** — tests widget : la suppression **ne part jamais sans confirmation** (annuler ≠ supprimer, confirmer = supprimer), déconnexion.
+* **CI** : `account.test.ts` ajouté au job Node ; job `sql-check` complété d'un **stub `storage`** (`storage.objects` + `storage.foldername`) pour que `0004_storage_policies.sql` valide (la CI cassait dessus sinon).
+* **Sécurité** : `passwordsql.txt` (mot de passe en clair) ajouté à `.gitignore`.
+* **README** : déploiement `delete-account` documenté.
+
+### Données de marché internet/assurances + correctifs (maj 2026-06-25)
+* **`supabase/migrations/0006_market_prices_internet_assurance.sql`** — complète `0003` (catégories qui étaient « À RENSEIGNER ») avec des valeurs **sourcées juin 2026** :
+  * `telecom_internet` : 44,40 €/mois TTC (ARCEP 2025 : 37 €/mois HT box HD/THD, converti ×1,20).
+  * `assurance_habitation` : 17,00 €/mois (≈ 204 €/an, moyenne nationale 2025).
+  * `assurance_auto` : 62,50 €/mois (≈ 751 €/an, **fourchette haute** Assurland 2025 — choix **conservateur**, le prix seul ne reflète pas les garanties, cf. docs/04 §1).
+  * **Base TTC** assumée explicitement : les réfs stockées en TTC pour ne **jamais surévaluer** l'économie (la facture utilisateur est TTC).
+* **`supabase/migrations/0007_market_prices_mobile_ttc.sql`** — audit du `telecom_mobile` de `0003` : l'ARCEP publie en **HT** (17,88 €/mois) → corrigé en **TTC ×1,20 = 21,46 €/mois** (cohérence avec internet, jamais de surévaluation).
+* **Politique de confidentialité corrigée** (`docs/06` §2 + `landing/confidentialite.html`) : auth = **lien magique**, suppression de la mention erronée « mot de passe (haché) ».
+* **Tests** : 3 cas ajoutés à `comparison.test.ts` (internet box, assurance habitation bien placée, assurance auto via total annualisé) → **26 tests node ✅**.
+* Effet : la comparaison fonctionne désormais pour **internet et assurances** (avant : « comparaison indisponible » faute de référence), et le mobile ne surévalue plus l'économie.
+
+### Prototype web cliquable (maj 2026-06-25)
+* **`prototype/index.html`** — maquette **interactive** du parcours Fakt complet : login → **onboarding (code postal)** → accueil → scan simulé → résultat → offres/lettre, **+ chemin de correction** (« facture mal lue » → vérification montant/fournisseur/catégorie → résultat) → **historique cliquable** → réglages/suppression. Aux vraies couleurs du thème, fidèle aux écrans Flutter. Démo sans Mac ni App Store (le scan caméra réel n'existe qu'en natif).
+* **Résultat data-driven** : chaque facture de l'historique (mobile/élec/gaz/assurance) ouvre **son** résultat. Démontre la comparaison sur **toutes les catégories** (dont internet/assurance ajoutés en `0006`) et l'**honnêteté** de l'app : affiche « tu es déjà bien placé » (sans bouton « changer ») quand il n'y a pas d'économie (élec EDF, auto MAIF), pas de fausse promesse.
+* **`.claude/launch.json`** — config d'aperçu (serveur statique Python sur le port 8123) pour l'outil de preview navigateur.
+* But : permettre de **voir et cliquer** l'app immédiatement (l'app iOS native exige macOS pour être compilée ; TestFlight = compte Apple Developer 99 €/an).
+
+### Conformité (durées, mineurs, tracking) + tests éval (maj 2026-06-25)
+* **Politique de confidentialité** (`docs/06` + `landing/confidentialite.html`) : durées de conservation renseignées (défauts CNIL : factures **36 mois** d'inactivité, diagnostics **13 mois**, post-suppression **immédiat** + sauvegardes **30 j**), âge mineur fixé à **15 ans** (RGPD art. 8), mention suppression in-app. Restent uniquement les champs d'**identité éditeur** (`[raison sociale]`, contacts…).
+* **Tracking = « Non »** confirmé (annexe `docs/06` + check-list `docs/08` §7) : **aucun SDK de suivi** dans `pubspec.yaml` (vérifié).
+* **`eval/test_evaluate.py`** créé : **7 tests** du harnais KPI #1 (amounts_match, values_equal, get, evaluate totals/par-catégorie…). Branché en CI (job extraction-eval). Tous verts.
+
+### Renfort légal écran lettre + audit ASO/landing (maj 2026-06-25)
+* **`letter_screen.dart`** : avertissement explicite **« valable qu'après 1 an de contrat »** affiché pour les cadres Hamon et infra-annuelle (docs/05 §6) — on n'affirme plus à tort « souscrit depuis +1 an » sans prévenir. Tests ajoutés (`letter_screen_test.dart` : présent pour Hamon, absent pour télécom).
+* **docs/07 (ASO)** audité : cohérent avec « Fakt » et les fonctionnalités réelles (suppression de compte, lettres, catégories), longueurs Apple exactes — **aucune correction nécessaire**.
+* **`landing/index.html`** : le CTA « Télécharger sur l'App Store » pointait vers `#` (lien mort, app non publiée). Pré-lancement → redirigé vers `liste-attente.html` (« Rejoindre la liste d'attente »), avec note HTML pour basculer sur l'URL App Store au lancement.
+
+### Audit extraction (docs/01 ↔ extract-bill ↔ éval) (maj 2026-06-25)
+* **Éval réalignée sur la prod** (`eval/run_extraction.py`) : le prompt système et l'outil `save_bill` étaient **dérivés** de `extract-bill` (prompt condensé différent ; outil sans `document_type`/`customer`/`line_items`). Or l'éval doit être le **miroir exact** de la prod pour mesurer le KPI #1. Corrigé : prompt + outil + texte utilisateur identiques à `extract-bill`. Vérifié (`--mock` → éval OK).
+* **docs/01 mis en phase** : §1 (pipeline = **vision directe** image→Claude+tool-use, **pas d'OCR séparé** ; renvoie à `extract-bill`/`validation.ts`), §3 (image en `user`, tool-use enforce le JSON, pointeur « source de vérité » + miroir éval).
+* Le **contrat JSON §2** correspondait déjà exactement au schéma Zod de `extract-bill` ✅ (rien à corriger).
+
+### Audit lettres ↔ code + correctif juridique (maj 2026-06-25)
+* **Bug de justesse juridique corrigé** (`letter_templates.dart`) : `eau` générait une lettre « énergie » (L.224-15) et `banque`/`autre` une lettre « télécom Chatel » (préavis 10 j) — **faux**. Ajout d'un cadre **`generique`** (lettre neutre, n'invoque **aucune loi inapplicable**, s'en remet au préavis contractuel, buffer 30 j). `eau`/`banque`/`autre` y sont reroutés.
+* **Tests** (`letter_templates_test.dart`) : reroutage vérifié (eau/banque/autre → générique), exhaustivité des cadres (title/body/noticeDays), et la lettre générique **ne contient ni L.224-15, ni Hamon, ni « 10 jours »**.
+* **docs/05** mis en phase : §1 (ligne Eau/Banque/Autre + note d'implémentation), §5 (préavis générique), §6 (la règle « < 1 an » Hamon n'est pas dans les templates → avertissement UI).
+
+### Export de données — portabilité RGPD (maj 2026-06-25)
+* **`flutter/lib/features/account/domain/data_export.dart`** — `buildDataExport()` **pur** : assemble un JSON versionné (compte, profil, factures, documents, actions, lettres + compteurs).
+* **`flutter/lib/features/account/data/export_repository.dart`** — `exportMyData()` : requêtes Supabase (scopées par RLS) → JSON indenté → fichier temp → **partage** via `share_plus` (`Share.shareXFiles`).
+* **Réglages** : tuile « Exporter mes données » (câblée dans le routeur), pilotée par callback `onExportData`.
+* **`pubspec.yaml`** : ajout `share_plus: ^7.2.2` (API `Share.shareXFiles`).
+* **Tests** : `flutter/test/data_export_test.dart` (structure + compteurs + défauts) et cas ajouté à `settings_screen_test.dart` (la tuile déclenche le callback).
+* **docs/08** §6/§8 mis à jour (portabilité = exposée). Validé depuis : Flutter 3.44 installé, `share_plus` 7.2.2 résout bien, `flutter test` OK.
+
+### Documentation remise en phase avec le code (maj 2026-06-25)
+* **`docs/04`** §4 : le seed « a_renseigner » obsolète remplacé par l'**état réel sourcé** (migrations `0003/0006/0007`, tableau des valeurs, **règle de base TTC**) ; §1 clarifié (métrique `monthly_avg` vs champ facture).
+* **`docs/02`** : notes ajoutées sur les politiques Storage (`0004`) et la **cascade de suppression** de compte.
+* **`docs/03`** : arborescence Flutter complétée (feature `account` = réglages + suppression, écran de correction).
+* **`docs/08_securite_conformite.md`** créé (comble le trou 07→09) : posture sécurité + conformité RGPD/Apple + check-list de soumission.
+
+### État couverture de tests
+Logique pure Edge (**26 tests node ✅** : comparaison · validation · compte) · **harnais d'éval Python (7 tests ✅** : `eval/test_evaluate.py`, KPI #1) · parsing Bill · interprétation scan · **export RGPD (logique pure)** · écrans Résultat/Lettre/Auth/Onboarding/**Réglages** · templates lettres · **qualité scan** · **paywall**. **10 fichiers de tests Flutter** (exécutés en CI via `flutter test`).
+
+### Décisions d'architecture actées
+* Moteur LLM **côté serveur** (Supabase Edge Function) — jamais de clé API dans le binaire mobile. **Fournisseur : Google Gemini** (vision + JSON forcé), modèle interchangeable.
+* Conservation du JSON brut (`bills.raw_extraction`) pour re-traiter d'anciennes factures sans rescan.
+* `numeric` (pas `float`) pour tous les montants ; cohérence vérifiée entre schéma JSON, enum SQL et modèle Flutter.
+* Comparaison : économie **jamais surévaluée**, masquée si référence marché absente.
+
+### Vague « offres du moment + rétention + PDF pro + historique premium » (maj 2026-07-01)
+
+Gros lot d'améliorations produit (backend testé node ; Flutter vérifié en CI).
+
+**1. Sources massivement enrichies (`0008_providers_offers.sql`, `0009_market_prices_sante.sql`)**
+* `providers` étendu : colonnes `offer_label`, `monthly_price`, `highlight`, `source`, `updated_at` (idempotent). `monthly_price` laissé NULL tant que non sourcé (règle « jamais inventer » — le pipeline d'affiliation le remplira).
+* Beaucoup plus de fournisseurs réels (sites officiels vérifiés) sur toutes les catégories switchables, **dont deux nouvelles** : `assurance_sante` (Alan, April, Harmonie, MGEN, Malakoff…) et `banque` (BoursoBank, Fortuneo, Hello bank!, Monabanq, BforBank, Revolut, N26).
+* **Décision d'honnêteté** : `eau` = monopole local → **aucune offre « changer »** (non seedée en offres). On analyse mais on ne promet pas un changement impossible.
+* `market_prices` : ajout `assurance_sante` (≈ 50 €/mois, moyenne nationale sourcée, p25 NULL car forte dispersion par âge — choix conservateur). banque/eau : pas de référence numérique (métrique inadaptée → documenté, pas d'invention).
+
+**2. Meilleures offres du moment sur CHAQUE scan (`compare-bill` + `comparison.ts`)**
+* `comparison.ts` : helpers **purs** `toOffer` / `sortOffers` (mise en avant d'abord, puis prix croissant, prix inconnu en dernier, dédup) / `offersFraming` (`savings` | `already_good` | `info`).
+* `compare-bill/index.ts` : renvoie **toujours** `best_offers` (triées, avec label/prix/highlight) + `offers_framing`, même quand l'utilisateur est **bien placé** (discours adapté). `suggested_providers` conservé (compat descendante). La `savings_action` reste gatée au seuil 50 €/an.
+* **Tests** : +4 cas node (`comparison.test.ts`) → **30 tests node ✅** (toOffer, tri, dédup, framing).
+
+**3. Génération PDF de la lettre — vraie lettre commerciale (`letter_templates.dart`, `letter_repository.dart`)**
+* `letter_templates.dart` refactoré : `LetterSpec` (objet, référence, LRAR, paragraphes, formule) exposé via `spec()`. `body()` est désormais **composé** à partir de `spec()` (source de vérité unique) — les sous-chaînes testées (`L.224-15`, `2014-344`, `résilier le contrat`, absence de loi inapplicable pour la générique) sont conservées.
+* `letter_repository.buildPdf` : mise en page pro (bloc expéditeur haut-gauche, bloc destinataire à droite, date, mention **LRAR** en gras/italique le cas échéant, **objet en gras**, référence, corps **justifié** avec interlignage, signature à droite, pied de page discret « Généré avec MyFakt » + puce de marque). Polices Unicode (OpenSans regular+bold) via `ThemeData.withFont`, repli `ThemeData.base()` hors-ligne.
+
+**4. Historique re-consultable — réservé premium (`0010_profiles_premium.sql`, premium/history)**
+* `0010` : `profiles.is_premium` + `premium_since` (basculés plus tard par le webhook de facturation).
+* `core/premium/premium_service.dart` : `isPremium()` (lecture `profiles.is_premium`, cache session, `clear()` à la déconnexion).
+* `features/history/data/history_repository.dart` : `list()` (charge aussi `raw_extraction`) + `replay(billRow)` → reconstruit le `Bill` depuis `raw_extraction` (pas de re-scan, l'image est supprimée) et recalcule comparaison + offres via `compare-bill`.
+* `history_screen.dart` réécrit : items **cliquables** (chevron). Premium → rejeu + `ResultScreen` (avec lettre/offres). Gratuit → **bottom sheet** d'upsell (« re-consulte toutes tes factures ») → `/premium`.
+* `account_repository.signOut` vide le cache premium.
+
+**5. Écran résultat — offres du moment affichées même si bien placé (`analysis_outcome.dart`, `result_screen.dart`)**
+* `SuggestedOffer` enrichi (`label`, `monthlyPrice`, `highlight`) ; `OffersFraming` ; `parseAnalysis` lit `best_offers` (fallback `suggested_providers`) + `offers_framing`.
+* `result_screen` : section « **Meilleures offres du moment** » (titre + note selon framing : économie / déjà bien placé / info), lignes d'offre avec **badge « Populaire »**, label et « dès X €/mois » si sourcé. `scan_screen` passe `offersFraming`.
+
+**6. Notifications & pop-ups de rétention (`core/engagement/*`)**
+* Logique **pure testée** (`engagement_logic.dart` + `test/engagement_logic_test.dart`) : `postScanNudge` (célébration 1re économie → upsell premium → demande de note) et `shouldRemindToScan` (relance si inactif ≥ 14 j, au plus 1×/semaine).
+* `engagement_service.dart` : persistance `shared_preferences` (compteurs scans/lettres, dernière économie, dates, flags note/célébration).
+* `engagement_nudges.dart` : dialogues (célébration 🎉, upsell premium contextualisé) + **demande de note native** (`in_app_review`, no-op propre si indisponible) + **bannière « reviens scanner »** (SnackBar avec action).
+* Câblage : `scan_screen.recordScan(savings)`, `letter_screen.recordLetter()`, `main_shell` déclenche le pop-up post-scan au retour et le rappel au chargement.
+* **Deps** ajoutées : `shared_preferences`, `in_app_review` (pas de config native lourde).
+
+**7. Suivi des dépenses + accueil (`home/domain/spending_summary.dart`, home/data, home_screen)**
+* Étaye une promesse du paywall (« Suivi des dépenses ») par une vraie feature.
+* Logique **pure testée** (`spending_summary.dart` + `test/spending_summary_test.dart`) : agrège les factures par catégorie, `annualizeBill` conservateur (abo mensuel ×12 ; total+période extrapolé sur 365 j ; total seul = occurrence, pas d'extrapolation) — jamais d'invention.
+* `DashboardRepository` enrichi : prénom (best-effort depuis `profiles.full_name`) + synthèse dépenses.
+* `home_screen` : **fix prénom codé en dur** (« Salut Valentin » → prénom réel/fallback), carte « Suivi des dépenses » (détail par catégorie pour Premium, **teaser flouté + CTA** pour le gratuit). `main_shell` fournit `isPremium`.
+
+**8. Freemium / monétisation (`core/usage/*`, gating scan + lettres)**
+* Stratégie retenue (conseil produit) : **pas de hard paywall à l'inscription** (la valeur n'est prouvée qu'après le 1er scan → mauvaise conversion + risque Apple 3.1). À la place : **freemium métré + paywall après avoir montré la valeur**.
+* Logique **pure testée** (`usage_limits.dart` + `test/usage_limits_test.dart`) : `kFreeScansPerMonth=3`, `kFreeLettersPerMonth=1`, `canScan`/`canGenerateLetter`/`remaining`.
+* `usage_service.dart` : compte l'usage du **mois calendaire depuis la base** (`bills`/`generated_letters` par `created_at`) → non contournable par réinstallation, lié au compte.
+* Gating : `main_shell._openScan` bloque au quota et pousse le **paywall avec `savingsFound`** (aversion à la perte) ; `letter_screen._generate` renvoie vers `/premium` au-delà d'1 lettre.
+* Accueil : puce « il te reste N scans gratuits ce mois » (→ CTA premium à 0). Paywall : comparatif mis en phase (« 3/mois » vs illimité).
+* À suivre : facturation réelle (`in_app_purchase`/RevenueCat) + webhook → `is_premium` ; alertes de hausse de prix.
+
+> ⚠️ Environnement de dev sans SDK Flutter : le Dart n'a **pas** été compilé localement — validé par revue + **CI** (`flutter analyze`/`flutter test`/`build_runner`). Backend node re-testé **30 ✅**.
+
+
+### Vague « refonte visuelle 3.0 — papier, forêt & mascotte » (maj 2026-08-11)
+
+Refonte visuelle transversale de l'application Flutter, sans changement de parcours métier ni d'API de composants :
+* `core/theme/app_theme.dart` : passage d'un thème sombre bleu à une direction claire ivoire + encre forestière + vert de marque ; surfaces, boutons, champs, dialogues, navigation système et typographie harmonisés.
+* `core/widgets/fakt_ui.dart` : fond débarrassé de la grille technique, cartes brand/premium/danger réorientées vers des surfaces papier et des verts sémantiques ; les signatures publiques sont conservées.
+* `features/shell/presentation/main_shell.dart` : barre d'onglets claire, plus aérée, avec bouton scan central agrandi, bordure et ombre douce.
+* `core/widgets/visual_signature.dart` et `core/widgets/savings_gauge.dart` : illustrations, graphiques et jauge alignés sur le nouveau langage clair/vert.
+* `core/theme/bill_category_style.dart`, `features/home/presentation/home_screen.dart`, `core/widgets/skeleton.dart` : couleurs secondaires désaturées et surfaces codées en dur remises en phase.
+* Mascotte et vert de marque conservés comme éléments identitaires principaux.
+
+### Vague « facturation Premium réelle + alertes de hausse de prix » (maj 2026-07-01)
+
+Branche la **monétisation réelle** (achats intégrés) et une **feature produit** clé du paywall (alertes de hausse de prix). Backend node re-testé **38 ✅** ; migrations rejouées sur Postgres jetable (**OK**) + trigger vérifié fonctionnellement.
+
+**1. Facturation Premium réelle (`in_app_purchase` + webhook)**
+* **Migration `0011_premium_billing.sql`** : colonnes `premium_product_id`, `premium_expires_at`, `premium_platform` sur `profiles` + **garde-fou de sécurité** : trigger `guard_premium_columns` qui **neutralise toute écriture des colonnes premium par un rôle non-`service_role`** (sinon la policy `own_profile` de 0001 laisserait un client s'auto-déclarer premium). Vérifié en base : `authenticated` ne peut PAS s'accorder le premium ; `service_role` oui ; les autres champs (`full_name`) restent éditables sans toucher au premium.
+* **Logique pure `_shared/entitlement.ts`** (+ `entitlement.test.ts`, **8 tests node**) : identifiants produit (`myfakt_premium_monthly`/`_yearly`), `planForProduct`, `parsePurchaseRequest` (valide plateforme/produit/reçu, alias `product_id`/`purchaseToken` tolérés), `addMonths` (débordement fin de mois géré), `entitlementFor` (échéance nominale +1 mois / +1 an), `isActive`.
+* **Edge Function `validate-purchase/index.ts`** : identifie l'appelant par son **JWT** (jamais par le body), valide le corps, (⚠️ `verifyWithStore` = squelette à durcir : vérif crypto Apple/Google en prod), puis bascule `is_premium` via **service_role** (autorisé par le trigger). CORS + pattern identiques à `delete-account`.
+* **Logique pure Dart `core/billing/purchase_logic.dart`** (+ `test/purchase_logic_test.dart`) : miroir des identifiants, `productIdForPlan`/`planForProductId`, `shouldDeliver` (livre seulement un achat/restauration abouti d'un produit connu), `shouldComplete` (finalise tout sauf `pending`).
+* **Service I/O `core/billing/billing_service.dart`** : wrap `InAppPurchase` (query produits, `buyNonConsumable`, `restorePurchases`, écoute du `purchaseStream`). Sur achat abouti → appelle `validate-purchase` → `PremiumService.refresh()` → callback `onPremiumGranted`. Erreurs remontées via `onError`.
+* **Câblage** : `main_shell` démarre le service (`initState`), branche `_subscribe(plan)` sur `buy(plan)` (fin du « Premium bientôt disponible ») + SnackBars succès/erreur, `dispose`. **Bouton « Restaurer mes achats »** ajouté au paywall (exigence Apple), câblé sur les 2 paywalls (onglet + quota). Dep `in_app_purchase: ^3.2.0`.
+
+**2. Alertes de hausse de prix (`core/price_watch/*`)**
+* **Logique pure `price_increase.dart`** (+ `test/price_increase_test.dart`) : `monthlyEquivalent` normalise une facture en **équivalent mensuel** avec sa **base** (`subscription` | `periodNormalized` | `rawTotal`) ; `detectIncrease` compare la facture courante à la **précédente de la même catégorie**, en ne comparant QUE des montants de même base, et n'alerte qu'au-delà de seuils significatifs (**≥ +5 % ET ≥ 1 €/mois**) — pas de fausse alerte sur du bruit. Choisit la facture antérieure la plus récente ; ignore la courante et les postérieures.
+* **Repo I/O `features/price_watch/data/price_watch_repository.dart`** : `historyForCategory` (24 dernières factures de la catégorie, RLS → seulement les siennes).
+* **UI** : `scan_screen` calcule la hausse après analyse (non bloquant) et la passe à `ResultScreen` ; **bannière ambre « Hausse de prix détectée »** (+X €/mois, +Y %, ~X €/an) affichée en tête de résultat. Distinction produit : la **détection au scan** est immédiate ; la **surveillance 24/7** (alertes proactives en fond) reste le palier Premium.
+
+> ⚠️ Non compilé localement (pas de SDK Flutter ici) : Dart validé par revue + **CI**. Vérifié localement : **38 tests node ✅** (dont 8 entitlement), **migrations 0001→0011 appliquées sans erreur** + **trigger premium testé** sur cluster Postgres jetable.
+> À suivre (prod) : durcir `verifyWithStore` (vérif reçu Apple/Google côté serveur) ; créer les produits dans App Store Connect / Play Console ; webhooks store→`validate-purchase` pour les renouvellements/annulations ; surveillance de hausse en tâche de fond (cron + notifications) pour le palier Premium.
+
+**3. Sources d'offres enrichies (`0012_providers_offers_more.sql`)**
+* +26 lignes fournisseurs RÉELS (sites officiels **vérifiés par recherche web**), idempotent (`on conflict (name, category)`), `monthly_price` toujours NULL (règle « jamais inventer »). Total : **77 fournisseurs** (élec 14, mobile 14, gaz 7, internet 6, auto 10, habitation 11, santé 8, banque 7). Ajouts : élec (Engie, Ilek, Wekiwi, Elmy, Enercoop, Iberdrola, EkWateur), gaz (Ilek, Wekiwi), mobile (Orange, SFR, Bouygues, La Poste Mobile, NRJ Mobile, Cdiscount Mobile), assurances (Matmut, Macif, GMF, Groupama, Lemonade). **Vérifié** : migrations 0001→0012 rejouées sans erreur sur Postgres jetable.
+
+**4. Notifications locales (`core/notifications/*`)** — honore la promesse paywall « alerte à chaque hausse » + « surveillance 24/7 »
+* **Logique pure `notification_planner.dart`** (+ `test/notification_planner_test.dart`) : `priceIncreaseNotif` (titre/corps depuis un `PriceIncrease`), `rescanReminderNotif`, `shouldNotifyIncrease` (anti-spam, écart min 7 j), constantes (`kRescanReminderDays=30`).
+* **Service I/O `notification_service.dart`** (`flutter_local_notifications` + `timezone`) : `init` (plugin + fuseau **UTC** — planification inexacte, pas de plugin natif de fuseau, pas de permission « alarmes exactes »), `requestPermissions` (contextuel, iOS + Android 13), `showPriceIncrease` (immédiat), `scheduleRescanReminder` (**rappel « re-scanne » à +30 j, marche app fermée** = surveillance passive), `cancelAll`.
+* **Câblage** : `main` initialise le service ; `scan_screen` demande la permission au 1ᵉʳ scan, (re)programme le rappel à chaque scan, et notifie immédiatement une hausse détectée. `account_repository.signOut` annule les notifs.
+* **Natif** : `POST_NOTIFICATIONS` (AndroidManifest) ; `UNUserNotificationCenter.delegate` (AppDelegate iOS). Deps : `flutter_local_notifications: ^17.2.3`, `timezone: ^0.9.4` (API zonedSchedule/permissions **vérifiée** sur pub.dev 17.x).
+* Honnêteté : la vraie « surveillance 24/7 » côté serveur (push quand un fournisseur augmente ses tarifs) nécessite FCM/APNs + cron — mais MyFakt ne connaît un nouveau prix **que** si l'utilisateur re-scanne, donc le **rappel planifié** de re-scan EST le mécanisme de surveillance pertinent (une push serveur ne remplacerait pas le scan).
+
+> ⚠️ Notifications désormais **en place** (notifications locales). Reste (option future) : push serveur via FCM/APNs pour des relances hors app plus riches.
+
+### Vague « parrainage » (maj 2026-07-01)
+
+Acquisition virale : chaque utilisateur a un **code de parrainage** ; un filleul le saisit → **+30 j Premium pour les deux** (récompense côté serveur, `service_role`).
+* **Migration `0013_referrals.sql`** : `profiles.referral_code` (unique, généré par trigger `set_referral_code` + backfill des profils existants via `gen_referral_code` = md5/random, 6 hex majuscules), `profiles.referred_by`, table **`referrals`** (1 filleul = 1 parrainage, `unique(referred_id)`) + RLS lecture parrain/filleul (écriture service_role only). **Vérifié** sur Postgres : migrations 0001→0013 OK, codes 6-hex uniques générés à l'insert.
+* **Logique pure `_shared/referral.ts`** (+ `referral.test.ts`, **8 tests node**) : `normalizeCode`, `isValidCodeFormat`, `redeemBlockedReason` (garde-fous : code invalide / inconnu / auto-parrainage / déjà parrainé), `grantReferralPremium` (**prolonge** l'expiration existante, ne raccourcit jamais).
+* **Edge Function `redeem-referral`** : filleul identifié par JWT, garde-fous, insert `referrals` + `referred_by`, récompense les **2 côtés** (prolonge Premium via colonnes premium, autorisé par le trigger de 0011). Récompense = `REFERRAL_REWARD_DAYS` (30, ajustable).
+* **Flutter** : logique pure `core/referral/referral_code.dart` (+ test : normalise/valide/message de partage), `ReferralRepository` (mon code, nb filleuls, `redeem` avec messages d'erreur lisibles), **écran Parrainage** (`/parrainage`) : hero, mon code (copier + partager via `share_plus`), saisie d'un code (si pas déjà parrainé), compteur de filleuls. Entrée **« Parrainer un ami »** dans les Réglages.
+* **Vérifié** : `flutter analyze` clean, **110 tests Flutter ✅**, **46 tests node ✅**.
+* À suivre (prod) : déployer `redeem-referral` ; option deep-link (`io.fakt://parrainage?code=`) pour pré-remplir le code à l'installation.
+
+### Refonte design / UI-UX (maj 2026-07-01)
+
+Refonte progressive **sans changer la palette** (thème landing + mascotte conservés) — on pousse le **mouvement** et la cohérence. Vérifié à chaque phase : `flutter analyze` clean + **110 tests** (SDK Flutter installé dans l'env de dev → compilation Dart réelle).
+* **Phase 1 — Fondations** : tokens `AppRadius`/`AppSpace`/`AppShadows`, thèmes `card`/`bottomSheet`/`snackbar`, gradient d'ambiance. Widgets réutilisables **`Pressable`** (enfoncement + **retour haptique**) et **`Skeleton`** (shimmer de chargement).
+* **Phase 2 — Navigation & accueil** : barre d'onglets animée (icône active agrandie, libellé, **indicateur glissant**, haptique), FAB scan avec halo ; accueil : skeleton du héros au chargement, haptique quota, **pull-to-refresh**.
+* **Phase 3 — Scan → Résultat** : analyse animée (mascotte + **halo qui pulse**, remplace le spinner), statuts en fondu (`AnimatedSwitcher`), **haptique** de succès + de célébration.
+* **Phase 4 — Historique / Paywall / Parrainage** : historique en **skeleton** au chargement + **état vide avec la mascotte** ; sélection d'offre du paywall en `Pressable` ; haptique copier/partager du parrainage.
+* **Phase 5 — Transverses** : transitions de route fade-through (scan/premium/parrainage), **route `/premium` branchée sur le vrai achat** (fin du placeholder « bientôt disponible »), pull-to-refresh accueil.
+* Reste (itérable selon retours visuels) : polish réglages, empty states restants, éventuelle évolution de palette si souhaitée.
+
+
+### Reste à faire (pistes)
+
+**Caméra de scan custom MyFakt (polish — plus tard)** ⭐
+* Objectif : remplacer le scanner **natif Apple** (`cunning_document_scanner` / VisionKit, non personnalisable) par une **caméra in-app aux couleurs MyFakt** (viseur, cadre-guide animé, bouton capture branded — cf. maquette landing), **MAIS aussi performante que le natif**.
+* Contrainte clé : le natif redresse/recadre la facture (perspective + bords) → ça aide beaucoup l'IA. Une caméra custom doit donc **conserver cette qualité** (option « 🅲 ») :
+  - Plugin `camera` pour l'UI custom (CameraPreview + overlay cadre/coins + flash + capture).
+  - **Détection de bords + correction de perspective** : intégrer OpenCV (ex. `opencv_dart`/`scan`/`edge_detection`) ou MLKit document scanner, pour égaler VisionKit. Sinon la lecture IA chute sur photos de travers.
+  - Pipeline conservé : capture → recadrage/redressement → `_compressForUpload` (déjà là) → `uploadDocument`.
+* Décision (2026-06-30) : garder le **natif pour la bêta** (qualité de lecture précieuse, fraîchement débloquée) ; coder la caméra custom **après** validation de l'extraction sur plusieurs factures. Permission `NSCameraUsageDescription` déjà en place.
+
+**Données / back-office**
+* `market_prices` : énergie/gaz/mobile ✅ (`0003`, mobile corrigé TTC par `0007`), internet/assurances ✅ (`0006`). Reste : rafraîchir les valeurs périodiquement (TRVE fév/août, prix repère gaz mensuel, observatoires ARCEP/assurance).
+* Remplacer les `affiliate_url` de `0005_providers_seed.sql` (sites officiels) par de **vrais liens d'affiliation** avant la prod.
+* Étoffer le golden set (objectif 30→200 vraies factures anonymisées) ; 6 cas dont 1 image réelle aujourd'hui. Brancher `evaluate.py --gate 0.95` en CI **live** (secret `GEMINI_API_KEY` + `golden_set.json` présent).
+
+**Déploiement (infra — nécessite réseau/secrets, non faisable hors-ligne)**
+* Déployer les 3 Edge Functions (`extract-bill`, `compare-bill`, `delete-account`) + `supabase secrets set GEMINI_API_KEY`.
+* Créer le bucket Storage privé `bills` (policies dans `0004`) + configurer le deep link `io.fakt://login-callback`.
+* Build local **OK** (Flutter 3.44 installé) : `flutter create .` (android/ios générés), `build_runner` + `flutter analyze` (0 issue) + `flutter test` (52 ✅) — voir « App rendue buildable ». Reste : **lancer sur un vrai appareil / build cloud** (pas de Mac).
+
+**Conformité / juridique**
+* Compléter les champs `[…]` de la politique de confidentialité (raison sociale, contacts, durées) et la faire relire par un juriste. (§2 « lien magique » déjà corrigé.)
+* Héberger la politique de confidentialité à une URL publique (requise par Apple).
+
+**Lancement / store**
+* Brancher la landing aux vrais liens App Store + déployer.
+* Préparer les captures d'écran App Store (écran « économie » en avant) + vidéo de prévisualisation.
+
+**Fait récemment** (ne plus reprendre) : MVP UI complet (home, auth, onboarding, scan, result, history, lettre, correction, **réglages**) · redirection `/onboarding` si profil incomplet ✅ · **suppression de compte (RGPD/Apple) ✅** · déconnexion ✅ · migrations 0001→0005 ✅ · projet Supabase lié ✅.
+
+### App rendue buildable (`flutter create .`) + animations résultat (maj 2026-06-27)
+* **`flutter create .` exécuté** (org `io` → applicationId/bundle `io.fakt`) : dossiers natifs **`android/`** et **`ios/`** générés. L'app est désormais *lançable* (plus seulement compilable en tests). `lib/` intact.
+* **Nettoyage post-create** : `test/widget_test.dart` (test compteur par défaut référençant un `MyApp` inexistant) **supprimé** (il aurait cassé `flutter test`). `analysis_options.yaml` (créé par flutter create, active `flutter_lints`) configuré pour **désactiver les règles de style `info`** (`prefer_const_constructors`, `prefer_interpolation_to_compose_strings`, `prefer_const_literals…`, **`constant_identifier_names`** — les enums snake_case `telecom_mobile`/`assurance_auto`… sont délibérés, miroir du contrat JSON/SQL). → `flutter analyze` reste à **0 issue**.
+* **Config native pour un lancement fonctionnel** : deep link **`io.fakt://login-callback`** (retour du lien magique Supabase) ajouté à `AndroidManifest.xml` (intent-filter VIEW/BROWSABLE) et `ios/Info.plist` (`CFBundleURLTypes`) ; **`NSCameraUsageDescription` + `NSPhotoLibraryUsageDescription`** ajoutés (iOS crashe au scan sans elles).
+* **Animations portées sur l'écran résultat** (`features/result/presentation/result_screen.dart`, repris du prototype) : `_SavingsHero` passé en **StatefulWidget**. Quand il y a une économie (`!wellPositioned && savings>0`) : **compteur animé** (0 → montant, `TweenAnimationBuilder` 700 ms easeOut), **halo qui pulse** (`pulseGlow`) et **9 confettis** projetés depuis le centre (`CustomPainter` `_ConfettiPainter`, contrôleur 1100 ms). Cas « bien placé » reste statique. **Zéro dépendance ajoutée**.
+* **Validation réelle** : `flutter analyze` = **0 issue**, `flutter test` = **52 ✅** (dont les 5 tests de l'écran résultat — animations finies, `pumpAndSettle` OK).
+* ⚠️ **Lancement appareil bloqué localement** : `flutter doctor` → **Android SDK absent** + **Visual Studio absent**. Chrome dispo (web) mais `cunning_document_scanner` est mobile-only (scan KO sur web). Pour tourner sur un vrai téléphone : installer **Android Studio** (SDK Android) ou compiler iOS sur **Mac**.
+* **Mascotte étendue à l'accueil + au scan** : `BobbingMascot` (idle animé, déjà dans `core/widgets/fakt_brand.dart`) remplace l'icône générique de [home_screen.dart](flutter/lib/features/home/presentation/home_screen.dart) et s'affiche pendant l'analyse de [scan_screen.dart](flutter/lib/features/scan/presentation/scan_screen.dart) (au-dessus du spinner, comme l'overlay du prototype). Avant elle n'était que sur login/paywall. `flutter analyze` 0 issue, **52 tests ✅**.
+
+### Flutter installé + validation réelle + logo/mascotte portés (maj 2026-06-27)
+* **Flutter 3.44.4 installé** (`C:\Users\LS\flutter`). Première compilation réelle : `flutter analyze` = **0 issue**, `flutter test` = **52 ✅**, `build_runner` OK.
+* **Bugs latents corrigés** (jamais compilés avant) : `FileOptions` masqué par un `show` (`scan_repository`), collision `ComparisonResult`/`flutter_test` (2 tests → `hide`), `withOpacity`→`withValues`, `anonKey` déprécié (ignore + note).
+* **Logo + mascotte portés en CustomPaint** (`core/widgets/fakt_brand.dart`, **zéro dépendance**, « € » via `TextPainter`) : `FaktLogo` (loupe + €), `FaktMascot` (personnage menthe), `BobbingMascot` (idle animé), `FaktWordmark`. Intégrés à l'écran de connexion (mascotte animée + mot-symbole), au paywall, à l'**accueil** et à l'**écran de scan** (mascotte pendant l'analyse).
+* **Rendu vérifié visuellement** via un golden jetable (puis supprimé) : formes confirmées (mascotte mignonne, logo net) ; le texte apparaît en rectangles **uniquement en test** (police Ahem) — OK en vrai.
+* Paywall passé en `SingleChildScrollView` (tout construit) + tests ajustés (`ensureVisible`), login test en `pump()` (animation en boucle).
+
+### Report design Flutter + lisibilité du scan (maj 2026-06-26)
+* **Thème Flutter refait** (`core/theme/app_theme.dart`) : palette précise (bg profond, menthe, cyan, or Premium, danger), `AppColors.brandGradient`, thèmes composants (AppBar, FilledButton/OutlinedButton arrondis, champs `filled`, Divider, SnackBar), échelle typo. Source unique du design.
+* **Paywall Flutter** (`features/premium/presentation/paywall_screen.dart`) : hero Premium dégradé, 5 avantages, offres mensuel/annuel (toggle), CTA essai 7 j. Route `/premium` + entrée « Passer à Premium » dans les réglages. Piloté par callback `onSubscribe` (à brancher sur in_app_purchase/RevenueCat). **3 tests widget**.
+* **Lisibilité du scan** (`features/scan/domain/scan_quality.dart`, **pur + 5 tests**) : `assessScanQuality()` → `ok` / `review` (à vérifier) / `retake` (illisible → recadrer), à partir de la **taille** (pré-upload) et des **confiances** du modèle (post-analyse). Câblé dans `scan_screen` : photo trop petite ou illisible → message « recadre… » + « Réessayer », sinon correction ou résultat.
+* **Prototype** : flux de lisibilité démontré (indicateur « Facture lisible », bouton « Photo floue » → écran « Reprendre la photo », « Lecture incertaine » → correction). Vérifié dans l'aperçu.
+* ⚠️ Flutter non compilable ici (SDK absent) ; code idiomatique, tests en CI.
+
+### Refonte design v1 du prototype (maj 2026-06-26)
+Direction : fintech sombre + vert menthe, chaleureuse et ludique. Tout dans `prototype/index.html` :
+* **Logo** (SVG `#logo-mark`) : loupe + € sur carré arrondi menthe (scan + argent) + mot-symbole « Fakt. ».
+* **Mascotte** (SVG `#mascot`) : petit personnage menthe à ventre €, yeux/joues/sourire — réutilisée (login, overlay d'analyse, paywall) avec **animation d'idle « bob »**.
+* **Animations** : entrée en cascade (`pop-in`) sur le login, **compteur animé** de l'économie + **confettis/pulse** (`celebrate`) sur le résultat, micro-interaction `:active` sur les boutons, dégradé d'ambiance (`glow-bg`).
+* **Paywall** « Fakt Premium » : écran dédié (5 avantages, sélecteur **mensuel 2,99 € / annuel 19,99 € −44 %**, CTA essai 7 j) + entrée « Passer à Premium » dans les réglages.
+* Vérifié par inspection (mascotte/logo rendus, paywall navigable, toggle plan, `celebrate`+9 confettis). ⚠️ Capture d'écran non dispo dans cet environnement → à valider visuellement dans l'aperçu. **v1 itérable** (couleurs/mascotte/forme à affiner selon retours).
+* À reporter ensuite dans la vraie app : `app_theme.dart` + écran paywall Flutter + assets logo/mascotte.
+
+### Migration du moteur IA : Anthropic → Google Gemini (maj 2026-06-26)
+Raison : démarrer **sans budget** (palier gratuit Google AI Studio + 300 $ de crédits Google Cloud).
+* **`extract-bill/index.ts`** : appel Claude (tool-use) remplacé par **Gemini** (`generativelanguage.googleapis.com`, modèle `gemini-2.0-flash`) avec **sortie JSON forcée** (`responseSchema` miroir du contrat v1.0). Validation Zod + `businessValidate` **inchangées**. Secret : `GEMINI_API_KEY`.
+* **`eval/run_extraction.py`** : `call_anthropic` → `call_gemini` (même prompt, `responseSchema`). Reste le **miroir exact** de la prod. Vérifié (`--mock` + éval + 7 tests harnais OK).
+* **CI** : secret `GEMINI_API_KEY` (au lieu d'`ANTHROPIC_API_KEY`).
+* **Docs/landing** : `docs/01` (Gemini vision, JSON forcé), `docs/06` §4/§5 + `landing/confidentialite.html` (sous-traitant = Google Gemini). ⚠️ **Confidentialité** signalée : le palier **gratuit** d'AI Studio peut réutiliser les données pour améliorer le service ; passer en **payant/Vertex AI** pour la confidentialité maximale avant la prod.
+* Le modèle reste **interchangeable** (Gemini/GPT-4o/Claude) — l'éval (KPI #1) sert à arbitrer le meilleur sur le golden set.
+
+### Prototype remis en phase (maj 2026-06-26)
+* **`prototype/index.html`** : ajout de la tuile **« Exporter mes données »** dans les réglages (ordre identique à la vraie app : Compte → Export → Déconnexion → Suppression) et de l'**avertissement « valable qu'après 1 an de contrat »** sur l'écran lettre. Vérifié dans l'aperçu navigateur.
+
+### README & docs synchronisés (maj 2026-06-26)
+* **`README.md`** remis à jour : badge CI, mention prototype, arborescence complète (docs 01-09, migrations 0001-0007, eval/marketing/prototype/.github), `db push` applique tout, `market_prices`/`providers` **seedés par migrations** (plus de « a_renseigner »), nouvelle section **Tests & CI**, checklist actualisée.
+* **`eval/README.md`** : ajout `run_extraction.py` (miroir d'extract-bill) et `test_evaluate.py`.
+
+### Versionnement (maj 2026-06-26)
+* **Dépôt git réparé et poussé** : le `.git` était incomplet (pas d'`objects`) → réinitialisé sur `main`, **commit initial `9e24946`** (81 fichiers). `.gitignore` durci (secrets, données réelles d'éval, caches Python). **Poussé sur GitHub** : `origin` = https://github.com/LSSHRT/Fakt.git (le snapshot distant obsolète « Add files via upload » a été remplacé par force-with-lease). La CI GitHub Actions s'exécute désormais à chaque push.
+
+### Design finalisé — identité visuelle par catégorie (maj 2026-06-29)
+Dernière passe de design : donner une **identité visuelle cohérente** à chaque type de facture (avant : libellés gris dupliqués dans plusieurs écrans).
+* **Source unique** `core/theme/bill_category_style.dart` : `BillCategoryStyle` = **libellé + icône + couleur** par catégorie (électricité ⚡ or, gaz 🔥 corail, mobile 📱 cyan, internet 📶 bleu, assurances 🚗🏠 violet/teal, mutuelle ❤️ rose, banque 🏦 indigo, eau 💧 bleu clair…). Accès par clé Postgres (`fromKey`) **ou** enum app (`of`). Helper `avatar()` (pastille ronde teintée) + liste `all` pour les menus.
+* **Historique** : cartes avec **avatar coloré** par catégorie + bordure ; libellé issu de la source unique (suppression de la map locale dupliquée).
+* **Résultat** : **chip catégorie** (icône + couleur) en tête d'écran → repère immédiat de la facture analysée.
+* **Correction** : menu déroulant catégorie **avec icônes colorées** ; suppression de la 2ᵉ map de libellés dupliquée.
+* **Onboarding** : mascotte animée (`BobbingMascot`) en tête → cohérence de marque avec login/accueil/scan.
+* **Compteur d'économie animé + confettis/halo** : déjà portés du prototype vers `result_screen.dart` (TweenAnimationBuilder + `_ConfettiPainter`).
+* **Validé** : `flutter analyze` **0 issue**, `flutter test` **55 ✅** (+3 tests `bill_category_style_test.dart` : couverture de toutes les valeurs de l'enum, repli sûr sur clé inconnue, ordre `all`).
+
+### Prototype v2 — design poussé + orientation conversion (maj 2026-06-29)
+Refonte du `prototype/index.html` pour **pousser à l'achat** (mécaniques de conversion) et hausser le niveau de design. Vérifié dans l'aperçu navigateur (screenshots), 0 erreur console.
+* **Accueil = tableau de bord** : carte « Économies trouvées » avec **compteur animé** (166 €/an) + barre de progression, bannière premium dorée à **effet de brillance** (`promo-shine`), CTA scan proéminent, accès rapides (historique/réglages/premium).
+* **Résultat enrichi** : **chip catégorie coloré** (cohérent avec `bill_category_style.dart` de l'app), sous-titre de cadrage mensuel (« soit 8,50 € chaque mois dans ta poche »), **nudge premium** verrouillé (« Garde cette économie à vie — Premium surveille ce prix »).
+* **Paywall optimisé conversion** : titre **aversion à la perte** (« Tu laisses filer 166 € par an »), pastille **urgence** (offre −67% limitée), **preuve sociale** (4,8★ / +12 000 utilisateurs / 2,1 M€ économisés), **témoignage** client, **comparatif gratuit vs Premium** (5 lignes), sélecteur de plans avec ruban **« MEILLEURE OFFRE −67% »** et **cadrage prix/mois** (1,66 €/mois facturé 19,99 €/an), bandeau **ROI** (« se rembourse dès ta 1ʳᵉ résiliation »), CTA doré **essai 7 j**, ligne de **réduction de risque** (paiement sécurisé · rappel avant fin d'essai · sans engagement). Le sélecteur de plan met à jour la ligne de prix sous le CTA.
+* **Historique** repensé en cartes avec **avatars catégories colorés** (miroir de l'app).
+* ⚠️ Chiffres de preuve sociale **illustratifs** (prototype) — à remplacer par de vraies données avant prod (les fausses stats sont contraires aux règles App Store).
+
+### Polish design v3 — mascotte mignonne + correction texte noir (maj 2026-06-29)
+* **Bug texte noir corrigé (cause racine)** : aucune couleur de texte par défaut n'était posée → tout élément sans `color` explicite retombait sur le noir du navigateur (noms d'historique, valeurs de facture sur le résultat, colonne « Gratuit » du comparatif **illisibles** sur fond sombre). Fix : `body{color:var(--text)}` + règles dédiées (`.hist-row .t/.s`, `.cmp tbody td` atténué, `select option` sombre). Vérifié à l'écran (historique, paywall) : tout est lisible.
+* **Mascotte plus mignonne** (prototype SVG **et** app Flutter `_MascotPainter`, en parité) : grands yeux pétillants (double reflet), sourcils, **grosses joues roses**, **petits bras**, sourire ouvert + langue, et une **pousse sur la tête** (métaphore : l'épargne qui grandit). Vérifié visuellement (login).
+* Validé : prototype 0 erreur console ; app Flutter `flutter analyze` 0 issue, `flutter test` **55 ✅**.
+
+### Honnêteté & UX — suppression du faux + dédoublonnage (maj 2026-06-29)
+Retours utilisateur appliqués (ne rien afficher de faux, clarifier la source des offres, pas de doublons) :
+* **Fausse preuve sociale supprimée** : retrait des étoiles « 4,8 · 12 000 utilisateurs » (login), de la barre de stats bidon (4,8/5 · +12 000 · 2,1 M€) et du **faux témoignage** « Léa M. ». Le paywall s'appuie désormais uniquement sur des leviers **honnêtes** : aversion à la perte basée sur **les vraies économies calculées** de l'utilisateur (166 €), comparatif gratuit/Premium, ROI, réduction de risque (essai 7 j, annulable). Conforme aux règles App Store.
+* **Fausse urgence retirée** : « Offre de lancement −67% · se termine bientôt » → « **−67% avec l'abonnement annuel** » (chiffre réel = 19,99 €/an vs 4,99 €/mois, sans fausse échéance).
+* **Offres après scan = honnêtes sur la source** : la feuille « Offres à comparer » précise que les prix sont **indicatifs, issus de références publiques (ARCEP, CRE, tarifs officiels), à vérifier chez le fournisseur**. (Mécanisme réel : tables `market_prices` + `providers` seedées de sources publiques, à rafraîchir périodiquement — pas de flux temps réel ; une vraie API de comparaison/affiliation viendra plus tard, cf. docs/04 & README §6.)
+* **Doublons de boutons supprimés** : l'accueil avait à la fois les icônes barre (historique/réglages) **et** des pastilles « Historique/Réglages/Premium ». Pastilles retirées (historique/réglages via la barre, Premium via la bannière). CSS mort nettoyé (`.quick`, `.social`, `.quote`, `.stars`).
+* Vérifié à l'écran (accueil sans doublon, paywall sans faux, feuille d'offres). 0 erreur console.
+
+### Prototype v4 — montée en gamme pro (maj 2026-06-29)
+Demande : « plus professionnel, plus attirant, plus structuré, plus d'animation, plus poussé ». Refonte du `prototype/index.html`, vérifiée à l'écran (screenshots), 0 erreur console.
+* **Typo pro** : police **Inter** (Google Fonts), antialiasing, letter-spacing serré, fond du body en dégradé radial.
+* **Structure = barre d'onglets** (navigation principale, pattern mobile standard) : Accueil · Factures · **bouton scan central flottant (FAB)** · Premium · Réglages, avec onglet actif animé + masquage auto sur les écrans « poussés » (scan/résultat/lettre/correction/login/onboarding). Supprime définitivement les doublons (les icônes barre + chevrons « retour » des écrans-onglets sont retirés).
+* **Animations** : (1) **entrée en cascade** des éléments à chaque changement d'écran (`triggerReveal`), (2) **ligne de scan lumineuse** qui balaie la facture + coins qui pulsent, (3) **jauge circulaire d'économie animée** sur le résultat (anneau dégradé `stroke-dashoffset` + compteur « −28% moins cher »), (4) **ambiance d'orbes floutées** dérivant lentement (vert sur l'accueil, or sur le paywall), (5) micro-interactions (survol/pression sur cartes, plans, boutons), (6) compteur d'économies + barre déjà présents.
+* **Profondeur pro** : ombres colorées douces sous les cartes/boutons (hero, dash, premium-hero, CTA), reliefs `inset`, hover lift sur les lignes d'historique/plans.
+* **Accueil** épuré : barre réduite au wordmark « Fakt. », navigation déléguée aux onglets.
+* Validé : 0 erreur console ; jauge/onglets/cascade/scanline OK aux captures.
+
+### App Flutter — portage de la structure pro du prototype (maj 2026-06-29)
+La vraie app reprend désormais la structure du prototype (barre d'onglets + jauge + animations + paywall conversion).
+* **Coque à onglets** `features/shell/presentation/main_shell.dart` : `IndexedStack` (Accueil · Factures · Premium · Réglages) + **barre d'onglets custom avec bouton scan central flottant** ; les écrans poussés (scan/résultat/lettre) s'ouvrent par-dessus sans barre. Routeur simplifié : `/` → `MainShell`, routes `/history` & `/settings` supprimées (devenues onglets), `/scan` & `/premium` conservées (push).
+* **Accueil = tableau de bord** (`home_screen.dart` réécrit) : synthèse **réelle** via `dashboard_repository.dart` (somme `savings_actions.estimated_savings` + nb de factures), compteur animé, barre de progression, bannière premium dorée, CTA scan. Plus d'icônes de nav en doublon (déléguées aux onglets).
+* **Jauge circulaire animée** `core/widgets/savings_gauge.dart` (CustomPaint + AnimationController, anneau dégradé `SweepGradient` + compteur « −X% moins cher ») intégrée au hero du résultat (pct = économie / coût annuel).
+* **Animations d'entrée** `core/widgets/reveal.dart` (`FadeSlideIn` + `staggered()`) appliquées en cascade sur l'accueil.
+* **Paywall conversion** (`paywall_screen.dart` réécrit) : accroche **aversion à la perte basée sur les vraies économies** (`savingsFound`, sinon accroche neutre — honnête), comparatif Gratuit/Premium, plans 4,99 €/mois vs 1,66 €/mois (19,99 €/an, ruban « MEILLEURE OFFRE »), bandeau ROI, réduction de risque ; drapeau `embedded` (onglet sans flèche retour). Le shell injecte `savingsFound` réel dans l'onglet Premium.
+* Validé : `flutter analyze` **0 issue**, `flutter test` **56 ✅** (test paywall mis à jour aux nouveaux prix + test surface haute pour le résultat).
+
+### Déploiement backend Supabase (maj 2026-06-29)
+Projet lié `oekfkpqxacliyzxzisbm`. **Backend en production** :
+* Migrations `0001→0007` appliquées (schéma, RLS, prix marché, providers, policies Storage).
+* Edge Functions déployées : `extract-bill`, `compare-bill`, `delete-account` (upload via API, sans Docker).
+* **Moteur IA** : passerelle **compatible OpenAI kimchi.dev** (secrets `OPENAI_API_KEY` / `OPENAI_BASE_URL=https://llm.kimchi.dev/openai/v1` / `OPENAI_MODEL=minimax-m3`, vision). Choix provisoire faute de budget (Google bloque les clés SA via `iam.disableServiceAccountKeyCreation` ; Vertex+crédits 300€ à activer plus tard quand la règle d'org sera levée — code déjà prêt). ⚠️ RGPD : tiers sans DPA connu → OK test, à remplacer avant vrais utilisateurs.
+* Bucket `bills` (privé) créé ; redirect URL `io.fakt://login-callback` ajoutée.
+* Restent avant soumission App Store : **build cloud (Codemagic)** + **landing/politique de confidentialité hébergées**.
+
+### Fix scan « Maximum call stack size exceeded » (maj 2026-06-30)
+Au scan, `extract-bill` renvoyait **500 « Maximum call stack size exceeded »** : `btoa(String.fromCharCode(...buf))` (ligne 289) étalait **tous les octets de l'image** comme arguments → dépasse la pile sur les grosses images. Fix (commit `b5894c3`, déployé) : `bytesToBase64()` encode par **blocs de 32 Ko**. Effet **immédiat côté serveur** (pas de rebuild). Combiné à la compression app (à venir au rebuild), double sécurité.
+* **Moteur IA confirmé** : Gemini AI Studio palier **payant** (RGPD ok), clé sur projet `gen-lang-client-0711640727` avec **258 €** de crédits (valides jusqu'au 24/09/2026). Modèle `gemini-2.0-flash` (~0,0003 €/scan). Modèles récents dispo si besoin : `gemini-2.5-flash` (meilleur raisonnement) / `gemini-2.5-flash-lite` (le moins cher, pensé pour le volume) — surchargeables via secret `GEMINI_MODEL`.
+
+### Automatisation des prix de référence (maj 2026-06-30)
+Fonction Edge **`refresh-market-prices`** (déployée) + planification cron mensuelle (`supabase/cron_setup.sql`). Principe respectant la règle d'or (**jamais d'invention**) : la fonction **FETCH** des sources officielles (élec TRVE / gaz CRE via secrets `GAS_PRICE_SOURCE_URL` / `ELEC_PRICE_SOURCE_URL` renvoyant `{value:€/kWh}`), **valide** la fourchette plausible (élec 0,10-0,40 ; gaz 0,05-0,30) avant écriture, et **fail-safe** (rien écrit si source absente/aberrante). Sans source configurée → joue le rôle de **veilleur de péremption** (signale les `valid_from` > 180 j). Testée OK (skip propre sans source). Cron : activer pg_cron+pg_net (Dashboard → Extensions) puis exécuter `cron_setup.sql`.
+* **GAZ AUTO-RAFRAÎCHI EN PROD** (commit `5afb9fa`) : la fonction parse le **XLSX officiel Open Data CRE** (`OPEN_DATA_GRDF.xlsx`, feuille « Historique PRVG moyen », colonne TTC €/MWh ÷ 1000), valide la fourchette, met à jour `gaz`. Vérifié : 0,15280 → **0,16421 €/kWh** (juillet 2026), source officielle, **zéro invention**. Secret `GAS_PRICE_SOURCE_URL` branché sur le XLSX CRE. Reste à activer le cron (pg_cron+pg_net + `cron_setup.sql`) pour le mensuel auto. **Élec aussi auto** (commit `ea77ef7`) : `fetchElecFromCre` parse le CSV CRE `Option_Base.csv` (ligne en vigueur, 6 kVA → `PART_VARIABLE_TTC`). Vérifié en prod : élec **0.19398** + gaz **0.16421** €/kWh, sources officielles CRE. Secrets `GAS_PRICE_SOURCE_URL` (XLSX) + `ELEC_PRICE_SOURCE_URL` (CSV) branchés. **Élec + gaz = 100 % auto** (reste à activer le cron mensuel via `cron_setup.sql`).
+* **Limites assumées** : automatisable pour les prix **réglementés** (élec/gaz). Pour mobile/box/assurances (ARCEP/observatoires) → pas d'API propre, semi-manuel. Pour les **offres du moment** → curation ou affiliation (pas d'auto fiable). Catégories `banque`/`assurance_sante`/`eau`/`energie_duale` : comparaison équitable difficile (variabilité âge/conso) → laissées en extraction-seule tant qu'une source fiable n'est pas vérifiée (pas d'invention).
+
+### Tunnel scan complet validé + débogage moteur (maj 2026-06-30)
+**Premier scan réussi de bout en bout** : scan → compression → Gemini → catégorie → comparaison → écran économie. Suite de fixes serveur (tous déployés, **sans rebuild app**) :
+* `b5894c3` — encodage base64 par blocs (stack overflow grosses images).
+* `749bf1d` — modèle défaut `gemini-2.5-flash` (2.0-flash retiré par Google → 404). Secret `GEMINI_MODEL` à unset/aligner.
+* `bee2edf` — `extract-bill` renvoie `raw_extraction` (l'app reconstruit la facture depuis ce champ ; sans lui `category` arrivait null → erreur d'énum « A value must be provided »).
+* `79fe2fc` — **suppression de l'image après extraction** (stockage minimal, anti-surstock) + **court-circuit anti-doublon** (si une facture existe déjà pour le document, on la renvoie sans re-télécharger l'image supprimée ni rappeler l'IA).
+* **Facturation IA** : pot « crédits prépayés Gemini » distinct des 258 € de crédits Cloud (qui ne s'appliquent qu'à Vertex, bloqué par règle org SA key). 10 € de prépaiement ajoutés sur le projet `gen-lang-client-0711640727` → débloque les appels (429 résolu).
+
+### Fix génération PDF lettre de résiliation (maj 2026-06-30)
+Le bouton « Générer le PDF » pouvait échouer (commit `8d56816`). Deux causes traitées : (1) la **police PDF par défaut (Helvetica) plante** sur un caractère hors WinAnsi présent dans un champ saisi/extrait → on charge une **TTF Unicode** (`PdfGoogleFonts.openSansRegular`) avec repli hors-ligne ; (2) `recordGeneratedLetter` (écriture DB) était appelé **avant** `sharePdf` → si l'écriture ratait, le PDF n'était jamais partagé → on **partage d'abord**, on trace en best-effort (try/catch). Message d'erreur amélioré pour diagnostiquer si ça persiste. **Nécessite un rebuild.**
+
+### Compression des images avant upload (maj 2026-06-30)
+Pour économiser le stockage Supabase (1 Go gratuit) ET le coût IA (jetons), `scan_repository.dart` compresse l'image **avant** l'upload : `_compressForUpload` (isolate via `compute`) borne le plus grand côté à **2000 px** + JPEG qualité **85**. Choix clé : 2000 px est **au-dessus** de ce qu'un modèle de vision exploite (~1500 px en interne) → **zéro perte de compréhension**, mais fichier 5–8× plus léger. Dépendance ajoutée : `image: ^4.2.0`. Capacité multipliée par ~5-8 sur le plan gratuit. À valider au prochain build.
+
+### Bug écrans vides après connexion (maj 2026-06-30)
+Première connexion réussie (OTP) → **tous les onglets noirs** (Accueil/Factures/Premium/Réglages vides, bouton scan au centre). Cause : `MainShell` empilait **4 `Scaffold` complets dans un `IndexedStack`** (`Scaffold > IndexedStack > 4 Scaffold`) — anti-pattern où les Scaffold frères se disputent insets/MediaQuery et rendent tous vides. Tentative #1 (`44c4ead`) : `body: pages[_index]` au lieu d'IndexedStack — **n'a rien changé** (ce n'était pas la cause).
+**Vraie cause trouvée** (commit `5aa3c7e`) : dans `_FaktTabBar`, le `Center` du bouton scan n'avait **aucune hauteur bornée** → il s'étirait pour remplir toute la hauteur que le Scaffold accorde à la `bottomNavigationBar` (≈ écran entier), rendant la barre **géante** et écrasant les pages à zéro (d'où FAB au centre + labels en bas + pages noires). Fix : `SizedBox(height: 56)` autour de la Row → `Center` borné, barre normale, pages visibles. FAB simplifié (suppression du `Transform.translate(-22)` qui débordait).
+
+### Icône d'app (maj 2026-06-29)
+* Logo fourni par l'utilisateur (mascotte + « MyFakt. » + slogan) → conservé en `flutter/assets/icon/logo_full.png` (usage marketing/landing).
+* **Icône d'app = mascotte seule, sans texte** (recadrée du logo, 1024×1024 RGB **sans alpha** — exigence Apple, texte illisible en petit). Source : `flutter/assets/icon/app_icon.png`.
+* **`flutter_launcher_icons`** configuré dans `pubspec.yaml` (`remove_alpha_ios: true`) → toutes les tailles iOS + Android générées (`dart run flutter_launcher_icons`). Remplace l'icône Flutter par défaut.
+
+### Renommage « Fakt » → « MyFakt » + bundle id (maj 2026-06-29)
+« Fakt » est **déjà pris sur l'App Store** → nom commercial retenu : **MyFakt**.
+* **Nom affiché** : iOS `CFBundleDisplayName` + Android `android:label` → **MyFakt** ; `MaterialApp.title` → MyFakt ; wordmark `FaktWordmark` → « MyFakt. » ; textes de marque (paywall, bannière surveillance, lettre, export, JSON d'export + son test) → MyFakt.
+* **Identifiant de lot aligné** sur l'App ID du compte développeur : iOS `PRODUCT_BUNDLE_IDENTIFIER` (Runner + RunnerTests) et Android `applicationId` passés de `io.fakt` → **`com.valentindelaunay.fakt`** (le `namespace` Android interne et le package Kotlin restent `io.fakt`, sans impact). Le scheme deep link **reste `io.fakt://login-callback`** (indépendant du bundle id, déjà configuré côté Supabase — ne pas changer).
+* **Harmonisation complète** : prototype, landing (`index`, `confidentialite`, `liste-attente`), README, docs (01-09) et marketing passés à MyFakt. Les **URLs/chemins du dépôt restent `Fakt`** (`github.com/LSSHRT/Fakt`, dossier racine, `Fakt.git`) et le **scheme `io.fakt://`** est conservé — seul le nom **commercial** change.
+* Validé : `flutter analyze` 0 issue, `flutter test` 56 ✅.
+
+### Outillage dev
+* **RTK (Rust Token Killer) v0.42.4 installé** (26/06/2026) — proxy CLI qui compresse les sorties de commandes avant le contexte LLM. Binaire natif Windows dans `~/.local/bin/rtk.exe` (ajouté au PATH utilisateur). Hook PreToolUse `rtk hook claude` configuré dans `~/.claude/settings.json` (global) → réécriture transparente des commandes Bash (`git status` → `rtk git status`). Vérifié fonctionnel sur Windows natif. Suivi des gains : `rtk gain`. Désinstallation : `rtk init -g --uninstall`.
+
+### Landing hébergée sur Cloudflare Pages (maj 2026-06-29)
+Objectif : héberger la landing **gratuitement** avec un **nom de domaine custom**, sans limites de bande passante (meilleur choix vs GitHub Pages/Netlify pour une app qui peut devenir virale).
+* **Hébergeur retenu : Cloudflare Pages** — bande passante **illimitée**, CDN global (le plus rapide), HTTPS automatique, domaine custom gratuit, build minutes illimitées. Choix motivé par le zéro budget + durabilité (pas de plafond qui interrompt le service si le trafic monte).
+* **Fichiers de config créés** dans `landing/` : `_headers` (cache 1 h) et `_redirects` (en-têtes de sécurité : `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`). Commit `de65c90`.
+* **Déploiement** : projet Cloudflare Pages connecté au repo GitHub `LSSHRT/Fakt` (branche `main`, build output directory = `landing`, pas de framework, pas de commande de build). Site en ligne sur `*.pages.dev`.
+* **Domaine custom** : à connecter via Custom domains dans Cloudflare Pages (CNAME vers `*.pages.dev` ou gestion auto si domaine déjà chez Cloudflare). HTTPS fourni automatiquement.
+* **Formulaire liste d'attente** : la page `liste-attente.html` reste en mode dégradé (succès local simulé) tant que `SUPABASE_URL` et `SUPABASE_ANON_KEY` ne sont pas renseignés — le backend Supabase (`waitlist` table + RLS) est déjà prêt (`0002_waitlist.sql`).
+* **Refonte premium de `index.html`** (maj 2026-06-30) : landing « 2026 » complète — header glass scroll-aware + menu mobile, barre de progression de scroll, fond mesh animé (3 orbes + grain), **hero en 2 colonnes avec maquette iPhone animée** (cycle Scan → Analyse → Économie toutes les 2,6 s, scanline, jauge SVG animée, chips flottants), **marquee** de catégories en boucle, étapes avec spotlight au survol, **grille bento** d'atouts, **estimateur d'économies interactif** (3 curseurs → count-up, fourchette honnête 10-15 % clairement libellée « estimation indicative »), bandeau confidentialité, **FAQ accordéon**, CTA final mascotte. Polices Inter + Space Grotesk. `prefers-reduced-motion` respecté. Aucune donnée/avis inventé (chiffres = exemples d'UI ou estimation libellée). Vérifié via snapshot DOM (0 erreur console ; screenshots en timeout à cause des animations continues, pas un bug). Nouvelles polices et JS vanilla, zéro dépendance.
+* **Icône d'app agrandie + cohérence site** (maj 2026-06-30) : la mascotte était trop petite dans l'icône (grand fond sombre) → recadrée pour **remplir ~86 % du cadre** (détection bbox + crop carré, `app_icon.png` 1024 RGB), et **les 26 tailles iOS/Android régénérées** directement via PIL (Flutter absent localement). Le **site utilise désormais la même icône** : `landing/favicon.png` (192px) en favicon + apple-touch-icon + logo d'en-tête (`<img class="logo-img">`) sur les 5 pages (remplace l'ancien mark loupe+€ qui ne correspondait pas à l'app). ⚠️ L'icône sur l'iPhone ne changera qu'après un **nouveau build TestFlight**.
+* **Maquette : fondu → défilement vertical** (maj 2026-06-30) : le fondu d'opacité laissait voir 2 écrans en transparence (texte superposé). Remplacé par un **push vertical** (écrans opaques, `translateY` 100%↔0↔-100% via classes `active`/`prev`) → plus aucun chevauchement. Mouvement réduit : écran résultat figé.
+* **Maquette iPhone réaliste** (maj 2026-06-30) : refonte du mockup hero en vraie UI d'app — châssis avec boutons latéraux + dynamic island, **barre d'état iOS** (9:41, réseau/wifi/batterie SVG), en-tête d'app (logo MyFakt + pastille €), 3 écrans enrichis (Scan = viseur + bouton capture + hint ; Analyse = barre de progression + spinner + lignes extraites ; Résultat = chip catégorie + jauge + pavé économie + **bouton « Voir comment économiser »**), **barre d'onglets** avec bouton scan central (icônes SVG, comme l'app réelle), home indicator. Fond opaque + z-index sur l'écran actif → fondu propre sans chevauchement de texte. Vérifié visuellement (screenshot preview).
+* **Landing v2 — interactions avancées** (maj 2026-06-30) : ajout d'un **spotlight curseur** sur le hero, **parallaxe 3D du téléphone** (suit la souris), **boutons magnétiques**, **titre dégradé animé** (shimmer), **bordure dégradée animée** sur la tuile feature (conic-gradient + @property), **bande de stats** (chiffres vrais : 3 étapes / 6 catégories / 100 % prix publics / 0 € — count-up au scroll), et **section comparaison animée** (barres « ta facture 94 € » vs « prix de référence 78 € » → −17 %, libellée « exemple illustratif »). Tout sous garde `prefers-reduced-motion`. Vérifié : 0 erreur console.
+* **3 pages légales/support ajoutées** (maj 2026-06-30) : `support.html` (contact + FAQ — **Support URL requise par l'App Store**), `suppression-compte.html` (procédure de suppression compte/données — **exigence Apple**), `cgu.html` (CGU + mentions légales). Même charte que `confidentialite.html` (Inter, fond sombre, orbe, reveal). Reliées entre elles + dans le pied de page de `index.html`. Champs juridiques `[…]` et e-mail `support@myfakt.app` à compléter avec une vraie adresse relevée avant publication. `confidentialite.html` mis à jour (« lien magique » → « code à usage unique »).
+
+### Build cloud iOS → TestFlight (Codemagic) (maj 2026-06-29)
+Objectif : compiler et envoyer l'app sur **TestFlight sans Mac**, avant la publication App Store.
+* **`codemagic.yaml`** : workflow `ios-release` (mac_mini_m2, `working_directory: flutter`), intégration ASC « MyFakt ASC API key », `ios_signing` distribution `app_store` pour `com.valentindelaunay.fakt`, groupe d'env `supabase` (`SUPABASE_URL`/`SUPABASE_ANON_KEY`) → crée `.env`, `pub get`, build_runner, build IPA signé, `submit_to_testflight: true`.
+* **Correctif signature** (commit `290db83`) : l'erreur *« No matching profiles found … distribution type app_store »* venait de l'absence de profil/cert de distribution. Remplacé `xcode-project use-profiles` seul par `app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create` + `keychain initialize` + `keychain add-certificates` + `use-profiles` → crée automatiquement le certificat et le profil App Store via la clé API ASC.
+* **Correctif #2 — suppression du bloc `ios_signing`** (commit `086426d`) : l'erreur *« No matching profiles found »* persistait malgré le `--create` car le bloc `ios_signing` déclenchait la signature **automatique** de Codemagic qui cherche un profil dans le **magasin local** (vide) et plante **avant** les scripts (clé ASC jamais appelée — confirmé par « Dernière utilisation » vide côté Apple). Bloc retiré → ce sont les scripts (`keychain initialize` → `fetch-signing-files --create` → `add-certificates` → `use-profiles`) qui créent cert + profil via l'API ASC (intégration `MyFakt ASC API key`).
+* **Config Codemagic validée** : mode `codemagic.yaml` actif (pas Workflow Editor), groupe de variables `supabase` (URL + ANON_KEY secure), intégration App Store Connect `MyFakt ASC API key` (Key `2V322DC7JX`, rôle Admin) présente. Le build n°6 (commit `d1bb8fd`) échouait encore à cause du bloc `ios_signing` — corrigé en `086426d`.
+* **Correctif #3 — clé privée du certificat** (commit `a5d48f4`) : après suppression d'`ios_signing`, le build atteignait enfin l'étape de compilation mais échouait *« No valid code signing certificates »*. Cause (log de l'étape Signature) : un certificat de distribution existe chez Apple mais **sa clé privée est perdue** (machine de build précédente détruite → *« Cannot save Signing Certificates without certificate private key »*), donc `fetch-signing-files` ne pouvait ni l'utiliser ni en recréer. Fix : `openssl genrsa` génère une clé RSA neuve passée via `--certificate-key=@file:` → crée un **nouveau** certificat rattaché à cette clé, permettant d'assembler le `.p12`.
+* **Correctif #3b — clé privée FIXE** (commit `dc7def0`) : régénérer une clé à chaque build créait un nouveau certificat à chaque fois → erreur **409 « You already have a current Distribution certificate »** (Apple limite à 2 ; 2 certs morts accumulés des builds #9 et antérieurs). Solution durable : clé privée RSA **fixe** stockée en **secret Codemagic** `IOS_DISTRIBUTION_PRIVATE_KEY` (base64, groupe `ios_signing`), décodée puis passée à `fetch-signing-files --certificate-key` → le même certificat est retrouvé et réutilisé à chaque build. Clé générée hors dépôt : `C:\Users\LS\Documents\Apple\ios_dist_key.pem` (+ `.b64`). **Action manuelle unique** : révoquer les 2 certs de distribution morts sur developer.apple.com + ajouter le secret dans Codemagic.
+* **Build n°9 (`a5d48f4`) = SUCCÈS de compilation** : toutes les étapes vertes, IPA signé construit (`✓ Built IPA to build/ios/ipa (23.1MB)`), certificat + profil App Store créés via l'API (Signature iOS = 4s). **Mais** l'étape « Publishing » était vide → l'IPA n'a pas été envoyé à App Store Connect (rien dans TestFlight, « Aucun build »).
+* **Correctif #4 — chemin des artifacts** (commit `4bc01c9`) : avec `working_directory: flutter`, le chemin `flutter/build/ios/ipa/*.ipa` ne matchait aucun fichier → aucun `.ipa` collecté → « Publishing » n'avait rien à envoyer. Ajout des deux variantes de chemin (`build/ios/ipa/*.ipa` **et** `flutter/build/ios/ipa/*.ipa`) pour garantir la collecte de l'IPA quelle que soit la règle de résolution.
+* **Avertissement non bloquant** (log Build IPA) : *« Launch image is set to the default placeholder icon »* → l'écran de lancement (LaunchScreen) utilise encore l'image Flutter par défaut. À personnaliser plus tard (cosmétique, n'empêche pas TestFlight).
+* **Build n°10 (`4bc01c9`) → TestFlight OK** : l'app est installée et lancée sur l'iPhone via TestFlight. 🎉 Premier déploiement cloud réussi de bout en bout.
+
+### Auth : code à 6 chiffres au lieu du lien magique (maj 2026-06-30)
+Problème terrain (sur l'app TestFlight) : à la connexion, le **lien magique** ouvrait Safari puis tombait sur une URL **`localhost`** inutilisable (rebond deep link fragile sur mobile), et l'e-mail Supabase par défaut était moche.
+* **Bascule en OTP code 6 chiffres** (commit `25fad69`) : plus de lien à cliquer ni de deep link `io.fakt://login-callback`.
+  - `auth_repository.dart` : `sendMagicLink` → `sendCode()` (sans `emailRedirectTo`, `shouldCreateUser: true`) + `verifyCode()` (`verifyOTP` type `email`).
+  - `login_screen.dart` : 2e étape de saisie du code (champ centré 6 chiffres, auto-submit, autofill `oneTimeCode`, bouton « Modifier l'adresse e-mail »). Libellé bouton → « Recevoir mon code ».
+  - `supabase/templates/magic_link.html` : e-mail **professionnel** aux couleurs MyFakt (fond `#0B0F14`, accent menthe `#34D399`) affichant `{{ .Token }}`.
+* **À faire côté dashboard Supabase** (serveur, prend effet immédiatement) : coller le template dans Authentication → Email Templates → « Magic Link » ; régler **Site URL** sur l'URL de la landing (plus de `localhost`).
+* **Correctif #5 — numéro de build auto** (commit `46a8909`) : signature (clé fixe) + upload OK, mais App Store Connect rejetait l'envoi *« bundle version must be higher than the previously uploaded version: 1 »* (un build n°1 déjà uploadé lors d'un essai). Ajout de `--build-number=$BUILD_NUMBER` (compteur auto Codemagic) → numéro unique et croissant à chaque envoi.
+* **À faire** : nouveau build Codemagic (commit ≥ `46a8909`) → l'IPA doit s'uploader sans erreur → vérifier l'arrivée dans App Store Connect → TestFlight, puis retester la connexion OTP.
+
+---
+
+## 13. Landing page — refonte v5 (maj 2026-06-30)
+
+Refonte ambitieuse de `landing/index.html` après audit critique (Plan agent) + veille tendances 2026 (general-purpose agent). Sept améliorations apportées :
+
+1. **Switcher catégorie dans le hero** (`#catSwitch`) — 4 chips Énergie/Télécom/Assurance/Eau qui mettent à jour en live le mockup iPhone (fournisseur, montant, écran résultat, gauge %, save, chip flottante). Démontre la polyvalence multi-catégories d'un seul coup d'œil au lieu de la marquee passive.
+2. **Section « Exemples chiffrés »** (`#exemples`) — 3 diptyques *avant/après* sourcés (Élec EDF→TotalEnergies, Mobile Orange→Free, Habitation Maif→Lemonade) avec source publique citée (Selectra, ARCEP, ACPR). Cas illustratifs, marqués comme tels, basés sur écarts marché réels.
+3. **Roadmap pré-lancement** (`#roadmap`) — 4 milestones (Conception 2026-Q1 ✓ / Tech build Q2 ✓ / Beta TestFlight maintenant 🟡 / Lancement public Q3) avec points alignés sur une frise. Donne du concret sans inventer des stats utilisateur.
+4. **Sources de données** (`#sources`) — 4 cartes CRE / ARCEP / ACPR / INSEE avec badge « MAJ mensuelle ». Renforce la crédibilité (point critique soulevé par l'audit).
+5. **Bento enrichi** : la tuile « Comparaison au prix de référence » embarque maintenant un **mini-graphique 3 colonnes** animé (Ta facture / Moyenne marché / Mieux placée). La tuile « Lettres prêtes » affiche un **aperçu PDF stylisé** (papier blanc, badge PDF, signature, check vert). Plus de demonstration < de constat.
+6. **Sticky CTA mobile** + **scroll dots desktop** — barre flottante en bas (favicon + « 100% gratuit pendant la beta » + bouton liste d'attente) qui apparaît dès qu'on quitte le hero ; pastilles latérales à droite ≥1080px qui suivent la section active.
+7. **Tap-pour-rejouer** — l'iPhone est cliquable et relance le cycle d'écrans depuis le scan. Plus d'attente passive si le visiteur veut voir la séquence depuis le début.
+
+Fichier : `landing/index.html` (1284 lignes, 83 ko, HTTP 200 vérifié). Conserve toutes les fonctions existantes (parallax 3D, magnetic buttons, count-up, FAQ, estimator…). Accessibilité : `role="tab"`/`aria-selected` sur les chips, `aria-label` sur le mockup, `aria-hidden` géré sur le sticky.
+
+---
+
+## 14. Landing page — refonte v6 : maquette & structure (maj 2026-07-02)
+
+Grosse passe UI/UX sur `landing/index.html` suite au constat « la maquette c'est pas encore ça ». Diagnostic puis corrections :
+
+**Maquette iPhone (le cœur du problème)**
+1. **Vraie facture dans l'écran de scan** : l'ancienne facture abstraite (traits gris `repeating-linear-gradient`) est remplacée par un document réaliste (`.bill-doc`) — en-tête logo + titre + n° de facture, 3 lignes détaillées (abonnement / consommation / taxes), bloc « Montant à payer » surligné vert avec pulsation « détection » (`@keyframes detect`), pied de page prélèvement.
+2. **La facture suit la catégorie** : le switcher hero met désormais aussi à jour le document scanné (EDF / BOX / MRH / EAU, lignes et totaux cohérents avec les écrans analyse/résultat). Avant, on « scannait » une facture EDF même en mode Télécom.
+3. **Cycle d'écrans ralenti** 2,8 s → 4,2 s + **points d'étape** (`#scrDots`, CSS `.scr-dots` existant mais jamais utilisé) synchronisés sous l'écran ; tap sur le téléphone = rejeu propre (reset + reflow forcé) avec réarmement du timer.
+4. **Animations de l'écran Analyse réparées** : les `.ana-row` (fadeUp) et la barre de progression ne se jouaient qu'une fois au chargement, hors écran — jamais visibles. Scopées sur `.scr.active` → elles rejouent à chaque passage.
+5. Inclinaison 3D adoucie (rotateY −13° → −10°) + parallax recalibrée.
+
+**Structure & honnêteté**
+6. **Bloc « Comparaison animée » supprimé** (barres 94 €/78 €) : triple redondance avec la tuile bento mini-chart et les cas réels. Flux resserré : Étapes → Cas réels → Bento.
+7. **Roadmap remise d'aplomb** : « Automne 2026 : Livré » alors qu'on est en juillet 2026 → Printemps 2026 (moteur, livré) / Juin 2026 (TestFlight, livré — conforme au build n°10 du 2026-06-29) / Maintenant (comparaison, offres, lettres) / Fin 2026 (App Store). Contradiction « eau à l'étude » vs chip Eau du hero corrigée.
+8. **Stat band** : « 3 étapes » (faible) → « < 1 min du scan au verdict ».
+9. **Mobile : le titre avant la maquette** — suppression de `.phone-stage{order:-1}` ; la proposition de valeur et le CTA arrivent en premier.
+
+**Accessibilité & nettoyage**
+10. **FAQ au clavier** : `<q>` (mauvaise sémantique) → `<button class="qbtn">` avec `aria-expanded` + `:focus-visible`.
+11. Chips catégorie : `role="tab"/aria-selected` (pattern tablist incomplet) → `aria-pressed` (toggle buttons).
+12. **Bug reduced-motion corrigé** : avec `prefers-reduced-motion`, les lignes d'analyse restaient à `opacity:0` (animation tuée) → forcées visibles ; scanline masquée.
+13. **Magnetic buttons supprimés** (translation au survol qui entrait en conflit avec le `translateY` du hover et faisait « fuir » les CTA) ; CSS mort retiré (`.shutter`, `.bill-head`, tout le bloc `.cmp*`).
+14. Nav : lien « Exemples » ajouté.
+
+Vérifié dans le navigateur (serveur `landing`, port 4321) : facture réaliste au scan, bascule télécom OK (BOX / 59,00 €), 3 dots, 5 boutons FAQ `aria-expanded` fonctionnels, `.cmp` absent, aucune erreur console, mobile = titre d'abord. Reste connu : pas d'`og:image` (nécessite une image dédiée + le domaine définitif).
+
+---
+
+## 15. Dépôt git re-réparé + push + état des lieux (maj 2026-07-02)
+
+* **`.git` local avait de nouveau disparu** (2e fois). Re-raccroché à l'historique distant sans perte : `git init -b main` → `remote add origin` → `fetch` → `git reset origin/main` (les fichiers locaux deviennent le diff). Identité locale : `LSSHRT <LSSHRT@users.noreply.github.com>`.
+* **Poussé sur GitHub** (`b51f867..232d945`) : commit `c25d18f` (durcissement store_verify + CI, travail précédemment non commité, 60 tests node ✅) + commit `232d945` (landing v6).
+* **Constat prod (supabase CLI)** : migrations **13/13 synchronisées** ; fonctions déployées = `extract-bill`, `compare-bill`, `delete-account`, `refresh-market-prices`. ⚠️ **`validate-purchase` et `redeem-referral` ne sont PAS déployées** (achat Premium et parrainage inopérants en prod). Secrets manquants : `APPLE_SHARED_SECRET`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
+
+---
+
+## 16. Produit annuel renommé `myfakt_premium_yearly2` (maj 2026-07-02)
+
+Pendant la création des abonnements App Store Connect, l'abonnement annuel a été **supprimé puis recréé** → l'ID `myfakt_premium_yearly` est **brûlé à vie** chez Apple (un ID de produit supprimé est irréutilisable). Nouveau produit créé : **`myfakt_premium_yearly2`** (groupe unique avec `myfakt_premium_monthly`, inchangé).
+
+* Code aligné : `flutter/lib/core/billing/purchase_logic.dart` (`kProductYearly`) + `supabase/functions/_shared/entitlement.ts` (`PRODUCT_YEARLY`), avec commentaire « ne pas retirer le 2 ».
+* Vérifié : 30 tests node ✅ + 6 tests Flutter `purchase_logic_test.dart` ✅ (nécessite un `flutter/.env` placeholder local — les vrais `.env` avaient disparu avec le `.git`).
+* **Redéployé** : `validate-purchase` (embarque entitlement.ts) + `redeem-referral`.
+* Secrets Supabase **tous posés et vérifiés** (2026-07-02) : `APPLE_SHARED_SECRET` ✅ + `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` ✅ → la vérification serveur des reçus est opérationnelle des deux côtés.
+* Reste côté App Store Connect : localisations (abonnements **et groupe**), prix (4,99 € / 19,99 €), offre d'introduction 7 j gratuits ×2, capture de review. Conseil : mettre les deux abonnements au **même niveau** (niveau 1) dans le groupe.
+* Puis : **rebuild Codemagic** (le build TestFlight actuel demande encore l'ancien ID annuel) → test d'achat sandbox de bout en bout.
+
+---
+
+## 17. Branding launch screens + og:image (maj 2026-07-02)
+
+En attendant la propagation StoreKit (contrat « Applications payantes » signé et actif le jour même, banque + W-8BEN actifs), trois finitions livrées :
+
+* **LaunchScreen iOS débranded → MyFakt** : `LaunchImage` 1x/2x/3x régénérées (tuile arrondie de la mascotte, 132 pt) + fond du storyboard passé de blanc à `#0B0F14`. Corrige l'avertissement Codemagic « default placeholder icon ».
+* **Launch screen Android** : `launch_background.xml` (+ variante v21) → fond `#0B0F14` + mascotte centrée (`mipmap-*/launch_image.png` générés en 5 densités) ; `NormalTheme.windowBackground` forcé sombre dans `values/` et `values-night/` (supprime le flash blanc avant la 1re frame Flutter).
+* **og:image landing** : `landing/og.png` (1200×630, généré par script PIL : halos verts/cyan, titre, tuile mascotte) + balises `og:image`/`og:url`/`twitter:image`/`canonical` pointant sur `https://myfakt.fr/`. Vérifié servi en local (200, image/png).
+* **ROADMAP.md** rafraîchie : l'UI des « offres à considérer » était marquée « à brancher » alors qu'elle est livrée (result_screen : liste d'offres, badge, prix, lien, discours adapté) ; état IAP mis à jour (produits créés, secrets posés, contrat actif — reste le test sandbox).
+
+Constat du test paywall (avant signature du contrat) : « Offre indisponible » venait de `queryProductDetails` vide — cause racine = contrat applications payantes à l'état « Nouveau ». Résolu par : entité juridique + DSA (en cours de vérification, non bloquant pour sandbox) + signature + banque + fiscalité. Prochain essai après propagation.
+
+Généré par `scratchpad/gen_assets.py` (PIL) — script hors dépôt, régénérable à la demande.
+
+---
+
+## 18. Métriques dédiées banque (frais annuels) & eau (€/m³) (maj 2026-07-02)
+
+Dernier chantier « à coder » de la ROADMAP hors caméra custom. Chiffres **sourcés le jour même** (règle : rien d'inventé) :
+* **Banque** : frais bancaires moyens **191,90 €/an** en 2026 (+1,5 %), banque la moins chère 2,78 €/an — étude Panorabanques 2026 (99 banques).
+* **Eau** : prix moyen national **4,69 €TTC/m³** (2,32 eau + 2,37 assainissement) au 01/01/2024 — SISPEA/OFB, rapport juin 2025.
+
+Implémentation :
+* **`_shared/comparison.ts`** : `metricFor` → `annual_fees` (banque, référence ANNUELLE non ×12) et `unit_price_m3` (eau, exige le volume sinon `insufficient_bill_data`) ; `annualWaterM3` ; **`isSwitchable`** (eau = false).
+* **`compare-bill`** : ne crée **jamais** de `savings_action` « changement » pour une catégorie non switchable (eau = monopole local, comparaison purement informative ; toujours 0 offre, providers non seedés).
+* **`extract-bill`** : contrat v1.0 étendu — `consumption.water_m3` (zod optional+default null, schéma Gemini, template OpenAI, indice de catégorie m³→eau dans le prompt) → colonne `bills.water_m3`. **Miroir d'éval `eval/run_extraction.py` aligné** (schéma + prompt).
+* **Migration `0014_banque_eau_metrics.sql`** : `bills.water_m3` + 2 lignes `market_prices` sourcées (banque annual_fees FR ; eau unit_price_m3 FR, p25 NULL — pas de « meilleur quart atteignable » pour un monopole).
+* **Vérifié** : 66 tests node ✅ (6 nouveaux : métriques, isSwitchable, eau avec/sans m³, banque non-×12 et bien placé). **Migration appliquée en prod (14/14)**, `extract-bill` + `compare-bill` **redéployées**.
+
+Effet produit : une facture d'eau scannée montre « tu paies X vs 4,69 €/m³ en moyenne nationale » sans jamais pousser un changement impossible ; un relevé de frais bancaires se compare aux 191,90 €/an moyens avec les banques en ligne en offres.
+
+---
+
+## 19. Fix achat sandbox (StoreKit 1) + messages de comparaison actionnables (maj 2026-07-02, soir)
+
+**Test d'achat sandbox : le paiement Apple passe** (feuille de paiement OK, contrat actif) **mais la validation serveur échouait** : `402 — statut Apple 21002` (reçu malformé).
+
+* **Cause racine** : `in_app_purchase ≥ 3.2` utilise **StoreKit 2 par défaut** sur iOS → `verificationData.serverVerificationData` est un jeton **JWS**, que l'endpoint historique `verifyReceipt` (utilisé par `validate-purchase` avec `APPLE_SHARED_SECRET`) rejette en 21002.
+* **Fix** : `main.dart` appelle `InAppPurchaseStoreKitPlatform.enableStoreKit1()` sur iOS **avant** le premier accès à `InAppPurchase.instance` (enregistrement paresseux du plugin → l'observateur SK1 est bien installé). Dépendance directe `in_app_purchase_storekit ^0.4.10` ajoutée ; `pubspec.lock` régénéré (il ne contenait pas in_app_purchase !) et commité, 110 tests Flutter ✅, analyze 0 issue. **Nécessite un rebuild Codemagic** ; ensuite « Restaurer mes achats » re-validera l'achat sandbox déjà payé. (Plus tard, migration propre : App Store Server API / vérif JWS, quand verifyReceipt sera coupé.)
+
+**« Comparaison indisponible » : diagnostic**. Couverture `market_prices` réelle = 9/11 catégories (elec, gaz, mobile, internet, assurance auto/habitation/santé, banque, eau) ; seuls `energie_duale` et `autre` n'ont pas de référence. Les échecs viennent donc surtout de : catégorie non reconnue (`autre`), facture énergie sans kWh (échéanciers), eau sans m³.
+
+* **Fix UX** : `ComparisonResult.reason` ajouté au modèle (freezed régénéré) et l'écran résultat affiche désormais la **cause** au lieu du message générique : catégorie non reconnue → renvoie vers « Facture mal lue ? » ; `insufficient_bill_data` → « il manque la conso/le montant, reprends une photo ou corrige » ; `no_market_reference` → « référence à venir » ; `comparison_failed` → « réessaie depuis l'historique ».
+* À suivre après rebuild : demander quelles catégories sortent sur les factures en échec (si beaucoup d'`autre`, travailler le prompt de catégorisation ; le golden set à étoffer servira à ça).
+
+---
+
+## 20. Prompt de catégorisation armé (« autre » = dernier recours) (maj 2026-07-02, soir)
+
+Objectif utilisateur : « qu'il reconnaisse vraiment tout ». Le prompt d'extraction ne consacrait qu'UNE ligne à la catégorisation → enrichi d'une section CATÉGORISATION complète (déployée, **effet immédiat** — pas de rebuild app nécessaire) :
+* **11 catégories définies une à une** avec les fournisseurs français typiques (EDF/TotalEnergies/Octopus…, Orange/Sosh/RED/Prixtel…, Harmonie/MGEN/Alan…, BNP/BoursoBank…, Veolia/Suez/SAUR…) — le nom/logo suffit souvent à trancher.
+* **Pièges explicités** : échéancier/avis d'échéance = catégorie du service facturé (échéancier EDF → electricite) ; box+mobile combinée → telecom_internet ; energie_duale seulement si élec ET gaz sur la même facture ; `document_type` echeancier/releve/facture précisé.
+* **« autre » = DERNIER recours** (loyer, crèche, e-commerce…), au lieu du fallback facile.
+* Miroir d'éval `eval/run_extraction.py` aligné (vérifié byte-identique) ; plomberie `--mock` OK.
+
+Limites honnêtes restantes : un échéancier d'énergie n'a pas de kWh → la comparaison reste indisponible (message actionnable de la maj 19) ; `energie_duale`/`autre` sans référence marché. Le filet de sécurité UX = le parcours « Facture mal lue ? » (correction de catégorie).
+
+À valider sur le terrain : re-scanner les factures en échec ; si des catégories restent fausses, les ajouter (anonymisées) au golden set et itérer sur le prompt.
+
+---
+
+## 21. Prix de l'eau par DÉPARTEMENT + fournisseurs nationaux (vague 3) (maj 2026-07-02, soir)
+
+Demande : « tous les fournisseurs, toutes les catégories, toutes les villes ». Le « toutes les villes » concerne surtout l'eau (seule catégorie à prix réellement local).
+
+**Eau : 91 départements couverts** (migration `0015_eau_prix_departements.sql`, appliquée) :
+* Source : extractions officielles **SISPEA 2023 AEP + AC** (data.gouv.fr/OFB, celles du rapport national juin 2025) — les 7z/XLSX traités hors-ligne (script scratchpad), car l'API Hub'Eau v0 s'arrête à 2019.
+* Méthode : prix total €TTC/m³ = D102.0 (eau potable) + D204.0 (assainissement), **moyenne pondérée par la population desservie (psdc)** des services du département. Garde-fous : composante hors [0,2;8] ignorée, ≥3 services, total plausible [1;12]. Corse→'20', DOM→'97' (aligné `regionFrom`).
+* **Contrôle de cohérence : moyenne nationale pondérée recalculée = 4,74 €/m³** vs 4,69 officiel (écart 1 %). Fourchette départementale 3,56–6,47 €/m³. La ligne 'FR' (0014) reste le repli des départements absents.
+* `findRef` de compare-bill essaie déjà région (préfixe postal du profil) puis FR → **aucun changement de code nécessaire**, la facture d'eau d'un Angevin se compare désormais au prix du 49.
+* **Rafraîchissement futur** : `refresh-market-prices` embarque un fetch Hub'Eau paginé (D102.0+D204.0, agrégation pure `_shared/water_prices.ts`, 5 tests ✅, ajouté à la CI) avec fail-safe « rien d'écrit si <50 départements ». Aujourd'hui l'API publique s'arrête à 2019 → skip proprement ; se réactivera tout seul si Hub'Eau rattrape. Sinon : rejouer le script hors-ligne à la prochaine extraction SISPEA (annuelle).
+* Bonus vérifié au passage : le cron a rafraîchi gaz (0,16421 €/kWh) et élec (0,19398 €/kWh) depuis l'Open Data CRE.
+
+**Fournisseurs (vague 3, migration `0016`, appliquée)** : +20 acteurs nationaux, sites officiels seulement, aucun prix inventé — élec (Vattenfall, Alpiq), gaz (Gaz de Bordeaux, Dyneff, Butagaz), mobile (Syma, Auchan Télécom, Réglo Mobile, Lycamobile), internet (Nordnet — zones rurales), auto (AXA, Allianz, L'olivier, Eurofil, Acheel), habitation (Allianz), santé (Aésio, SwissLife, Groupama), banque (Nickel). Couverture : 7 à 18 fournisseurs par catégorie switchable.
+
+Hors périmètre volontaire : les régies d'eau locales et ELD comme « offres » (monopoles — on ne propose pas un changement impossible) ; la reconnaissance des fournisseurs à l'extraction repose sur Gemini + le prompt enrichi (maj 20), pas sur une liste finie.
+
+---
+
+## 22. Audit de couverture des 11 catégories + bouchage des trous (maj 2026-07-02, nuit)
+
+Audit systématique « toutes les catégories, toute la France » (11 catégories × 3 couches) :
+* **Extraction (prompt)** : 11/11 ✅ (maj 20). **App** : styles + correction de catégorie 11/11 ✅ (dropdown `BillCategoryStyle.all`).
+* **Références marché** : 9/11 avec référence ; `autre` = impossible par nature ; **`energie_duale` = trou réel** (aucune offre non plus).
+* **Eau** : 91 départements (0015) mais manquaient 20/85/92/93/94.
+
+Corrections livrées (migrations **0017 + 0018 appliquées en prod**, `da252b6`→) :
+* **`0017_providers_energie_duale.sql`** : 8 fournisseurs duaux réels (EDF, Engie, TotalEnergies ⭐, EkWateur, Vattenfall, Wekiwi, Ilek, OHM) — un scan duale affiche enfin des offres. Pas de référence market_prices duale (deux énergies sur une facture = pas de métrique unitaire honnête) → message dédié dans l'app : « facture combinée élec+gaz, regarde les offres duales ci-dessous » (`result_screen._unavailableMessage`, analyze 0 issue, 110 tests ✅ — partira au prochain build).
+* **`0018_eau_departements_v2.sql`** (remplace les lignes 0015) : **95/96 zones couvertes**. Nouvelles règles : département retenu si ≥3 services OU population ≥200 000 (grands syndicats uniques → Vendée 85 via Vendée Eau) ; **92/93/94 = moyenne du périmètre Métropole du Grand Paris** (découverte : Est Ensemble/Vallée Sud/Seneo sont rattachés au dpt « 75 » dans SISPEA, prix uniformes par syndicat → duplication honnête de la valeur 75). Contrôle national inchangé : 4,74 vs 4,69 officiel.
+* **Corse ('20') : seul trou restant** — 0 service remonté dans l'extraction SISPEA 2023 → repli national FR, documenté dans la migration, rien d'inventé.
+
+Restent hors couverture par NATURE (assumé) : catégorie `autre` (pas de référence possible) ; `p25_value` majoritairement NULL (pas de « meilleure offre » sourcée par catégorie → la ligne « Avec la meilleure offre » ne s'affiche que pour banque) ; golden set à étoffer avec de vraies factures des 11 catégories (6 cas aujourd'hui).
+
+---
+
+## 23. Réconciliation avec la session parallèle + migrations renumérotées (maj 2026-07-03)
+
+Une session parallèle a poussé 13 commits (surveillance 24/7 serveur, auto-refresh télécom/assurances, catalogue France, growth, notifs…). Réconciliation faite par rebase — deux collisions résolues :
+* **Numéros de migration en double** : ses `0017_price_alerts` / `0018_providers_catalog_france` entraient en collision avec mes `0017_providers_energie_duale` / `0018_eau_departements_v2` (déjà appliquées en prod) → **renumérotées 0019 / 0020**.
+* **`0019_price_alerts`** échouait (`uuid_generate_v4()` inexistant sur ce cluster) → remplacé par **`gen_random_uuid()`** (natif PG13+). NB pour les futures migrations : préférer `gen_random_uuid()`.
+* **Prod synchronisée 20/20** : price_alerts (RLS) + catalogue France appliqués ; `refresh-market-prices` (fusion : sources mensuelles télécom/assurances + eau Hub'Eau) et `watch-prices` **déployées**.
+* Vérifié après fusion : **85 tests node** ✅ (price_watch/price_sources inclus) + **155 tests Flutter** ✅, analyze 0 issue.
+* Reste côté dashboard : rejouer `cron_setup.sql` pour le job hebdo `watch-prices` (pg_cron).
+
+---
+
+## 24. Outil captures App Store (maj 2026-07-03)
+
+`marketing/make_screenshots.py` : transforme des captures iPhone brutes (toute résolution) en visuels App Store **exactement 1284×2778** (iPhone 6,5") — fond MyFakt (halos verts/cyan), wordmark, bandeaux marketing de docs/10 §8 incrustés (titre + sous-titre par écran), capture arrondie avec liseré et ombre. Mode `--plain` = letterbox simple sans mise en scène.
+* Convention : déposer `1.png`…`5.png` dans `marketing/screenshots_raw/` (1=Résultat, 2=Scan, 3=Analyse, 4=Lettre, 5=Accueil) → sorties dans `marketing/screenshots_appstore/`.
+* Les deux dossiers sont **gitignorés** (les captures réelles contiennent des données personnelles).
+* Vérifié avec une capture factice 1179×2556 (iPhone 15) → sortie conforme 1284×2778.
+
+---
+
+## 25. Golden set synthétique (8 catégories) + cron en migration (maj 2026-07-03)
+
+L'utilisateur n'a pas de vraies factures de test → **golden set SYNTHÉTIQUE** : fausses factures françaises réalistes générées par `eval/make_synth_bills.py` (PIL — bandeau fournisseur, métadonnées, client fictif Jean Dupont/Angers, tableau de lignes, bloc total, mentions légales). Zéro donnée personnelle → **committées** (`eval/synth/*.png` + `eval/golden_set_synth.json`, exception .gitignore) et utilisables en CI, contrairement aux vraies factures (gitignorées).
+* **8 cas couvrant les catégories manquantes** : eau (Veolia, semestrielle, 58 m³), banque (BNP relevé annuel de frais art. L.314-7), **énergie duale** (Engie élec+gaz), santé (Harmonie appel de cotisation), **échéancier** élec (EDF mensualisation, AUCUN kWh — piège voulu), internet (Freebox Pop), habitation (MAIF avis d'échéance loi Chatel), mobile (Sosh 40 Go). Montants cohérents (TTC = somme des lignes, TVA plausible).
+* Plomberie validée : `run_extraction --mock` + `evaluate.py` → 8/8 catégories, 100 %.
+* **Éval LIVE à lancer** (nécessite `GEMINI_API_KEY`) : `python eval/run_extraction.py eval/golden_set_synth.json preds.json --base-dir eval` puis `evaluate.py --gate 0.9`. En CI : ajouter le secret GitHub `GEMINI_API_KEY` pour un gate automatique.
+* Le synthétique COMPLÈTE les vraies factures (posture officielle golden set : 30→200 vraies) — il teste la lecture/catégorisation de mises en page propres, pas les photos de travers.
+
+**Cron planifié via migration** : `0021_cron_jobs.sql` (version migration de `cron_setup.sql`, aucun secret embarqué) **appliquée en prod** — extensions déjà actives, jobs `refresh-market-prices-monthly` (1er du mois 06:00 UTC) et `watch-prices-weekly` (lundi 07:00 UTC) planifiés. Plus rien à faire côté dashboard.
+
+---
+
+## 26. Durcissement pré-lancement : auth + quota serveur sur les fonctions coûteuses (maj 2026-07-03)
+
+App **soumise à l'App Review** (~48 h). Audit de sécurité des Edge Functions avant exposition publique → deux trous fermés (déployés, **effet immédiat**, vérifiés par appel anonyme → 401) :
+
+* **`extract-bill`** ne vérifiait PAS l'appelant (verify_jwt=false, service_role) : n'importe qui pouvait déclencher des extractions Gemini (coût) sur n'importe quel documentId. → JWT obligatoire (`parseBearer`+`getUser`, pattern validate-purchase), **contrôle de propriété** du document (404 indistinct, pas de fuite d'existence).
+* **Quota serveur du palier gratuit** : le « 3 analyses/mois » n'existait QUE dans l'app (contournable → coût IA illimité). → `FREE_SCANS_PER_MONTH = 3` appliqué dans extract-bill (compte des `bills` du mois UTC ; premium illimité ; le rejeu anti-doublon ne compte pas) → 402 `quota_free_exceeded`.
+* **`compare-bill`** n'avait AUCUNE auth : tout billId permettait de lire les données financières de la facture (+ création de savings_action). → JWT + propriété (404 indistinct).
+* Aucun impact app : tous les appels passent par `supabase.functions.invoke` (JWT joint automatiquement) ; `watch-prices` n'appelle pas compare-bill en HTTP (logique interne) ; les crons visent refresh/watch, non touchés.
+
+---
+
+## 27. Rejet App Review #1 (2.1a) → compte démo + iPhone-only + délivrabilité (maj 2026-07-08)
+
+**Rejet reçu** (iPad Air M3, iPadOS 26.5.2, build 31) : ① « OTP not received » — le reviewer n'a jamais reçu le code e-mail ; ② pas de compte démo. Cause racine commune : la review ne doit PAS dépendre de notre e-mail OTP.
+
+Corrections :
+* **Compte démo App Review** : `demo@myfakt.fr` + **code fixe 246810** (backdoor dans `auth_repository.dart` : ce couple ouvre une session par mot de passe dédié ; tout autre code suit verifyOTP normal). Compte créé par migration **0022** (insert auth.users confirmé + identité + profil 75011 + **2 factures pré-remplies** rejouables — EDF élec 94,30 €/412 kWh et Sosh 11,99 €/40 Go, exigence Apple « pre-populated content »). ⚠️ Piège corrigé par **0023** : GoTrue exige des chaînes vides (pas NULL) sur les colonnes token d'un insert manuel, sinon 500 « Database error querying schema » à chaque login. **Vérifié en prod : login REST OK.** RLS = le compte ne voit que ses données ; pas premium (l'IAP reste testable en sandbox par Apple).
+* **iPhone-only** : `TARGETED_DEVICE_FAMILY = 1` (3 configs pbxproj) — le rejet venait d'un test iPad ; la v1 ne cible que l'iPhone (le scanner et les layouts sont pensés téléphone). L'app ne sera plus testée/distribuée sur iPad.
+* **Délivrabilité OTP (cause du bug reviewer)** : le SPF de myfakt.fr n'inclut PAS Brevo (`v=spf1 include:spf.webapps.net ~all` seulement, malgré le TXT brevo-code) → e-mails OTP mal authentifiés → spam/rejet chez Apple. **À faire (dashboard Brevo + DNS Cloudflare)** : Senders & Domains → authentifier myfakt.fr → poser les enregistrements donnés (SPF avec include Brevo, DKIM, alignement DMARC).
+* Analyze 0 issue, 155 tests ✅. **Reste : rebuild Codemagic (build 32) → App Review Information (identifiants démo) → répondre au message de review → resoumettre.**
+
+---
+
+## 28. CI réparée : migrations tolérantes aux environnements sans Supabase (maj 2026-07-08)
+
+Le job « Vérification migrations SQL » rejoue toutes les migrations sur un **Postgres nu** (stub `auth.users(id)` minimal, pas de pg_cron/pg_net) → 0021 (create extension pg_cron) et 0022/0023 (colonnes réelles de auth.users, extensions.crypt) cassaient la CI alors qu'elles sont passées en prod.
+
+Réécriture **tolérante à l'environnement** (le contenu prod ne change pas, ces versions ne s'y rejouent pas) :
+* `0021` : tout dans un DO ; si pg_cron/pg_net absents de `pg_available_extensions` → `raise notice` + return (les `cron.schedule` ne sont jamais résolus). En prod : planifie comme avant.
+* `0022` : garde d'entrée « `auth.users.encrypted_password` existe ? » sinon notice + return (le stub CI n'a que `id`).
+* `0023` : même garde sur `confirmation_token`.
+Principe pour les futures migrations touchant auth/extensions Supabase : **toujours** les écrire en DO avec garde d'existence, la CI les rejoue sur un Postgres nu.
+
+
+## 29. Refonte UI/UX immersive — « intelligence calme » (maj 2026-07-15)
+
+Nouvelle passe transversale sur l’application Flutter, centrée sur la lisibilité financière et la prochaine décision plutôt que sur la décoration seule :
+* **Design system enrichi** : motion tokens unifiés (`instant`→`entrance`, courbes standardisées), nouvelle profondeur d’ombre, fond ambiant texturé sans asset ni animation permanente, primitives responsive `FaktPageFrame`, `FaktStepIndicator` et `FaktIconBadge`.
+* **Accueil restructuré** : promesse raccourcie, héros économies plus hiérarchisé et accessible, progression lisible, parcours produit en 3 étapes, CTA de surveillance Premium harmonisé. Toutes les animations de compteurs respectent `disableAnimations`.
+* **Navigation tactile** : barre d’onglets plus profonde, indicateur actif animé, retour haptique et action Scan centrale mieux détachée visuellement.
+* **Scan guidé** : choix caméra/import transformé en deux parcours explicites, garanties de confidentialité visibles, progression Prépare → Envoie → Analyse → Décide, attente plus informative et transitions réduites si l’utilisateur désactive les animations.
+* **Résultat orienté décision** : verdict et contexte avant les preuves, hero économie enrichi (équivalent mensuel), comparaison sous forme de barres, alternatives plus identifiables, prochaine étape clarifiée et dock d’action persistant (changer/lettre) pour éviter de chercher le CTA en bas de page.
+* **Accessibilité / sobriété** : conservation des libellés métier, zones tactiles et sémantiques existantes, reduced motion étendu à la jauge et aux nouveaux compteurs, aucune animation ambiante infinie.
+
+
+## 30. Direction graphique signature — tableau de bord financier (maj 2026-07-15)
+
+Passe graphique transversale au-delà du polish de composants, réalignée sur le cœur produit : comprendre une facture et reprendre le contrôle de son budget.
+* **Langage visuel signature** : `visual_signature.dart` repose désormais sur des grilles comptables, courbes d’évolution, histogrammes de budget, badges de métrique, suivi mensuel des prix, aperçu documentaire et progressions segmentées dessinés en Flutter natif.
+* **Finance, pas espace** : suppression des scènes orbitales, constellations, réseaux de nœuds libres, icônes en orbite et radars circulaires. Les halos restent uniquement un outil discret de profondeur ; aucune métaphore spatiale ne structure l’interface.
+* **Mouvement responsable** : révélation courte de la courbe et des budgets, arrêt immédiat avec `disableAnimations`, isolation en `RepaintBoundary` et absence de boucle décorative permanente.
+* **Accueil / Premium** : héros économies traité comme un tableau de synthèse financier ; Premium conserve son or distinctif, avec bénéfices, potentiel réel et sélection de plan plus dimensionnelle.
+* **Historique / Alertes** : historique présenté comme un registre de contrats avec progression numérotée ; surveillance structurée autour d’une évolution en €/mois et de métriques de hausse immédiatement lisibles.
+* **Auth / Onboarding** : compositions immersives en deux panneaux sur grand écran, linéaires sur mobile, pour raconter Facture → Lecture → Marché → Action sans ajouter de friction au login OTP ou au code postal.
+* **Réglages / Lettres** : centre de contrôle compact et document de résiliation matérialisé graphiquement ; formulaire code postal/ville adaptatif au petit écran et au texte agrandi.
+* **Continuité métier** : les graphiques de fond sont abstraits et discrets ; aucune donnée décorative n’est présentée comme réelle. Prix Premium, économies, alertes, quotas, callbacks, validations et avertissements juridiques restent issus des mêmes sources et règles.
+
+
+## 31. Notifications intelligentes, push serveur et centre financier (maj 2026-07-15)
+
+Cette vague relie les alertes à des données réellement enregistrées, sans créer de montant, de date d’échéance ou de renouvellement fictif.
+
+* **Lisibilité responsive** : les scènes financières appliquent désormais un scrim et décalent/atténuent leur dessin sous 520 px ou avec texte agrandi. Les héros, layouts auth/onboarding, accueil, historique, réglages et centre d’alertes s’empilent lorsque la largeur ou le text scaling l’exigent.
+* **Préférences granulaires** : hausses de prix, économies, échéances, facture attendue, suivi de courrier et digest hebdomadaire ; seuils en pourcentage et en euros ; heures silencieuses et fuseau local. Le contrat Flutter correspond exactement à `notification_preferences` (`enabled_types`, `digest_frequency`, `price_threshold_amount`, heures SQL `HH:mm:ss`).
+* **Notifications sobres** : le rappel quotidien générique est supprimé. Le digest hebdomadaire est produit côté serveur uniquement lorsqu’il résume des données réelles ; les alertes locales de hausse et rappels de scan respectent les seuils et les heures silencieuses.
+* **Push iOS réel** : pont APNs natif via `MethodChannel`, enregistrement atomique du token par RPC `register_device_token`, suppression compatible RLS à la déconnexion. L’entitlement utilise `development` en Debug et `production` en Release/Profile. FCM HTTP v1 est prêt côté serveur pour un futur client Android.
+* **Backend Supabase (`0024_smart_notifications.sql`)** : préférences, tokens, alertes génériques, audit de livraison, économies confirmées, suivi des lettres et historique append-only de `market_prices`. `generate-smart-alerts` produit des alertes depuis les échéances de factures, actions d’économie, suivis explicitement programmés et récurrences qualifiées par au moins trois occurrences. `dispatch-alerts` applique préférences, seuils, fuseau, quiet hours, retry/backoff et invalidation des tokens avant envoi APNs/FCM.
+* **Centre d’alertes** : lecture prioritaire de `alerts` avec fallback `price_alerts`, filtres toutes/non lues/type, compteur, lecture/ignorance/action via RPC et deep-links limités aux routes autorisées. Le centre reste accessible même si une livraison push échoue.
+* **Suivi financier** : échéances issues de `bills.due_date`/`engagement_end_date`, parcours économies repérées → en cours → terminées → confirmées, comparaison avant/après à partir des factures et de `market_price_history`, avec source et date visibles. Les sources indisponibles dégradent uniquement la section concernée.
+* **Honnêteté produit** : `quota_reset` n’est pas activé et son réglage est désactivé tant qu’aucune date serveur fiable de renouvellement n’existe.
+
+**Déploiement requis après fusion** : appliquer la migration `0024`, déployer `generate-smart-alerts`, `dispatch-alerts` et la nouvelle version de `watch-prices`, puis configurer `SMART_ALERTS_CRON_SECRET` (Edge Functions), les secrets Vault `smart_alerts_cron_secret` et `project_url`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY`, `APNS_BUNDLE_ID`, `APNS_ENVIRONMENT=production` et, pour Android futur, `FIREBASE_SERVICE_ACCOUNT_JSON`. Un test APNs sur iPhone signé et un build TestFlight restent nécessaires : ils ne sont pas reproductibles dans le sandbox Linux.
+
+
+## 32. Signature iOS APNs automatisée (maj 2026-07-16)
+
+Le build Codemagic échouait car `Runner.entitlements` demandait `aps-environment=production`, alors que le profil App Store récupéré pour `com.valentindelaunay.fakt` ne contenait pas la capacité Push Notifications.
+
+* **Xcode aligné** : la cible Runner déclare désormais `com.apple.Push` dans `SystemCapabilities`, en cohérence avec l’entitlement et l’enregistrement APNs natif.
+* **App ID aligné avant signature** : le workflow Codemagic retrouve l’identifiant Apple exact, vérifie si `PUSH_NOTIFICATIONS` est actif et ne l’active via l’API App Store Connect que si nécessaire.
+* **Profil régénérable** : l’activation invalide l’ancien profil côté Apple ; `fetch-signing-files --create --delete-stale-profiles` récupère ou crée ensuite un profil App Store compatible avec `aps-environment`.
+* **Aucun retrait fonctionnel** : les notifications push distantes restent actives ; retirer l’entitlement aurait seulement masqué l’erreur de signature en cassant le canal APNs déjà relié à Supabase.
+
+**Validation restante** : relancer le workflow `ios-release` sur Codemagic, puis vérifier que l’archive est signée et que le nouveau build arrive dans TestFlight. Le sandbox Linux ne peut ni interroger le compte Apple privé ni produire une archive Xcode signée.
+
+## 33. Passe de finition responsive — héros et superpositions (maj 2026-07-16)
+
+Correction transversale de la composition Flutter après revue visuelle sur téléphone et tablette, sans changement métier ni palette :
+* **Héros financiers plafonnés à 760 px** et restructurés : badge, contenu éditorial et illustration partagent désormais une grille cohérente sur écran large ; sur mobile ou avec texte agrandi, l’en-tête se compacte sans créer de grande zone vide.
+* **Illustrations trailing contraintes** à une zone sûre avec `FittedBox` afin que mascotte et aperçu de document ne réduisent plus la place du texte et ne débordent pas.
+* **Décor financier contenu** : suppression du décalage hors cadre, graphique limité à la partie droite (56–94 %, ou 62–94 % en compact) et opacité réduite. La grille, la courbe et le symbole € ne paraissent plus accidentellement tronqués.
+* **Historique adaptatif en hauteur** : héros complet uniquement quand le viewport le permet, variante condensée sous 720 px ou avec texte agrandi, champ de recherche et cartes plafonnés à 760 px pour préserver une largeur de lecture professionnelle sur tablette.
+* **Paywall sans chevauchement** : le ruban « MEILLEURE OFFRE » revient dans le flux de la carte, avec le même espace réservé sur les deux offres ; suppression du `Positioned` négatif.
+
+## 34. Refonte visuelle « Premium Fintech » (maj 2026-08-13)
+
+Refonte transversale de l'application Flutter dans une direction **dark premium fintech** (sans mascotte), pour aligner le langage visuel avec le positionnement produit « l'app pro qui calcule tes factures ».
+
+### Direction visuelle
+* **Palette sombre navy** : canvas `#0A1020`, surfaces `#11162A`/`#161D34`/`#1F2842`, texte `#F8FAFC`, accent menthe `#4ADE80`, accent or `#F5C842` (premium), info blue `#38BDF8`, danger `#F87171`.
+* **Aurore radiale menthe en haut d'écran** (tone = brand/premium/calm/danger/plain) posée sur le fond — pas de stripe décoratif permanent.
+* **Cartes « verre fumé »** : surface élevée + bord hairline + halo coloré pour les tonalités `brand`/`premium`/`danger`. Glow par couleur primaire (mint, gold, danger) plutôt qu'ombres noires marquées.
+* **Typographie géométrique** : system sans, font-weight 800/900, letter-spacing négatif sur les titres et chiffres. Chiffres d'économies en `tabularFigures()` pour aligner les colonnes quand le nombre de chiffres change.
+* **Boutons glow** : `primary` (mint) et `premium` (gold) reçoivent un halo coloré sous le bouton ; `secondary` contour hairline ; `ghost` texte seul ; `danger` rouge plein.
+* **Tab bar « verre fumé »** : coque `surfaceHigh` + bord hairline + ombre douce + glow menthe discret, bouton scan central en FAB mint avec double halo (`primary` + spread). Indicateur d'onglet actif = tint menthe + halo local.
+
+### Suppression de la mascotte
+* Toutes les références `FaktMascot`/`BobbingMascot` retirées de la base de code (scan, history, paywall, login, onboarding).
+* Remplacées par **`FaktGlyphBadge`** (tuile verre fumé avec icône ou €) en hero et empty states, et **`PulsingHalo`** pour les animations d'attente (analyse scan).
+* `_AnalyzingMascot` devient `_AnalyzingVisual` : halo animé + glyphe € en glow primaire au centre.
+
+### Composants refondus (`core/widgets/`, `core/theme/`)
+* **`app_theme.dart`** : `AppColors` repalette complète (dark navy + menthe/or), `FaktTheme.dark`/`light` exposés, tokens (`radius`, `space`, `motion`, `shadows`) avec `glow()` pour halos colorés. Composants Material (`FilledButton`/`OutlinedButton`/`TextField`/`IconButton`/`Switch`/`Dialog`/`BottomSheet`/`SnackBar`/`TimePicker`/`PopupMenu`) réalignés sur la palette sombre.
+* **`fakt_brand.dart`** : `FaktLogo` redesiné (carré arrondi + 3 barres monétaires + glyphe € centralisé), `FaktWordmark` (mono-segment « Fakt. »), `FaktBrandHeader` (header 64 px avec badge statut), nouveau `FaktGlyphBadge` (remplace mascotte), nouveau `PulsingHalo` (attente scan). **Plus aucune mascotte.**
+* **`fakt_ui.dart`** : `FaktBackground` (avec `tone`), `FaktCard` (5 tonalités dont brand/premium/danger avec halo coloré), `FaktButton` (5 tonalités + `expand` + glow), `FaktNotice` (gradient + icon container), `FaktPill` (translucide), `FaktEmptyState`, nouveau `FaktMoneyText` (chiffres tabulaires).
+* **`visual_signature.dart`** : `FaktScene`/`FaktPageHero` refondus pour fond sombre (grille `withValues(alpha: .08)`, courbes glow, halo € au lieu de mascotte). `FaktMarketPulseVisual`, `FaktDocumentVisual` redesinés dark. `FaktSignalRail` step indicator surglowé.
+* **`savings_gauge.dart`** : anneau secondaire mint + halo subtil derrière l'anneau primaire (sur fond sombre), label « moins cher » en or, chiffres tabulaires.
+* **`skeleton.dart`** : shimmer adapté (gradient surfaceLow→surfaceHigh, pas de tons pâles qui ne fonctionnent pas sur navy).
+* **`pressable.dart`** : focus border mint (`primary.withValues`). Suppression du couplage à `AppColors.accent` (couleur figée).
+* **`error_screen.dart`** : halo info + bouton trusté, sur fond calm.
+* **`bill_category_style.dart`** : palette néon saturée mais lisible (jaune/bleu/violet/rose/cyan) sur fond sombre, iamges par catégorie plus distinctes.
+
+### Écrans refondus
+* **`shell/main_shell.dart`** : tab bar « verre fumé » avec glow menthe, bouton scan FAB avec double halo (shadow primaire 26+60), indicateur de tab actif halé.
+* **`home/home_screen.dart`** : `_SavingsHero` (gradient primary→surface + halo menthe 36 px, gros chiffre `44/900/-1.8` en `tabularFigures`), `_PremiumCard` (gradient gold→surface + halo gold 30 px), `_SavingsLoadingCard`, `_StatusRail`, `_QuickActionRow` glass.
+* **`scan/scan_screen.dart`** : hero avec `FaktGlyphBadge` (icône `document_scanner`), `_AnalyzingVisual` (halo + € glow).
+* **`history/history_screen.dart`** : empty state `FaktGlyphBadge` (icône `receipt_long`).
+* **`premium/paywall_screen.dart`** : hero trailing `FaktGlyphBadge` (icône `workspace_premium`).
+* **`auth/login_screen.dart`** + **`auth/onboarding_screen.dart`** : hero trailing `FaktGlyphBadge` (icône `lock_open`/`location_on`).
+* **`account/settings_screen.dart`** : `AppColors.danger` (rouge vif sur navy) pour « Supprimer mon compte », `AppColors.premium` (or) pour Premium.
+* **`price_watch/price_alerts_screen.dart`** : `FaktBackground(tone: calm)` au lieu de l'ancien `accent`.
+
+### Validation
+* `flutter analyze --no-fatal-infos` : 0 erreur (3 infos/warnings préexistants : `Radio.groupValue` déprécié Flutter 3.32, `.env` asset absent en sandbox — non causés par le refactor).
+* `flutter test` : **157 tests passent ✅** (toutes les suites : bill_category_style, error_screen, home_screen, settings_screen, paywall_screen, result_screen, letter_screen, history_logic, auth_validation, notification_planner, referral_code, spending_summary…).
+
+### Notes de continuité
+* Pas de mascotte, pas de mascotte mémoire : `fact_rm_mascot` complète.
+* `AppColors` reste utilisée comme fallback historique ; les écrans réfèrent à `context.faktTheme.*` quand ils ont besoin d'un thème cohérent.
+* `ThemeController` (clair/sombre/système) est conservé et le mode clair (`FaktTheme.light`) propose un équivalent premium (blanc/ivoire + menthe) pour les utilisateurs qui le préfèrent.

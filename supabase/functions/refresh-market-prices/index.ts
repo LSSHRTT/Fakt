@@ -1,0 +1,274 @@
+// ============================================================================
+// refresh-market-prices — rafraîchit les prix de référence réglementés depuis
+// les sources OFFICIELLES, et signale les références périmées. Appelé par un
+// cron mensuel (voir supabase/cron_setup.sql).
+//
+// RÈGLE D'OR (docs/04 §4) : NE JAMAIS inventer une valeur.
+//   • La fonction ne fabrique rien : elle FETCH une source publique officielle.
+//   • Gaz : fichier Open Data CRE (XLSX), feuille "Historique PRVG moyen",
+//     colonne "Prix repère moyen TTC (€/MWh)" -> dernière valeur ÷ 1000 (€/kWh).
+//   • Élec : source €/kWh TTC configurable (JSON { "value": ... }).
+//   • Chaque valeur est VALIDÉE (fourchette plausible) avant écriture.
+//   • Fail-safe : source absente/illisible/aberrante -> on N'ÉCRIT RIEN
+//     (l'ancienne valeur, sourcée, reste en place).
+//
+// SECRETS (optionnels) :
+//   GAS_PRICE_SOURCE_URL   -> URL du XLSX CRE (OPEN_DATA_GRDF.xlsx)
+//   ELEC_PRICE_SOURCE_URL  -> URL du CSV CRE (Option_Base.csv, TRVE résidentiel)
+//   REFRESH_CRON_SECRET    -> si défini, en-tête `x-cron-secret` requis.
+//
+// SOURCES MENSUELLES (optionnelles, télécom & assurances) : chaque URL renvoie
+// un nombre ou { "value": n } (€/mois TTC). Sans secret -> catégorie inchangée.
+//   MOBILE_PRICE_SOURCE_URL, INTERNET_PRICE_SOURCE_URL,
+//   ASSURANCE_AUTO_PRICE_SOURCE_URL, ASSURANCE_HAB_PRICE_SOURCE_URL,
+//   ASSURANCE_SANTE_PRICE_SOURCE_URL
+//
+// EAU (SISPEA via API publique Hub'Eau, sans clé) : prix €TTC/m³ PAR
+// DÉPARTEMENT = moyenne des services (D102.0 eau potable + D204.0
+// assainissement collectif) de la dernière année disponible. L'agrégation
+// (commune→département, moyennes, garde-fous) est PURE et testée
+// (_shared/water_prices.ts). La ligne nationale 'FR' (0014) n'est pas touchée.
+// ============================================================================
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import * as XLSX from "https://esm.sh/xlsx@0.18.5";
+import {
+  combineWaterPrices,
+  meanByDept,
+  type ServiceIndicatorRow,
+} from "../_shared/water_prices.ts";
+import { validatedValue, type Range } from "../_shared/price_sources.ts";
+
+const RANGES: Record<string, { min: number; max: number }> = {
+  electricite: { min: 0.10, max: 0.40 }, // €/kWh TTC
+  gaz: { min: 0.05, max: 0.30 },
+};
+const STALE_DAYS = 180;
+
+/// Catégories à métrique mensuelle (télécom, assurances) : auto-rafraîchies
+/// depuis une source OFFICIELLE configurée (secret = URL renvoyant un nombre ou
+/// { "value": n }). Sans secret -> non touché (aucune invention). Les bornes
+/// sont des garde-fous de plausibilité (€/mois TTC), pas des valeurs.
+const MONTHLY_SOURCES: Array<{ category: string; env: string; range: Range }> = [
+  { category: "telecom_mobile", env: "MOBILE_PRICE_SOURCE_URL", range: { min: 5, max: 60 } },
+  { category: "telecom_internet", env: "INTERNET_PRICE_SOURCE_URL", range: { min: 15, max: 80 } },
+  { category: "assurance_auto", env: "ASSURANCE_AUTO_PRICE_SOURCE_URL", range: { min: 20, max: 150 } },
+  { category: "assurance_habitation", env: "ASSURANCE_HAB_PRICE_SOURCE_URL", range: { min: 5, max: 60 } },
+  { category: "assurance_sante", env: "ASSURANCE_SANTE_PRICE_SOURCE_URL", range: { min: 10, max: 200 } },
+];
+
+/// Récupère et valide une valeur mensuelle depuis une URL source (JSON ou
+/// nombre brut). Renvoie null (fail-safe) si pas d'URL, réseau KO, ou hors bornes.
+async function fetchMonthly(url: string | undefined, range: Range): Promise<number | null> {
+  if (!url) return null;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const text = await res.text();
+    let raw: unknown = text;
+    try { raw = JSON.parse(text); } catch { /* nombre/chaîne brute */ }
+    return validatedValue(raw, range);
+  } catch {
+    return null;
+  }
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { "content-type": "application/json" },
+  });
+}
+
+/// Gaz : parse le XLSX Open Data CRE. Feuille "Historique PRVG moyen",
+/// colonne C = "Prix repère moyen TTC (€/MWh)". Dernière valeur ÷ 1000 -> €/kWh.
+async function fetchGasFromCre(url: string | undefined): Promise<number | null> {
+  if (!url) return null;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const buf = new Uint8Array(await res.arrayBuffer());
+    const wb = XLSX.read(buf, { type: "array" });
+    const sheet = wb.Sheets["Historique PRVG moyen"];
+    if (!sheet) return null;
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 }) as unknown[][];
+    let lastTtc: number | null = null;
+    for (const r of rows) {
+      const ttc = Number(r?.[2]); // colonne C : TTC €/MWh
+      if (Number.isFinite(ttc) && ttc > 0) lastTtc = ttc;
+    }
+    return lastTtc != null ? Number((lastTtc / 1000).toFixed(5)) : null;
+  } catch {
+    return null;
+  }
+}
+
+/// Élec : parse le CSV Open Data CRE (Option_Base.csv). Colonnes
+/// DATE_DEBUT;DATE_FIN;P_SOUSCRITE;PART_FIXE_HT;PART_FIXE_TTC;PART_VARIABLE_HT;PART_VARIABLE_TTC
+/// On prend la ligne EN VIGUEUR (DATE_FIN vide) pour la puissance de référence
+/// 6 kVA -> PART_VARIABLE_TTC (€/kWh TTC, décimale française « , »).
+async function fetchElecFromCre(url: string | undefined): Promise<number | null> {
+  if (!url) return null;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const text = await res.text();
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    let val: number | null = null;
+    for (const line of lines.slice(1)) {
+      const c = line.split(";");
+      if (c.length < 7) continue;
+      const dateFin = c[1].trim();
+      const puissance = c[2].trim();
+      if (dateFin === "" && puissance === "6") {
+        const n = Number(c[6].replace(",", "."));
+        if (Number.isFinite(n)) val = n;
+      }
+    }
+    return val;
+  } catch {
+    return null;
+  }
+}
+
+/// Récupère toutes les lignes d'un indicateur SISPEA pour une année (paginé).
+async function fetchHubeauIndicator(code: string, annee: number): Promise<ServiceIndicatorRow[]> {
+  const out: ServiceIndicatorRow[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const url = "https://hubeau.eaufrance.fr/api/v0/indicateurs_services/indicateurs" +
+      `?code_indicateur=${encodeURIComponent(code)}&annee=${annee}&size=5000&page=${page}` +
+      "&fields=codes_commune,indicateur";
+    const res = await fetch(url);
+    if (!res.ok) break;
+    const j = await res.json() as { data?: ServiceIndicatorRow[] };
+    const data = j.data ?? [];
+    out.push(...data);
+    if (data.length < 5000) break;
+  }
+  return out;
+}
+
+/// Prix de l'eau par département (dernière année SISPEA suffisamment remplie).
+/// Renvoie null si aucune année exploitable (fail-safe : on n'écrit rien).
+async function fetchWaterByDept(): Promise<{ annee: number; prices: Record<string, number> } | null> {
+  const y = new Date().getFullYear();
+  for (const annee of [y - 2, y - 3, y - 4]) {
+    try {
+      const eau = await fetchHubeauIndicator("D102.0", annee);
+      if (eau.length < 2000) continue; // année pas encore consolidée
+      const assainissement = await fetchHubeauIndicator("D204.0", annee);
+      const prices = combineWaterPrices(meanByDept(eau), meanByDept(assainissement));
+      if (Object.keys(prices).length >= 50) return { annee, prices };
+    } catch {
+      // essaie l'année précédente
+    }
+  }
+  return null;
+}
+
+Deno.serve(async (req) => {
+  const secret = Deno.env.get("REFRESH_CRON_SECRET");
+  if (secret && req.headers.get("x-cron-secret") !== secret) {
+    return json({ error: "unauthorized" }, 401);
+  }
+
+  const admin = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+
+  const today = new Date().toISOString().slice(0, 10);
+  const updated: string[] = [];
+  const skipped: string[] = [];
+
+  const tasks: Array<{ category: string; value: number | null; source: string }> = [
+    {
+      category: "gaz",
+      value: await fetchGasFromCre(Deno.env.get("GAS_PRICE_SOURCE_URL")),
+      source: `Prix repère gaz moyen TTC — Open Data CRE (auto, ${today})`,
+    },
+    {
+      category: "electricite",
+      value: await fetchElecFromCre(Deno.env.get("ELEC_PRICE_SOURCE_URL")),
+      source: `TRVE option Base 6 kVA (part variable TTC) — Open Data CRE (auto, ${today})`,
+    },
+  ];
+
+  for (const t of tasks) {
+    const range = RANGES[t.category];
+    if (t.value == null) { skipped.push(`${t.category}: pas de source/valeur`); continue; }
+    if (t.value < range.min || t.value > range.max) {
+      skipped.push(`${t.category}: ${t.value} hors fourchette [${range.min},${range.max}] -> ignoré`);
+      continue;
+    }
+    // La migration 0024 historise automatiquement l'ancienne et la nouvelle
+    // version via trigger ; market_prices reste la table courante compatible.
+    const { error } = await admin
+      .from("market_prices")
+      .update({ avg_value: t.value, valid_from: today, source: t.source })
+      .eq("category", t.category).eq("region_code", "FR").eq("metric", "unit_price_kwh");
+    if (error) { skipped.push(`${t.category}: écriture échouée (${error.message})`); continue; }
+    updated.push(`${t.category} -> ${t.value} €/kWh`);
+  }
+
+  // --- Télécom & assurances : métrique mensuelle depuis sources configurées ---
+  // Fail-safe : sans secret d'URL, la catégorie n'est pas touchée (aucune
+  // invention). La valeur doit passer la fourchette de plausibilité.
+  for (const m of MONTHLY_SOURCES) {
+    const value = await fetchMonthly(Deno.env.get(m.env), m.range);
+    if (value == null) {
+      skipped.push(`${m.category}: pas de source/valeur exploitable -> inchangé`);
+      continue;
+    }
+    const { error } = await admin
+      .from("market_prices")
+      .update({ avg_value: value, valid_from: today, source: `Source officielle configurée (auto, ${today})` })
+      .eq("category", m.category).eq("region_code", "FR").eq("metric", "monthly_avg");
+    if (error) { skipped.push(`${m.category}: écriture échouée (${error.message})`); continue; }
+    updated.push(`${m.category} -> ${value} €/mois`);
+  }
+
+  // --- Eau : prix €/m³ par département (Hub'Eau/SISPEA) ---
+  // Remplace les lignes départementales en bloc ; la ligne nationale 'FR'
+  // (0014, rapport SISPEA officiel) reste intacte. Fail-safe : si l'API ne
+  // donne pas ≥ 50 départements fiables, on ne touche à rien.
+  const water = await fetchWaterByDept();
+  if (water) {
+    const src = `Hub'Eau/SISPEA — D102.0 + D204.0, exercice ${water.annee}, ` +
+      `moyenne des services du département (auto, ${today})`;
+    const rows = Object.entries(water.prices).map(([dept, price]) => ({
+      category: "eau",
+      region_code: dept,
+      metric: "unit_price_m3",
+      avg_value: price,
+      p25_value: null,
+      valid_from: today,
+      source: src,
+    }));
+    const { error: delErr } = await admin
+      .from("market_prices").delete()
+      .eq("category", "eau").eq("metric", "unit_price_m3").neq("region_code", "FR");
+    if (delErr) {
+      skipped.push(`eau: purge départements échouée (${delErr.message})`);
+    } else {
+      const { error: insErr } = await admin.from("market_prices").insert(rows);
+      if (insErr) skipped.push(`eau: écriture départements échouée (${insErr.message})`);
+      else updated.push(`eau -> ${rows.length} départements (exercice ${water.annee})`);
+    }
+  } else {
+    skipped.push("eau: Hub'Eau indisponible ou données insuffisantes -> rien d'écrit");
+  }
+
+  // Signaler les références périmées (toujours, sans risque).
+  const cutoff = new Date(Date.now() - STALE_DAYS * 86400_000).toISOString().slice(0, 10);
+  const { data: stale } = await admin
+    .from("market_prices").select("category, metric, valid_from").lt("valid_from", cutoff);
+
+  return json({
+    ok: true,
+    ran_at: today,
+    updated,
+    skipped,
+    stale_count: stale?.length ?? 0,
+    stale: (stale ?? []).map((r) => `${r.category}/${r.metric} (depuis ${r.valid_from})`),
+    note: "Aucune valeur écrite si source absente ou hors fourchette (jamais d'invention).",
+  });
+});
