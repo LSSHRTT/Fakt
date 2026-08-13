@@ -191,36 +191,44 @@ class _HistoryScreenState extends State<HistoryScreen> {
       decimalDigits: 0,
     );
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mes factures'),
-        actions: [
-          PopupMenuButton<BillSort>(
-            icon: const Icon(Icons.sort_rounded),
-            tooltip: 'Trier',
-            onSelected: (s) => setState(() => _sort = s),
-            itemBuilder: (_) => BillSort.values
-                .map(
-                  (s) => CheckedPopupMenuItem<BillSort>(
-                    value: s,
-                    checked: s == _sort,
-                    child: Text(s.label),
-                  ),
-                )
-                .toList(),
-          ),
-        ],
-      ),
+      backgroundColor: theme.canvas,
       body: FaktBackground(
         child: Column(
           children: [
+            SafeArea(
+              bottom: false,
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 8),
+                    PopupMenuButton<BillSort>(
+                      icon: const Icon(Icons.sort_rounded),
+                      tooltip: 'Trier',
+                      onSelected: (s) => setState(() => _sort = s),
+                      itemBuilder: (_) => BillSort.values
+                          .map(
+                            (s) => CheckedPopupMenuItem<BillSort>(
+                              value: s,
+                              checked: s == _sort,
+                              child: Text(s.label),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             if (!keyboardVisible && !shortViewport && !largeText)
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: FaktPageHero(
-                  eyebrow: 'Mémoire budget',
-                  title: 'Chaque facture devient un signal',
+                  eyebrow: 'Mes factures',
+                  title: 'Ton historique, en un coup dœil',
                   subtitle:
-                      'Retrouve tes contrats, observe leur trajectoire et reviens sur chaque décision importante.',
+                      'Retrouve chaque contrat, observe sa trajectoire et reviens sur une décision importante en un tap.',
                   icon: Icons.timeline_rounded,
                   tone: FaktSceneTone.calm,
                   showVisual: false,
@@ -237,7 +245,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 child: Semantics(
                   container: true,
                   header: true,
-                  label: 'Mémoire budget. Chaque facture devient un signal.',
+                  label: 'Mes factures. Ton historique en un coup dœil.',
                   child: ExcludeSemantics(
                     child: FaktScene(
                       tone: FaktSceneTone.calm,
@@ -249,7 +257,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'MÉMOIRE BUDGET',
+                            'MES FACTURES',
                             style: TextStyle(
                               color: AppColors.accent2,
                               fontSize: 10.5,
@@ -259,7 +267,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ),
                           const SizedBox(height: AppSpace.sm),
                           Text(
-                            'Chaque facture devient un signal',
+                            'Ton historique, en un coup dœil',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                         ],

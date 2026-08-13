@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Fakt — Concept premium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* ========== Tokens (light par défaut) ========== */
+  :root[data-theme="light"] {
+    --paper: #F8F6F0;
+    --paper-2: #F1EEE5;
+    --line: #E5E0D3;
+    --ink: #1A1E1F;
+    --ink-2: #465059;
+    --ink-3: #7E878F;
+    --accent: #2F5D3F;          /* sage */
+    --accent-2: #6FAF85;        /* sage clair */
+    --gold: #B5894A;            /* premium */
+    --gold-2: #D4A968;
+    --danger: #A8412D;
+    --warning: #C2873A;
+    --shadow-1: 0 1px 0 rgba(26,30,31,.04), 0 8px 24px -16px rgba(26,30,31,.18);
+    --shadow-2: 0 1px 0 rgba(26,30,31,.04), 0 24px 48px -32px rgba(26,30,31,.30);
+    --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.04 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+  }
+  :root[data-theme="dark"] {
+    --paper: #0F1115;
+    --paper-2: #161A1F;
+    --line: #252A30;
+    --ink: #ECEAE3;
+    --ink-2: #B2B7BC;
+    --ink-3: #6E757B;
+    --accent: #6FAF85;
+    --accent-2: #9DCBA8;
+    --gold: #D4A968;
+    --gold-2: #E5C58A;
+    --danger: #D77060;
+    --warning: #D89B5A;
+    --shadow-1: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.6);
+    --shadow-2: 0 1px 0 rgba(0,0,0,.4), 0 24px 48px -32px rgba(0,0,0,.8);
+    --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0.03 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    background-image: var(--noise);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, system-ui, sans-serif;
+    font-feature-settings: 'ss01' on, 'cv11' on;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color .4s ease, color .4s ease;
+  }
+
+  a, button { color: inherit; }
+  button { font: inherit; }
+
+  /* ========== Stage (deux téléphones côte à côte) ========== */
+  .stage {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 56px 24px;
+    gap: 48px;
+    background: radial-gradient(1200px 600px at 50% -10%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 60%);
+  }
+  .stage__head {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; justify-content: space-between;
+    max-width: 1100px; width: 100%;
+  }
+  .stage__title { font-family: 'Fraunces', serif; font-weight: 500; font-size: 28px; letter-spacing: -.02em; }
+  .stage__title em { font-style: italic; color: var(--accent); }
+  .stage__nav { display: flex; gap: 8px; align-items: center; }
+  .stage__nav button {
+    background: transparent; border: 1px solid var(--line);
+    border-radius: 999px; padding: 8px 14px;
+    color: var(--ink-2); cursor: pointer;
+  }
+  .stage__nav button.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .stage__nav button[aria-pressed="true"] { background: var(--accent); color: white; border-color: var(--accent); }
+
+  .phones {
+    display: grid; grid-template-columns: repeat(2, 360px); gap: 64px;
+  }
+  .phone {
+    width: 360px; height: 760px; border-radius: 44px; background: var(--paper-2);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-2);
+    overflow: hidden; position: relative;
+    padding: 0;
+  }
+  .phone__cap {
+    width: 96px; height: 28px; background: var(--ink);
+    border-radius: 0 0 16px 16px; margin: 0 auto;
+    display: flex; justify-content: center; align-items: flex-start;
+    padding-top: 8px;
+  }
+  .phone__cap::before {
+    content: ''; display: block; width: 10px; height: 10px;
+    background: var(--paper-2); border-radius: 50%;
+  }
+  .phone__screen {
+    height: calc(100% - 28px);
+    overflow: hidden; position: relative;
+    background: var(--paper);
+  }
+  .phone__label {
+    position: absolute; inset: auto 0 -36px 0; text-align: center;
+    font-family: 'Fraunces', serif; font-style: italic; font-size: 13px; color: var(--ink-3);
+  }
+
+  /* ========== Header commun ========== */
+  .appbar {
+    padding: 8px 24px 0; display: flex; justify-content: space-between; align-items: center;
+  }
+  .brand {
+    font-family: 'Fraunces', serif; font-weight: 600; font-size: 22px; letter-spacing: -.02em;
+  }
+  .brand .dot { color: var(--accent); }
+  .iconbtn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: transparent; border: 1px solid var(--line);
+    display: grid; place-items: center; cursor: pointer;
+    color: var(--ink-2);
+  }
+
+  /* ========== Dashboard (Accueil) ========== */
+  .dash { padding: 24px 24px 96px; }
+  .dash__date {
+    text-transform: uppercase; letter-spacing: .12em;
+    font-size: 11px; color: var(--ink-3); font-weight: 600;
+    margin: 8px 0 16px;
+  }
+  .dash__hero { margin: 0 0 28px; }
+  .dash__hello {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: 26px; line-height: 1.18; letter-spacing: -.015em; margin: 0 0 12px;
+  }
+  .dash__hello em { font-style: italic; color: var(--accent); font-weight: 500; }
+  .dash__amount {
+    font-family: 'Fraunces', serif; font-weight: 500;
+    font-size: 88px; line-height: .95; letter-spacing: -.04em;
+    color: var(--ink); display: flex; align-items: baseline;
+  }
+  .dash__amount .eur { font-size: 28px; color: var(--ink-3); margin-left: 6px; font-weight: 400; }
+  .dash__period {
+    font-size: 13px; color: var(--ink-3); margin-top: 6px; letter-spacing: .02em;
+  }
+  .dash__chart {
+    margin: 16px 0 28px; background: var(--paper-2);
+    border: 1px solid var(--line); border-radius: 16px; padding: 14px 12px 8px;
+    position: relative;
+  }
+  .dash__chart svg { width: 100%; height: 92px; display: block; }
+  .dash__chart-meta {
+    display: flex; gap: 14px; padding: 0 4px;
+    font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .1em;
+  }
+  .dash__chart-meta b { color: var(--ink); font-weight: 600; }
+
+  .dash__row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0 16px;
+  }
+  .kpi {
+    background: var(--paper-2); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px 14px;
+  }
+  .kpi__label { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .1em; }
+  .kpi__value { font-family: 'Fraunces', serif; font-weight: 500; font-size: 26px; line-height: 1.1; letter-spacing: -.02em; margin-top: 4px; }
+  .kpi__delta { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); margin-top: 2px; }
+
+  .dash__section-title {
+    font-size: 12px; text-transform: uppercase; letter-spacing: .14em;
+    color: var(--ink-3); font-weight: 600; margin: 24px 0 12px;
+  }
+  .dash__list { display: grid; gap: 8px; }
+  .billrow {
+    display: flex; align-items: center; gap: 14px; padding: 12px 14px;
+    background: var(--paper-2); border: 1px solid var(--line); border-radius: 14px;
+    cursor: pointer;
+  }
+  .billrow__cat {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: color-mix(in oklab, var(--accent) 12%, transparent);
+    display: grid; place-items: center; color: var(--accent);
+    font-family: 'Fraunces', serif; font-weight: 600; font-size: 14px;
+  }
+  .billrow__name { font-weight: 600; font-size: 14px; line-height: 1.2; }
+  .billrow__sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .billrow__price { margin-left: auto; text-align: right; font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px; }
+  .billrow__price small { font-family: inherit; font-weight: 400; font-size: 11px; color: var(--ink-3); display: block; letter-spacing: .03em; }
+
+  /* ========== FAB Scan (flottant central) ========== */
+  .fab {
+    position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--paper);
+    border: none; border-radius: 999px;
+    padding: 16px 20px; display: flex; align-items: center; gap: 10px;
+    cursor: pointer; box-shadow: var(--shadow-2);
+    font-weight: 600; font-size: 14px;
+  }
+  .fab span.sw { width: 22px; height: 22px; display: grid; place-items: center; }
+  .tabbar {
+    position: absolute; bottom: 22px; right: 22px;
+    background: var(--paper-2); border: 1px solid var(--line);
+    border-radius: 999px; padding: 8px;
+    display: flex; gap: 4px; box-shadow: var(--shadow-1);
+  }
+  .tabbar button {
+    background: transparent; border: none; cursor: pointer; color: var(--ink-3);
+    padding: 8px 10px; border-radius: 999px; display: grid; place-items: center;
+  }
+  .tabbar button.active { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-1); }
+
+  /* ========== Result ========== */
+  .res {
+    padding: 24px 24px 96px;
+    display: grid; place-items: center; text-align: center;
+  }
+  .res__eyebrow {
+    text-transform: uppercase; letter-spacing: .14em;
+    font-size: 11px; color: var(--ink-3); font-weight: 600;
+    margin-bottom: 20px;
+  }
+  .res__price {
+    font-family: 'Fraunces', serif; font-weight: 500;
+    font-size: 124px; line-height: .9; letter-spacing: -.05em;
+    color: var(--accent);
+    display: flex; align-items: baseline;
+  }
+  .res__price .eur { font-size: 36px; color: var(--accent); margin-left: 8px; font-weight: 400; }
+  .res__price .per { font-family: 'Inter', sans-serif; font-weight: 500; font-size: 14px; color: var(--ink-3); letter-spacing: 0; margin-left: 12px; }
+  .res__sub {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: 18px; line-height: 1.35; color: var(--ink-2);
+    max-width: 280px; margin: 14px 0 28px;
+  }
+  .res__divider { width: 48px; height: 1px; background: var(--line); margin: 16px 0 24px; }
+  .compare {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center;
+    width: 100%;
+  }
+  .compare__col { text-align: center; }
+  .compare__lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-3); }
+  .compare__val { font-family: 'Fraunces', serif; font-weight: 500; font-size: 28px; margin-top: 4px; letter-spacing: -.02em; }
+  .compare__val.muted { color: var(--ink-3); text-decoration: line-through; }
+  .compare__vs { font-family: 'Fraunces', serif; font-style: italic; font-size: 18px; color: var(--ink-3); }
+
+  .chart {
+    margin: 24px 0 8px; width: 100%; height: 110px;
+    background: var(--paper-2); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px; display: block;
+  }
+  .chart svg { width: 100%; height: 100%; display: block; }
+  .legend { display: flex; gap: 14px; font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .08em; margin: 8px 0 24px; justify-content: center; }
+  .legend span::before { content: ''; display: inline-block; width: 10px; height: 2px; margin-right: 6px; vertical-align: middle; }
+  .legend .y::before { background: var(--accent); }
+  .legend .m::before { background: var(--ink-3); }
+
+  .actions { width: 100%; display: grid; gap: 10px; }
+  .btn {
+    background: var(--ink); color: var(--paper);
+    border: none; border-radius: 14px; padding: 16px;
+    font-weight: 600; font-size: 15px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .btn--accent { background: var(--accent); }
+  .btn--ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+
+  /* ========== Footnote ========== */
+  .footnote {
+    text-align: center; padding: 32px 16px;
+    color: var(--ink-3); font-size: 12px; max-width: 720px; margin: 0 auto;
+  }
+  .footnote em { color: var(--ink-2); font-style: italic; }
+
+  @media (max-width: 880px) {
+    .stage { padding: 32px 16px; }
+    .phones { grid-template-columns: 360px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="stage__head">
+    <div class="stage__title">Fakt <em>— concept premium</em></div>
+    <div class="stage__nav">
+      <button data-view="both" class="active">Dashboard + Résultat</button>
+      <button data-view="dashboard">Dashboard</button>
+      <button data-view="result">Résultat</button>
+    </div>
+    <div class="stage__nav" role="group" aria-label="Thème">
+      <button data-theme-btn="light" class="active">Clair</button>
+      <button data-theme-btn="dark">Sombre</button>
+    </div>
+  </div>
+
+  <div class="phones">
+
+    <!-- DASHBOARD -->
+    <div class="phone" data-screen="dashboard">
+      <div class="phone__cap"></div>
+      <div class="phone__screen">
+        <div class="appbar">
+          <div class="brand">Fakt<span class="dot">.</span></div>
+          <button class="iconbtn" aria-label="Réglages">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+
+        <main class="dash">
+          <div class="dash__date">Janvier — Décembre 2026</div>
+
+          <section class="dash__hero">
+            <h1 class="dash__hello">Bonjour Élise, vous avez <em>économisé</em></h1>
+            <div class="dash__amount">247<span class="eur">€</span></div>
+            <div class="dash__period">cette année · 4 factures analysées</div>
+          </section>
+
+          <div class="dash__chart" aria-label="Évolution des économies">
+            <svg viewBox="0 0 320 92" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="g1" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="currentColor" stop-opacity=".22"/>
+                  <stop offset="100%" stop-color="currentColor" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <g style="color: var(--accent)">
+                <path d="M0,80 C40,72 70,60 110,52 C150,44 180,52 220,32 C260,12 290,18 320,8 L320,92 L0,92 Z" fill="url(#g1)"/>
+                <path d="M0,80 C40,72 70,60 110,52 C150,44 180,52 220,32 C260,12 290,18 320,8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                <circle cx="320" cy="8" r="3.5" fill="currentColor"/>
+              </g>
+            </svg>
+            <div class="dash__chart-meta">
+              <span><b>+62 €</b> ce trimestre</span>
+              <span>vs marché</span>
+            </div>
+          </div>
+
+          <div class="dash__row">
+            <div class="kpi">
+              <div class="kpi__label">Factures</div>
+              <div class="kpi__value">12</div>
+              <div class="kpi__delta">+ 3 vs 2025</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi__label">Hausses</div>
+              <div class="kpi__value">1</div>
+              <div class="kpi__delta" style="color: var(--danger)">détectée</div>
+            </div>
+          </div>
+
+          <div class="dash__section-title">Dernières factures</div>
+          <div class="dash__list">
+            <div class="billrow">
+              <div class="billrow__cat">É</div>
+              <div>
+                <div class="billrow__name">EDF — Électricité</div>
+                <div class="billrow__sub">Jan, Mensuel</div>
+              </div>
+              <div class="billrow__price">47,80 €<small>moy.</small></div>
+            </div>
+            <div class="billrow">
+              <div class="billrow__cat" style="background:color-mix(in oklab, var(--gold) 14%, transparent); color:var(--gold)">F</div>
+              <div>
+                <div class="billrow__name">Free Mobile — 5G+</div>
+                <div class="billrow__sub">Déc, Mensuel</div>
+              </div>
+              <div class="billrow__price">19,99 €<small>bien placé</small></div>
+            </div>
+            <div class="billrow">
+              <div class="billrow__cat" style="background:color-mix(in oklab, var(--danger) 12%, transparent); color:var(--danger)">A</div>
+              <div>
+                <div class="billrow__name">AXA — Habitation</div>
+                <div class="billrow__sub">Nov, Annuel</div>
+              </div>
+              <div class="billrow__price">204 €<small>+ 8 %</small></div>
+            </div>
+          </div>
+        </main>
+
+        <button class="fab" aria-label="Scanner une facture">
+          <span class="sw">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M21 7V5a2 2 0 0 0-2-2h-2"/><path d="M3 17v2a2 2 0 0 0 2 2h2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><circle cx="12" cy="12" r="3"/></svg>
+          </span>
+          Scanner
+        </button>
+
+        <div class="tabbar" role="tablist">
+          <button class="active" aria-label="Accueil"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12 12 4l9 8"/><path d="M5 10v9h14v-9"/></svg></button>
+          <button aria-label="Historique"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button>
+          <button aria-label="Profil"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
+        </div>
+      </div>
+      <div class="phone__label">Dashboard</div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="phone" data-screen="result">
+      <div class="phone__cap"></div>
+      <div class="phone__screen">
+        <div class="appbar">
+          <button class="iconbtn" aria-label="Retour">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 18 9 12l6-6"/></svg>
+          </button>
+          <div class="brand">Fakt<span class="dot">.</span></div>
+          <button class="iconbtn" aria-label="Partager"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v14"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg></button>
+        </div>
+
+        <main class="res">
+          <div class="res__eyebrow">EDF — Électricité · Mensuel</div>
+
+          <div class="res__price">240<span class="eur">€</span><span class="per">/an</span></div>
+
+          <div class="res__sub">Vous payez <b>47,80 €/mois</b>. Le prix moyen pour votre profil est <b>27,80 €/mois</b>.</div>
+
+          <div class="res__divider"></div>
+
+          <div class="compare">
+            <div class="compare__col">
+              <div class="compare__lbl">Vous payez</div>
+              <div class="compare__val">47,80 €</div>
+            </div>
+            <div class="compare__vs">vs</div>
+            <div class="compare__col">
+              <div class="compare__lbl">Marché</div>
+              <div class="compare__val">27,80 €</div>
+            </div>
+          </div>
+
+          <div class="chart" aria-label="Comparaison sur 12 mois">
+            <svg viewBox="0 0 320 110" preserveAspectRatio="none">
+              <g>
+                <line x1="0" y1="92" x2="320" y2="92" stroke="var(--line)" stroke-width="1"/>
+                <line x1="0" y1="56" x2="320" y2="56" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/>
+                <line x1="0" y1="20" x2="320" y2="20" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/>
+              </g>
+              <g style="color: var(--accent)">
+                <path d="M0,68 C40,72 80,52 120,46 C160,40 200,28 240,32 C280,36 300,28 320,22 L320,110 L0,110 Z" fill="currentColor" fill-opacity=".10"/>
+                <path d="M0,68 C40,72 80,52 120,46 C160,40 200,28 240,32 C280,36 300,28 320,22" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              </g>
+              <g style="color: var(--ink-3)">
+                <path d="M0,76 L320,76" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 4"/>
+              </g>
+              <g style="color: var(--accent)">
+                <circle cx="320" cy="22" r="3.5" fill="currentColor"/>
+              </g>
+            </svg>
+          </div>
+          <div class="legend">
+            <span class="y">Vous (avec changement)</span>
+            <span class="m">Marché référence</span>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn--accent">
+              Générer ma lettre de résiliation
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </button>
+            <button class="btn btn--ghost">
+              Voir les meilleures offres
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+        </main>
+      </div>
+      <div class="phone__label">Résultat</div>
+    </div>
+
+  </div>
+
+  <div class="footnote">
+    Concept <em>« éditorial financier »</em> — typographie display (Fraunces), numerique monumental, palette sage / papier / or.<br>
+    Chaque écran a <b>un seul élément dominant</b>. Plus de « bloc de cartes ». Numbers speak first.
+  </div>
+</div>
+
+<script>
+  // View switch (both / dashboard / result)
+  const phones = document.querySelectorAll('.phone');
+  document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const v = btn.dataset.view;
+      phones.forEach(p => p.style.display = (v === 'both' || p.dataset.screen === v) ? '' : 'none');
+    });
+  });
+  // Theme switch
+  document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-theme-btn]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.documentElement.dataset.theme = btn.dataset.themeBtn;
+    });
+  });
+</script>
+
+</body>
+</html>

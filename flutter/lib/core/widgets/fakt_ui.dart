@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_theme.dart';
 
@@ -889,6 +890,74 @@ class FaktMoneyText extends StatelessWidget {
         ],
       ),
       style: TextStyle(color: color ?? theme.text),
+    );
+  }
+}
+
+/// Chiffre éditorial monumental : Fraunces, taille chirurgicale, hierarchie
+/// dominante sur un écran. Utilisé sur le Dashboard et l'écran Résultat pour
+/// faire porter la valeur par UN élément. Pas de gradient/décoration derrière.
+class FaktHeroNumber extends StatelessWidget {
+  const FaktHeroNumber({
+    super.key,
+    required this.value,
+    this.unit = '€',
+    this.suffix,
+    this.size = 96,
+    this.color,
+  });
+
+  /// Chaine principale : ex "247", "240".
+  final String value;
+  /// Unite a droite, plus petite : ex "€".
+  final String unit;
+  /// Suffixe le plus a droite (ex "/an"), en.meta-3.
+  final String? suffix;
+  /// Taille de base (le ratio gere l'echelle via un MediaQuery).
+  final double size;
+  /// Couleur du chiffre (par defaut primary / sage).
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    final base = color ?? theme.primary;
+    // Mise a l'echelle responsive : reduit sur tres-petits ecrans.
+    final width = MediaQuery.sizeOf(context).width;
+    final scale = width < 340 ? 0.78 : (width < 380 ? 0.9 : 1.0);
+    final main = size * scale;
+    final unitSize = main * 0.34;
+    final suffixSize = main * 0.14;
+    final mainStyle = GoogleFonts.fraunces(
+      color: base,
+      fontSize: main,
+      height: 0.9,
+      fontWeight: FontWeight.w500,
+      letterSpacing: main * -0.04,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final unitStyle = GoogleFonts.fraunces(
+      color: base,
+      fontSize: unitSize,
+      height: 1,
+      fontWeight: FontWeight.w400,
+    );
+    final suffixStyle = GoogleFonts.inter(
+      color: theme.muted2,
+      fontSize: suffixSize,
+      height: 1,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 0,
+    );
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: value, style: mainStyle),
+          TextSpan(text: ' $unit', style: unitStyle),
+          if (suffix != null) TextSpan(text: ' $suffix', style: suffixStyle),
+        ],
+      ),
+      textAlign: TextAlign.center,
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/visual_signature.dart';
 
@@ -32,7 +33,17 @@ class SettingsScreen extends StatefulWidget {
     this.onNotifications,
     this.themeMode = ThemeMode.system,
     this.onThemeModeChanged,
+    this.embedded = false,
+    this.onNotificationsAction,
   });
+
+  /// Mode tab : pas d'AppBar, header de marque inline (cohérent avec les
+  /// autres onglets). La barre de navigation basse reste visible.
+  final bool embedded;
+
+  /// Action affichée à droite du header de marque (icône `notifications`
+  /// par défaut quand le tab Profil est actif).
+  final VoidCallback? onNotificationsAction;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -105,198 +116,220 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Réglages')),
-      body: FaktBackground(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          children: [
-            FaktScene(
-              tone: FaktSceneTone.calm,
-              minHeight: 72,
-              radius: AppRadius.lg,
-              padding: const EdgeInsets.all(12),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final stackHeader =
-                      constraints.maxWidth < 280 ||
-                      MediaQuery.textScalerOf(context).scale(1) > 1.3;
-                  final details = Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Ton espace, tes règles',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      if (widget.email != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          widget.email!,
-                          maxLines: stackHeader ? 2 : 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ],
-                  );
-
-                  if (stackHeader) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const FaktIconBadge(
-                          icon: Icons.tune_rounded,
-                          color: AppColors.accent2,
-                          size: 40,
-                        ),
-                        const SizedBox(height: AppSpace.sm),
-                        details,
-                      ],
-                    );
-                  }
-
-                  return Row(
-                    children: [
-                      const FaktIconBadge(
-                        icon: Icons.tune_rounded,
-                        color: AppColors.accent2,
-                        size: 40,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(child: details),
-                    ],
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 10),
-            FaktSettingsGroup(
-              title: 'MyFakt+',
+    final tiles = <Widget>[
+      const SizedBox(height: 12),
+      FaktScene(
+        tone: FaktSceneTone.calm,
+        minHeight: 72,
+        radius: AppRadius.lg,
+        padding: const EdgeInsets.all(12),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final stackHeader = constraints.maxWidth < 280 ||
+                MediaQuery.textScalerOf(context).scale(1) > 1.3;
+            final details = Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ListTile(
-                  leading: const _SettingsIcon(
-                    icon: Icons.auto_awesome_rounded,
-                    color: AppColors.premium,
-                  ),
-                  title: const Text('Passer à Premium'),
-                  subtitle: const Text(
-                    'Scans illimités, alertes prix, et plus.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: widget.onPremium,
+                Text(
+                  'Ton espace, tes règles',
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-                ListTile(
-                  leading: const _SettingsIcon(
-                    icon: Icons.card_giftcard_rounded,
-                    color: AppColors.accent2,
-                  ),
-                  title: const Text('Parrainer un ami'),
-                  subtitle: const Text(
-                    '30 jours de Premium offerts pour vous deux.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: widget.onReferral,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            FaktSettingsGroup(
-              title: 'Tes données',
-              children: [
-                ListTile(
-                  leading: const _SettingsIcon(
-                    icon: Icons.download_rounded,
-                    color: AppColors.accent,
-                  ),
-                  title: const Text('Exporter mes données'),
-                  subtitle: const Text(
-                    'Télécharge une copie (JSON) de tes données.',
-                  ),
-                  enabled: !_busy,
-                  onTap: () => _run(
-                    widget.onExportData,
-                    success: 'Export prêt à partager.',
-                  ),
-                ),
-                ListTile(
-                  leading: const _SettingsIcon(
-                    icon: Icons.logout_rounded,
-                    color: AppColors.muted,
-                  ),
-                  title: const Text('Se déconnecter'),
-                  enabled: !_busy,
-                  onTap: () => _run(widget.onSignOut, success: 'Déconnecté.'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            FaktSettingsGroup(
-              title: 'Zone sensible',
-              children: [
-                ListTile(
-                  leading: const _SettingsIcon(
-                    icon: Icons.delete_forever_rounded,
-                    color: AppColors.danger,
-                  ),
-                  title: const Text(
-                    'Supprimer mon compte',
-                    style: TextStyle(
-                      color: AppColors.danger,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  subtitle: const Text(
-                    'Efface définitivement toutes tes données.',
-                  ),
-                  enabled: !_busy,
-                  onTap: _confirmDelete,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            FaktSettingsGroup(
-              title: 'Préférences',
-              children: [
-                ListTile(
-                  leading: const _SettingsIcon(
-                    icon: Icons.notifications_none_rounded,
-                    color: AppColors.info,
-                  ),
-                  title: const Text('Notifications'),
-                  subtitle: const Text(
-                    'Rappels quotidiens et alertes de prix.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: widget.onNotifications,
-                ),
-              ],
-            ),
-            if (widget.onThemeModeChanged != null) ...[
-              const SizedBox(height: 16),
-              FaktSettingsGroup(
-                title: 'Apparence',
-                children: [
-                  ListTile(
-                    leading: const _SettingsIcon(
-                      icon: Icons.brightness_6_rounded,
-                      color: AppColors.accent2,
-                    ),
-                    title: const Text('Thème'),
-                    subtitle: Text(_themeLabel(_selectedTheme)),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _selectTheme(context),
+                if (widget.email != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    widget.email!,
+                    maxLines: stackHeader ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
-              ),
-            ],
-            if (_busy) ...[
-              const SizedBox(height: 20),
-              const LinearProgressIndicator(minHeight: 4),
-            ],
-          ],
+              ],
+            );
+
+            if (stackHeader) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const FaktIconBadge(
+                    icon: Icons.tune_rounded,
+                    color: AppColors.accent2,
+                    size: 40,
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  details,
+                ],
+              );
+            }
+
+            return Row(
+              children: [
+                const FaktIconBadge(
+                  icon: Icons.tune_rounded,
+                  color: AppColors.accent2,
+                  size: 40,
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: details),
+              ],
+            );
+          },
         ),
       ),
+      const SizedBox(height: 10),
+      FaktSettingsGroup(
+        title: 'MyFakt+',
+        children: [
+          ListTile(
+            leading: const _SettingsIcon(
+              icon: Icons.auto_awesome_rounded,
+              color: AppColors.premium,
+            ),
+            title: const Text('Passer à Premium'),
+            subtitle: const Text(
+              'Scans illimités, alertes prix, et plus.',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: widget.onPremium,
+          ),
+          ListTile(
+            leading: const _SettingsIcon(
+              icon: Icons.card_giftcard_rounded,
+              color: AppColors.accent2,
+            ),
+            title: const Text('Parrainer un ami'),
+            subtitle: const Text(
+              '30 jours de Premium offerts pour vous deux.',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: widget.onReferral,
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      FaktSettingsGroup(
+        title: 'Tes données',
+        children: [
+          ListTile(
+            leading: const _SettingsIcon(
+              icon: Icons.download_rounded,
+              color: AppColors.accent,
+            ),
+            title: const Text('Exporter mes données'),
+            subtitle: const Text(
+              'Télécharge une copie (JSON) de tes données.',
+            ),
+            enabled: !_busy,
+            onTap: () => _run(
+              widget.onExportData,
+              success: 'Export prêt à partager.',
+            ),
+          ),
+          ListTile(
+            leading: const _SettingsIcon(
+              icon: Icons.logout_rounded,
+              color: AppColors.muted,
+            ),
+            title: const Text('Se déconnecter'),
+            enabled: !_busy,
+            onTap: () => _run(widget.onSignOut, success: 'Déconnecté.'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      FaktSettingsGroup(
+        title: 'Zone sensible',
+        children: [
+          ListTile(
+            leading: const _SettingsIcon(
+              icon: Icons.delete_forever_rounded,
+              color: AppColors.danger,
+            ),
+            title: const Text(
+              'Supprimer mon compte',
+              style: TextStyle(
+                color: AppColors.danger,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            subtitle: const Text(
+              'Efface définitivement toutes tes données.',
+            ),
+            enabled: !_busy,
+            onTap: _confirmDelete,
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      if (widget.onThemeModeChanged != null)
+        FaktSettingsGroup(
+          title: 'Apparence',
+          children: [
+            ListTile(
+              leading: const _SettingsIcon(
+                icon: Icons.brightness_6_rounded,
+                color: AppColors.accent2,
+              ),
+              title: const Text('Thème'),
+              subtitle: Text(_themeLabel(_selectedTheme)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _selectTheme(context),
+            ),
+          ],
+        ),
+      const SizedBox(height: 16),
+      FaktSettingsGroup(
+        title: 'Préférences',
+        children: [
+          ListTile(
+            leading: const _SettingsIcon(
+              icon: Icons.notifications_none_rounded,
+              color: AppColors.info,
+            ),
+            title: const Text('Notifications'),
+            subtitle: const Text(
+              'Rappels quotidiens et alertes de prix.',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: widget.onNotifications,
+          ),
+        ],
+      ),
+      if (_busy) ...[
+        const SizedBox(height: 20),
+        const LinearProgressIndicator(minHeight: 4),
+      ],
+      const SizedBox(height: 24),
+    ];
+
+    final body = ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      children: tiles,
+    );
+
+    if (widget.embedded) {
+      return Column(
+        children: [
+          SafeArea(
+            top: true,
+            bottom: false,
+            child: FaktBrandHeader(
+              status: 'PROFIL',
+              onAction: widget.onNotificationsAction ?? widget.onNotifications,
+              actionIcon: Icons.notifications_none_rounded,
+              actionTooltip: 'Notifications',
+            ),
+          ),
+          Expanded(
+            child: FaktBackground(child: body),
+          ),
+        ],
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Réglages')),
+      body: FaktBackground(child: body),
     );
   }
 

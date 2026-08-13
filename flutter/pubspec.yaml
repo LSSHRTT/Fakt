@@ -32,6 +32,7 @@ dependencies:
   in_app_purchase_storekit: ^0.4.10 # accès direct iOS : forcer StoreKit 1 (reçu compatible verifyReceipt)
   flutter_local_notifications: ^17.2.3 # alertes hausse de prix + rappel de surveillance
   timezone: ^0.9.4 # base de fuseaux requise par zonedSchedule (planification)
+  google_fonts: ^6.2.1 # typo premium (Fraunces display + Inter UI) — design system v2
 
 dev_dependencies:
   flutter_test:

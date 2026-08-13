@@ -446,78 +446,73 @@ class _SavingsHeroState extends State<_SavingsHero>
     final accent = widget.accent;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final hero = Container(
-      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 22),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: LinearGradient(
-          colors: [
-            accent.withValues(alpha: .22),
-            accent.withValues(alpha: .07),
-            theme.surface.withValues(alpha: .96),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: accent.withValues(alpha: .42)),
-        boxShadow: AppShadows.float(accent),
-      ),
-      child: Column(
-        children: [
-          FaktIconBadge(
-            icon: widget.wellPositioned
-                ? Icons.verified_rounded
-                : Icons.trending_down_rounded,
+    final hero = Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        // Eyebrow éditorial : catégorie visuelle + verdict.
+        Text(
+          widget.wellPositioned
+              ? 'Tu es déjà bien placé'
+              : 'Économie potentielle',
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: accent,
-            size: 46,
+            letterSpacing: 1.6,
+            fontWeight: FontWeight.w600,
           ),
-          const SizedBox(height: 12),
+        ),
+        const SizedBox(height: 14),
+        if (widget.wellPositioned) ...[
           Text(
-            widget.wellPositioned
-                ? 'Tu es déjà bien placé'
-                : 'Économie potentielle',
-            style: TextStyle(
-              color: accent,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0,
+            '—',
+            style: Theme.of(context).textTheme.displayMedium?.copyWith(
+              color: theme.text,
+              height: 1,
             ),
           ),
-          const SizedBox(height: 10),
-          if (widget.wellPositioned)
-            Text(
-              'Rien à changer',
-              style: Theme.of(
-                context,
-              ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
-              textAlign: TextAlign.center,
-            )
-          else ...[
-            if (widget.percent > 0) ...[
-              SavingsGauge(percent: widget.percent),
-              const SizedBox(height: 8),
-            ],
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: widget.savings.toDouble()),
-              duration: reduceMotion ? Duration.zero : AppMotion.entrance,
-              curve: AppMotion.enter,
-              builder: (_, v, __) => Text(
-                '${widget.eur(v)} / an',
-                style: Theme.of(
-                  context,
-                ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
-                textAlign: TextAlign.center,
-              ),
+          const SizedBox(height: 4),
+          Text(
+            'rien à changer',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: theme.text,
+              fontWeight: FontWeight.w500,
             ),
-            const SizedBox(height: 12),
-            FaktPill(
-              label: '≈ ${widget.eur(widget.savings / 12)} chaque mois',
-              icon: Icons.calendar_month_rounded,
-              color: accent,
+          ),
+        ] else
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: widget.savings.toDouble()),
+            duration: reduceMotion ? Duration.zero : AppMotion.entrance,
+            curve: AppMotion.enter,
+            builder: (_, v, __) {
+              final rounded = v.round();
+              return Column(
+                children: [
+                  FaktHeroNumber(
+                    value: '$rounded',
+                    unit: '€',
+                    suffix: '/an',
+                    size: 124,
+                    color: accent,
+                  ),
+                ],
+              );
+            },
+          ),
+        const SizedBox(height: 10),
+        if (!widget.wellPositioned)
+          Text(
+            '≈ ${widget.eur(widget.savings / 12)} chaque mois',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: theme.muted,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
-          ],
-        ],
-      ),
+          ),
+        const SizedBox(height: 6),
+        Container(
+          height: 1,
+          width: 48,
+          color: theme.border,
+        ),
+      ],
     );
 
     if (!_celebrating || reduceMotion) return hero;
@@ -525,18 +520,17 @@ class _SavingsHeroState extends State<_SavingsHero>
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // Halo qui pulse autour de la carte (pulseGlow du prototype).
         AnimatedBuilder(
           animation: _celebrate,
           builder: (context, child) {
             final t = Curves.easeOut.transform(_celebrate.value);
             return Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.xl),
                 boxShadow: [
                   BoxShadow(
-                    color: accent.withValues(alpha: (1 - t) * .5),
-                    spreadRadius: t * 26,
+                    color: accent.withValues(alpha: (1 - t) * .3),
+                    spreadRadius: t * 18,
+                    blurRadius: 24,
                   ),
                 ],
               ),
@@ -545,7 +539,6 @@ class _SavingsHeroState extends State<_SavingsHero>
           },
           child: hero,
         ),
-        // Confettis projetés depuis le centre de la carte.
         Positioned.fill(
           child: IgnorePointer(
             child: AnimatedBuilder(

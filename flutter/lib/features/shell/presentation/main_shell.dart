@@ -161,12 +161,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _load();
   }
 
-  void _openSettings() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => _settingsScreen()),
-    );
-  }
-
   Future<void> _shareSavings() async {
     final savings = _summary?.totalSavings.round() ?? 0;
     try {
@@ -204,7 +198,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     await BillingService.instance.buy(plan);
   }
 
-  SettingsScreen _settingsScreen() {
+  SettingsScreen _settingsScreen({bool embedded = false}) {
     return SettingsScreen(
       email: _account.email,
       onSignOut: _account.signOut,
@@ -221,6 +215,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       },
       themeMode: ThemeController.instance.mode,
       onThemeModeChanged: ThemeController.instance.setMode,
+      embedded: embedded,
     );
   }
 
@@ -246,6 +241,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         ),
         BudgetScreen(alertCount: _alertCount),
         const HistoryScreen(),
+        _settingsScreen(embedded: true),
       ];
 
   @override
@@ -267,11 +263,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: _ShellBar(
-        compact: compact,
         selectedIndex: _selectedIndex,
         onTabSelected: _selectTab,
         alertCount: _alertCount,
-        onProfile: _openSettings,
         notchWidth: compact ? 92 : 108,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -289,20 +283,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 /// Le notch central laisse la place au bouton scan.
 class _ShellBar extends StatelessWidget {
   const _ShellBar({
-    required this.compact,
     required this.selectedIndex,
     required this.onTabSelected,
     required this.alertCount,
-    required this.onProfile,
     required this.notchWidth,
     required this.child,
   });
 
-  final bool compact;
   final int selectedIndex;
   final ValueChanged<int> onTabSelected;
   final int alertCount;
-  final VoidCallback onProfile;
   final double notchWidth;
   final Widget child;
 
@@ -314,26 +304,21 @@ class _ShellBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
         child: Container(
-          height: 72,
+          height: 64,
           decoration: BoxDecoration(
-            color: theme.surfaceHigh.withValues(alpha: .94),
-            borderRadius: BorderRadius.circular(AppRadius.xxl),
+            color: theme.surface,
+            borderRadius: BorderRadius.circular(999),
             border: Border.all(color: theme.border),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: .45),
-                blurRadius: 30,
-                offset: const Offset(0, 14),
-              ),
-              BoxShadow(
-                color: theme.primary.withValues(alpha: .05),
-                blurRadius: 36,
-                spreadRadius: -6,
+                color: theme.canvas.withValues(alpha: .04),
+                blurRadius: 24,
+                offset: const Offset(0, 12),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.xxl),
+            borderRadius: BorderRadius.circular(999),
             child: Row(
               children: [
                 Expanded(
@@ -370,8 +355,8 @@ class _ShellBar extends StatelessWidget {
                     icon: Icons.person_outline_rounded,
                     activeIcon: Icons.person_rounded,
                     label: 'Profil',
-                    selected: false,
-                    onTap: onProfile,
+                    selected: selectedIndex == 3,
+                    onTap: () => onTabSelected(3),
                   ),
                 ),
               ],
@@ -395,48 +380,45 @@ class _ScanButton extends StatelessWidget {
       button: true,
       label: 'Scanner une facture',
       child: Container(
-        width: compact ? 88 : 104,
-        height: 64,
+        width: compact ? 96 : 112,
+        height: 56,
+        margin: const EdgeInsets.only(top: 4),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          color: theme.text,
+          borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
-              color: theme.primary.withValues(alpha: .55),
-              blurRadius: 26,
-              spreadRadius: -2,
-              offset: const Offset(0, 6),
-            ),
-            BoxShadow(
-              color: theme.primary.withValues(alpha: .35),
-              blurRadius: 60,
-              spreadRadius: 4,
+              color: theme.canvas.withValues(alpha: .18),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
             ),
           ],
         ),
-        child: FilledButton(
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(
-            backgroundColor: theme.primary,
-            foregroundColor: theme.onPrimary,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            shape: const StadiumBorder(),
-            elevation: 0,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.document_scanner_outlined, size: 22),
-              const SizedBox(width: 6),
-              Text(
-                'Scan',
-                style: TextStyle(
-                  color: theme.onPrimary,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 15,
-                  letterSpacing: -.1,
-                ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(999),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.document_scanner_outlined, color: theme.canvas, size: 20),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Scan',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: theme.canvas,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      letterSpacing: -.1,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

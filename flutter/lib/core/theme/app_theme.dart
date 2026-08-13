@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-/// Fakt — design system premium fintech.
+/// Fakt — design system premium v2 "éditorial financier".
 /// Direction sombre, dégradés radiaux discrets, cartes en verre fumé, accent
 /// menthe + or. MaterialApp propose une vraie palette claire et sombre
 /// cohérente ; `AppColors` reste la source de vérité des valeurs historiques.
@@ -107,49 +108,50 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   final Color premium;
   final Color onPremium;
 
-  /// Mode sombre — référence premium fintech. Utilisé par défaut.
+  /// Mode sombre — design system premium v2 "éditorial financier".
+  /// Plus de néon fintech, palette sage / encre / or.
   static const dark = FaktTheme(
-    canvas: Color(0xFF0A1020),
-    surfaceLow: Color(0xFF11162A),
-    surface: Color(0xFF161D34),
-    surfaceHigh: Color(0xFF1F2842),
-    surfaceTop: Color(0xFF2C3552),
-    border: Color(0xFF252C48),
-    borderStrong: Color(0xFF364266),
-    text: Color(0xFFF8FAFC),
-    textSoft: Color(0xFFCBD5E1),
-    muted: Color(0xFF94A3B8),
-    muted2: Color(0xFF64748B),
-    primary: Color(0xFF4ADE80),
-    onPrimary: Color(0xFF021912),
-    success: Color(0xFF34D399),
-    info: Color(0xFF38BDF8),
-    warning: Color(0xFFFBBF24),
-    danger: Color(0xFFF87171),
-    premium: Color(0xFFF5C842),
-    onPremium: Color(0xFF231905),
+    canvas: Color(0xFF0F1115),
+    surfaceLow: Color(0xFF161A1F),
+    surface: Color(0xFF181C20),
+    surfaceHigh: Color(0xFF232830),
+    surfaceTop: Color(0xFF2D3239),
+    border: Color(0xFF252A30),
+    borderStrong: Color(0xFF2D3239),
+    text: Color(0xFFECEAE3),
+    textSoft: Color(0xFFB2B7BC),
+    muted: Color(0xFFB2B7BC),
+    muted2: Color(0xFF6E757B),
+    primary: Color(0xFF6FAF85),
+    onPrimary: Color(0xFFFFFFFF),
+    success: Color(0xFF9DCBA8),
+    info: Color(0xFF6DA3C9),
+    warning: Color(0xFFD89B5A),
+    danger: Color(0xFFD77060),
+    premium: Color(0xFFD4A968),
+    onPremium: Color(0xFF1A1E1F),
   );
 
-  /// Mode clair — fallback premium : ivoire + accent menthe + or.
+  /// Mode clair — design system premium v2 "papier / sage / or".
   static const light = FaktTheme(
-    canvas: Color(0xFFF7F8FB),
-    surfaceLow: Color(0xFFEEF1F7),
-    surface: Color(0xFFFFFFFF),
-    surfaceHigh: Color(0xFFF1F4FA),
-    surfaceTop: Color(0xFFE2E8F2),
-    border: Color(0xFFE2E8F2),
-    borderStrong: Color(0xFFCBD5E1),
-    text: Color(0xFF0F172A),
-    textSoft: Color(0xFF334155),
-    muted: Color(0xFF64748B),
-    muted2: Color(0xFF94A3B8),
-    primary: Color(0xFF0E9F63),
+    canvas: Color(0xFFF8F6F0),
+    surfaceLow: Color(0xFFF1EEE5),
+    surface: Color(0xFFFCFAF4),
+    surfaceHigh: Color(0xFFFFFFFF),
+    surfaceTop: Color(0xFFFFFFFF),
+    border: Color(0xFFE5E0D3),
+    borderStrong: Color(0xFFDCD7C8),
+    text: Color(0xFF1A1E1F),
+    textSoft: Color(0xFF465059),
+    muted: Color(0xFF465059),
+    muted2: Color(0xFF7E878F),
+    primary: Color(0xFF2F5D3F),
     onPrimary: Color(0xFFFFFFFF),
-    success: Color(0xFF0E9F63),
-    info: Color(0xFF0284C7),
-    warning: Color(0xFFB45309),
-    danger: Color(0xFFDC2626),
-    premium: Color(0xFFB45309),
+    success: Color(0xFF6FAF85),
+    info: Color(0xFF5A8AAE),
+    warning: Color(0xFFC2873A),
+    danger: Color(0xFFA8412D),
+    premium: Color(0xFFB5894A),
     onPremium: Color(0xFFFFFFFF),
   );
 
@@ -332,18 +334,11 @@ ThemeData _buildTheme(Brightness brightness) {
     outlineVariant: border,
   );
 
-  final textTheme = _textTheme.apply(
-    bodyColor: textSoft,
-    displayColor: text,
-  ).copyWith(
-    headlineMedium: _textTheme.headlineMedium?.copyWith(color: text),
-    headlineSmall: _textTheme.headlineSmall?.copyWith(color: text),
-    titleLarge: _textTheme.titleLarge?.copyWith(color: text),
-    titleMedium: _textTheme.titleMedium?.copyWith(color: text),
-    titleSmall: _textTheme.titleSmall?.copyWith(color: textSoft),
-    labelLarge: _textTheme.labelLarge?.copyWith(color: text),
-    labelMedium: _textTheme.labelMedium?.copyWith(color: muted),
-    labelSmall: _textTheme.labelSmall?.copyWith(color: muted2),
+  final textTheme = _buildTextTheme(
+    text: text,
+    textSoft: textSoft,
+    muted: muted,
+    muted2: muted2,
   );
   return ThemeData(
     useMaterial3: true,
@@ -545,91 +540,103 @@ ThemeData _buildTheme(Brightness brightness) {
   );
 }
 
-const _textTheme = TextTheme(
-  displayLarge: TextStyle(
-    color: AppColors.text,
-    fontSize: 44,
-    height: 1.0,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -1.6,
-  ),
-  displayMedium: TextStyle(
-    color: AppColors.text,
-    fontSize: 36,
-    height: 1.04,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -1.0,
-  ),
-  displaySmall: TextStyle(
-    color: AppColors.text,
-    fontSize: 28,
-    height: 1.08,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -.5,
-  ),
-  headlineMedium: TextStyle(
-    color: AppColors.text,
-    fontSize: 24,
-    height: 1.16,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -.3,
-  ),
-  headlineSmall: TextStyle(
-    color: AppColors.text,
-    fontSize: 20,
-    height: 1.2,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -.15,
-  ),
-  titleLarge: TextStyle(
-    color: AppColors.text,
-    fontSize: 17,
-    height: 1.25,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -.2,
-  ),
-  titleMedium: TextStyle(
-    color: AppColors.text,
-    fontSize: 15,
-    height: 1.32,
-    fontWeight: FontWeight.w700,
-  ),
-  titleSmall: TextStyle(
-    color: AppColors.textSoft,
-    fontSize: 13.5,
-    height: 1.32,
-    fontWeight: FontWeight.w700,
-  ),
-  bodyLarge: TextStyle(
-    color: AppColors.textSoft,
-    fontSize: 15.5,
-    height: 1.55,
-  ),
-  bodyMedium: TextStyle(
-    color: AppColors.textSoft,
-    fontSize: 14,
-    height: 1.5,
-  ),
-  bodySmall: TextStyle(
-    color: AppColors.muted,
-    fontSize: 12.5,
-    height: 1.45,
-  ),
-  labelLarge: TextStyle(
-    color: AppColors.text,
-    fontSize: 13.5,
-    fontWeight: FontWeight.w800,
-  ),
-  labelMedium: TextStyle(
-    color: AppColors.muted,
-    fontSize: 11.5,
-    fontWeight: FontWeight.w800,
-    letterSpacing: .3,
-  ),
-  labelSmall: TextStyle(
-    color: AppColors.muted2,
-    fontSize: 11,
-    fontWeight: FontWeight.w800,
-    letterSpacing: .5,
-  ),
-);
+// Design system premium v2 : Fraunces pour les display/headline/titleLarge
+// (chiffres éditoriaux), Inter pour le reste (UI grotesk moderne).
+TextTheme _buildTextTheme({
+  required Color text,
+  required Color textSoft,
+  required Color muted,
+  required Color muted2,
+}) {
+  final inter = GoogleFonts.interTextTheme();
+  return TextTheme(
+    // Display : serif éditiorial monumental (chiffres, dates).
+    displayLarge: GoogleFonts.fraunces(
+      color: text,
+      fontSize: 124,
+      height: 0.9,
+      fontWeight: FontWeight.w500,
+      letterSpacing: -2.5,
+    ),
+    displayMedium: GoogleFonts.fraunces(
+      color: text,
+      fontSize: 88,
+      height: 0.95,
+      fontWeight: FontWeight.w500,
+      letterSpacing: -1.8,
+    ),
+    displaySmall: GoogleFonts.fraunces(
+      color: text,
+      fontSize: 56,
+      height: 1.0,
+      fontWeight: FontWeight.w500,
+      letterSpacing: -1.2,
+    ),
+    headlineMedium: GoogleFonts.fraunces(
+      color: text,
+      fontSize: 32,
+      height: 1.1,
+      fontWeight: FontWeight.w500,
+      letterSpacing: -.6,
+    ),
+    headlineSmall: GoogleFonts.fraunces(
+      color: text,
+      fontSize: 22,
+      height: 1.2,
+      fontWeight: FontWeight.w500,
+      letterSpacing: -.3,
+    ),
+    titleLarge: GoogleFonts.fraunces(
+      color: text,
+      fontSize: 19,
+      height: 1.25,
+      fontWeight: FontWeight.w500,
+      letterSpacing: -.2,
+    ),
+    // UI : Inter grotesk pour le reste.
+    titleMedium: inter.titleMedium?.copyWith(
+      color: text,
+      fontSize: 15,
+      height: 1.32,
+      fontWeight: FontWeight.w600,
+    ),
+    titleSmall: inter.titleSmall?.copyWith(
+      color: textSoft,
+      fontSize: 13.5,
+      height: 1.32,
+      fontWeight: FontWeight.w600,
+    ),
+    bodyLarge: inter.bodyLarge?.copyWith(
+      color: textSoft,
+      fontSize: 15.5,
+      height: 1.55,
+    ),
+    bodyMedium: inter.bodyMedium?.copyWith(
+      color: textSoft,
+      fontSize: 14,
+      height: 1.5,
+    ),
+    bodySmall: inter.bodySmall?.copyWith(
+      color: muted,
+      fontSize: 12.5,
+      height: 1.45,
+    ),
+    labelLarge: inter.labelLarge?.copyWith(
+      color: text,
+      fontSize: 13.5,
+      fontWeight: FontWeight.w600,
+    ),
+    labelMedium: inter.labelMedium?.copyWith(
+      color: muted,
+      fontSize: 11.5,
+      fontWeight: FontWeight.w600,
+      letterSpacing: .8,
+    ),
+    labelSmall: inter.labelSmall?.copyWith(
+      color: muted2,
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 1.2,
+    ),
+  );
+}
