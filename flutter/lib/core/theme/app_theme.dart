@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Fakt — design system premium v2 "éditorial financier".
@@ -86,6 +88,11 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     required this.danger,
     required this.premium,
     required this.onPremium,
+    this.space = const FaktSpacing(),
+    this.radii = const FaktRadii(),
+    this.motion = const FaktMotion(),
+    this.elevation = const FaktElevation(),
+    this.type = const FaktTypeScale(),
   });
 
   final Color canvas;
@@ -107,6 +114,13 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   final Color danger;
   final Color premium;
   final Color onPremium;
+
+  /// Tokens structurels — accessibles via `context.faktTheme.space.md`, etc.
+  final FaktSpacing space;
+  final FaktRadii radii;
+  final FaktMotion motion;
+  final FaktElevation elevation;
+  final FaktTypeScale type;
 
   /// Mode sombre — design system premium v2 "éditorial financier".
   /// Plus de néon fintech, palette sage / encre / or.
@@ -176,6 +190,11 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     Color? danger,
     Color? premium,
     Color? onPremium,
+    FaktSpacing? space,
+    FaktRadii? radii,
+    FaktMotion? motion,
+    FaktElevation? elevation,
+    FaktTypeScale? type,
   }) => FaktTheme(
     canvas: canvas ?? this.canvas,
     surfaceLow: surfaceLow ?? this.surfaceLow,
@@ -196,6 +215,11 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     danger: danger ?? this.danger,
     premium: premium ?? this.premium,
     onPremium: onPremium ?? this.onPremium,
+    space: space ?? this.space,
+    radii: radii ?? this.radii,
+    motion: motion ?? this.motion,
+    elevation: elevation ?? this.elevation,
+    type: type ?? this.type,
   );
 
   @override
@@ -221,6 +245,11 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
       danger: Color.lerp(danger, other.danger, t)!,
       premium: Color.lerp(premium, other.premium, t)!,
       onPremium: Color.lerp(onPremium, other.onPremium, t)!,
+      space: other.space,
+      radii: other.radii,
+      motion: other.motion,
+      elevation: other.elevation,
+      type: other.type,
     );
   }
 }

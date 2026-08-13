@@ -251,8 +251,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       tone: FaktSceneTone.calm,
                       showVisual: false,
                       minHeight: 0,
-                      radius: AppRadius.lg,
-                      padding: const EdgeInsets.all(AppSpace.lg),
+                      radius: theme.radii.lg,
+                      padding: EdgeInsets.all(theme.space.lg),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -265,7 +265,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               letterSpacing: 1.4,
                             ),
                           ),
-                          const SizedBox(height: AppSpace.sm),
+                          SizedBox(height: theme.space.sm),
                           Text(
                             'Ton historique, en un coup dœil',
                             style: Theme.of(context).textTheme.titleLarge,
@@ -475,7 +475,7 @@ class _HistoryBillCard extends StatelessWidget {
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     return Pressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
+      borderRadius: BorderRadius.circular(theme.radii.lg),
       child: FaktCard(
         padding: const EdgeInsets.all(14),
         child: LayoutBuilder(

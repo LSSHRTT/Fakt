@@ -453,7 +453,7 @@ class _ShellNavItem extends StatelessWidget {
       label: label,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(theme.radii.md),
         child: AnimatedContainer(
           duration: AppMotion.fast,
           curve: AppMotion.enter,
@@ -463,7 +463,7 @@ class _ShellNavItem extends StatelessWidget {
             color: selected
                 ? theme.primary.withValues(alpha: .12)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderRadius: BorderRadius.circular(theme.radii.md),
             boxShadow: selected
                 ? [
                     BoxShadow(
@@ -491,7 +491,7 @@ class _ShellNavItem extends StatelessWidget {
                             const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                         decoration: BoxDecoration(
                           color: theme.danger,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          borderRadius: BorderRadius.circular(theme.radii.pill),
                         ),
                         child: Text(
                           badge > 9 ? '9+' : '$badge',

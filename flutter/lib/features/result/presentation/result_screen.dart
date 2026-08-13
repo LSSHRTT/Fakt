@@ -637,7 +637,7 @@ class _ComparisonBars extends StatelessWidget {
           ),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.pill),
+              borderRadius: BorderRadius.circular(theme.radii.pill),
               child: Container(
                 height: 9,
                 color: theme.surfaceTop,

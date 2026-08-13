@@ -121,7 +121,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       FaktScene(
         tone: FaktSceneTone.calm,
         minHeight: 72,
-        radius: AppRadius.lg,
+        radius: theme.radii.lg,
         padding: const EdgeInsets.all(12),
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -156,7 +156,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     color: AppColors.accent2,
                     size: 40,
                   ),
-                  const SizedBox(height: AppSpace.sm),
+                  SizedBox(height: theme.space.sm),
                   details,
                 ],
               );
@@ -383,7 +383,7 @@ class _SettingsIcon extends StatelessWidget {
       height: 38,
       decoration: BoxDecoration(
         color: color.withValues(alpha: .11),
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderRadius: BorderRadius.circular(theme.radii.sm),
       ),
       child: Icon(icon, color: color, size: 20),
     );
