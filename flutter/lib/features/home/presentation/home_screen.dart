@@ -136,7 +136,7 @@ class HomeScreen extends StatelessWidget {
             FaktHeroNumber(value: '$savings', size: 96),
             const SizedBox(height: 8),
             Text(
-              '€ sur l’année · $bills factures analysées',
+              '€ sur l’année · $bills factures analysées',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: theme.muted,
                 letterSpacing: .2,

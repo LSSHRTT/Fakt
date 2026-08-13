@@ -25,6 +25,8 @@ void main() {
         SettingsScreen(onDeleteAccount: () async => deleted = true),
       );
 
+      await tester.ensureVisible(find.text('Supprimer mon compte'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Supprimer mon compte'));
       await tester.pumpAndSettle();
 
@@ -40,6 +42,8 @@ void main() {
       SettingsScreen(onDeleteAccount: () async => deleted = true),
     );
 
+    await tester.ensureVisible(find.text('Supprimer mon compte'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer mon compte'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Annuler'));
@@ -56,6 +60,8 @@ void main() {
       SettingsScreen(onDeleteAccount: () async => deleted = true),
     );
 
+    await tester.ensureVisible(find.text('Supprimer mon compte'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer mon compte'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer définitivement'));
@@ -71,6 +77,8 @@ void main() {
       SettingsScreen(onSignOut: () async => signedOut = true),
     );
 
+    await tester.ensureVisible(find.text('Se déconnecter'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Se déconnecter'));
     await tester.pumpAndSettle();
 
