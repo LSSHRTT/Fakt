@@ -266,8 +266,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ],
-        ],
-      ),
+        ),
+      ],
     ),
     );
   }

@@ -338,22 +338,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ListTile(
-              title: Text('Choisir l’apparence'),
-              subtitle: Text('Le changement est appliqué immédiatement.'),
-            ),
-            for (final mode in ThemeMode.values)
-              RadioListTile<ThemeMode>(
-                value: mode,
-                groupValue: _selectedTheme,
-                title: Text(_themeLabel(mode)),
-                onChanged: (value) => Navigator.of(sheetContext).pop(value),
+        child: RadioGroup<ThemeMode>(
+          groupValue: _selectedTheme,
+          onChanged: (value) => Navigator.of(sheetContext).pop(value),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(
+                title: Text('Choisir l’apparence'),
+                subtitle: Text('Le changement est appliqué immédiatement.'),
               ),
-            const SizedBox(height: 8),
-          ],
+              for (final mode in ThemeMode.values)
+                RadioListTile<ThemeMode>(
+                  value: mode,
+                  title: Text(_themeLabel(mode)),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );

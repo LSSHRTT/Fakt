@@ -60,8 +60,8 @@ void main() {
     expect(find.text('3'), findsOneWidget);
     // Bouton accessible via Semantics label.
     final bell = find.byWidgetPredicate(
-      (w) => w.widget is Semantics &&
-          (w.widget as Semantics).properties?.label == 'Surveillance des prix',
+      (w) => w is Semantics &&
+          w.properties.label == 'Surveillance des prix',
     );
     expect(bell, findsOneWidget);
     await tester.tap(bell);
