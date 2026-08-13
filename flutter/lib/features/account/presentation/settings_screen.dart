@@ -116,6 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     final tiles = <Widget>[
       const SizedBox(height: 12),
       FaktScene(
@@ -383,7 +384,7 @@ class _SettingsIcon extends StatelessWidget {
       height: 38,
       decoration: BoxDecoration(
         color: color.withValues(alpha: .11),
-        borderRadius: BorderRadius.circular(theme.radii.sm),
+        borderRadius: BorderRadius.circular(FaktRadii.sm),
       ),
       child: Icon(icon, color: color, size: 20),
     );

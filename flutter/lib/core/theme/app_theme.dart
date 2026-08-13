@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'tokens.dart';
+
+export 'tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Fakt — design system premium v2 "éditorial financier".
