@@ -97,7 +97,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         subtitle:
                             'MyFakt relie tes factures, les prix du marché et les prochaines actions dans une vue claire.',
                         icon: Icons.receipt_long_rounded,
-                        trailing: BobbingMascot(size: 84),
+                        trailing: FaktGlyphBadge(
+                          size: 84,
+                          icon: Icons.lock_open_rounded,
+                        ),
                         footer: FaktSignalRail(
                           labels: ['Facture', 'Lecture', 'Marché', 'Action'],
                           active: 3,

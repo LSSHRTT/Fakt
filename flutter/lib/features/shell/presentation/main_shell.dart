@@ -27,8 +27,8 @@ import '../../premium/presentation/paywall_screen.dart';
 import '../../price_watch/data/price_alerts_repository.dart';
 import '../../price_watch/presentation/budget_screen.dart';
 
-/// Coque principale : les destinations sont visibles en bas et l'action Scan
-/// reste au centre, toujours disponible et immédiatement compréhensible.
+/// Coque principale : destinations en bas, action Scan au centre.
+/// Tab bar en verre fumé sur canvas sombre, action scan en FAB menthe glow.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -251,23 +251,89 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
+    final compact = MediaQuery.sizeOf(context).width < 360;
     return Scaffold(
+      backgroundColor: theme.canvas,
+      extendBody: true,
       body: IndexedStack(index: _selectedIndex, children: _tabs()),
-      floatingActionButton: _ScanButton(onPressed: () {
-        _openScan();
-      }),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: _ScanButton(
+          compact: compact,
+          onPressed: () {
+            _openScan();
+          },
+        ),
+      ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: BottomAppBar(
-        color: theme.surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 12,
-        shadowColor: Colors.black.withValues(alpha: .16),
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8,
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 66,
+      bottomNavigationBar: _ShellBar(
+        compact: compact,
+        selectedIndex: _selectedIndex,
+        onTabSelected: _selectTab,
+        alertCount: _alertCount,
+        onProfile: _openSettings,
+        notchWidth: compact ? 92 : 108,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            _openScan();
+          },
+          child: SizedBox(width: compact ? 92 : 108, height: 72),
+        ),
+      ),
+    );
+  }
+}
+
+/// Barre d'onglets en verre fumé : surface élevée, bord hairline, ombre douce.
+/// Le notch central laisse la place au bouton scan.
+class _ShellBar extends StatelessWidget {
+  const _ShellBar({
+    required this.compact,
+    required this.selectedIndex,
+    required this.onTabSelected,
+    required this.alertCount,
+    required this.onProfile,
+    required this.notchWidth,
+    required this.child,
+  });
+
+  final bool compact;
+  final int selectedIndex;
+  final ValueChanged<int> onTabSelected;
+  final int alertCount;
+  final VoidCallback onProfile;
+  final double notchWidth;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        child: Container(
+          height: 72,
+          decoration: BoxDecoration(
+            color: theme.surfaceHigh.withValues(alpha: .94),
+            borderRadius: BorderRadius.circular(AppRadius.xxl),
+            border: Border.all(color: theme.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: .45),
+                blurRadius: 30,
+                offset: const Offset(0, 14),
+              ),
+              BoxShadow(
+                color: theme.primary.withValues(alpha: .05),
+                blurRadius: 36,
+                spreadRadius: -6,
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.xxl),
             child: Row(
               children: [
                 Expanded(
@@ -275,8 +341,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     icon: Icons.home_outlined,
                     activeIcon: Icons.home_rounded,
                     label: 'Accueil',
-                    selected: _selectedIndex == 0,
-                    onTap: () => _selectTab(0),
+                    selected: selectedIndex == 0,
+                    onTap: () => onTabSelected(0),
                   ),
                 ),
                 Expanded(
@@ -284,18 +350,19 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     icon: Icons.account_balance_wallet_outlined,
                     activeIcon: Icons.account_balance_wallet_rounded,
                     label: 'Budget',
-                    selected: _selectedIndex == 1,
-                    onTap: () => _selectTab(1),
+                    selected: selectedIndex == 1,
+                    badge: alertCount,
+                    onTap: () => onTabSelected(1),
                   ),
                 ),
-                const SizedBox(width: 76),
+                SizedBox(width: notchWidth),
                 Expanded(
                   child: _ShellNavItem(
                     icon: Icons.receipt_long_outlined,
                     activeIcon: Icons.receipt_long_rounded,
                     label: 'Factures',
-                    selected: _selectedIndex == 2,
-                    onTap: () => _selectTab(2),
+                    selected: selectedIndex == 2,
+                    onTap: () => onTabSelected(2),
                   ),
                 ),
                 Expanded(
@@ -304,7 +371,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     activeIcon: Icons.person_rounded,
                     label: 'Profil',
                     selected: false,
-                    onTap: _openSettings,
+                    onTap: onProfile,
                   ),
                 ),
               ],
@@ -317,8 +384,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 }
 
 class _ScanButton extends StatelessWidget {
-  const _ScanButton({required this.onPressed});
+  const _ScanButton({required this.onPressed, required this.compact});
   final VoidCallback onPressed;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -326,18 +394,50 @@ class _ScanButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Scanner une facture',
-      child: SizedBox(
-        width: 64,
+      child: Container(
+        width: compact ? 88 : 104,
         height: 64,
-        child: FloatingActionButton(
-          heroTag: 'main-scan-button',
-          tooltip: 'Scanner une facture',
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          boxShadow: [
+            BoxShadow(
+              color: theme.primary.withValues(alpha: .55),
+              blurRadius: 26,
+              spreadRadius: -2,
+              offset: const Offset(0, 6),
+            ),
+            BoxShadow(
+              color: theme.primary.withValues(alpha: .35),
+              blurRadius: 60,
+              spreadRadius: 4,
+            ),
+          ],
+        ),
+        child: FilledButton(
           onPressed: onPressed,
-          backgroundColor: theme.primary,
-          foregroundColor: theme.onPrimary,
-          elevation: 6,
-          shape: const CircleBorder(),
-          child: const Icon(Icons.document_scanner_outlined, size: 27),
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.primary,
+            foregroundColor: theme.onPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            shape: const StadiumBorder(),
+            elevation: 0,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.document_scanner_outlined, size: 22),
+              const SizedBox(width: 6),
+              Text(
+                'Scan',
+                style: TextStyle(
+                  color: theme.onPrimary,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 15,
+                  letterSpacing: -.1,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -372,8 +472,26 @@ class _ShellNavItem extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
+        child: AnimatedContainer(
+          duration: AppMotion.fast,
+          curve: AppMotion.enter,
+          margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          decoration: BoxDecoration(
+            color: selected
+                ? theme.primary.withValues(alpha: .12)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: theme.primary.withValues(alpha: .35),
+                      blurRadius: 16,
+                      spreadRadius: -4,
+                    ),
+                  ]
+                : const [],
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -387,7 +505,8 @@ class _ShellNavItem extends StatelessWidget {
                       top: -5,
                       child: Container(
                         constraints: const BoxConstraints(minWidth: 16),
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                         decoration: BoxDecoration(
                           color: theme.danger,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -395,8 +514,8 @@ class _ShellNavItem extends StatelessWidget {
                         child: Text(
                           badge > 9 ? '9+' : '$badge',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: theme.onPrimary,
+                          style: const TextStyle(
+                            color: Colors.white,
                             fontSize: 9,
                             fontWeight: FontWeight.w900,
                           ),

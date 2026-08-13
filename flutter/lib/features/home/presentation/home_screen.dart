@@ -8,9 +8,8 @@ import '../../../core/widgets/pressable.dart';
 import '../data/dashboard_repository.dart';
 
 /// Accueil de Fakt : une seule décision visible à la fois, scanner puis agir.
-/// `embedded` permet au shell de fournir la navigation basse sans empiler deux
-/// Scaffold, tandis que les tests et les deep-links peuvent encore afficher
-/// l'écran seul.
+/// `embedded` permet au shell de fournir la navigation basse sans empiler
+/// deux Scaffold.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
@@ -88,52 +87,27 @@ class HomeScreen extends StatelessWidget {
     final bills = summary?.billCount ?? 0;
     final firstName = summary?.firstName;
     return FaktBackground(
+      tone: FaktBackgroundTone.brand,
       child: RefreshIndicator(
         onRefresh: onRefresh ?? () async {},
         color: theme.primary,
         backgroundColor: theme.surface,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(20, 8, 20, embedded ? 128 : 32),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, embedded ? 124 : 32),
           children: [
-            Text(
-              firstName == null ? 'Bonjour.' : 'Bonjour $firstName.',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Une photo suffit pour savoir où tu peux payer moins.',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _StatusChip(
-                  icon: Icons.verified_user_outlined,
-                  label: loyaltyLabel(loyaltyDays),
-                  color: theme.primary,
-                ),
-                if (streak >= 2)
-                  _StatusChip(
-                    icon: Icons.local_fire_department_rounded,
-                    label: streakLabel(streak),
-                    color: theme.premium,
-                  ),
-                if (!isPremium && scansLeft >= 0)
-                  _StatusChip(
-                    icon: scansLeft == 0
-                        ? Icons.lock_outline_rounded
-                        : Icons.bolt_rounded,
-                    label: scansLeft == 0
-                        ? 'Quota atteint'
-                        : '$scansLeft scan${scansLeft > 1 ? 's' : ''} restant${scansLeft > 1 ? 's' : ''}',
-                    color: scansLeft == 0 ? theme.premium : theme.muted,
-                  ),
-              ],
+            _HomeGreeting(
+              firstName: firstName,
+              onScan: onScan,
             ),
             const SizedBox(height: 18),
+            _StatusRail(
+              loyaltyDays: loyaltyDays,
+              streak: streak,
+              scansLeft: scansLeft,
+              isPremium: isPremium,
+            ),
+            const SizedBox(height: 16),
             if (summary == null)
               const _SavingsLoadingCard()
             else
@@ -143,7 +117,11 @@ class HomeScreen extends StatelessWidget {
                 onShare: onShare,
                 onScan: onScan,
               ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
+            _QuickActionRow(
+              onScan: onScan,
+              onAlerts: onAlerts,
+            ),
             const SizedBox(height: 24),
             if (!isPremium && (savings > 0 || scansLeft == 0))
               _PremiumCard(
@@ -165,8 +143,219 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+class _HomeGreeting extends StatelessWidget {
+  const _HomeGreeting({
+    required this.firstName,
+    required this.onScan,
+  });
+
+  final String? firstName;
+  final VoidCallback onScan;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'TABLEAU DE BORD',
+                style: TextStyle(
+                  color: theme.primary,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.6,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                firstName == null ? 'Bonjour.' : 'Bonjour $firstName.',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Repère une économie en quelques secondes.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Semantics(
+          button: true,
+          label: 'Scanner une facture',
+          child: IconButton(
+            tooltip: 'Scanner une facture',
+            onPressed: onScan,
+            icon: const Icon(Icons.document_scanner_outlined, size: 22),
+            style: IconButton.styleFrom(
+              backgroundColor: theme.primary,
+              foregroundColor: theme.onPrimary,
+              minimumSize: const Size(48, 48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatusRail extends StatelessWidget {
+  const _StatusRail({
+    required this.loyaltyDays,
+    required this.streak,
+    required this.scansLeft,
+    required this.isPremium,
+  });
+
+  final int loyaltyDays;
+  final int streak;
+  final int scansLeft;
+  final bool isPremium;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    final items = <Widget>[
+      _StatusChip(
+        icon: Icons.verified_user_outlined,
+        label: loyaltyLabel(loyaltyDays),
+        color: theme.primary,
+      ),
+      if (streak >= 2)
+        _StatusChip(
+          icon: Icons.local_fire_department_rounded,
+          label: streakLabel(streak),
+          color: theme.premium,
+        ),
+      if (!isPremium && scansLeft >= 0)
+        _StatusChip(
+          icon: scansLeft == 0
+              ? Icons.lock_outline_rounded
+              : Icons.bolt_rounded,
+          label: scansLeft == 0
+              ? 'Quota atteint'
+              : '$scansLeft scan${scansLeft > 1 ? 's' : ''} restant${scansLeft > 1 ? 's' : ''}',
+          color: scansLeft == 0 ? theme.premium : theme.muted,
+        ),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            items[i],
+            if (i != items.length - 1) const SizedBox(width: 8),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickActionRow extends StatelessWidget {
+  const _QuickActionRow({required this.onScan, required this.onAlerts});
+
+  final VoidCallback onScan;
+  final VoidCallback? onAlerts;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _QuickAction(
+            icon: Icons.document_scanner_outlined,
+            label: 'Nouveau scan',
+            onTap: onScan,
+          ),
+        ),
+        if (onAlerts != null) ...[
+          const SizedBox(width: 10),
+          Expanded(
+            child: _QuickAction(
+              icon: Icons.notifications_none_rounded,
+              label: 'Mes alertes',
+              onTap: onAlerts,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({required this.icon, required this.label, this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      child: Material(
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Container(
+            height: 58,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: theme.border),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, color: theme.primary, size: 19),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: theme.text,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: theme.muted,
+                  size: 13,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.icon, required this.label, required this.color});
+  const _StatusChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
 
   final IconData icon;
   final String label;
@@ -178,9 +367,9 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .11),
+        color: color.withValues(alpha: .14),
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: color.withValues(alpha: .24)),
+        border: Border.all(color: color.withValues(alpha: .3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -212,7 +401,7 @@ class _SavingsLoadingCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: theme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
         border: Border.all(color: theme.border),
       ),
       child: Column(
@@ -225,8 +414,18 @@ class _SavingsLoadingCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: theme.primary.withValues(alpha: .12),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      theme.primary.withValues(alpha: .25),
+                      theme.primary.withValues(alpha: .04),
+                    ],
+                  ),
                   borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(
+                    color: theme.primary.withValues(alpha: .35),
+                  ),
                 ),
                 child: Icon(Icons.savings_outlined, color: theme.primary),
               ),
@@ -284,7 +483,7 @@ class _NextActionCard extends StatelessWidget {
     final firstScan = bills == 0;
     return FaktCard(
       tone: FaktCardTone.brand,
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+      padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -311,7 +510,10 @@ class _NextActionCard extends StatelessWidget {
           FaktButton(
             onPressed: onScan,
             icon: Icons.document_scanner_outlined,
-            label: firstScan ? 'Scanner ma première facture' : 'Scanner une autre facture',
+            label: firstScan
+                ? 'Scanner ma première facture'
+                : 'Scanner une autre facture',
+            tone: FaktButtonTone.primary,
           ),
         ],
       ),
@@ -342,129 +544,153 @@ class _SavingsHero extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [theme.surfaceHigh, theme.surface],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
+          colors: [
+            theme.primary.withValues(alpha: .18),
+            theme.surface,
+            theme.surface,
+          ],
         ),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: theme.primary.withValues(alpha: .30)),
-        boxShadow: AppShadows.glow(theme.primary, strength: .10),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -35,
-            top: -42,
-            child: Container(
-              width: 140,
-              height: 140,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: theme.primary.withValues(alpha: .09),
-              ),
-            ),
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
+        border: Border.all(color: theme.primary.withValues(alpha: .5)),
+        boxShadow: [
+          BoxShadow(
+            color: theme.primary.withValues(alpha: .25),
+            blurRadius: 36,
+            spreadRadius: -8,
+            offset: const Offset(0, 16),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Text(
-                      'TON POTENTIEL D’ÉCONOMIE',
-                      style: TextStyle(
-                        color: theme.primary,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                    const Spacer(),
-                    Icon(Icons.auto_graph_rounded, color: theme.primary, size: 20),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      '$savings €',
-                      style: TextStyle(
-                        color: theme.text,
-                        fontSize: 42,
-                        height: 1,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -1.8,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text('/ an', style: Theme.of(context).textTheme.bodyMedium),
-                  ],
-                ),
-                const SizedBox(height: 6),
                 Text(
-                  bills == 0
-                      ? 'Scanne ta première facture pour obtenir un verdict concret.'
-                      : '$bills facture${bills > 1 ? 's' : ''} analysée${bills > 1 ? 's' : ''} · estimation basée sur tes données',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 14),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 5,
-                    backgroundColor: theme.surfaceTop,
-                    valueColor: AlwaysStoppedAnimation(theme.primary),
+                  'ÉCONOMIE DÉTECTÉE',
+                  style: TextStyle(
+                    color: theme.primary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.4,
                   ),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: onScan,
-                        icon: const Icon(Icons.document_scanner_outlined, size: 18),
-                        label: const Text('Scanner maintenant'),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(46),
-                        ),
-                      ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.primary.withValues(alpha: .16),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Icon(
+                    Icons.auto_graph_rounded,
+                    color: theme.primary,
+                    size: 17,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  '$savings €',
+                  style: TextStyle(
+                    color: theme.text,
+                    fontSize: 44,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -1.8,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '/ an',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: theme.muted,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              bills == 0
+                  ? 'Scanne ta première facture pour obtenir un verdict concret.'
+                  : '$bills facture${bills > 1 ? 's' : ''} analysée${bills > 1 ? 's' : ''} · estimation basée sur tes données',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 5,
+                backgroundColor: theme.surfaceTop,
+                valueColor: AlwaysStoppedAnimation(theme.primary),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onScan,
+                    icon: const Icon(Icons.document_scanner_outlined, size: 18),
+                    label: const Text('Scanner maintenant'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: theme.primary,
+                      foregroundColor: theme.onPrimary,
+                      minimumSize: const Size.fromHeight(46),
                     ),
-                    if (savings > 0 && onShare != null) ...[
-                      const SizedBox(width: 8),
-                      IconButton.filledTonal(
-                        tooltip: 'Partager mes économies',
-                        onPressed: onShare,
-                        icon: const Icon(Icons.ios_share_rounded, size: 18),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
                 if (savings > 0 && onShare != null) ...[
-                  const SizedBox(height: 10),
-                  InkWell(
-                    onTap: onShare,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Text(
-                        'Partager mes économies',
-                        style: TextStyle(
-                          color: theme.textSoft,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Partager mes économies',
+                    onPressed: onShare,
+                    icon: const Icon(Icons.ios_share_rounded, size: 18),
+                    style: IconButton.styleFrom(
+                      backgroundColor: theme.surfaceHigh,
+                      foregroundColor: theme.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                     ),
                   ),
                 ],
               ],
             ),
-          ),
-        ],
+            if (savings > 0 && onShare != null) ...[
+              const SizedBox(height: 10),
+              InkWell(
+                onTap: onShare,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Text(
+                    'Partager mes économies',
+                    style: TextStyle(
+                      color: theme.primary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -480,18 +706,28 @@ class _PremiumCard extends StatelessWidget {
     final theme = context.faktTheme;
     return Pressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
+      borderRadius: BorderRadius.circular(AppRadius.xxl),
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [theme.premium.withValues(alpha: .28), theme.surfaceHigh],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
+            colors: [
+              theme.premium.withValues(alpha: .22),
+              theme.surface,
+            ],
           ),
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          border: Border.all(color: theme.premium.withValues(alpha: .42)),
-          boxShadow: AppShadows.glow(theme.premium, strength: .08),
+          borderRadius: BorderRadius.circular(AppRadius.xxl),
+          border: Border.all(color: theme.premium.withValues(alpha: .55)),
+          boxShadow: [
+            BoxShadow(
+              color: theme.premium.withValues(alpha: .25),
+              blurRadius: 30,
+              spreadRadius: -6,
+              offset: const Offset(0, 14),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -499,17 +735,29 @@ class _PremiumCard extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: theme.premium.withValues(alpha: .20),
+                color: theme.premium.withValues(alpha: .16),
                 borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(
+                  color: theme.premium.withValues(alpha: .35),
+                ),
               ),
-              child: Icon(Icons.workspace_premium_rounded, color: theme.premium, size: 25),
+              child: Icon(
+                Icons.workspace_premium_rounded,
+                color: theme.premium,
+                size: 25,
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Passe en mode automatique', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'Passe en mode automatique',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                   const SizedBox(height: 3),
                   Text(
                     savings > 0
@@ -536,24 +784,30 @@ class _ActivePremiumCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     return FaktCard(
-      tone: FaktCardTone.brand,
+      tone: FaktCardTone.premium,
       padding: const EdgeInsets.all(16),
       onTap: onTap,
       child: Row(
         children: [
-          Icon(Icons.verified_rounded, color: theme.primary, size: 24),
+          Icon(Icons.verified_rounded, color: theme.premium, size: 24),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Premium est actif', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  'Premium est actif',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: 2),
-                Text('Tout est débloqué. Continue à surveiller tes contrats.', style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  'Tout est débloqué. Continue à surveiller tes contrats.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),
-          Icon(Icons.chevron_right_rounded, color: theme.primary),
+          Icon(Icons.chevron_right_rounded, color: theme.premium),
         ],
       ),
     );

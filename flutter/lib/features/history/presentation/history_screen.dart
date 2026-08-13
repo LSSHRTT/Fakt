@@ -356,7 +356,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const BobbingMascot(size: 96),
+                                const FaktGlyphBadge(
+                                  size: 96,
+                                  icon: Icons.receipt_long_rounded,
+                                ),
                                 const SizedBox(height: 16),
                                 Text(
                                   noMatch
@@ -540,10 +543,7 @@ class _HistoryBillCard extends StatelessWidget {
                             color: theme.surface,
                             width: 2,
                           ),
-                          boxShadow: AppShadows.glow(
-                            AppColors.accent,
-                            strength: .2,
-                          ),
+                          boxShadow: const [],
                         ),
                       ),
                     ),

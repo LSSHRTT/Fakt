@@ -297,7 +297,9 @@ class _ScanScreenState extends State<ScanScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 6),
-        const Center(child: FaktMascot(size: 84)),
+        const Center(
+          child: FaktGlyphBadge(size: 84, icon: Icons.document_scanner_rounded),
+        ),
         const SizedBox(height: 16),
         Text(
           'Ajouter une facture',
@@ -375,9 +377,10 @@ class _ScanScreenState extends State<ScanScreen> {
             FaktStepIndicator(
               labels: const ['Prépare', 'Envoie', 'Analyse', 'Décide'],
               current: _currentStep,
+              color: context.faktTheme.primary,
             ),
             const SizedBox(height: 22),
-            const Center(child: _AnalyzingMascot()),
+            const Center(child: _AnalyzingVisual()),
             const SizedBox(height: 10),
             Text(
               'On transforme les lignes en réponse claire',
@@ -411,8 +414,8 @@ class _ScanScreenState extends State<ScanScreen> {
                   _status,
                   key: ValueKey(_status),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.accent,
+                  style: TextStyle(
+                    color: context.faktTheme.primary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -560,10 +563,11 @@ class _ScanTrust extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: AppColors.muted, size: 14),
+        Icon(icon, color: theme.muted, size: 14),
         const SizedBox(width: 5),
         Text(label, style: Theme.of(context).textTheme.bodySmall),
       ],
@@ -571,15 +575,15 @@ class _ScanTrust extends StatelessWidget {
   }
 }
 
-/// Mascotte entourée d'un halo qui pulse pendant l'analyse — remplace le
-/// spinner nu par une attente « vivante » et rassurante.
-class _AnalyzingMascot extends StatefulWidget {
-  const _AnalyzingMascot();
+/// Halo animé autour d'un glyphe financier premium — remplace la mascotte
+/// disparue par une attente « vivante » et cohéente avec le language sombre.
+class _AnalyzingVisual extends StatefulWidget {
+  const _AnalyzingVisual();
   @override
-  State<_AnalyzingMascot> createState() => _AnalyzingMascotState();
+  State<_AnalyzingVisual> createState() => _AnalyzingVisualState();
 }
 
-class _AnalyzingMascotState extends State<_AnalyzingMascot>
+class _AnalyzingVisualState extends State<_AnalyzingVisual>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
@@ -624,13 +628,14 @@ class _AnalyzingMascotState extends State<_AnalyzingMascot>
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     if (reduceMotion) {
-      return const SizedBox(
+      return SizedBox(
         width: 160,
         height: 160,
-        child: Center(child: FaktMascot(size: 112)),
+        child: Center(child: FaktGlyphBadge(size: 112, icon: Icons.euro_rounded)),
       );
     }
     return SizedBox(
@@ -640,7 +645,43 @@ class _AnalyzingMascotState extends State<_AnalyzingMascot>
         animation: _c,
         builder: (_, __) => Stack(
           alignment: Alignment.center,
-          children: [_ring(0), _ring(0.5), const BobbingMascot(size: 112)],
+          children: [
+            _ring(0),
+            _ring(0.5),
+            Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    theme.primary.withValues(alpha: .35),
+                    theme.surface,
+                  ],
+                ),
+                border: Border.all(color: theme.primary.withValues(alpha: .55)),
+                boxShadow: [
+                  BoxShadow(
+                    color: theme.primary.withValues(alpha: .35),
+                    blurRadius: 40,
+                    spreadRadius: 4,
+                  ),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '€',
+                style: TextStyle(
+                  color: theme.primary,
+                  fontSize: 56,
+                  fontWeight: FontWeight.w900,
+                  height: 1,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

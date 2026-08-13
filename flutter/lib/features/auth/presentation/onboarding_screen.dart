@@ -72,7 +72,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             'Ton code postal connecte la facture aux références locales pertinentes, sans demander ton adresse.',
                         icon: Icons.location_searching_rounded,
                         tone: FaktSceneTone.calm,
-                        trailing: BobbingMascot(size: 82),
+                        trailing: FaktGlyphBadge(
+                          size: 82,
+                          icon: Icons.location_on_rounded,
+                        ),
                         footer: FaktSignalRail(
                           labels: ['Région', 'Tarifs', 'Comparaison'],
                           active: 0,

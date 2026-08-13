@@ -135,7 +135,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     final content = FaktBackground(
-        accent: AppColors.accent2,
+        tone: FaktBackgroundTone.calm,
         child: RefreshIndicator(
           onRefresh: _refresh,
           color: theme.primary,

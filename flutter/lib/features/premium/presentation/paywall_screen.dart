@@ -169,7 +169,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
       icon: Icons.auto_awesome_rounded,
       tone: FaktSceneTone.premium,
       showVisual: false,
-      trailing: const FaktMascot(size: 72),
+      trailing: const FaktGlyphBadge(
+        size: 72,
+        icon: Icons.workspace_premium_rounded,
+      ),
       footer: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -374,7 +377,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
           ),
           borderRadius: BorderRadius.circular(AppRadius.lg),
           boxShadow: active
-              ? AppShadows.glow(theme.premium, strength: .16)
+              ? AppShadows.subtle
               : const [],
         ),
         child: Column(

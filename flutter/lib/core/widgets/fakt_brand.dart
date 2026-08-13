@@ -1,25 +1,25 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// Marque Fakt dessinée en CustomPaint (pas d'asset, pas de dépendance SVG).
-/// Le « € » passe par TextPainter -> rendu correct de la police.
+/// Le « € » passe par TextPainter → rendu correct de la police.
 
 void _glyph(
   Canvas canvas,
   String t,
   Offset center,
   double fontSize,
-  Color color,
-) {
+  Color color, {
+  FontWeight weight = FontWeight.w800,
+}) {
   final tp = TextPainter(
     text: TextSpan(
       text: t,
       style: TextStyle(
         color: color,
         fontSize: fontSize,
-        fontWeight: FontWeight.w800,
+        fontWeight: weight,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
     ),
     textDirection: TextDirection.ltr,
@@ -27,279 +27,96 @@ void _glyph(
   tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
 }
 
-/// Logo : loupe + € sur carré arrondi menthe (scan + argent).
+/// Logo Fakt : carré à coin arrondi (menthe), trace monnaie stylisée et
+/// glyphe € centré. Conçu pour fonctionner aussi bien sur fond sombre
+/// (mode par défaut) que sur le fond clair du fallback.
 class FaktLogo extends StatelessWidget {
   final double size;
-  const FaktLogo({super.key, this.size = 72});
+  final bool filled;
+  const FaktLogo({super.key, this.size = 40, this.filled = true});
   @override
   Widget build(BuildContext context) => CustomPaint(
         size: Size.square(size),
-        painter: _LogoPainter(context.faktTheme.primary),
+        painter: _LogoPainter(
+          fillColor: filled
+              ? context.faktTheme.primary
+              : Colors.transparent,
+          inkColor: filled
+              ? context.faktTheme.onPrimary
+              : context.faktTheme.primary,
+          borderColor: context.faktTheme.primary,
+        ),
       );
 }
 
 class _LogoPainter extends CustomPainter {
-  _LogoPainter(this.color);
+  _LogoPainter({
+    required this.fillColor,
+    required this.inkColor,
+    required this.borderColor,
+  });
 
-  final Color color;
-  static const _dark = Color(0xFF04130C);
+  final Color fillColor;
+  final Color inkColor;
+  final Color borderColor;
+
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width;
+    final r = RRect.fromRectAndRadius(
+      Rect.fromLTWH(s * .08, s * .08, s * .84, s * .84),
+      Radius.circular(s * .22),
+    );
+    if (fillColor != Colors.transparent) {
+      canvas.drawRRect(r, Paint()..color = fillColor);
+    }
     canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(s * .04, s * .04, s * .92, s * .92),
-        Radius.circular(s * .26),
-      ),
-      Paint()..color = color,
-    );
-    final lens = Offset(s * .44, s * .44);
-    canvas.drawCircle(
-      lens,
-      s * .21,
+      r,
       Paint()
-        ..color = _dark
         ..style = PaintingStyle.stroke
-        ..strokeWidth = s * .07,
+        ..strokeWidth = s * (fillColor == Colors.transparent ? .12 : .04)
+        ..color = borderColor.withValues(
+          alpha: fillColor == Colors.transparent ? 1 : .35,
+        ),
     );
-    canvas.drawLine(
-      Offset(s * .59, s * .59),
-      Offset(s * .79, s * .79),
-      Paint()
-        ..color = _dark
-        ..strokeWidth = s * .09
-        ..strokeCap = StrokeCap.round,
-    );
-    _glyph(canvas, '€', lens, s * .26, _dark);
+
+    // Trois barres monétaires stylisées à gauche (signal « finance »).
+    final bars = <double>[.36, .28, .42];
+    final barLeft = s * .20;
+    final barTop = s * .34;
+    final barH = s * .04;
+    for (var i = 0; i < bars.length; i++) {
+      final w = s * bars[i];
+      final y = barTop + i * (barH + s * .03);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(barLeft, y, w, barH),
+          Radius.circular(barH / 2),
+        ),
+        Paint()..color = inkColor.withValues(alpha: .82),
+      );
+    }
+
+    // Glyphe €.
+    _glyph(canvas, '€', Offset(s * .68, s * .5), s * .32, inkColor);
   }
 
   @override
   bool shouldRepaint(covariant _LogoPainter oldDelegate) =>
-      oldDelegate.color != color;
+      oldDelegate.fillColor != fillColor ||
+      oldDelegate.inkColor != inkColor ||
+      oldDelegate.borderColor != borderColor;
 }
 
-/// Mascotte : petit personnage menthe à ventre « € ».
-class FaktMascot extends StatelessWidget {
-  final double size;
-  const FaktMascot({super.key, this.size = 108});
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-        size: Size.square(size),
-        painter: _MascotPainter(context.faktTheme.primary),
-      );
-}
-
-class _MascotPainter extends CustomPainter {
-  _MascotPainter(this.bodyColor);
-
-  final Color bodyColor;
-  static const _dark = Color(0xFF0E1116);
-  static const _cheek = Color(0xFFFF8AA0);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width;
-    double u(double v) => v / 120 * s; // repère 0..120
-
-    // Ombre portée.
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(u(60), u(113)),
-        width: u(54),
-        height: u(10),
-      ),
-      Paint()..color = Colors.black.withValues(alpha: .15),
-    );
-
-    // Pousse : l'épargne qui grandit (tige + 2 feuilles).
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(u(58), u(20), u(4), u(11)),
-        Radius.circular(u(2)),
-      ),
-      Paint()..color = const Color(0xFF1F9D76),
-    );
-    final leafL = Path()
-      ..moveTo(u(60), u(24))
-      ..cubicTo(u(60), u(14), u(52), u(9), u(44), u(11))
-      ..cubicTo(u(45), u(21), u(52), u(25), u(60), u(25))
-      ..close();
-    canvas.drawPath(leafL, Paint()..color = const Color(0xFF9BE7C6));
-    final leafR = Path()
-      ..moveTo(u(60), u(24))
-      ..cubicTo(u(60), u(15), u(68), u(11), u(76), u(13))
-      ..cubicTo(u(75), u(22), u(68), u(25), u(60), u(25))
-      ..close();
-    canvas.drawPath(leafR, Paint()..color = const Color(0xFF7ED9B4));
-
-    // Petits bras (ovales légèrement inclinés).
-    final arm = Paint()..color = const Color(0xFF23A87D);
-    void drawArm(double cx, double cy, double deg) {
-      canvas.save();
-      canvas.translate(u(cx), u(cy));
-      canvas.rotate(deg * math.pi / 180);
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset.zero, width: u(16), height: u(22)),
-        arm,
-      );
-      canvas.restore();
-    }
-
-    drawArm(21, 69, 20);
-    drawArm(99, 69, -20);
-
-    // Corps tout rond.
-    final body = Path()
-      ..moveTo(u(60), u(27))
-      ..cubicTo(u(87), u(27), u(99), u(46), u(99), u(65))
-      ..cubicTo(u(99), u(91), u(83), u(105), u(60), u(105))
-      ..cubicTo(u(37), u(105), u(21), u(91), u(21), u(65))
-      ..cubicTo(u(21), u(46), u(33), u(27), u(60), u(27))
-      ..close();
-    canvas.drawPath(body, Paint()..color = bodyColor);
-
-    // Ventre clair.
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(u(60), u(73)),
-        width: u(50),
-        height: u(46),
-      ),
-      Paint()..color = const Color(0xFFEAFFF6),
-    );
-
-    // Sourcils mignons.
-    final brow = Paint()
-      ..color = _dark
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = u(2.4)
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(
-      Path()
-        ..moveTo(u(40), u(45))
-        ..quadraticBezierTo(u(47), u(41), u(53), u(44.5)),
-      brow,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(u(67), u(44.5))
-        ..quadraticBezierTo(u(73), u(41), u(80), u(45)),
-      brow,
-    );
-
-    // Grands yeux pétillants.
-    final eye = Paint()..color = _dark;
-    canvas.drawCircle(Offset(u(47), u(56)), u(9), eye);
-    canvas.drawCircle(Offset(u(73), u(56)), u(9), eye);
-    final hi = Paint()..color = Colors.white;
-    canvas.drawCircle(Offset(u(50), u(52.5)), u(3), hi);
-    canvas.drawCircle(Offset(u(76), u(52.5)), u(3), hi);
-    final hi2 = Paint()..color = Colors.white.withValues(alpha: .85);
-    canvas.drawCircle(Offset(u(44), u(59)), u(1.5), hi2);
-    canvas.drawCircle(Offset(u(70), u(59)), u(1.5), hi2);
-
-    // Grosses joues roses.
-    final cheek = Paint()..color = _cheek.withValues(alpha: .55);
-    canvas.drawCircle(Offset(u(35), u(66)), u(6), cheek);
-    canvas.drawCircle(Offset(u(85), u(66)), u(6), cheek);
-
-    // Sourire ouvert tout content + langue.
-    final mouth = Path()
-      ..moveTo(u(52), u(65))
-      ..quadraticBezierTo(u(60), u(76), u(68), u(65))
-      ..close();
-    canvas.drawPath(mouth, Paint()..color = _dark);
-    final tongue = Path()
-      ..moveTo(u(55.5), u(70.5))
-      ..quadraticBezierTo(u(60), u(73.5), u(64.5), u(70.5))
-      ..close();
-    canvas.drawPath(tongue, Paint()..color = _cheek);
-
-    // € sur le ventre.
-    _glyph(canvas, '€', Offset(u(60), u(86)), u(15), const Color(0xFF0F6E56));
-
-    // Pieds.
-    final feet = Paint()..color = const Color(0xFF0F6E56);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(u(49), u(105)),
-        width: u(17),
-        height: u(10),
-      ),
-      feet,
-    );
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(u(71), u(105)),
-        width: u(17),
-        height: u(10),
-      ),
-      feet,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _MascotPainter oldDelegate) =>
-      oldDelegate.bodyColor != bodyColor;
-}
-
-/// Mascotte avec animation d'idle (flottement doux + léger balancement).
-class BobbingMascot extends StatefulWidget {
-  final double size;
-  const BobbingMascot({super.key, this.size = 108});
-  @override
-  State<BobbingMascot> createState() => _BobbingMascotState();
-}
-
-class _BobbingMascotState extends State<BobbingMascot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion) {
-      _c.stop();
-      _c.value = .5;
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion) return FaktMascot(size: widget.size);
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, child) {
-        final t = Curves.easeInOut.transform(_c.value);
-        return Transform.translate(
-          offset: Offset(0, -8 * t + 4),
-          child: Transform.rotate(angle: (t - .5) * .07, child: child),
-        );
-      },
-      child: FaktMascot(size: widget.size),
-    );
-  }
-}
-
-/// Mot-symbole « Fakt. » avec le point coloré.
+/// Mot-symbole « Fakt » avec un point menthe.
 class FaktWordmark extends StatelessWidget {
   final double fontSize;
-  const FaktWordmark({super.key, this.fontSize = 32});
+  final bool alignRight;
+  const FaktWordmark({
+    super.key,
+    this.fontSize = 22,
+    this.alignRight = false,
+  });
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
@@ -308,11 +125,11 @@ class FaktWordmark extends StatelessWidget {
         style: TextStyle(
           fontSize: fontSize,
           fontWeight: FontWeight.w800,
-          letterSpacing: -0.5,
+          letterSpacing: -.6,
           color: theme.text,
         ),
         children: [
-          const TextSpan(text: 'MyFakt'),
+          const TextSpan(text: 'Fakt'),
           TextSpan(
             text: '.',
             style: TextStyle(color: theme.primary),
@@ -323,8 +140,8 @@ class FaktWordmark extends StatelessWidget {
   }
 }
 
-/// En-tête de marque stable utilisé par l'accueil et les écrans principaux.
-/// Le logo reste toujours le même : seul le contraste s'adapte au thème actif.
+/// En-tête de marque. Logo + wordmark + badge de statut (optionnel) + action
+/// à droite (optionnelle, ex. notifications). Coherent sur tous les écrans.
 class FaktBrandHeader extends StatelessWidget {
   const FaktBrandHeader({
     super.key,
@@ -350,13 +167,16 @@ class FaktBrandHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(
           children: [
-            FaktLogo(size: 34),
-            const SizedBox(width: 10),
-            FaktWordmark(fontSize: 19),
+            FaktLogo(size: 36),
+            const SizedBox(width: 11),
+            FaktWordmark(fontSize: 21),
             if (status != null) ...[
               const SizedBox(width: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: theme.surfaceHigh,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -366,9 +186,9 @@ class FaktBrandHeader extends StatelessWidget {
                   status!,
                   style: TextStyle(
                     color: theme.primary,
-                    fontSize: 9.5,
+                    fontSize: 10,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: .4,
+                    letterSpacing: .6,
                   ),
                 ),
               ),
@@ -389,7 +209,10 @@ class FaktBrandHeader extends StatelessWidget {
                       top: 5,
                       child: Container(
                         constraints: const BoxConstraints(minWidth: 16),
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: theme.danger,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -398,7 +221,7 @@ class FaktBrandHeader extends StatelessWidget {
                           badge > 9 ? '9+' : '$badge',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: theme.onPrimary,
+                            color: Colors.white,
                             fontSize: 9,
                             fontWeight: FontWeight.w900,
                           ),
@@ -407,6 +230,119 @@ class FaktBrandHeader extends StatelessWidget {
                     ),
                 ],
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Avatar « € » compact, utilisé dans les listes et notifications
+/// (remplace la mascotte par un glyphe financier plus sobre).
+class FaktGlyphBadge extends StatelessWidget {
+  final double size;
+  final IconData? icon;
+  const FaktGlyphBadge({
+    super.key,
+    this.size = 36,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * .28),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            theme.primary.withValues(alpha: .22),
+            theme.surfaceHigh,
+          ],
+        ),
+        border: Border.all(
+          color: theme.primary.withValues(alpha: .35),
+        ),
+      ),
+      alignment: Alignment.center,
+      child: icon != null
+          ? Icon(icon, size: size * .48, color: theme.primary)
+          : Text(
+              '€',
+              style: TextStyle(
+                color: theme.primary,
+                fontSize: size * .48,
+                fontWeight: FontWeight.w900,
+                height: 1,
+              ),
+            ),
+    );
+  }
+}
+
+/// Anneau décoratif qui pulse — utile autour d'un chiffre ou d'une icône
+/// en attente (remplace la pulsation de la mascotte disparue).
+class PulsingHalo extends StatefulWidget {
+  final double size;
+  final Color color;
+  final Widget child;
+  const PulsingHalo({
+    super.key,
+    required this.child,
+    this.size = 96,
+    this.color = const Color(0xFF4ADE80),
+  });
+
+  @override
+  State<PulsingHalo> createState() => _PulsingHaloState();
+}
+
+class _PulsingHaloState extends State<PulsingHalo>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1900),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Widget _ring(double phase) {
+    final t = (_c.value + phase) % 1.0;
+    final size = widget.size + t * 80;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: widget.color.withValues(alpha: (1 - t) * .45),
+          width: 1.5,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: widget.size + 80,
+      height: widget.size + 80,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) => Stack(
+          alignment: Alignment.center,
+          children: [
+            _ring(0),
+            _ring(.5),
+            widget.child,
           ],
         ),
       ),

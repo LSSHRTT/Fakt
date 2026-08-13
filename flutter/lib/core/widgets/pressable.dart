@@ -76,7 +76,7 @@ class _PressableState extends State<Pressable> {
             borderRadius: radius,
             border: _focused
                 ? Border.all(
-                    color: AppColors.accent.withValues(alpha: .8),
+                    color: context.faktTheme.primary.withValues(alpha: .8),
                     width: 2,
                   )
                 : null,

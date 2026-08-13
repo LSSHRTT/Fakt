@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'fakt_ui.dart';
 
-/// Écran d'erreur / hors-ligne de marque, cohérent avec le splash et le thème.
+/// Écran d'erreur / hors-ligne.
 ///
-/// Utilisé par le `errorBuilder` du routeur (route inconnue / échec de
-/// construction) et réutilisable pour un état hors-ligne. Volontairement
-/// autonome (aucune dépendance réseau) pour rester fiable même quand tout
-/// le reste échoue.
+/// Volontairement autonome (aucune dépendance réseau) pour rester fiable même
+/// quand tout le reste échoue.
 class AppErrorScreen extends StatelessWidget {
   const AppErrorScreen({
     super.key,
@@ -35,47 +34,61 @@ class AppErrorScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.ambientGradient),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpace.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 84,
-                  height: 84,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceHigh,
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
-                    border: Border.all(color: AppColors.border),
+      backgroundColor: theme.canvas,
+      body: FaktBackground(
+        tone: FaktBackgroundTone.calm,
+        child: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.xl),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          theme.info.withValues(alpha: .3),
+                          theme.info.withValues(alpha: .04),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      border: Border.all(
+                        color: theme.info.withValues(alpha: .35),
+                      ),
+                    ),
+                    child: Icon(icon, size: 40, color: theme.info),
                   ),
-                  child: Icon(icon, size: 40, color: AppColors.muted),
-                ),
-                const SizedBox(height: AppSpace.xl),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: AppSpace.sm),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 14),
-                ),
-                if (onRetry != null) ...[
                   const SizedBox(height: AppSpace.xl),
-                  FilledButton(onPressed: onRetry, child: Text(retryLabel)),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  if (onRetry != null) ...[
+                    const SizedBox(height: AppSpace.xl),
+                    SizedBox(
+                      width: 200,
+                      child: FaktButton(
+                        label: retryLabel,
+                        onPressed: onRetry,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

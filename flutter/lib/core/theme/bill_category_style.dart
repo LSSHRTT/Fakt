@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../features/extraction/domain/bill.dart';
 
-/// Identité visuelle d'une catégorie : icône + couleur + libellé.
-/// Palette resserrée : tons sourds institutionnels, jamais fluo, pour que
-/// l'accent (économie) reste le seul signal fort.
+/// Identité visuelle d'une catégorie (icône + couleur + libellé).
+/// Sur fond sombre : on garde des couleurs saturées mais pas criardes, pour
+/// que l'accent (économie) reste le seul signal fort à l'écran.
 class BillCategoryStyle {
   final String label;
   final IconData icon;
@@ -13,11 +13,7 @@ class BillCategoryStyle {
 
   factory BillCategoryStyle.fromKey(String? key) =>
       _byKey[key] ??
-      const BillCategoryStyle(
-        'Autre',
-        Icons.receipt_long,
-        Color(0xFF7B8C82),
-      );
+      const BillCategoryStyle('Autre', Icons.receipt_long, Color(0xFF94A3B8));
 
   factory BillCategoryStyle.of(BillCategory category) =>
       BillCategoryStyle.fromKey(category.name);
@@ -26,9 +22,16 @@ class BillCategoryStyle {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: color.withValues(alpha: .13),
-      borderRadius: BorderRadius.circular(11),
-      border: Border.all(color: color.withValues(alpha: .22)),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          color.withValues(alpha: .25),
+          color.withValues(alpha: .04),
+        ],
+      ),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: color.withValues(alpha: .35)),
     ),
     child: Icon(icon, color: color, size: size * .5),
   );
@@ -50,62 +53,62 @@ class BillCategoryStyle {
     'electricite': BillCategoryStyle(
       'Électricité',
       Icons.bolt_rounded,
-      Color(0xFF5F8D44),
+      Color(0xFFFBBF24),
     ),
     'gaz': BillCategoryStyle(
       'Gaz',
       Icons.local_fire_department_rounded,
-      Color(0xFF738C43),
+      Color(0xFFFB923C),
     ),
     'energie_duale': BillCategoryStyle(
       'Énergie',
       Icons.energy_savings_leaf_rounded,
-      Color(0xFF159B63),
+      Color(0xFF4ADE80),
     ),
     'telecom_mobile': BillCategoryStyle(
       'Mobile',
       Icons.smartphone_rounded,
-      Color(0xFF168A66),
+      Color(0xFF60A5FA),
     ),
     'telecom_internet': BillCategoryStyle(
       'Internet',
       Icons.wifi_rounded,
-      Color(0xFF367B61),
+      Color(0xFF38BDF8),
     ),
     'assurance_auto': BillCategoryStyle(
       'Assurance auto',
       Icons.directions_car_rounded,
-      Color(0xFF6C7D46),
+      Color(0xFFA78BFA),
     ),
     'assurance_habitation': BillCategoryStyle(
       'Assurance habitation',
       Icons.home_rounded,
-      Color(0xFF3C9270),
+      Color(0xFF34D399),
     ),
     'assurance_sante': BillCategoryStyle(
       'Mutuelle',
       Icons.favorite_rounded,
-      Color(0xFF5D8F6C),
+      Color(0xFFEC4899),
     ),
     'banque': BillCategoryStyle(
       'Banque',
       Icons.account_balance_rounded,
-      Color(0xFF597A69),
+      Color(0xFFF472B6),
     ),
     'eau': BillCategoryStyle(
       'Eau',
       Icons.water_drop_rounded,
-      Color(0xFF3E8D79),
+      Color(0xFF22D3EE),
     ),
     'autre': BillCategoryStyle(
       'Autre',
       Icons.receipt_long_rounded,
-      Color(0xFF7B8C82),
+      Color(0xFF94A3B8),
     ),
   };
 
-  static List<MapEntry<BillCategory, BillCategoryStyle>> get all => BillCategory
-      .values
-      .map((c) => MapEntry(c, BillCategoryStyle.of(c)))
-      .toList();
+  static List<MapEntry<BillCategory, BillCategoryStyle>> get all =>
+      BillCategory.values
+          .map((c) => MapEntry(c, BillCategoryStyle.of(c)))
+          .toList();
 }

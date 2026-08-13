@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Placeholder animé (shimmer) affiché pendant les chargements — remplace les
-/// spinners nus par un rendu « premium » qui laisse deviner la mise en page.
+/// Placeholder shimmer — adapté aux surfaces sombres (les tons pâles d'un
+/// squelette clair ne fonctionnent pas sur fond navy).
 class Skeleton extends StatefulWidget {
   final double width;
   final double height;
@@ -58,7 +58,7 @@ class _SkeletonState extends State<Skeleton>
     return AnimatedBuilder(
       animation: _c,
       builder: (_, __) {
-        final t = _c.value; // 0 -> 1
+        final t = _c.value;
         return Container(
           width: widget.width,
           height: widget.height,

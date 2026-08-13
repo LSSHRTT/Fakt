@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// Jauge circulaire animée : pourcentage d'économie (« −X% moins cher »).
-/// Anneau dégradé menthe→cyan qui se remplit + compteur qui monte.
+/// Sur fond sombre, l'anneau dégradé menthe rejoint la signature premium
+/// fintech. Le glow primaire signale l'économie visuellement.
 class SavingsGauge extends StatefulWidget {
   final int percent;
   final double size;
@@ -48,6 +49,7 @@ class _SavingsGaugeState extends State<SavingsGauge>
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return AnimatedBuilder(
       animation: _a,
       builder: (_, __) {
@@ -56,7 +58,13 @@ class _SavingsGaugeState extends State<SavingsGauge>
           width: widget.size,
           height: widget.size,
           child: CustomPaint(
-            painter: _GaugePainter(widget.percent / 100 * v),
+            painter: _GaugePainter(
+              frac: widget.percent / 100 * v,
+              trackColor: theme.surfaceTop,
+              accent: theme.primary,
+              accentMuted: theme.primary,
+              accent2: theme.info,
+            ),
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -64,18 +72,20 @@ class _SavingsGaugeState extends State<SavingsGauge>
                   Text(
                     '−${(widget.percent * v).round()}%',
                     style: TextStyle(
-                      fontSize: widget.size * .23,
+                      fontSize: widget.size * .24,
                       fontWeight: FontWeight.w900,
-                      color: AppColors.accentMuted,
+                      color: theme.primary,
                       letterSpacing: -1,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   Text(
                     'moins cher',
                     style: TextStyle(
                       fontSize: widget.size * .083,
-                      color: AppColors.muted,
-                      fontWeight: FontWeight.w600,
+                      color: theme.muted,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .2,
                     ),
                   ),
                 ],
@@ -89,8 +99,19 @@ class _SavingsGaugeState extends State<SavingsGauge>
 }
 
 class _GaugePainter extends CustomPainter {
+  _GaugePainter({
+    required this.frac,
+    required this.trackColor,
+    required this.accent,
+    required this.accentMuted,
+    required this.accent2,
+  });
+
   final double frac; // 0..1
-  _GaugePainter(this.frac);
+  final Color trackColor;
+  final Color accent;
+  final Color accentMuted;
+  final Color accent2;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -102,16 +123,16 @@ class _GaugePainter extends CustomPainter {
       c,
       r,
       Paint()
-        ..color = AppColors.accentMuted.withValues(alpha: .13)
+        ..color = trackColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = sw
         ..strokeCap = StrokeCap.round,
     );
 
     final rect = Rect.fromCircle(center: c, radius: r);
-    const grad = SweepGradient(
-      colors: [AppColors.accent, AppColors.accent2, AppColors.accentMuted],
-      transform: GradientRotation(-math.pi / 2),
+    final grad = SweepGradient(
+      colors: [accent, accent2, accentMuted],
+      transform: const GradientRotation(-math.pi / 2),
     );
     canvas.drawArc(
       rect,
@@ -124,8 +145,23 @@ class _GaugePainter extends CustomPainter {
         ..strokeWidth = sw
         ..strokeCap = StrokeCap.round,
     );
+
+    // Halo subtil derrière l'anneau.
+    if (frac > 0) {
+      canvas.drawCircle(
+        c,
+        r + sw / 2 + 4,
+        Paint()
+          ..color = accent.withValues(alpha: .18 * frac)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(_GaugePainter old) => old.frac != frac;
+  bool shouldRepaint(_GaugePainter old) =>
+      old.frac != frac ||
+      old.trackColor != trackColor ||
+      old.accent != accent;
 }

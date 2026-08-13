@@ -802,3 +802,50 @@ Correction transversale de la composition Flutter après revue visuelle sur tél
 * **Décor financier contenu** : suppression du décalage hors cadre, graphique limité à la partie droite (56–94 %, ou 62–94 % en compact) et opacité réduite. La grille, la courbe et le symbole € ne paraissent plus accidentellement tronqués.
 * **Historique adaptatif en hauteur** : héros complet uniquement quand le viewport le permet, variante condensée sous 720 px ou avec texte agrandi, champ de recherche et cartes plafonnés à 760 px pour préserver une largeur de lecture professionnelle sur tablette.
 * **Paywall sans chevauchement** : le ruban « MEILLEURE OFFRE » revient dans le flux de la carte, avec le même espace réservé sur les deux offres ; suppression du `Positioned` négatif.
+
+## 34. Refonte visuelle « Premium Fintech » (maj 2026-08-13)
+
+Refonte transversale de l'application Flutter dans une direction **dark premium fintech** (sans mascotte), pour aligner le langage visuel avec le positionnement produit « l'app pro qui calcule tes factures ».
+
+### Direction visuelle
+* **Palette sombre navy** : canvas `#0A1020`, surfaces `#11162A`/`#161D34`/`#1F2842`, texte `#F8FAFC`, accent menthe `#4ADE80`, accent or `#F5C842` (premium), info blue `#38BDF8`, danger `#F87171`.
+* **Aurore radiale menthe en haut d'écran** (tone = brand/premium/calm/danger/plain) posée sur le fond — pas de stripe décoratif permanent.
+* **Cartes « verre fumé »** : surface élevée + bord hairline + halo coloré pour les tonalités `brand`/`premium`/`danger`. Glow par couleur primaire (mint, gold, danger) plutôt qu'ombres noires marquées.
+* **Typographie géométrique** : system sans, font-weight 800/900, letter-spacing négatif sur les titres et chiffres. Chiffres d'économies en `tabularFigures()` pour aligner les colonnes quand le nombre de chiffres change.
+* **Boutons glow** : `primary` (mint) et `premium` (gold) reçoivent un halo coloré sous le bouton ; `secondary` contour hairline ; `ghost` texte seul ; `danger` rouge plein.
+* **Tab bar « verre fumé »** : coque `surfaceHigh` + bord hairline + ombre douce + glow menthe discret, bouton scan central en FAB mint avec double halo (`primary` + spread). Indicateur d'onglet actif = tint menthe + halo local.
+
+### Suppression de la mascotte
+* Toutes les références `FaktMascot`/`BobbingMascot` retirées de la base de code (scan, history, paywall, login, onboarding).
+* Remplacées par **`FaktGlyphBadge`** (tuile verre fumé avec icône ou €) en hero et empty states, et **`PulsingHalo`** pour les animations d'attente (analyse scan).
+* `_AnalyzingMascot` devient `_AnalyzingVisual` : halo animé + glyphe € en glow primaire au centre.
+
+### Composants refondus (`core/widgets/`, `core/theme/`)
+* **`app_theme.dart`** : `AppColors` repalette complète (dark navy + menthe/or), `FaktTheme.dark`/`light` exposés, tokens (`radius`, `space`, `motion`, `shadows`) avec `glow()` pour halos colorés. Composants Material (`FilledButton`/`OutlinedButton`/`TextField`/`IconButton`/`Switch`/`Dialog`/`BottomSheet`/`SnackBar`/`TimePicker`/`PopupMenu`) réalignés sur la palette sombre.
+* **`fakt_brand.dart`** : `FaktLogo` redesiné (carré arrondi + 3 barres monétaires + glyphe € centralisé), `FaktWordmark` (mono-segment « Fakt. »), `FaktBrandHeader` (header 64 px avec badge statut), nouveau `FaktGlyphBadge` (remplace mascotte), nouveau `PulsingHalo` (attente scan). **Plus aucune mascotte.**
+* **`fakt_ui.dart`** : `FaktBackground` (avec `tone`), `FaktCard` (5 tonalités dont brand/premium/danger avec halo coloré), `FaktButton` (5 tonalités + `expand` + glow), `FaktNotice` (gradient + icon container), `FaktPill` (translucide), `FaktEmptyState`, nouveau `FaktMoneyText` (chiffres tabulaires).
+* **`visual_signature.dart`** : `FaktScene`/`FaktPageHero` refondus pour fond sombre (grille `withValues(alpha: .08)`, courbes glow, halo € au lieu de mascotte). `FaktMarketPulseVisual`, `FaktDocumentVisual` redesinés dark. `FaktSignalRail` step indicator surglowé.
+* **`savings_gauge.dart`** : anneau secondaire mint + halo subtil derrière l'anneau primaire (sur fond sombre), label « moins cher » en or, chiffres tabulaires.
+* **`skeleton.dart`** : shimmer adapté (gradient surfaceLow→surfaceHigh, pas de tons pâles qui ne fonctionnent pas sur navy).
+* **`pressable.dart`** : focus border mint (`primary.withValues`). Suppression du couplage à `AppColors.accent` (couleur figée).
+* **`error_screen.dart`** : halo info + bouton trusté, sur fond calm.
+* **`bill_category_style.dart`** : palette néon saturée mais lisible (jaune/bleu/violet/rose/cyan) sur fond sombre, iamges par catégorie plus distinctes.
+
+### Écrans refondus
+* **`shell/main_shell.dart`** : tab bar « verre fumé » avec glow menthe, bouton scan FAB avec double halo (shadow primaire 26+60), indicateur de tab actif halé.
+* **`home/home_screen.dart`** : `_SavingsHero` (gradient primary→surface + halo menthe 36 px, gros chiffre `44/900/-1.8` en `tabularFigures`), `_PremiumCard` (gradient gold→surface + halo gold 30 px), `_SavingsLoadingCard`, `_StatusRail`, `_QuickActionRow` glass.
+* **`scan/scan_screen.dart`** : hero avec `FaktGlyphBadge` (icône `document_scanner`), `_AnalyzingVisual` (halo + € glow).
+* **`history/history_screen.dart`** : empty state `FaktGlyphBadge` (icône `receipt_long`).
+* **`premium/paywall_screen.dart`** : hero trailing `FaktGlyphBadge` (icône `workspace_premium`).
+* **`auth/login_screen.dart`** + **`auth/onboarding_screen.dart`** : hero trailing `FaktGlyphBadge` (icône `lock_open`/`location_on`).
+* **`account/settings_screen.dart`** : `AppColors.danger` (rouge vif sur navy) pour « Supprimer mon compte », `AppColors.premium` (or) pour Premium.
+* **`price_watch/price_alerts_screen.dart`** : `FaktBackground(tone: calm)` au lieu de l'ancien `accent`.
+
+### Validation
+* `flutter analyze --no-fatal-infos` : 0 erreur (3 infos/warnings préexistants : `Radio.groupValue` déprécié Flutter 3.32, `.env` asset absent en sandbox — non causés par le refactor).
+* `flutter test` : **157 tests passent ✅** (toutes les suites : bill_category_style, error_screen, home_screen, settings_screen, paywall_screen, result_screen, letter_screen, history_logic, auth_validation, notification_planner, referral_code, spending_summary…).
+
+### Notes de continuité
+* Pas de mascotte, pas de mascotte mémoire : `fact_rm_mascot` complète.
+* `AppColors` reste utilisée comme fallback historique ; les écrans réfèrent à `context.faktTheme.*` quand ils ont besoin d'un thème cohérent.
+* `ThemeController` (clair/sombre/système) est conservé et le mode clair (`FaktTheme.light`) propose un équivalent premium (blanc/ivoire + menthe) pour les utilisateurs qui le préfèrent.
