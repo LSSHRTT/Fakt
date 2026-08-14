@@ -251,8 +251,8 @@ class _CompactContent extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: theme.premium,
         foregroundColor: theme.onPremium,
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -260,7 +260,7 @@ class _CompactContent extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth < 330) {

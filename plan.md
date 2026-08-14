@@ -267,6 +267,7 @@ Seconde passe de polissage sur les 4 onglets, sans toucher aux contrats des test
 * **Historique** — champ de recherche en pill (focus émeraude 1.5), en-têtes de mois avec filet éditorial dégradé prolongeant le libellé, état vide : mascotte dans un médaillon teinté brand au lieu du logo nu.
 * **Profil** — avatar mascotte dans un **anneau dégradé** (émeraude, or si Premium) ; icônes des tuiles de réglages en gradient + hairline (au lieu de l'aplat).
 * ⚠️ Validé par revue (pas de SDK local) — à confirmer via CI / build Codemagic.
+* **Fix tests CI (même jour)** : les 4 échecs `flutter test` venaient d'une même cause — pages v5/v6 plus hautes que le viewport de test 800×600. `home_screen` : le texte « Données privées… » remonte juste sous le hero (réassurance au point de décision, toujours visible sans scroll). `settings_screen` : `cacheExtent: 1200` sur le ListView (page courte → toutes les tuiles, dont la « Zone sensible », sont construites → `ensureVisible` fiable) + densification du teaser compact (même empreinte que le banner v4).
 
 ### Vague « facturation Premium réelle + alertes de hausse de prix » (maj 2026-07-01)
 

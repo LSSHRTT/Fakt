@@ -163,7 +163,22 @@ class HomeScreen extends StatelessWidget {
                   ),
               ],
             ),
-            // 2 — Les gestes secondaires (le scan vit dans le hero).
+            // 2 — Réassurance confidentialité collée au geste principal :
+            // la promesse de confidentialité se lit au point de décision
+            // (scan), pas enfouie en pied de page.
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Center(
+                child: Text(
+                  'Données privées, chiffrées, supprimables à tout moment.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: theme.muted2,
+                  ),
+                ),
+              ),
+            ),
+            // 3 — Les gestes secondaires (le scan vit dans le hero).
             Padding(
               padding: const EdgeInsets.only(top: 14),
               child: _QuickActions(
@@ -173,7 +188,7 @@ class HomeScreen extends StatelessWidget {
                 bills: bills,
               ),
             ),
-            // 3 — Le détail : dépenses annualisées par catégorie.
+            // 4 — Le détail : dépenses annualisées par catégorie.
             Padding(
               padding: const EdgeInsets.only(top: 28),
               child: Column(
@@ -191,7 +206,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-            // 4 — L'ancre conversion + la promesse confidentialité.
+            // 5 — L'ancre conversion (couronne la page).
             Padding(
               padding: const EdgeInsets.only(top: 28),
               child: Column(
@@ -204,14 +219,6 @@ class HomeScreen extends StatelessWidget {
                           'dès qu’un prix bouge.',
                       onTap: onGoPremium,
                     ),
-                  if (!isPremium) const SizedBox(height: 18),
-                  Text(
-                    'Données privées, chiffrées, supprimables à tout moment.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: theme.muted2,
-                    ),
-                  ),
                 ],
               ),
             ),
