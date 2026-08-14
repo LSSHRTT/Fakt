@@ -849,3 +849,48 @@ Refonte transversale de l'application Flutter dans une direction **dark premium 
 * Pas de mascotte, pas de mascotte mémoire : `fact_rm_mascot` complète.
 * `AppColors` reste utilisée comme fallback historique ; les écrans réfèrent à `context.faktTheme.*` quand ils ont besoin d'un thème cohérent.
 * `ThemeController` (clair/sombre/système) est conservé et le mode clair (`FaktTheme.light`) propose un équivalent premium (blanc/ivoire + menthe) pour les utilisateurs qui le préfèrent.
+
+
+## 35. Refonte des 4 onglets — hiérarchie éditoriale & conversion (maj 2026-08-14)
+
+Objectif : pousser chaque onglet vers un design plus attractif, plus simple d'usage, et qui pousse à l'abonnement — en restructurant la lecture autour d'UN chiffre/UN geste par écran. Toute la plomberie (repositories, callbacks, routes, nudge premium) est conservée ; seules les présentations changent.
+
+### Onglet Accueil (`home/home_screen.dart`)
+* **Hero économie en carte signature** : salutation éditoriale + chiffre monumental `FaktHeroNumber` regroupés dans une carte gradient émeraude (rayon 26, halo), au lieu de textes posés sur le canvas.
+* **Rangée de repères** sous le chiffre : factures analysées, série (streak), scans restants (« illimités » si Premium) — séparateurs verticaux, chiffres tabulaires.
+* **Actions rapides** : « Scanner une facture » (bouton primaire glow) + chips « Alertes » (point rouge si non lues, le compte exact reste sur la cloche du header) + « Partager » (désactivé sans facture).
+* **Barres de dépenses animées** (TweenAnimationBuilder 650 ms, désactivé si reduce-motion) avec gradient menthe.
+* **Bandeau Premium enrichi** : headline bénéfice (« Ne laisse plus filer tes économies ») + sous-titre des avantages + badge or ; badge `PremiumBadge` compact dans le header si abonné.
+
+### Onglet Budget (`price_watch/price_alerts_screen.dart`)
+* **Hero Budget** : carte signature calm avec 3 KPI en un regard — alertes à traiter / économies estimées / économies confirmées (montants EUR via `eurosSmart`), `FittedBox` pour les longs montants.
+* **Filtres repensés** : chips maison (`_FilterChip`, pill + icône + état sélectionné menthe) ; « Tout lire » remonté dans le titre de section ; re-taper un filtre de type actif le désélectionne (plus de chip « Tous les types »).
+* **Cartes d'alerte compactes** : layout horizontal (badge icône coloré à gauche, titre + delta `+X €/mois` + pills à droite), carte entière tappable, CTA miniature `_TinyFilledButton`, actions secondaires en `IconButton` compact ; point vert « non lue » dans le titre.
+* **Copy débarrassée du jargon technique** : plus de « Source : bills.due_date », « 200 plus récentes », « Fenêtre : 150 factures » — remplacés par des phrases utilisateur (« Prochains paiements et fins d'engagement. », « Ce que tes factures et le marché ont réellement fait. »).
+* **Échéances en timeline** : carte fine avec barre d'accent colorée à gauche (warning si dépassée), timing en pill à droite.
+* **Parcours d'économies** : stepper horizontal 4 étapes (repérées → en cours → terminées → confirmées) avec connecteurs.
+* **Tendances prix condensées** : ligne unique avatar + catégorie + ancien → nouveau + delta coloré avec flèche trending.
+* **Skeleton de chargement** dédié (hero + cartes) au lieu du spinner central.
+
+### Onglet Historique (`history/history_screen.dart`)
+* Header compact unique (`_HeaderBlock` : eyebrow + titre + menu de tri aligné) — supprime la double variante grand/petit écran (`FaktPageHero`/`FaktScene`).
+* Recherche restylée : `filled` surfaceLow + focus ring menthe, bouton effacer.
+* Listes avec padding bas 132 pour respirer sous la nav bar flottante ; états vides/erreur en `FaktEmptyState` (recherche vs zéro facture distingués par l'icône).
+* Header de marque `FaktBrandHeader` (statut FACTURES) aligné avec les autres onglets.
+
+### Onglet Réglages (`account/settings_screen.dart`)
+* **Carte profil** (`_ProfileCard`) : avatar mascotte `FaktLogo` + couronne or si Premium, email, pastille « Premium actif » (glow) ou pill dorée « Débloque tout le potentiel » (CTA conversion ancré en haut de l'écran).
+* Groupes réorganisés par intention : **MyFakt+** (upsell + parrainage) / **Préférences** (thème + notifications) / **Tes données** (export + déconnexion) / **Zone sensible** (suppression).
+* L'upsell disparaît au profit du statut doré quand `isPremium` (nouveau paramètre passé par `MainShell`).
+* Footer confidentialité (« Tes données restent privées, chiffrées… »).
+
+### Shell
+* `MainShell` passe `isPremium` à `SettingsScreen` (seul changement de signature ; tous les autres points d'appel sont inchangés).
+
+### Compatibilité tests (verrouillée volontairement)
+* Home : « Bonjour…économisé », « Dépenses annualisées », « € sur l'année · N factures analysées », « Scan », badge cloche unique « 3 », ligne « privées ».
+* Alertes : « Hausse détectée », « +X €/mois », tooltip « Ignorer », « Aucune alerte ».
+* Réglages : « Passer à Premium », « Parrainer un ami », « Thème », « Notifications », « Exporter mes données », « Se déconnecter », « Supprimer mon compte ».
+
+### Validation
+* SDK Flutter absent de ce poste (build via CI Codemagic) : `flutter analyze`/`flutter test` non exécutables localement — revue manuelle complète faite (imports, signatures `Pressable`/`FaktButton`/`PremiumBadge`, références orphelines, champs inutilisés supprimés). À valider par la CI au push.
