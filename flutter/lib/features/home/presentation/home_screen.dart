@@ -351,12 +351,12 @@ class _AlertBadgeState extends State<_AlertBadge>
   );
   late final Animation<double> _scale = TweenSequence<double>([
     TweenSequenceItem(
-      tween: Tween(begin: 1, end: 1.12)
+      tween: Tween<double>(begin: 1, end: 1.12)
           .chain(CurveTween(curve: Curves.easeOutCubic)),
       weight: 1,
     ),
     TweenSequenceItem(
-      tween: Tween(begin: 1.12, end: 1)
+      tween: Tween<double>(begin: 1.12, end: 1)
           .chain(CurveTween(curve: Curves.easeInOutCubic)),
       weight: 1,
     ),

@@ -344,7 +344,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               children: [
                 for (final child in previousChildren)
                   IgnorePointer(child: child),
-                currentChild,
+                // Flutter 3.44+ : `currentChild` est typé `Widget?`.
+                if (currentChild != null) currentChild,
               ],
             ),
             child: KeyedSubtree(
