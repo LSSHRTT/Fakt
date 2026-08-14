@@ -8,18 +8,21 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/premium_teaser.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../data/price_alerts_repository.dart';
 
-/// Onglet Budget (v4) : le centre de pilotage des économies.
+/// Onglet Budget (v5) : le centre de pilotage des économies.
 /// Hiérarchie éditoriale volontairement asymétrique —
 /// 1. UN chiffre monumental (économies estimées, FaktHeroNumber) ; les autres
 ///    repères (« à traiter », « confirmées ») restent des chips compactes,
-/// 2. les alertes qui méritent une action (cartes compactes, filtres en un
+/// 2. l'ancre de conversion Premium (gratuit uniquement) : la surveillance
+///    automatique est la promesse-maîtresse de l'abonnement,
+/// 3. les alertes qui méritent une action (cartes compactes, filtres en un
 ///    geste, entrée en cascade unique au chargement),
-/// 3. les repères détaillés sous un seul grand en-tête « Repères financiers »
+/// 4. les repères détaillés sous un seul grand en-tête « Repères financiers »
 ///    (échéances sectionnées, économies en deux colonnes, tendances).
 ///
 /// L'écran sert les deux modes : onglet intégré (Budget) et route autonome
@@ -30,11 +33,20 @@ class PriceAlertsScreen extends StatefulWidget {
     PriceAlertsRepository? repository,
     this.embedded = false,
     this.alertCount = 0,
+    this.isPremium = false,
+    this.onGoPremium,
   }) : _repo = repository;
 
   final PriceAlertsRepository? _repo;
   final bool embedded;
   final int alertCount;
+
+  /// Statut d'abonnement : masque l'ancre de conversion quand actif.
+  final bool isPremium;
+
+  /// Ouvre le paywall. `null` (route standalone « Centre d'alertes »,
+  /// tests) → aucune ancre de conversion affichée.
+  final VoidCallback? onGoPremium;
 
   @override
   State<PriceAlertsScreen> createState() => _PriceAlertsScreenState();
@@ -231,6 +243,27 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
       overview: data.overview,
     );
 
+    // Ancre de conversion : la promesse-maîtresse de Premium est la
+    // surveillance automatique — c'est exactement le sujet de cet onglet.
+    final onGoPremium = widget.onGoPremium;
+    final premiumTeaser = !widget.isPremium && onGoPremium != null
+        ? Padding(
+            padding: const EdgeInsets.only(top: AppSpace.sm),
+            child: PremiumTeaserCard(
+              headline: 'La surveillance passe en automatique',
+              subtitle:
+                  'En gratuit, Fakt compare quand tu scannes. Premium veille '
+                  'en continu et te prévient à chaque hausse.',
+              benefits: const [
+                'Alertes à chaque hausse de prix',
+                'Scans et lettres illimités',
+                'Historique re-consultable à volonté',
+              ],
+              onTap: onGoPremium,
+            ),
+          )
+        : null;
+
     final heading = FaktSectionHeader(
       eyebrow: 'Pilotage',
       title: widget.embedded ? 'À surveiller' : 'Alertes',
@@ -316,6 +349,10 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
       ...staggered([hero, heading, filters]),
       const SizedBox(height: AppSpace.lg),
       _buildAlertsList(context, filtered, data),
+      // Ancre de conversion APRÈS les alertes : elles restent l'action
+      // principale de l'onglet ; l'upsell conclut le traitement des alertes
+      // (« tu as tout traité à la main — Premium le ferait en continu »).
+      if (premiumTeaser != null) premiumTeaser,
       const SizedBox(height: AppSpace.xxxl),
       _FinancialSections(overview: data.overview),
     ];
@@ -428,75 +465,141 @@ class _BudgetHero extends StatelessWidget {
     final estimated = _eurTotal(overview.savings.estimatedByCurrency);
     final confirmed = _eurTotal(overview.savings.confirmedByCurrency);
 
-    return FaktCard(
-      tone: FaktCardTone.brand,
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              FaktIconBadge(
-                icon: embedded
-                    ? Icons.account_balance_wallet_outlined
-                    : Icons.notifications_active_outlined,
-                color: theme.success,
-                size: 36,
-              ),
-              const SizedBox(width: AppSpace.md),
-              Expanded(
-                child: Text(
-                  embedded
-                      ? 'Ton budget, en un coup d’œil'
-                      : 'Alertes et repères financiers',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.md),
-          Text(
-            'Économies estimées'.toUpperCase(),
-            style: TextStyle(
-              color: theme.success,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.4,
-            ),
-          ),
-          const SizedBox(height: AppSpace.xs),
-          // LE chiffre de l'écran : unique élément monumental.
-          FaktHeroNumber(
-            value: '${estimated.round()}',
-            unit: '€',
-            size: 60,
-            color: theme.success,
-          ),
-          const SizedBox(height: AppSpace.md),
-          Row(
-            children: [
-              Expanded(
-                child: _HeroChip(
-                  icon: Icons.notifications_active_outlined,
-                  value: '$unread',
-                  label: 'à traiter',
-                  color: unread > 0 ? theme.warning : theme.success,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _HeroChip(
-                  icon: Icons.verified_outlined,
-                  value: eurosSmart(confirmed),
-                  label: 'confirmées',
-                  color: theme.primary,
-                ),
-              ),
-            ],
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            theme.success.withValues(alpha: .10),
+            theme.surface.withValues(alpha: 0),
+            theme.surface,
+          ],
+          stops: const [0, .45, 1],
+        ),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: theme.success.withValues(alpha: .30)),
+        boxShadow: [
+          BoxShadow(
+            color: theme.success.withValues(alpha: .10),
+            blurRadius: 30,
+            spreadRadius: -10,
+            offset: const Offset(0, 14),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -54,
+              right: -38,
+              child: _HeroGlow(color: theme.success, size: 160, alpha: .16),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      FaktIconBadge(
+                        icon: embedded
+                            ? Icons.account_balance_wallet_outlined
+                            : Icons.notifications_active_outlined,
+                        color: theme.success,
+                        size: 36,
+                      ),
+                      const SizedBox(width: AppSpace.md),
+                      Expanded(
+                        child: Text(
+                          embedded
+                              ? 'Ton budget, en un coup d’œil'
+                              : 'Alertes et repères financiers',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.lg),
+                  Text(
+                    'Économies estimées'.toUpperCase(),
+                    style: TextStyle(
+                      color: theme.success,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  // LE chiffre de l'écran : unique élément monumental.
+                  FaktHeroNumber(
+                    value: '${estimated.round()}',
+                    unit: '€',
+                    suffix: '/ an',
+                    size: 64,
+                    color: theme.success,
+                  ),
+                  const SizedBox(height: AppSpace.lg),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _HeroChip(
+                          icon: Icons.notifications_active_outlined,
+                          value: '$unread',
+                          label: 'à traiter',
+                          color: unread > 0 ? theme.warning : theme.success,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _HeroChip(
+                          icon: Icons.verified_outlined,
+                          value: eurosSmart(confirmed),
+                          label: 'confirmées',
+                          color: theme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Halo radial décoratif confiné au hero.
+class _HeroGlow extends StatelessWidget {
+  const _HeroGlow({
+    required this.color,
+    required this.size,
+    required this.alpha,
+  });
+
+  final Color color;
+  final double size;
+  final double alpha;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              color.withValues(alpha: alpha),
+              color.withValues(alpha: 0),
+            ],
+          ),
+        ),
+        child: SizedBox.square(dimension: size),
       ),
     );
   }

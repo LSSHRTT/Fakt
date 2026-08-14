@@ -244,7 +244,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           streak: _streak,
           onShare: _shareSavings,
         ),
-        BudgetScreen(alertCount: _alertCount),
+        BudgetScreen(
+          alertCount: _alertCount,
+          isPremium: _isPremium,
+          onGoPremium: () {
+            _openPremium();
+          },
+        ),
         const HistoryScreen(),
         _settingsScreen(embedded: true),
       ];

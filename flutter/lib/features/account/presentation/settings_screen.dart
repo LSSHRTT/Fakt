@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/premium_teaser.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 
-/// Onglet Réglages (v4) : carte profil (mascotte + statut Premium + stats
-/// d'engagement optionnelles), groupes par intention — MyFakt+, préférences,
-/// données, zone sensible — et pied de page confidentialité.
+/// Onglet Profil (v5) : carte d'identité (mascotte + statut Premium + stats
+/// d'engagement optionnelles), carte de conversion Premium pleine largeur
+/// (bénéfices + prix d'ancrage + CTA doré), groupes par intention —
+/// abonnement, préférences, données, zone sensible — et pied de page
+/// confidentialité.
 ///
 /// Les tuiles sont des surfaces Pressable (scale .97 + haptique) alignées sur
 /// le reste de l'app ; la suppression (exigence Apple App Store + RGPD art.17)
@@ -178,13 +181,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               if (!widget.isPremium)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
-                  child: PremiumUpsellBanner(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                  child: PremiumTeaserCard(
+                    // Le titre porte « Passer à Premium » : c'est le point
+                    // d'entrée conversion principal du profil. Format
+                    // bandeau pour préserver la compacité de la page.
+                    compact: true,
+                    showPrice: false,
                     headline: 'Passer à Premium',
-                    subtitle: 'Scans illimités, alertes prix, et plus.',
-                    icon: Icons.auto_awesome_rounded,
-                    showBadge: true,
-                    onTap: widget.onPremium,
+                    subtitle: 'Scans illimités, alertes prix, historique '
+                        'complet. 1,66 €/mois en annuel, 7 jours offerts.',
+                    onTap: widget.onPremium ?? () {},
                   ),
                 ),
               _SettingsTile(
@@ -197,29 +204,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpace.xl),
-          child: FaktSettingsGroup(
-            title: 'Préférences',
-            children: [
-              if (widget.onThemeModeChanged != null)
-                _SettingsTile(
-                  icon: Icons.brightness_6_rounded,
-                  color: AppColors.accent2,
-                  title: 'Thème',
-                  subtitle: _themeLabel(_selectedTheme),
-                  onTap: () => _selectTheme(context),
-                ),
-              _SettingsTile(
-                icon: Icons.notifications_none_rounded,
-                color: AppColors.info,
-                title: 'Notifications',
-                subtitle: 'Rappels quotidiens et alertes de prix.',
-                onTap: widget.onNotifications,
-              ),
-            ],
-          ),
-        ),
+        // « Tes données » avant « Préférences » : l'export RGPD et la session
+        // sont des sujets de confiance, pas des réglages secondaires.
         Padding(
           padding: const EdgeInsets.only(top: AppSpace.xl),
           child: FaktSettingsGroup(
@@ -251,6 +237,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           success: 'Déconnecté.',
                           busyAction: _BusyAction.signOut,
                         ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpace.xl),
+          child: FaktSettingsGroup(
+            title: 'Préférences',
+            children: [
+              if (widget.onThemeModeChanged != null)
+                _SettingsTile(
+                  icon: Icons.brightness_6_rounded,
+                  color: AppColors.accent2,
+                  title: 'Thème',
+                  subtitle: _themeLabel(_selectedTheme),
+                  onTap: () => _selectTheme(context),
+                ),
+              _SettingsTile(
+                icon: Icons.notifications_none_rounded,
+                color: AppColors.info,
+                title: 'Notifications',
+                subtitle: 'Rappels quotidiens et alertes de prix.',
+                onTap: widget.onNotifications,
               ),
             ],
           ),

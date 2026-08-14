@@ -1,22 +1,27 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/premium_teaser.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../data/dashboard_repository.dart';
 import '../domain/spending_summary.dart';
 
-/// Accueil de Fakt (v4) : une hiérarchie en trois temps —
-/// 1. le hero économie (le chiffre qui compte, dans sa carte signature),
-/// 2. les actions rapides (scanner, alertes, partage),
-/// 3. le détail (dépenses par catégorie) puis l'ancre Premium.
+/// Accueil de Fakt (v5) : une hiérarchie en trois temps —
+/// 1. le hero économie (le chiffre qui compte, dans sa carte signature, avec
+///    le geste principal « Scanner » intégré — le chemin le plus court vers
+///    la valeur reste collé à la preuve de valeur),
+/// 2. les gestes secondaires (alertes, partage),
+/// 3. le détail (dépenses par catégorie) puis l'ancre de conversion Premium.
 ///
-/// Trois avancées de design :
+/// Avancées de design :
 /// - une chorégraphie d'entrée en quatre temps (30 → 165 ms, via `staggered`),
 /// - un état de chargement honnête (skeletons, jamais de « 0 € » fictif),
-/// - une typo hero à deux niveaux + chiffres tabulaires sur les dépenses.
+/// - une typo hero à deux niveaux + chiffres tabulaires sur les dépenses,
+/// - un teaser Premium contextualisé (prix d'ancrage, bénéfices, CTA doré).
 ///
 /// `embedded` permet au shell de fournir la navigation basse sans empiler
 /// deux Scaffold.
@@ -153,14 +158,14 @@ class HomeScreen extends StatelessWidget {
                     scansLeft: scansLeft,
                     loyaltyDays: loyaltyDays,
                     isPremium: isPremium,
+                    onScan: onScan,
                   ),
               ],
             ),
-            // 2 — Les gestes du quotidien.
+            // 2 — Les gestes secondaires (le scan vit dans le hero).
             Padding(
               padding: const EdgeInsets.only(top: 14),
               child: _QuickActions(
-                onScan: onScan,
                 onAlerts: onAlerts,
                 alertCount: alertCount,
                 onShare: onShare,
@@ -191,13 +196,11 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 children: [
                   if (!isPremium)
-                    PremiumUpsellBanner(
+                    PremiumTeaserCard(
                       headline: 'Ne laisse plus filer tes économies',
                       subtitle:
-                          'Scans illimités, alertes prix en temps réel et re-consultation '
-                          'de toutes tes factures avec Premium.',
-                      icon: Icons.auto_awesome_rounded,
-                      showBadge: true,
+                          'Fakt veille sur tous tes contrats et te prévient '
+                          'dès qu’un prix bouge.',
                       onTap: onGoPremium,
                     ),
                   if (!isPremium) const SizedBox(height: 18),
@@ -228,7 +231,7 @@ class HomeScreen extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: _SpendingRow(
-          label: _categoryLabel(e.category),
+          style: _spendingStyle(e.category),
           annual: e.annualizedEstimate,
           ratio: ratio,
         ),
@@ -237,18 +240,16 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-String _categoryLabel(String key) => switch (key) {
-      'telecom_internet' => 'Internet',
-      'telecom_mobile' => 'Mobile',
-      'energie_electricite' => 'Électricité',
-      'energie_gaz' => 'Gaz',
-      'assurance_auto' => 'Assurance auto',
-      'assurance_habitation' => 'Habitation',
-      'assurance_sante' => 'Santé',
-      'banque' => 'Banque',
-      'eau' => 'Eau',
-      _ => 'Autres',
-    };
+/// Les clés de `SpendingSummary` suivent le schéma SQL (`energie_electricite`)
+/// alors que `BillCategoryStyle` indexe les catégories métier (`electricite`) :
+/// petit pont de traduction, sans invention.
+BillCategoryStyle _spendingStyle(String key) => BillCategoryStyle.fromKey(
+      switch (key) {
+        'energie_electricite' => 'electricite',
+        'energie_gaz' => 'gaz',
+        _ => key,
+      },
+    );
 
 /// Coque signature du hero : halo émeraude, hairline teintée, glow bas.
 /// Partagée par la carte chargée et son état skeleton (transition douce).
@@ -276,7 +277,7 @@ BoxDecoration _heroShellDecoration(FaktTheme theme) => BoxDecoration(
     );
 
 // ============================================================================
-// Composants éditoriaux v4.
+// Composants éditoriaux v5.
 // ============================================================================
 
 /// Bouton icône du header : pression unifiée (Pressable, échelle .94) tout
@@ -426,8 +427,10 @@ class _DateEyebrow extends StatelessWidget {
 }
 
 /// Hero économie : carte signature avec halo émeraude, salutation éditoriale,
-/// chiffre monumental (le seul de l'écran) et sous-titre à deux niveaux —
-/// l'unité (titleSmall, w600) puis la preuve (bodySmall, muted).
+/// chiffre monumental (le seul de l'écran), sous-titre à deux niveaux,
+/// repères compacts et — nouveauté v5 — le geste principal « Scanner une
+/// facture » intégré à la carte : la preuve de valeur et l'action qui la
+/// prolonge sont voisines, sans détour par la barre d'actions.
 class _SavingsHeroCard extends StatelessWidget {
   const _SavingsHeroCard({
     required this.firstName,
@@ -437,6 +440,7 @@ class _SavingsHeroCard extends StatelessWidget {
     required this.scansLeft,
     required this.loyaltyDays,
     required this.isPremium,
+    required this.onScan,
   });
 
   final String firstName;
@@ -446,58 +450,192 @@ class _SavingsHeroCard extends StatelessWidget {
   final int scansLeft;
   final int loyaltyDays;
   final bool isPremium;
+  final VoidCallback onScan;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     return Container(
-      padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
       decoration: _heroShellDecoration(theme),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _GreetingLine(firstName: firstName),
-          const SizedBox(height: 18),
-          Center(
-            child: FaktHeroNumber(value: '$savings', size: 88),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Stack(
+          children: [
+            // Halos d'ambiance confinés à la carte (profondeur, pure déco).
+            Positioned(
+              top: -50,
+              right: -40,
+              child: _HeroHalo(color: theme.primary, size: 170, alpha: .16),
+            ),
+            Positioned(
+              bottom: -60,
+              left: -50,
+              child: _HeroHalo(color: theme.premium, size: 140, alpha: .08),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _GreetingLine(firstName: firstName),
+                  const SizedBox(height: 18),
+                  Center(
+                    child: FaktHeroNumber(value: '$savings', size: 88),
+                  ),
+                  const SizedBox(height: 6),
+                  Center(
+                    child: Text(
+                      '€ sur l’année',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: theme.textSoft,
+                        letterSpacing: .2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Center(
+                    child: Text(
+                      '$bills factures analysées',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: theme.muted2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  _HeroStatRow(
+                    bills: bills,
+                    streak: streak,
+                    scansLeft: scansLeft,
+                    loyaltyDays: loyaltyDays,
+                    isPremium: isPremium,
+                  ),
+                  const SizedBox(height: 16),
+                  _HeroScanCta(
+                    onPressed: onScan,
+                    scansLeft: scansLeft,
+                    isPremium: isPremium,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Disque radial décoratif du hero (ambiance 3D douce, jamais interactif).
+class _HeroHalo extends StatelessWidget {
+  const _HeroHalo({
+    required this.color,
+    required this.size,
+    required this.alpha,
+  });
+
+  final Color color;
+  final double size;
+  final double alpha;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              color.withValues(alpha: alpha),
+              color.withValues(alpha: 0),
+            ],
           ),
-          const SizedBox(height: 6),
-          Center(
-            child: Text(
-              '€ sur l’année',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: theme.textSoft,
-                letterSpacing: .2,
+        ),
+        child: SizedBox.square(dimension: size),
+      ),
+    );
+  }
+}
+
+/// CTA scan intégré au hero : grande pill émeraude haloée, avec rappel doux
+/// du quota gratuit sous le bouton (urgence honnête, jamais de culpabilisation).
+class _HeroScanCta extends StatelessWidget {
+  const _HeroScanCta({
+    required this.onPressed,
+    required this.scansLeft,
+    required this.isPremium,
+  });
+
+  final VoidCallback onPressed;
+  final int scansLeft;
+  final bool isPremium;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    final showQuota = !isPremium && scansLeft >= 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          label: 'Scanner une facture',
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              boxShadow: [
+                BoxShadow(
+                  color: theme.primary.withValues(alpha: .38),
+                  blurRadius: 24,
+                  spreadRadius: -6,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: FilledButton.icon(
+              onPressed: onPressed,
+              icon: const Icon(Icons.document_scanner_outlined, size: 20),
+              label: const Text('Scanner une facture'),
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.primary,
+                foregroundColor: theme.onPrimary,
+                minimumSize: const Size.fromHeight(54),
+                textStyle: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.1,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 3),
+        ),
+        if (showQuota) ...[
+          const SizedBox(height: 8),
           Center(
             child: Text(
-              '$bills factures analysées',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: theme.muted2,
+              scansLeft > 0
+                  ? 'Il te reste $scansLeft scan${scansLeft > 1 ? 's' : ''} '
+                      'gratuit${scansLeft > 1 ? 's' : ''} ce mois-ci'
+                  : 'Quota du mois épuisé — Premium débloque les scans',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: scansLeft > 0 ? theme.muted : theme.warning,
+                letterSpacing: .1,
               ),
             ),
-          ),
-          const SizedBox(height: 18),
-          _HeroStatRow(
-            bills: bills,
-            streak: streak,
-            scansLeft: scansLeft,
-            loyaltyDays: loyaltyDays,
-            isPremium: isPremium,
           ),
         ],
-      ),
+      ],
     );
   }
 }
 
 /// Hero en chargement : même coque signature, salutation conservée (elle
 /// n'invente rien), le reste attend les données réelles en skeletons —
-/// trois blocs pour le chiffre, le sous-titre et les repères.
+/// chiffre, sous-titre, repères et CTA, calqués sur la carte chargée.
 class _HeroSkeleton extends StatelessWidget {
   const _HeroSkeleton({required this.firstName});
   final String firstName;
@@ -505,7 +643,7 @@ class _HeroSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
       decoration: _heroShellDecoration(context.faktTheme),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -523,6 +661,11 @@ class _HeroSkeleton extends StatelessWidget {
           const Center(child: Skeleton(width: 190, height: 12)),
           const SizedBox(height: 18),
           const Skeleton(height: 56),
+          const SizedBox(height: 16),
+          const Skeleton(
+            height: 54,
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
+          ),
         ],
       ),
     );
@@ -654,17 +797,16 @@ class _HeroStatRow extends StatelessWidget {
   }
 }
 
-/// Actions rapides : scanner (primaire, glow) + alertes (avec badge) + partager.
+/// Gestes secondaires : alertes (avec badge) + partage. Le scan, geste
+/// principal, a rejoint le hero (voir _HeroScanCta).
 class _QuickActions extends StatelessWidget {
   const _QuickActions({
-    required this.onScan,
     required this.onAlerts,
     required this.onShare,
     required this.alertCount,
     required this.bills,
   });
 
-  final VoidCallback onScan;
   final VoidCallback? onAlerts;
   final VoidCallback? onShare;
   final int alertCount;
@@ -674,15 +816,6 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          flex: 2,
-          child: FaktButton(
-            label: 'Scanner une facture',
-            icon: Icons.document_scanner_outlined,
-            onPressed: onScan,
-          ),
-        ),
-        const SizedBox(width: 10),
         Expanded(
           child: _QuickActionChip(
             icon: Icons.notifications_none_rounded,
@@ -819,16 +952,16 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Ligne de dépense annualisée : montant en chiffres tabulaires (les
-/// colonnes restent stables d'une ligne à l'autre), suffixe « / an »
-/// effacé en muted, barre animée isolée dans son RepaintBoundary.
+/// Ligne de dépense annualisée : avatar coloré de la catégorie (repère
+/// visuel immédiat), montant en chiffres tabulaires, suffixe « / an » en
+/// muted, barre animée isolée dans son RepaintBoundary.
 class _SpendingRow extends StatelessWidget {
   const _SpendingRow({
-    required this.label,
+    required this.style,
     required this.annual,
     required this.ratio,
   });
-  final String label;
+  final BillCategoryStyle style;
   final double annual;
   final double ratio;
   @override
@@ -844,56 +977,64 @@ class _SpendingRow extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: [
-                theme.primary,
-                theme.primary.withValues(alpha: .65),
+                style.color,
+                style.color.withValues(alpha: .6),
               ]),
             ),
           ),
         );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: theme.text,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+        style.avatar(size: 38),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      style.label,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: theme.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  FaktMoneyText(
+                    annualText,
+                    suffix: '/ an',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: theme.text,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // Barre animée : repaint confiné, la liste ne re-peint jamais.
+              RepaintBoundary(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    height: 6,
+                    color: theme.surfaceLow,
+                    alignment: Alignment.centerLeft,
+                    child: reduceMotion
+                        ? fill(ratio)
+                        : TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: ratio),
+                            duration: AppMotion.slow,
+                            curve: Curves.easeOutCubic,
+                            builder: (context, value, _) => fill(value),
+                          ),
+                  ),
                 ),
               ),
-            ),
-            FaktMoneyText(
-              annualText,
-              suffix: '/ an',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: theme.text,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        // Barre animée : repaint confiné, la liste ne re-peint jamais.
-        RepaintBoundary(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: Container(
-              height: 6,
-              color: theme.surfaceLow,
-              alignment: Alignment.centerLeft,
-              child: reduceMotion
-                  ? fill(ratio)
-                  : TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: ratio),
-                      duration: AppMotion.slow,
-                      curve: Curves.easeOutCubic,
-                      builder: (context, value, _) => fill(value),
-                    ),
-            ),
+            ],
           ),
         ),
       ],

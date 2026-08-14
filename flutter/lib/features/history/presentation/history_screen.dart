@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/premium_teaser.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 import '../../../core/widgets/skeleton.dart';
@@ -17,18 +20,19 @@ import '../../result/presentation/result_screen.dart';
 import '../data/history_repository.dart';
 import '../domain/history_logic.dart';
 
-/// Onglet Historique (v4) : un header compact (titre + tri en chip), une
-/// recherche à hauteur de pouce, puis les factures groupées par mois —
-/// chaque groupe porte son en-tête majuscule et son nombre de factures
-/// (« MARS 2026 · 4 »). Dans chaque carte, le montant parle en premier
-/// (Fraunces titleLarge, chiffres tabulaires) ; fournisseur et catégorie
-/// restent au second niveau.
+/// Onglet Historique (v5) : un header compact (titre + tri en chip), une
+/// recherche à hauteur de pouce, l'ancre de conversion Premium en tête (la
+/// re-consultation est incluse dans l'abonnement), puis les factures groupées
+/// par mois — chaque groupe porte son en-tête majuscule et son nombre de
+/// factures (« MARS 2026 · 4 »). Dans chaque carte, le montant parle en
+/// premier (Fraunces titleLarge, chiffres tabulaires) ; fournisseur et
+/// catégorie restent au second niveau.
 ///
 /// Premium : chaque facture est re-consultable (on rejoue le résultat depuis
 /// le JSON conservé — un squelette remplace le montant pendant le rejeu pour
 /// bloquer les double-taps et donner du feedback). Gratuit : la liste reste
-/// visible, mais l'ouverture propose de passer premium (la re-consultation est
-/// incluse dans l'abonnement).
+/// visible (un cadenas or sur chaque carte explicite le verrou), mais
+/// l'ouverture propose de passer premium.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -70,6 +74,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
   String _query = '';
   BillSort _sort = BillSort.dateDesc;
 
+  /// Statut d'abonnement (pour l'ancre de conversion et les cadenas des
+  /// cartes). `null` = pas encore connu → rendu neutre (ni teaser ni
+  /// cadenas), pour ne jamais flasher un verrou à un membre Premium.
+  bool? _isPremium;
+
   /// La cascade d'entrée ne se joue qu'au premier chargement des données —
   /// jamais sur les frappes de recherche ni les changements de tri.
   bool _entrancePlayed = false;
@@ -82,7 +91,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     super.initState();
     _future = _load();
     // Pré-charge le statut premium (met en cache pour l'affichage des cadenas).
-    PremiumService.instance.isPremium();
+    unawaited(_syncPremium());
   }
 
   /// Les symboles de date fr sont requis pour formater « MMMM yyyy » (l'app
@@ -90,6 +99,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Future<List<Map<String, dynamic>>> _load() async {
     await initializeDateFormatting('fr_FR');
     return _repo.list();
+  }
+
+  Future<void> _syncPremium({bool refresh = false}) async {
+    final premium = await PremiumService.instance.isPremium(refresh: refresh);
+    if (mounted && premium != _isPremium) {
+      setState(() => _isPremium = premium);
+    }
   }
 
   @override
@@ -503,7 +519,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
     return RefreshIndicator(
       onRefresh: () async {
-        await PremiumService.instance.isPremium(refresh: true);
+        await _syncPremium(refresh: true);
         if (!mounted) return;
         setState(() => _future = _repo.list());
       },
@@ -512,8 +528,30 @@ class _HistoryScreenState extends State<HistoryScreen> {
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 132),
-        itemCount: rows.length,
+        // +1 pour l'ancre de conversion en tête (utilisateur gratuit connu).
+        itemCount: rows.length + (_isPremium == false ? 1 : 0),
         itemBuilder: (context, i) {
+          // 0 — Ancre de conversion : re-consultation incluse dans Premium.
+          if (_isPremium == false) {
+            if (i == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: PremiumTeaserCard(
+                  headline: 'Re-consulte chaque facture',
+                  subtitle:
+                      'Analyse, comparaison à jour et meilleures offres — '
+                      'autant de fois que tu veux.',
+                  benefits: const [
+                    'Rouvre toutes tes analyses passées',
+                    'Comparaison aux prix du jour',
+                    'Lettres de résiliation illimitées',
+                  ],
+                  onTap: () => context.push('/premium'),
+                ),
+              );
+            }
+            i--;
+          }
           final row = rows[i];
           final Widget content;
           if (row.isHeader) {
@@ -541,10 +579,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 date: date,
                 amount: amountStr,
                 avatar: style.avatar(),
+                locked: _isPremium == false,
                 opening: _opening && _openingBillKey == _billKey(b),
                 onTap: () => _onTapBill(b),
-                semanticLabel:
-                    '$provider, ${style.label}$spokenDate, $amountStr. Ouvrir la facture.',
+                semanticLabel: _isPremium == false
+                    ? '$provider, ${style.label}$spokenDate, $amountStr. '
+                          'Réservé à Premium : ouvrir pour en savoir plus.'
+                    : '$provider, ${style.label}$spokenDate, $amountStr. Ouvrir la facture.',
               ),
             );
           }
@@ -780,6 +821,8 @@ class _SearchField extends StatelessWidget {
 /// titleLarge — chiffres tabulaires — comme signal dominant, date et
 /// catégorie relégués en bodySmall / pill. Pendant le rejeu (ouverture), le
 /// montant devient un squelette : feedback visible et double-tap bloqué.
+/// Si [locked] (utilisateur gratuit), la flèche d'ouverture devient un
+/// cadenas or : le verrou se comprend avant même le tap (vers l'upsell).
 class _HistoryBillCard extends StatelessWidget {
   const _HistoryBillCard({
     required this.provider,
@@ -791,6 +834,7 @@ class _HistoryBillCard extends StatelessWidget {
     required this.opening,
     required this.onTap,
     required this.semanticLabel,
+    this.locked = false,
   });
 
   final String provider;
@@ -802,6 +846,7 @@ class _HistoryBillCard extends StatelessWidget {
   final bool opening;
   final VoidCallback onTap;
   final String semanticLabel;
+  final bool locked;
 
   @override
   Widget build(BuildContext context) {
@@ -861,11 +906,27 @@ class _HistoryBillCard extends StatelessWidget {
       children: [
         amountContent,
         const SizedBox(width: 5),
-        Icon(
-          Icons.arrow_forward_rounded,
-          color: theme.primary,
-          size: 18,
-        ),
+        if (locked)
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: theme.premium.withValues(alpha: .14),
+              shape: BoxShape.circle,
+              border: Border.all(color: theme.premium.withValues(alpha: .4)),
+            ),
+            child: Icon(
+              Icons.lock_rounded,
+              color: theme.premium,
+              size: 14,
+            ),
+          )
+        else
+          Icon(
+            Icons.arrow_forward_rounded,
+            color: theme.primary,
+            size: 18,
+          ),
       ],
     );
 
