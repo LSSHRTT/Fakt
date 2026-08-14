@@ -535,12 +535,11 @@ class _BudgetHero extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpace.xs),
                   // LE chiffre de l'écran : unique élément monumental.
-                  FaktHeroNumber(
-                    value: '${estimated.round()}',
-                    unit: '€',
-                    suffix: '/ an',
+                  _CountUpHero(
+                    value: estimated.round(),
                     size: 64,
                     color: theme.success,
+                    suffix: '/ an',
                   ),
                   const SizedBox(height: AppSpace.lg),
                   Row(
@@ -568,6 +567,51 @@ class _BudgetHero extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Chiffre monumental animé : montée 0 → valeur (650 ms, easeOutCubic,
+/// coupée si reduce-motion).
+class _CountUpHero extends StatelessWidget {
+  const _CountUpHero({
+    required this.value,
+    required this.size,
+    required this.color,
+    this.suffix,
+  });
+
+  final int value;
+  final double size;
+  final Color color;
+  final String? suffix;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      return FaktHeroNumber(
+        value: '$value',
+        unit: '€',
+        suffix: suffix,
+        size: size,
+        color: color,
+      );
+    }
+    return RepaintBoundary(
+      child: TweenAnimationBuilder<int>(
+        tween: IntTween(begin: 0, end: value),
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeOutCubic,
+        builder: (context, v, _) => FaktHeroNumber(
+          value: '$v',
+          unit: '€',
+          suffix: suffix,
+          size: size,
+          color: color,
         ),
       ),
     );
@@ -838,13 +882,34 @@ class _AlertCard extends StatelessWidget {
                     ),
                     if (showDelta) ...[
                       const SizedBox(height: 6),
-                      FaktMoneyText(
-                        '${alert.deltaMonthly >= 0 ? '+' : ''}'
-                        '${eurosSmart(alert.deltaMonthly)}/mois',
-                        color: theme.danger,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
+                      Row(
+                        crossAxisAlignment:
+                            CrossAxisAlignment.center,
+                        children: [
+                          Icon(
+                            alert.deltaMonthly > 0
+                                ? Icons.trending_up_rounded
+                                : Icons.trending_down_rounded,
+                            size: 20,
+                            color: alert.deltaMonthly > 0
+                                ? theme.danger
+                                : theme.success,
+                          ),
+                          const SizedBox(width: 5),
+                          FaktMoneyText(
+                            '${alert.deltaMonthly >= 0 ? '+' : ''}'
+                            '${eurosSmart(alert.deltaMonthly)}/mois',
+                            color: alert.deltaMonthly > 0
+                                ? theme.danger
+                                : theme.success,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w900,
+                                ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 2),
                       Text(

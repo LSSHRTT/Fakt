@@ -418,15 +418,32 @@ class _ProfileCard extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
+                  // Anneau dégradé autour de la mascotte : l'identité a un
+                  // vrai cartouche, teinté or si Premium.
                   Container(
-                    width: 62,
-                    height: 62,
+                    width: 66,
+                    height: 66,
+                    padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
-                      color: theme.surfaceLow,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: theme.border),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          (isPremium ? theme.premium : theme.primary)
+                              .withValues(alpha: .7),
+                          (isPremium ? theme.premium : theme.primary)
+                              .withValues(alpha: .15),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(24),
                     ),
-                    child: const FaktLogo(size: 46),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: theme.surfaceLow,
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: const FaktLogo(size: 48),
+                    ),
                   ),
                   if (isPremium)
                     Positioned(
@@ -798,8 +815,16 @@ class _SettingsIcon extends StatelessWidget {
       width: 38,
       height: 38,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .11),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            color.withValues(alpha: .22),
+            color.withValues(alpha: .05),
+          ],
+        ),
         borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: color.withValues(alpha: .32)),
       ),
       child: Icon(icon, color: color, size: 20),
     );

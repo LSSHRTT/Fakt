@@ -259,6 +259,15 @@ Refonte des 4 onglets du shell (Accueil, Budget, Historique, Profil) : design pl
 * ⚠️ Non compilé localement (pas de SDK Flutter dans cet environnement) : validé par revue statique minutieuse ; à vérifier via **CI** (`flutter analyze` + `flutter test`).
 * **Fix build Codemagic (même jour)** : le SDK `flutter: stable` récupéré frais côté Codemagic est devenu plus strict (erreurs sur du code préexistant) — `AnimatedSwitcher.layoutBuilder` reçoit désormais `currentChild` en `Widget?` → null-check ajouté dans `history_screen.dart` (calqué sur `price_alerts_screen.dart`) ; les `TweenSequenceItem` de `_AlertBadge` (`home_screen.dart`) explicitement typés `Tween<double>` (l'inférence produit `Animatable<num>`, refusé). Log analysé : seules ces 3 lignes bloquaient `build ipa`.
 
+### Vague « polish v6 — compteurs animés, mascotte, détails éditoriaux » (maj 2026-08-15)
+
+Seconde passe de polissage sur les 4 onglets, sans toucher aux contrats des tests widget (aucune animation infinie ajoutée sur les écrans en `pumpAndSettle` ; compteurs finis à 650 ms ; textes testés inchangés) :
+* **Accueil** — `_CountUpHero` : le chiffre d'économies du hero **compte de 0 à sa valeur** (650 ms, easeOutCubic, coupé en reduce-motion) ; mascotte statique en haut à droite de la salutation ; chips Alertes/Partager rehaussées (56 px, picto teinté en cartouche) ; titre de section avec marqueur coloré (style unifié avec le Budget) ; état vide des dépenses en carte-invitation teintée brand avec picto scanner.
+* **Budget** — `_CountUpHero` partagé sur l'hero (même animée) ; cartes d'alerte : flèche de tendance (hausse rouge / baisse verte) accolée au delta mensuel.
+* **Historique** — champ de recherche en pill (focus émeraude 1.5), en-têtes de mois avec filet éditorial dégradé prolongeant le libellé, état vide : mascotte dans un médaillon teinté brand au lieu du logo nu.
+* **Profil** — avatar mascotte dans un **anneau dégradé** (émeraude, or si Premium) ; icônes des tuiles de réglages en gradient + hairline (au lieu de l'aplat).
+* ⚠️ Validé par revue (pas de SDK local) — à confirmer via CI / build Codemagic.
+
 ### Vague « facturation Premium réelle + alertes de hausse de prix » (maj 2026-07-01)
 
 Branche la **monétisation réelle** (achats intégrés) et une **feature produit** clé du paywall (alertes de hausse de prix). Backend node re-testé **38 ✅** ; migrations rejouées sur Postgres jetable (**OK**) + trigger vérifié fonctionnellement.

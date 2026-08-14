@@ -442,7 +442,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 132),
       children: [
         const SizedBox(height: 28),
-        const Center(child: FaktLogo(size: 64)),
+        Center(
+          child: Container(
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+              color: theme.primary.withValues(alpha: .10),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: theme.primary.withValues(alpha: .25),
+              ),
+            ),
+            child: const Center(child: FaktLogo(size: 56)),
+          ),
+        ),
         const SizedBox(height: 18),
         Text(
           'Ta première facture atterrit ici.',
@@ -748,21 +761,40 @@ class _MonthHeader extends StatelessWidget {
         header: true,
         label: '$spoken, $count ${count > 1 ? 'factures' : 'facture'}',
         child: ExcludeSemantics(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: label.toUpperCase()),
+          child: Row(
+            children: [
+              Text.rich(
                 TextSpan(
-                  text: '  ·  $count',
-                  style: base?.copyWith(
-                    color: theme.muted,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .8,
+                  children: [
+                    TextSpan(text: label.toUpperCase()),
+                    TextSpan(
+                      text: '  ·  $count',
+                      style: base?.copyWith(
+                        color: theme.muted,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: .8,
+                      ),
+                    ),
+                  ],
+                ),
+                style: base,
+              ),
+              const SizedBox(width: 12),
+              // Filet éditorial allongé : rythme visuel entre les mois.
+              Expanded(
+                child: Container(
+                  height: 1,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        theme.border,
+                        theme.border.withValues(alpha: 0),
+                      ],
+                    ),
                   ),
                 ),
-              ],
-            ),
-            style: base,
+              ),
+            ],
           ),
         ),
       ),
@@ -790,7 +822,8 @@ class _SearchField extends StatelessWidget {
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: 'Rechercher (fournisseur, catégorie)…',
-        prefixIcon: const Icon(Icons.search),
+        hintStyle: TextStyle(color: theme.muted2, fontSize: 14),
+        prefixIcon: Icon(Icons.search_rounded, color: theme.muted, size: 20),
         suffixIcon: controller.text.isEmpty
             ? null
             : IconButton(
@@ -800,17 +833,24 @@ class _SearchField extends StatelessWidget {
               ),
         filled: true,
         fillColor: theme.surfaceLow.withValues(alpha: .6),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 13,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(theme.radii.lg),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
           borderSide: BorderSide(color: theme.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(theme.radii.lg),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
           borderSide: BorderSide(color: theme.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(theme.radii.lg),
-          borderSide: BorderSide(color: theme.primary.withValues(alpha: .6)),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderSide: BorderSide(
+            color: theme.primary.withValues(alpha: .65),
+            width: 1.5,
+          ),
         ),
       ),
     );
