@@ -9,15 +9,21 @@ import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/pressable.dart';
+import '../../../core/widgets/reveal.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../data/price_alerts_repository.dart';
 
-/// Onglet Budget (v3) : le centre de pilotage des économies.
-/// Trois temps de lecture —
-/// 1. le hero avec ses trois repères (alertes à traiter, économies estimées,
-///    économies confirmées),
+/// Onglet Budget (v4) : le centre de pilotage des économies.
+/// Hiérarchie éditoriale volontairement asymétrique —
+/// 1. UN chiffre monumental (économies estimées, FaktHeroNumber) ; les autres
+///    repères (« à traiter », « confirmées ») restent des chips compactes,
 /// 2. les alertes qui méritent une action (cartes compactes, filtres en un
-///    geste),
-/// 3. les repères détaillés : échéances, parcours d'économies, tendances.
+///    geste, entrée en cascade unique au chargement),
+/// 3. les repères détaillés sous un seul grand en-tête « Repères financiers »
+///    (échéances sectionnées, économies en deux colonnes, tendances).
+///
+/// L'écran sert les deux modes : onglet intégré (Budget) et route autonome
+/// « Centre d'alertes ».
 class PriceAlertsScreen extends StatefulWidget {
   const PriceAlertsScreen({
     super.key,
@@ -150,19 +156,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
             future: _future,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(AppSpace.lg),
-                  children: const [
-                    _HeroSkeleton(),
-                    SizedBox(height: AppSpace.lg),
-                    _CardSkeleton(height: 96),
-                    SizedBox(height: AppSpace.md),
-                    _CardSkeleton(height: 96),
-                    SizedBox(height: AppSpace.md),
-                    _CardSkeleton(height: 96),
-                  ],
-                );
+                return const _LoadingView();
               }
               final data = snapshot.data ?? const _HubData();
               return LayoutBuilder(
@@ -178,19 +172,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                       horizontal,
                       AppSpace.xxxl,
                     ),
-                    children: [
-                      _BudgetHero(
-                        embedded: widget.embedded,
-                        unread: data.alerts
-                            .where((alert) => alert.isUnread)
-                            .length,
-                        overview: data.overview,
-                      ),
-                      const SizedBox(height: AppSpace.xl),
-                      _buildAlertsSection(context, data),
-                      const SizedBox(height: AppSpace.xxxl),
-                      _FinancialSections(overview: data.overview),
-                    ],
+                    children: _contentChildren(context, data),
                   );
                 },
               );
@@ -224,7 +206,14 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
     );
   }
 
-  Widget _buildAlertsSection(BuildContext context, _HubData data) {
+  /// Construit la liste des enfants du ListView : l'entrée en cascade
+  /// [hero → en-tête alertes → filtres → 3 premières cartes] n'a lieu qu'une
+  /// fois par chargement de données (jamais au scroll — les FadeSlideIn sont
+  /// reconstruits uniquement quand la donnée change).
+  List<Widget> _contentChildren(BuildContext context, _HubData data) {
+    final unread = data.alerts
+        .where((alert) => alert.isUnread)
+        .length;
     final types = data.alerts.map((alert) => alert.type).toSet().toList()
       ..sort();
     if (_selectedType != null && !types.contains(_selectedType)) {
@@ -235,33 +224,37 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
       if (_selectedType != null && alert.type != _selectedType) return false;
       return true;
     }).toList();
-    final unread = data.alerts.where((alert) => alert.isUnread).length;
 
-    return Column(
+    final hero = _BudgetHero(
+      embedded: widget.embedded,
+      unread: unread,
+      overview: data.overview,
+    );
+
+    final heading = FaktSectionHeader(
+      eyebrow: 'Pilotage',
+      title: widget.embedded ? 'À surveiller' : 'Alertes',
+      subtitle: data.alerts.isEmpty
+          ? null
+          : '$unread non lue${unread > 1 ? 's' : ''} sur ${data.alerts.length}',
+      trailing: _markingAllRead && unread > 0
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : unread > 0
+              ? TextButton.icon(
+                  onPressed: _markAllRead,
+                  icon: const Icon(Icons.done_all_rounded, size: 16),
+                  label: const Text('Tout lire'),
+                )
+              : null,
+    );
+
+    final filters = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionHeading(
-          title: widget.embedded ? 'À surveiller' : 'Alertes',
-          trailing: _markingAllRead && unread > 0
-              ? const SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : unread > 0
-                  ? TextButton.icon(
-                      onPressed: _markAllRead,
-                      icon: const Icon(Icons.done_all_rounded, size: 16),
-                      label: const Text('Tout lire'),
-                    )
-                  : null,
-        ),
-        const SizedBox(height: AppSpace.xs),
-        Text(
-          '$unread non lue${unread > 1 ? 's' : ''} sur ${data.alerts.length}',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        if (data.alerts.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.md),
+        if (data.alerts.isNotEmpty)
           Wrap(
             spacing: AppSpace.sm,
             runSpacing: AppSpace.sm,
@@ -290,7 +283,6 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                 ),
             ],
           ),
-        ],
         if (data.usedLegacyFeed) ...[
           const SizedBox(height: AppSpace.md),
           const FaktNotice(
@@ -315,9 +307,54 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
             ),
           ),
         ],
-        const SizedBox(height: AppSpace.lg),
-        if (filtered.isEmpty)
-          FaktCard(
+      ],
+    );
+
+    return [
+      // Cascade d'entrée : hero (30ms) → en-tête (75ms) → filtres (120ms),
+      // prolongée par les 3 premières cartes d'alerte (voir _buildAlertsList).
+      ...staggered([hero, heading, filters]),
+      const SizedBox(height: AppSpace.lg),
+      _buildAlertsList(context, filtered, data),
+      const SizedBox(height: AppSpace.xxxl),
+      _FinancialSections(overview: data.overview),
+    ];
+  }
+
+  /// Liste des alertes : AnimatedSwitcher (240 ms, opacité seule) au changement
+  /// de filtre + re-stagger léger des trois premières cartes. Gated reduce
+  /// motion : sans animation, la colonne est rendue directement.
+  Widget _buildAlertsList(
+    BuildContext context,
+    List<PriceAlert> filtered,
+    _HubData data,
+  ) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+    Widget slotFor(PriceAlert alert, int index) {
+      final card = _AlertCard(
+        alert: alert,
+        onDismiss: () => _dismiss(alert),
+        onRead: alert.isUnread ? () => _markRead(alert) : null,
+        onOpen: _safeDestination(alert.deepLink) == null
+            ? null
+            : () => _openAlert(alert),
+      );
+      if (index >= 3 || reduceMotion) return card;
+      return FadeSlideIn(
+        delay: Duration(milliseconds: 140 + 35 * index),
+        duration: const Duration(milliseconds: 260),
+        offset: 12,
+        child: card,
+      );
+    }
+
+    final slots = <Widget>[
+      if (filtered.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpace.md),
+          child: FaktCard(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
               child: FaktEmptyState(
@@ -332,28 +369,46 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                     : 'Modifie les filtres pour retrouver les autres alertes.',
               ),
             ),
-          )
-        else
-          ...filtered.map(
-            (alert) => Padding(
-              padding: const EdgeInsets.only(bottom: AppSpace.md),
-              child: _AlertCard(
-                alert: alert,
-                onDismiss: () => _dismiss(alert),
-                onRead: alert.isUnread ? () => _markRead(alert) : null,
-                onOpen: _safeDestination(alert.deepLink) == null
-                    ? null
-                    : () => _openAlert(alert),
-              ),
-            ),
           ),
-      ],
+        )
+      else
+        for (var i = 0; i < filtered.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.md),
+            child: slotFor(filtered[i], i),
+          ),
+    ];
+
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: slots,
+    );
+    if (reduceMotion) return column;
+
+    return RepaintBoundary(
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 240),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        layoutBuilder: (currentChild, previousChildren) => Stack(
+          alignment: Alignment.topLeft,
+          children: [
+            ...previousChildren,
+            if (currentChild != null) currentChild,
+          ],
+        ),
+        child: KeyedSubtree(
+          key: ValueKey('alerts-$_unreadOnly-$_selectedType-${filtered.length}'),
+          child: column,
+        ),
+      ),
     );
   }
 }
 
 // ============================================================================
-// Hero Budget : titre + trois repères en un regard.
+// Hero Budget : UN chiffre monumental (économies estimées), les autres
+// repères en chips compactes.
 // ============================================================================
 
 class _BudgetHero extends StatelessWidget {
@@ -373,88 +428,57 @@ class _BudgetHero extends StatelessWidget {
     final estimated = _eurTotal(overview.savings.estimatedByCurrency);
     final confirmed = _eurTotal(overview.savings.confirmedByCurrency);
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.success.withValues(alpha: .10),
-            theme.surface.withValues(alpha: .0),
-            theme.surface,
-          ],
-          stops: const [0, .45, 1],
-        ),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: theme.success.withValues(alpha: .26)),
-        boxShadow: [
-          BoxShadow(
-            color: theme.success.withValues(alpha: .10),
-            blurRadius: 30,
-            spreadRadius: -10,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
+    return FaktCard(
+      tone: FaktCardTone.brand,
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      theme.success.withValues(alpha: .26),
-                      theme.success.withValues(alpha: .06),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: theme.success.withValues(alpha: .4),
-                  ),
-                ),
-                child: Icon(
-                  embedded
-                      ? Icons.account_balance_wallet_outlined
-                      : Icons.notifications_active_outlined,
-                  color: theme.success,
-                  size: 21,
-                ),
+              FaktIconBadge(
+                icon: embedded
+                    ? Icons.account_balance_wallet_outlined
+                    : Icons.notifications_active_outlined,
+                color: theme.success,
+                size: 36,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Text(
                   embedded
                       ? 'Ton budget, en un coup d’œil'
                       : 'Alertes et repères financiers',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           Text(
-            embedded
-                ? 'Les économies, échéances et changements importants qui méritent ton attention.'
-                : 'Les montants et évolutions ci-dessous proviennent uniquement de tes factures.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: theme.muted,
-              height: 1.35,
+            'Économies estimées'.toUpperCase(),
+            style: TextStyle(
+              color: theme.success,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.4,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.xs),
+          // LE chiffre de l'écran : unique élément monumental.
+          FaktHeroNumber(
+            value: '${estimated.round()}',
+            unit: '€',
+            size: 60,
+            color: theme.success,
+          ),
+          const SizedBox(height: AppSpace.md),
           Row(
             children: [
               Expanded(
-                child: _HeroStat(
+                child: _HeroChip(
                   icon: Icons.notifications_active_outlined,
                   value: '$unread',
                   label: 'à traiter',
@@ -463,16 +487,7 @@ class _BudgetHero extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _HeroStat(
-                  icon: Icons.lightbulb_outline_rounded,
-                  value: eurosSmart(estimated),
-                  label: 'estimées',
-                  color: theme.success,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _HeroStat(
+                child: _HeroChip(
                   icon: Icons.verified_outlined,
                   value: eurosSmart(confirmed),
                   label: 'confirmées',
@@ -489,8 +504,8 @@ class _BudgetHero extends StatelessWidget {
 
 double _eurTotal(Map<String, double> totals) => totals['EUR'] ?? 0;
 
-class _HeroStat extends StatelessWidget {
-  const _HeroStat({
+class _HeroChip extends StatelessWidget {
+  const _HeroChip({
     required this.icon,
     required this.value,
     required this.label,
@@ -506,36 +521,38 @@ class _HeroStat extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: theme.surfaceLow.withValues(alpha: .5),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.border),
+        color: color.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: color.withValues(alpha: .32)),
       ),
-      child: Column(
+      child: Row(
         children: [
           Icon(icon, size: 16, color: color),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: TextStyle(
-                color: theme.text,
-                fontSize: 15,
-                fontWeight: FontWeight.w900,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: theme.muted,
-              fontWeight: FontWeight.w700,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FaktMoneyText(
+                  value,
+                  color: theme.text,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelSmall?.copyWith(color: theme.muted),
+                ),
+              ],
             ),
           ),
         ],
@@ -548,36 +565,37 @@ class _HeroStat extends StatelessWidget {
 // Composants des sections.
 // ============================================================================
 
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title, this.trailing});
+/// En-tête de sous-section, niveau eyebrow : les sections détaillées
+/// (Échéances, Économies, Évolution) ne concurrencent pas le grand en-tête
+/// « Repères financiers ».
+class _SubHeader extends StatelessWidget {
+  const _SubHeader({required this.label});
 
-  final String title;
-  final Widget? trailing;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     return Row(
       children: [
-        Expanded(
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+        Container(
+          width: 14,
+          height: 3,
+          decoration: BoxDecoration(
+            color: theme.primary,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
         ),
-        if (trailing != null)
-          IconTheme(
-            data: IconThemeData(color: theme.primary, size: 18),
-            child: DefaultTextStyle(
-              style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                color: theme.primary,
-                fontWeight: FontWeight.w800,
-              ),
-              child: trailing!,
-            ),
+        const SizedBox(width: AppSpace.sm),
+        Text(
+          label.toUpperCase(),
+          style: TextStyle(
+            color: theme.muted,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.4,
           ),
+        ),
       ],
     );
   }
@@ -668,29 +686,21 @@ class _AlertCard extends StatelessWidget {
         onTap: onOpen,
         borderRadius: BorderRadius.circular(theme.radii.lg),
         child: FaktCard(
-          tone: alert.type == 'price_increase'
-              ? FaktCardTone.danger
-              : FaktCardTone.neutral,
+          // Non lue → ton brand (bordure + halo) ; le retour au ton neutre
+          // s'anime via l'AnimatedContainer de FaktCard quand elle est lue.
+          tone: alert.isUnread
+              ? FaktCardTone.brand
+              : alert.type == 'price_increase'
+                  ? FaktCardTone.danger
+                  : FaktCardTone.neutral,
           padding: const EdgeInsets.all(14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      color.withValues(alpha: .22),
-                      color.withValues(alpha: .04),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(13),
-                  border: Border.all(color: color.withValues(alpha: .35)),
-                ),
-                child: Icon(_alertIcon(alert.type), color: color, size: 20),
+              FaktIconBadge(
+                icon: _alertIcon(alert.type),
+                color: color,
+                size: 40,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -725,11 +735,11 @@ class _AlertCard extends StatelessWidget {
                     ),
                     if (showDelta) ...[
                       const SizedBox(height: 6),
-                      Text(
+                      FaktMoneyText(
                         '${alert.deltaMonthly >= 0 ? '+' : ''}'
                         '${eurosSmart(alert.deltaMonthly)}/mois',
+                        color: theme.danger,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: theme.danger,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -857,11 +867,10 @@ class _FinancialSections extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionHeading(title: 'Repères financiers'),
-        const SizedBox(height: AppSpace.xs),
-        Text(
-          'Des constats datés, sans extrapolation.',
-          style: Theme.of(context).textTheme.bodySmall,
+        const FaktSectionHeader(
+          eyebrow: 'Vue d’ensemble',
+          title: 'Repères financiers',
+          subtitle: 'Des constats datés, sans extrapolation.',
         ),
         if (overview.isPartiallyUnavailable) ...[
           const SizedBox(height: AppSpace.md),
@@ -924,12 +933,7 @@ class _DeadlinesSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionHeading(title: 'Échéances'),
-        const SizedBox(height: AppSpace.xs),
-        Text(
-          'Prochains paiements et fins d’engagement.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        const _SubHeader(label: 'Échéances'),
         const SizedBox(height: AppSpace.md),
         if (!available)
           const _UnavailableCard(label: 'Factures indisponibles')
@@ -938,10 +942,17 @@ class _DeadlinesSection extends StatelessWidget {
             label: 'Aucune échéance datée dans tes factures récentes.',
           )
         else
-          ...visible.map(
-            (deadline) => Padding(
-              padding: const EdgeInsets.only(bottom: AppSpace.sm),
-              child: _DeadlineCard(deadline: deadline, today: today),
+          // Une seule carte sectionnée : lignes compactes séparées par des
+          // dividers, au lieu d'un mur de cartes identiques.
+          FaktCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < visible.length; i++) ...[
+                  if (i > 0) const Divider(indent: 18, endIndent: 18),
+                  _DeadlineRow(deadline: visible[i], today: today),
+                ],
+              ],
             ),
           ),
       ],
@@ -949,8 +960,8 @@ class _DeadlinesSection extends StatelessWidget {
   }
 }
 
-class _DeadlineCard extends StatelessWidget {
-  const _DeadlineCard({required this.deadline, required this.today});
+class _DeadlineRow extends StatelessWidget {
+  const _DeadlineRow({required this.deadline, required this.today});
 
   final BillDeadline deadline;
   final DateTime today;
@@ -968,72 +979,72 @@ class _DeadlineCard extends StatelessWidget {
         : 'Dans $days j';
     final accent = overdue ? theme.warning : style.color;
 
-    return FaktCard(
-      padding: const EdgeInsets.all(12),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            Container(
-              width: 4,
-              decoration: BoxDecoration(
-                color: accent,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-              ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 42,
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          deadline.kind == DeadlineKind.payment
-                              ? 'Échéance de paiement'
-                              : 'Fin d’engagement',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        deadline.kind == DeadlineKind.payment
+                            ? 'Échéance de paiement'
+                            : 'Fin d’engagement',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                      FaktPill(
-                        label: timing,
-                        color: overdue ? theme.warning : theme.success,
-                        compact: true,
+                    ),
+                    FaktPill(
+                      label: timing,
+                      color: overdue ? theme.warning : theme.success,
+                      compact: true,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${style.label}${deadline.provider == null ? '' : ' · ${deadline.provider}'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: theme.muted),
+                ),
+                const SizedBox(height: AppSpace.xs),
+                Row(
+                  children: [
+                    Icon(Icons.event_rounded, size: 13, color: accent),
+                    const SizedBox(width: 4),
+                    Text(
+                      _formatDate(context, deadline.date),
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: theme.textSoft,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${style.label}${deadline.provider == null ? '' : ' · ${deadline.provider}'}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: theme.muted),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.event_rounded, size: 14, color: accent),
-                      const SizedBox(width: 5),
-                      Text(
-                        _formatDate(context, deadline.date),
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: theme.textSoft,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1055,42 +1066,14 @@ class _SavingsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionHeading(title: 'Économies'),
-        const SizedBox(height: AppSpace.xs),
-        Text(
-          'Les estimations et les montants confirmés restent séparés.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        const _SubHeader(label: 'Économies'),
         const SizedBox(height: AppSpace.md),
         _SavingsJourneyCard(summary: summary),
         const SizedBox(height: AppSpace.sm),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: _SavingsCard(
-                title: 'Estimées',
-                description: 'Opportunités actives détectées sur tes factures.',
-                totals: summary.estimatedByCurrency,
-                count: summary.estimatedCount,
-                available: estimatesAvailable,
-                color: context.faktTheme.success,
-                icon: Icons.lightbulb_outline_rounded,
-              ),
-            ),
-            const SizedBox(width: AppSpace.sm),
-            Expanded(
-              child: _SavingsCard(
-                title: 'Confirmées',
-                description: 'Économies que tu as validées avec preuve.',
-                totals: summary.confirmedByCurrency,
-                count: summary.confirmedCount,
-                available: confirmedAvailable,
-                color: context.faktTheme.primary,
-                icon: Icons.verified_outlined,
-              ),
-            ),
-          ],
+        _SavingsTotalsCard(
+          summary: summary,
+          estimatesAvailable: estimatesAvailable,
+          confirmedAvailable: confirmedAvailable,
         ),
       ],
     );
@@ -1202,90 +1185,125 @@ class _JourneyConnector extends StatelessWidget {
   }
 }
 
-class _SavingsCard extends StatelessWidget {
-  const _SavingsCard({
-    required this.title,
-    required this.description,
-    required this.totals,
-    required this.count,
-    required this.available,
-    required this.color,
-    required this.icon,
+/// Une seule carte, deux colonnes (estimées | confirmées) séparées par un
+/// divider vertical — remplace les deux _SavingsCard jumelles.
+class _SavingsTotalsCard extends StatelessWidget {
+  const _SavingsTotalsCard({
+    required this.summary,
+    required this.estimatesAvailable,
+    required this.confirmedAvailable,
   });
 
-  final String title;
-  final String description;
-  final Map<String, double> totals;
-  final int count;
-  final bool available;
-  final Color color;
-  final IconData icon;
+  final SavingsSummary summary;
+  final bool estimatesAvailable;
+  final bool confirmedAvailable;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     return FaktCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
+      padding: const EdgeInsets.all(16),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _SavingsColumn(
+                icon: Icons.lightbulb_outline_rounded,
+                title: 'Estimées',
+                color: theme.success,
+                totals: summary.estimatedByCurrency,
+                count: summary.estimatedCount,
+                available: estimatesAvailable,
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            description,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: theme.muted, height: 1.3),
-          ),
-          const SizedBox(height: 10),
-          if (!available)
-            Text(
-              'Source indisponible ou non déployée.',
-              style: TextStyle(color: theme.warning),
-            )
-          else if (totals.isEmpty)
-            Text(
-              'Aucun montant enregistré.',
-              style: TextStyle(color: theme.muted),
-            )
-          else
-            for (final total in totals.entries)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  _amount(total.value, total.key),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w900,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
+            ),
+            const SizedBox(width: AppSpace.md),
+            Container(width: 1, color: theme.border),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: _SavingsColumn(
+                icon: Icons.verified_outlined,
+                title: 'Confirmées',
+                color: theme.primary,
+                totals: summary.confirmedByCurrency,
+                count: summary.confirmedCount,
+                available: confirmedAvailable,
               ),
-          const SizedBox(height: 6),
-          Text(
-            '$count entrée${count > 1 ? 's' : ''}',
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(color: theme.muted2),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _SavingsColumn extends StatelessWidget {
+  const _SavingsColumn({
+    required this.icon,
+    required this.title,
+    required this.color,
+    required this.totals,
+    required this.count,
+    required this.available,
+  });
+
+  final IconData icon;
+  final String title;
+  final Color color;
+  final Map<String, double> totals;
+  final int count;
+  final bool available;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                title,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (!available)
+          Text(
+            'Source indisponible ou non déployée.',
+            style: TextStyle(color: theme.warning, fontSize: 12, height: 1.35),
+          )
+        else if (totals.isEmpty)
+          Text(
+            'Aucun montant enregistré.',
+            style: TextStyle(color: theme.muted, fontSize: 12, height: 1.35),
+          )
+        else
+          for (final total in totals.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: FaktMoneyText(
+                _amount(total.value, total.key),
+                color: color,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+        const SizedBox(height: 6),
+        Text(
+          '$count entrée${count > 1 ? 's' : ''}',
+          style: Theme.of(context).textTheme.labelSmall,
+        ),
+      ],
     );
   }
 }
@@ -1307,12 +1325,7 @@ class _PriceTrendsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionHeading(title: 'Évolution des prix'),
-        const SizedBox(height: AppSpace.xs),
-        Text(
-          'Ce que tes factures et le marché ont réellement fait.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        const _SubHeader(label: 'Évolution des prix'),
         const SizedBox(height: AppSpace.md),
         if (!billsAvailable || !marketAvailable)
           Padding(
@@ -1407,11 +1420,10 @@ class _PriceTrendCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 if (previous == null)
-                  Text(
+                  FaktMoneyText(
                     _amount(latest.value, trend.currency, precise: true),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w900,
-                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   )
                 else
@@ -1455,14 +1467,13 @@ class _PriceTrendCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
+                FaktMoneyText(
                   '${delta! >= 0 ? '+' : ''}'
                   '${_amount(delta, trend.currency, precise: true)}',
-                  style: TextStyle(
-                    color: deltaColor,
+                  color: deltaColor,
+                  style: const TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 14,
-                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -1481,38 +1492,68 @@ class _PriceTrendCard extends StatelessWidget {
   }
 }
 
-class _HeroSkeleton extends StatelessWidget {
-  const _HeroSkeleton();
+/// Squelette shimmer (reduce-motion aware via Skeleton) qui calque la vraie
+/// structure : hero → en-tête → filtres → cartes.
+class _LoadingView extends StatelessWidget {
+  const _LoadingView();
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return Container(
-      height: 190,
-      decoration: BoxDecoration(
-        color: theme.surfaceLow,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: theme.border),
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.sm,
+        AppSpace.lg,
+        AppSpace.xxxl,
       ),
-    );
-  }
-}
-
-class _CardSkeleton extends StatelessWidget {
-  const _CardSkeleton({required this.height});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: theme.surfaceLow,
-        borderRadius: BorderRadius.circular(theme.radii.lg),
-        border: Border.all(color: theme.border),
-      ),
+      children: [
+        Skeleton(
+          height: 226,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        const SizedBox(height: AppSpace.xl),
+        Skeleton(
+          height: 16,
+          width: 210,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        const SizedBox(height: AppSpace.sm),
+        Skeleton(height: 12, width: 150),
+        const SizedBox(height: AppSpace.md),
+        Row(
+          children: [
+            Skeleton(
+              height: 30,
+              width: 84,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            const SizedBox(width: AppSpace.sm),
+            Skeleton(
+              height: 30,
+              width: 116,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            const SizedBox(width: AppSpace.sm),
+            Skeleton(
+              height: 30,
+              width: 102,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.lg),
+        Skeleton(
+          height: 176,
+          borderRadius: BorderRadius.circular(theme.radii.lg),
+        ),
+        const SizedBox(height: AppSpace.md),
+        Skeleton(
+          height: 176,
+          borderRadius: BorderRadius.circular(theme.radii.lg),
+        ),
+      ],
     );
   }
 }

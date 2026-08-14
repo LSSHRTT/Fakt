@@ -4,12 +4,15 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/pressable.dart';
+import '../../../core/widgets/reveal.dart';
 
-/// Onglet Réglages (v3) : carte profil (mascotte + statut Premium), groupes
-/// regroupés par intention — MyFakt+, préférences, données, zone sensible —
-/// et pied de page confidentialité.
+/// Onglet Réglages (v4) : carte profil (mascotte + statut Premium + stats
+/// d'engagement optionnelles), groupes par intention — MyFakt+, préférences,
+/// données, zone sensible — et pied de page confidentialité.
 ///
-/// La suppression (exigence Apple App Store + RGPD art.17) passe par une
+/// Les tuiles sont des surfaces Pressable (scale .97 + haptique) alignées sur
+/// le reste de l'app ; la suppression (exigence Apple App Store + RGPD art.17)
+/// reste enfermée dans une « Zone sensible » à bord danger et passe par une
 /// confirmation explicite pour éviter tout effacement accidentel.
 ///
 /// Piloté par callbacks (comme les autres écrans) afin d'être testable sans
@@ -39,6 +42,9 @@ class SettingsScreen extends StatefulWidget {
     this.embedded = false,
     this.onNotificationsAction,
     this.isPremium = false,
+    this.scansLeft,
+    this.streak = 0,
+    this.loyaltyDays = 0,
   });
 
   /// Mode tab : pas d'AppBar, header de marque inline (cohérent avec les
@@ -52,12 +58,27 @@ class SettingsScreen extends StatefulWidget {
   /// Statut d'abonnement : remplace l'upsell par un statut doré quand actif.
   final bool isPremium;
 
+  /// Scans restants ce mois-ci. `null` = quota inconnu → stat masquée.
+  /// Ignoré visuellement si [isPremium] (« illimités »).
+  final int? scansLeft;
+
+  /// Jours consécutifs d'utilisation (série). 0 = stat masquée.
+  final int streak;
+
+  /// Ancienneté du compte en jours (« membre depuis N j »). 0 = masquée.
+  final int loyaltyDays;
+
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
+/// Quelle action est en cours — cible le spinner 18 px dans la tuile
+/// concernée plutôt qu'une barre de progression globale.
+enum _BusyAction { export, signOut, delete }
+
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
+  _BusyAction? _busyAction;
   late ThemeMode _selectedTheme;
 
   @override
@@ -92,15 +113,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (confirmed != true) return;
-    await _run(widget.onDeleteAccount, success: 'Compte supprimé.');
+    await _run(
+      widget.onDeleteAccount,
+      success: 'Compte supprimé.',
+      busyAction: _BusyAction.delete,
+    );
   }
 
   Future<void> _run(
     Future<void> Function()? action, {
     required String success,
+    required _BusyAction busyAction,
   }) async {
     if (action == null) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _busyAction = busyAction;
+    });
     try {
       await action();
       if (mounted) {
@@ -117,149 +146,140 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _busyAction = null;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final tiles = <Widget>[
-      _ProfileCard(
-        email: widget.email,
-        isPremium: widget.isPremium,
-        onPremium: widget.onPremium,
-      ),
-      const SizedBox(height: 18),
-      FaktSettingsGroup(
-        title: 'MyFakt+',
-        children: [
-          if (!widget.isPremium)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
-              child: PremiumUpsellBanner(
-                headline: 'Passer à Premium',
-                subtitle: 'Scans illimités, alertes prix, et plus.',
-                icon: Icons.auto_awesome_rounded,
-                showBadge: true,
-                onTap: widget.onPremium,
-              ),
-            ),
-          ListTile(
-            leading: const _SettingsIcon(
-              icon: Icons.card_giftcard_rounded,
-              color: AppColors.accent2,
-            ),
-            title: const Text('Parrainer un ami'),
-            subtitle: const Text(
-              '30 jours de Premium offerts pour vous deux.',
-            ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: widget.onReferral,
-          ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      FaktSettingsGroup(
-        title: 'Préférences',
-        children: [
-          if (widget.onThemeModeChanged != null)
-            ListTile(
-              leading: const _SettingsIcon(
-                icon: Icons.brightness_6_rounded,
-                color: AppColors.accent2,
-              ),
-              title: const Text('Thème'),
-              subtitle: Text(_themeLabel(_selectedTheme)),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _selectTheme(context),
-            ),
-          ListTile(
-            leading: const _SettingsIcon(
-              icon: Icons.notifications_none_rounded,
-              color: AppColors.info,
-            ),
-            title: const Text('Notifications'),
-            subtitle: const Text(
-              'Rappels quotidiens et alertes de prix.',
-            ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: widget.onNotifications,
-          ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      FaktSettingsGroup(
-        title: 'Tes données',
-        children: [
-          ListTile(
-            leading: const _SettingsIcon(
-              icon: Icons.download_rounded,
-              color: AppColors.accent,
-            ),
-            title: const Text('Exporter mes données'),
-            subtitle: const Text(
-              'Télécharge une copie (JSON) de tes données.',
-            ),
-            enabled: !_busy,
-            onTap: () => _run(
-              widget.onExportData,
-              success: 'Export prêt à partager.',
-            ),
-          ),
-          ListTile(
-            leading: const _SettingsIcon(
-              icon: Icons.logout_rounded,
-              color: AppColors.muted,
-            ),
-            title: const Text('Se déconnecter'),
-            enabled: !_busy,
-            onTap: () => _run(widget.onSignOut, success: 'Déconnecté.'),
-          ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      FaktSettingsGroup(
-        title: 'Zone sensible',
-        children: [
-          ListTile(
-            leading: const _SettingsIcon(
-              icon: Icons.delete_forever_rounded,
-              color: AppColors.danger,
-            ),
-            title: const Text(
-              'Supprimer mon compte',
-              style: TextStyle(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            subtitle: const Text(
-              'Efface définitivement toutes tes données.',
-            ),
-            enabled: !_busy,
-            onTap: _confirmDelete,
-          ),
-        ],
-      ),
-      if (_busy) ...[
-        const SizedBox(height: 20),
-        const LinearProgressIndicator(minHeight: 4),
-      ],
-      const SizedBox(height: 20),
-      Text(
-        'Tes données restent privées, chiffrées et supprimables à tout moment.',
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: theme.muted2,
+    final textTheme = Theme.of(context).textTheme;
+
+    // Sections révélées en cascade (~45 ms de décalage, cf. reveal.dart).
+    final sections = staggered(
+      <Widget>[
+        _ProfileCard(
+          email: widget.email,
+          isPremium: widget.isPremium,
+          onPremium: widget.onPremium,
+          scansLeft: widget.scansLeft,
+          streak: widget.streak,
+          loyaltyDays: widget.loyaltyDays,
         ),
-      ),
-      const SizedBox(height: 24),
-    ];
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpace.xl),
+          child: FaktSettingsGroup(
+            title: 'MyFakt+',
+            children: [
+              if (!widget.isPremium)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+                  child: PremiumUpsellBanner(
+                    headline: 'Passer à Premium',
+                    subtitle: 'Scans illimités, alertes prix, et plus.',
+                    icon: Icons.auto_awesome_rounded,
+                    showBadge: true,
+                    onTap: widget.onPremium,
+                  ),
+                ),
+              _SettingsTile(
+                icon: Icons.card_giftcard_rounded,
+                color: AppColors.accent2,
+                title: 'Parrainer un ami',
+                subtitle: '30 jours de Premium offerts pour vous deux.',
+                onTap: widget.onReferral,
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpace.xl),
+          child: FaktSettingsGroup(
+            title: 'Préférences',
+            children: [
+              if (widget.onThemeModeChanged != null)
+                _SettingsTile(
+                  icon: Icons.brightness_6_rounded,
+                  color: AppColors.accent2,
+                  title: 'Thème',
+                  subtitle: _themeLabel(_selectedTheme),
+                  onTap: () => _selectTheme(context),
+                ),
+              _SettingsTile(
+                icon: Icons.notifications_none_rounded,
+                color: AppColors.info,
+                title: 'Notifications',
+                subtitle: 'Rappels quotidiens et alertes de prix.',
+                onTap: widget.onNotifications,
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpace.xl),
+          child: FaktSettingsGroup(
+            title: 'Tes données',
+            children: [
+              _SettingsTile(
+                icon: Icons.download_rounded,
+                color: AppColors.accent,
+                title: 'Exporter mes données',
+                subtitle: 'Télécharge une copie (JSON) de tes données.',
+                busy: _busy && _busyAction == _BusyAction.export,
+                onTap: _busy
+                    ? null
+                    : () => _run(
+                          widget.onExportData,
+                          success: 'Export prêt à partager.',
+                          busyAction: _BusyAction.export,
+                        ),
+              ),
+              _SettingsTile(
+                icon: Icons.logout_rounded,
+                color: AppColors.muted,
+                title: 'Se déconnecter',
+                busy: _busy && _busyAction == _BusyAction.signOut,
+                onTap: _busy
+                    ? null
+                    : () => _run(
+                          widget.onSignOut,
+                          success: 'Déconnecté.',
+                          busyAction: _BusyAction.signOut,
+                        ),
+              ),
+            ],
+          ),
+        ),
+        // Zone sensible : bord danger (.45) + marge haute XXL pour clôturer
+        // visuellement l'action irréversible.
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpace.xxl),
+          child: _DangerZone(
+            busy: _busy && _busyAction == _BusyAction.delete,
+            onDeleteAccount: _busy ? null : _confirmDelete,
+          ),
+        ),
+      ],
+      step: const Duration(milliseconds: 45),
+    );
 
     final body = ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 132),
-      children: tiles,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 132),
+      children: [
+        ...sections,
+        const SizedBox(height: 20),
+        Text(
+          'Tes données restent privées, chiffrées et supprimables à tout moment.',
+          textAlign: TextAlign.center,
+          style: textTheme.labelMedium?.copyWith(color: theme.muted2),
+        ),
+        const SizedBox(height: 24),
+      ],
     );
 
     if (widget.embedded) {
@@ -327,22 +347,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
       };
 }
 
-/// Carte profil : mascotte en avatar, identité, statut Premium. Sans
-/// abonnement, elle porte le CTA de conversion doré.
+/// Carte profil : mascotte en avatar, identité, statut Premium et — quand ils
+/// sont fournis — une rangée compacte de stats d'engagement calquée sur le
+/// hero de l'accueil. Sans abonnement, elle porte le CTA de conversion doré.
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard({
     required this.email,
     required this.isPremium,
     this.onPremium,
+    this.scansLeft,
+    this.streak = 0,
+    this.loyaltyDays = 0,
   });
 
   final String? email;
   final bool isPremium;
   final VoidCallback? onPremium;
+  final int? scansLeft;
+  final int streak;
+  final int loyaltyDays;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
+    final textTheme = Theme.of(context).textTheme;
+    final showStats = scansLeft != null || streak > 0 || loyaltyDays > 0;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -371,128 +401,378 @@ class _ProfileCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Stack(
-            clipBehavior: Clip.none,
+          Row(
             children: [
-              Container(
-                width: 62,
-                height: 62,
-                decoration: BoxDecoration(
-                  color: theme.surfaceLow,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: theme.border),
-                ),
-                child: const FaktLogo(size: 46),
-              ),
-              if (isPremium)
-                Positioned(
-                  right: -6,
-                  top: -6,
-                  child: Container(
-                    width: 24,
-                    height: 24,
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 62,
+                    height: 62,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          theme.premium,
-                          theme.premium.withValues(alpha: .7),
-                        ],
-                      ),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: theme.surface,
-                        width: 2,
-                      ),
+                      color: theme.surfaceLow,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: theme.border),
                     ),
-                    child: Icon(
-                      Icons.workspace_premium_rounded,
-                      size: 14,
-                      color: theme.onPremium,
-                    ),
+                    child: const FaktLogo(size: 46),
                   ),
+                  if (isPremium)
+                    Positioned(
+                      right: -6,
+                      top: -6,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              theme.premium,
+                              theme.premium.withValues(alpha: .7),
+                            ],
+                          ),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: theme.surface,
+                            width: 2,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.workspace_premium_rounded,
+                          size: 14,
+                          color: theme.onPremium,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ton espace, tes règles',
+                      style: textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (email != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        email!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: theme.muted,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    if (isPremium)
+                      const PremiumBadge(label: 'Premium actif', glow: true)
+                    else if (onPremium != null)
+                      Pressable(
+                        onTap: onPremium,
+                        scale: .97,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        semanticLabel: 'Découvrir Premium',
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                theme.premium.withValues(alpha: .22),
+                                theme.premium.withValues(alpha: .06),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            border: Border.all(
+                              color: theme.premium.withValues(alpha: .5),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 13,
+                                color: theme.premium,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Débloque tout le potentiel',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: theme.premium,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Ton espace, tes règles',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+          if (showStats) ...[
+            const SizedBox(height: AppSpace.lg),
+            _EngagementStatRow(
+              scansLeft: scansLeft,
+              streak: streak,
+              loyaltyDays: loyaltyDays,
+              isPremium: isPremium,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Rangée compacte de stats d'engagement — même langage visuel que le hero
+/// de l'accueil : pilules sur surfaceLow .5, rayon 16, séparateurs hairline.
+class _EngagementStatRow extends StatelessWidget {
+  const _EngagementStatRow({
+    required this.scansLeft,
+    required this.streak,
+    required this.loyaltyDays,
+    required this.isPremium,
+  });
+
+  final int? scansLeft;
+  final int streak;
+  final int loyaltyDays;
+  final bool isPremium;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    final textTheme = Theme.of(context).textTheme;
+    // Copie locale : promotion non-nulle fiable même si scansLeft == null
+    // (la rangée peut n'être activée que par streak / loyaltyDays).
+    final scans = scansLeft;
+    final stats = <(IconData, String, Color)>[
+      if (scans != null)
+        (
+          Icons.document_scanner_outlined,
+          isPremium
+              ? 'illimités'
+              : scans < 0
+                  ? '—'
+                  : '$scans restants',
+          theme.premium,
+        ),
+      if (streak > 0)
+        (
+          Icons.local_fire_department_rounded,
+          '$streak j de série',
+          theme.warning,
+        ),
+      if (loyaltyDays > 0)
+        (
+          Icons.calendar_month_outlined,
+          'membre depuis $loyaltyDays j',
+          theme.primary,
+        ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.surfaceLow.withValues(alpha: .5),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.border),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < stats.length; i++) ...[
+            if (i > 0)
+              Expanded(
+                child: Container(
+                  height: 26,
+                  alignment: Alignment.center,
+                  child: VerticalDivider(
+                    width: 1,
+                    thickness: 1,
+                    color: theme.border,
                   ),
                 ),
-                if (email != null) ...[
-                  const SizedBox(height: 4),
+              ),
+            Expanded(
+              child: Column(
+                children: [
+                  Icon(stats[i].$1, size: 17, color: stats[i].$3),
+                  const SizedBox(height: 5),
                   Text(
-                    email!,
+                    stats[i].$2,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: theme.muted,
+                    textAlign: TextAlign.center,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: theme.textSoft,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
-                const SizedBox(height: 8),
-                if (isPremium)
-                  const PremiumBadge(label: 'Premium actif', glow: true)
-                else if (onPremium != null)
-                  Pressable(
-                    onTap: onPremium,
-                    scale: .97,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    semanticLabel: 'Découvrir Premium',
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            theme.premium.withValues(alpha: .22),
-                            theme.premium.withValues(alpha: .06),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                        border: Border.all(
-                          color: theme.premium.withValues(alpha: .5),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.auto_awesome_rounded,
-                            size: 13,
-                            color: theme.premium,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Débloque tout le potentiel',
-                            style: TextStyle(
-                              color: theme.premium,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+/// Tuile de réglage : Pressable (scale .97 + haptique + focus clavier),
+/// icône costaud, chevron en slot trailing — remplacé par un spinner 18 px
+/// quand l'action de cette tuile est en cours.
+class _SettingsTile extends StatelessWidget {
+  const _SettingsTile({
+    required this.icon,
+    required this.color,
+    required this.title,
+    this.subtitle,
+    this.onTap,
+    this.busy = false,
+    this.titleStyle,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onTap;
+  final bool busy;
+  final TextStyle? titleStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    final textTheme = Theme.of(context).textTheme;
+    final enabled = onTap != null;
+    final disabled = !enabled && !busy;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Pressable(
+        onTap: enabled ? onTap : null,
+        scale: .97,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        semanticLabel: title,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 13),
+          child: Row(
+            children: [
+              _SettingsIcon(icon: icon, color: color),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: (titleStyle ?? textTheme.titleMedium)?.copyWith(
+                        color: disabled ? theme.muted : null,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: disabled ? theme.muted2 : theme.muted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              if (busy)
+                SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    strokeCap: StrokeCap.round,
+                    color: color,
+                  ),
+                )
+              else
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: disabled ? theme.muted2 : theme.muted,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Groupe « Zone sensible » : même grammaire que [FaktSettingsGroup] mais la
+/// carte passe en [FaktCardTone.danger] (bord .45 + halo) pour clôturer
+/// visuellement l'action irréversible de suppression de compte.
+class _DangerZone extends StatelessWidget {
+  const _DangerZone({required this.onDeleteAccount, this.busy = false});
+
+  final VoidCallback? onDeleteAccount;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: AppSpace.sm),
+          child: Text(
+            'Zone sensible'.toUpperCase(),
+            style: TextStyle(
+              color: theme.danger.withValues(alpha: .85),
+              fontSize: theme.type.caption,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.4,
+            ),
+          ),
+        ),
+        FaktCard(
+          tone: FaktCardTone.danger,
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+          child: _SettingsTile(
+            icon: Icons.delete_forever_rounded,
+            color: AppColors.danger,
+            title: 'Supprimer mon compte',
+            subtitle: 'Efface définitivement toutes tes données.',
+            titleStyle: textTheme.titleMedium?.copyWith(
+              color: theme.danger,
+              fontWeight: FontWeight.w700,
+            ),
+            busy: busy,
+            onTap: onDeleteAccount,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -218,6 +218,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       onThemeModeChanged: ThemeController.instance.setMode,
       embedded: embedded,
       isPremium: _isPremium,
+      scansLeft: _scansLeft,
+      streak: _streak,
+      loyaltyDays: _loyaltyDays,
     );
   }
 
