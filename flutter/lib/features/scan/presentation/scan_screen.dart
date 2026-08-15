@@ -14,6 +14,7 @@ import '../../../core/notifications/notification_prefs.dart';
 import '../../../core/price_watch/price_increase.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/glass_pane.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../actions/presentation/letter_screen.dart';
 import '../../extraction/presentation/correction_screen.dart';
@@ -461,94 +462,92 @@ class _ScanSourceCard extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: primary ? theme.surface : theme.surfaceLow,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(
-            color: primary
-                ? theme.primary.withValues(alpha: .28)
-                : theme.border,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: primary
-                    ? theme.primary.withValues(alpha: .14)
-                    : theme.surfaceHigh,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
+      child: GlassPane(
+        radius: AppRadius.lg,
+        accent: primary ? theme.primary : null,
+        tint: primary ? null : theme.surfaceLow,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
                   color: primary
-                      ? theme.primary.withValues(alpha: .22)
-                      : theme.border,
+                      ? theme.primary.withValues(alpha: .14)
+                      : theme.surfaceHigh,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: primary
+                        ? theme.primary.withValues(alpha: .22)
+                        : theme.border,
+                  ),
+                ),
+                child: Icon(
+                  icon,
+                  color: primary ? theme.primary : theme.muted,
+                  size: 22,
                 ),
               ),
-              child: Icon(
-                icon,
-                color: primary ? theme.primary : theme.muted,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          color: theme.text,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (badge != null) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.primary.withValues(alpha: .12),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
                           child: Text(
-                            badge!,
+                            title,
                             style: TextStyle(
-                              color: theme.primary,
-                              fontSize: 10,
+                              color: theme.text,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
+                        if (badge != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.primary.withValues(alpha: .12),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              badge!,
+                              style: TextStyle(
+                                color: theme.primary,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      color: theme.muted,
-                      fontSize: 12,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: theme.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: theme.muted,
-              size: 18,
-            ),
-          ],
+              Icon(
+                Icons.chevron_right_rounded,
+                color: theme.muted,
+                size: 18,
+              ),
+            ],
+          ),
         ),
       ),
     );

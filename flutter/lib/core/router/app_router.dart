@@ -60,7 +60,9 @@ GoRouter _buildRouter() {
       GoRoute(path: '/', builder: (_, __) => const MainShell()),
       GoRoute(
         path: '/scan',
-        pageBuilder: (_, __) => _fadeThrough(const ScanScreen(autoStart: true)),
+        // Le choix de la source (caméra OU import PDF/photo enregistrée) se
+        // présente D'ABORD — la caméra ne s'ouvre qu'au choix « Scanner ».
+        pageBuilder: (_, __) => _fadeThrough(const ScanScreen()),
       ),
       GoRoute(
         path: '/parrainage',

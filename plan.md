@@ -274,6 +274,12 @@ Seconde passe de polissage sur les 4 onglets, sans toucher aux contrats des test
 * **Header unique sur les 4 onglets** : l'Accueil abandonne son header custom (`_brandHeader`, `_HeaderIconButton`, `_AlertBadge` supprimés) au profit du `FaktBrandHeader` (header validé du Profil) — mascotte + wordmark + pill de statut **ACCUEIL / BUDGET / FACTURES / PROFIL** + cloche avec badge. Nouveau slot `trailing` optionnel sur `FaktBrandHeader` (badge Premium de l'Accueil). Sémantique cloche « Surveillance des prix » préservée via le tooltip du bouton (contrat de test).
 * **`GlassNavBar` alignée sur le matériau verre unifié** : hairline blanche .16 (au lieu de `borderStrong`), **liseré supérieur** dégradé blanc (bord de verre signature des cartes), indicateur d'onglet actif renforcé (fond .16 + bord .32 + glow), labels 11 pt plus lisibles. API inchangée (`main_shell` intact).
 
+### Vague « scan : choix de la source d'abord » (maj 2026-08-15)
+
+Retour utilisateur : le bouton Scan ouvrait la caméra **immédiatement** — on veut d'abord le **choix « caméra OU fichier »** (PDF/photo déjà reçue, sans imprimer pour scanner). Tout existait déjà côté `ScanScreen` (`_buildChoice` : « Scanner maintenant » / « Importer un fichier » PDF/JPG/PNG/HEIC) mais le routeur court-circuitait avec `autoStart: true`.
+* **`app_router.dart`** : `/scan` → `ScanScreen()` (le choix s'affiche toujours en premier ; `autoStart` reste dispo pour un éventuel deep-link « scanner tout de suite »).
+* **`_ScanSourceCard`** passée au verre (`GlassPane`, accent émeraude sur le choix recommandé) + titre de carte `Flexible` (anti-overflow).
+
 ### Vague « accélération build Codemagic » (maj 2026-08-15)
 
 Optimisations `codemagic.yaml` (le build repartait de zéro à chaque fois) :
