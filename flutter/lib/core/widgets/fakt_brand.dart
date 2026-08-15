@@ -394,6 +394,7 @@ class FaktBrandHeader extends StatelessWidget {
     this.actionTooltip = 'Ouvrir ton espace',
     this.status,
     this.badge = 0,
+    this.trailing,
   });
 
   final VoidCallback? onAction;
@@ -401,6 +402,9 @@ class FaktBrandHeader extends StatelessWidget {
   final String actionTooltip;
   final String? status;
   final int badge;
+
+  /// Slot optionnel entre le statut et l'action (ex. badge Premium).
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -438,6 +442,10 @@ class FaktBrandHeader extends StatelessWidget {
               ),
             ],
             const Spacer(),
+            if (trailing != null) ...[
+              trailing!,
+              const SizedBox(width: 8),
+            ],
             if (onAction != null)
               Stack(
                 clipBehavior: Clip.none,

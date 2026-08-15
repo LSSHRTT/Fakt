@@ -59,6 +59,14 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brandHeader = FaktBrandHeader(
+      status: 'ACCUEIL',
+      onAction: onAlerts,
+      actionIcon: Icons.notifications_none_rounded,
+      actionTooltip: 'Surveillance des prix',
+      badge: alertCount,
+      trailing: isPremium ? const PremiumBadge(compact: true) : null,
+    );
     final shell = _content(context);
     if (embedded) {
       return SafeArea(
@@ -66,7 +74,7 @@ class HomeScreen extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
-            _brandHeader(context),
+            brandHeader,
             Expanded(child: shell),
           ],
         ),
@@ -76,48 +84,13 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(64),
-        child: _brandHeader(context),
+        child: brandHeader,
       ),
       body: shell,
       // Hors shell (mode standalone) : le CTA scan reste visible dans la
       // nav flottante — le shell embarqué fournit déjà le FAB central.
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: _ScanFloatingButton(onPressed: onScan),
-    );
-  }
-
-  Widget _brandHeader(BuildContext context) {
-    final theme = context.faktTheme;
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 8, 16, 0),
-        child: Row(
-          children: [
-            Text(
-              'Fakt.',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontSize: 22,
-                color: theme.text,
-                letterSpacing: -.3,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (isPremium) ...[
-              const SizedBox(width: 10),
-              const PremiumBadge(compact: true),
-            ],
-            const Spacer(),
-            if (onAlerts != null)
-              _HeaderIconButton(
-                icon: Icons.notifications_none_rounded,
-                badge: alertCount,
-                tooltip: 'Surveillance des prix',
-                onTap: onAlerts!,
-              ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -272,131 +245,6 @@ Widget _heroShell({required Widget child}) => GlassPane(
 // ============================================================================
 // Composants éditoriaux v5.
 // ============================================================================
-
-/// Bouton icône du header : pression unifiée (Pressable, échelle .94) tout
-/// en préservant le contrat sémantique `Semantics(button:, label:)`.
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({
-    required this.icon,
-    required this.onTap,
-    required this.tooltip,
-    this.badge = 0,
-  });
-
-  final IconData icon;
-  final VoidCallback onTap;
-  final String tooltip;
-  final int badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    return Tooltip(
-      message: tooltip,
-      child: Pressable(
-        onTap: onTap,
-        scale: .94,
-        borderRadius: BorderRadius.circular(999),
-        semanticLabel: tooltip,
-        child: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            shape: BoxShape.circle,
-            border: Border.all(color: theme.border, width: 1),
-          ),
-          alignment: Alignment.center,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Icon(icon, size: 18, color: theme.textSoft),
-              if (badge > 0)
-                Positioned(
-                  top: -4,
-                  right: -6,
-                  child: _AlertBadge(count: badge),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Badge d'alertes : compte exact en chiffres, micro-pulse one-shot
-/// (1 → 1.12 → 1, 240 ms, transform uniquement) quand le compteur passe
-/// de 0 à >0. Borné, isolé (RepaintBoundary), désactivé si reduce-motion.
-class _AlertBadge extends StatefulWidget {
-  const _AlertBadge({required this.count});
-  final int count;
-
-  @override
-  State<_AlertBadge> createState() => _AlertBadgeState();
-}
-
-class _AlertBadgeState extends State<_AlertBadge>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 240),
-  );
-  late final Animation<double> _scale = TweenSequence<double>([
-    TweenSequenceItem(
-      tween: Tween<double>(begin: 1, end: 1.12)
-          .chain(CurveTween(curve: Curves.easeOutCubic)),
-      weight: 1,
-    ),
-    TweenSequenceItem(
-      tween: Tween<double>(begin: 1.12, end: 1)
-          .chain(CurveTween(curve: Curves.easeInOutCubic)),
-      weight: 1,
-    ),
-  ]).animate(_pulse);
-
-  @override
-  void didUpdateWidget(covariant _AlertBadge oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Un seul signal : la transition « rien à voir » → « des alertes ».
-    if (widget.count > 0 && oldWidget.count == 0) {
-      final reduceMotion =
-          MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-      if (!reduceMotion) _pulse.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    return RepaintBoundary(
-      child: ScaleTransition(
-        scale: _scale,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-          decoration: BoxDecoration(
-            color: theme.danger,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            widget.count > 9 ? '9+' : '${widget.count}',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: Colors.white,
-              fontSize: 9,
-              height: 1,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _DateEyebrow extends StatelessWidget {
   const _DateEyebrow();

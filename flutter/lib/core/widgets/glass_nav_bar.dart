@@ -41,6 +41,8 @@ class GlassNavBar extends StatelessWidget {
     final radius = BorderRadius.circular(glass.radius);
 
     // Surface verre : translucide + flou en mode animé, opaque teintée sinon.
+    // Hairline blanche + liseré supérieur : alignés sur le `GlassPane` des
+    // cartes — un seul matériau dans l'app.
     final surfaceAlpha = reduceMotion
         ? (dark ? 0.85 : 0.9)
         : (dark ? glass.darkSurfaceAlpha : glass.lightSurfaceAlpha);
@@ -50,9 +52,7 @@ class GlassNavBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.surface.withValues(alpha: surfaceAlpha),
         borderRadius: radius,
-        border: Border.all(
-          color: theme.borderStrong.withValues(alpha: glass.hairlineAlpha),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: .16)),
       ),
       child: _GlassNavBarContent(
         selectedIndex: selectedIndex,
@@ -61,6 +61,31 @@ class GlassNavBar extends StatelessWidget {
         notchWidth: notchWidth,
         reduceMotion: reduceMotion,
         child: child,
+      ),
+    );
+
+    // Liseré supérieur — le « bord de verre » signature, identique aux cartes.
+    final sheen = Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 22,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(glass.radius),
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: dark ? .08 : .2),
+                Colors.white.withValues(alpha: 0),
+              ],
+            ),
+          ),
+        ),
       ),
     );
 
@@ -82,15 +107,21 @@ class GlassNavBar extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: radius,
-              child: reduceMotion
-                  ? surface
-                  : BackdropFilter(
+              child: Stack(
+                children: [
+                  if (reduceMotion)
+                    surface
+                  else
+                    BackdropFilter(
                       filter: ImageFilter.blur(
                         sigmaX: glass.blurSigma,
                         sigmaY: glass.blurSigma,
                       ),
                       child: surface,
                     ),
+                  sheen,
+                ],
+              ),
             ),
           ),
         ),
@@ -141,10 +172,10 @@ class _GlassNavBarContent extends StatelessWidget {
                 curve: AppMotion.enter,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: theme.primary.withValues(alpha: .14),
+                    color: theme.primary.withValues(alpha: .16),
                     borderRadius: BorderRadius.circular(glass.radius),
                     border: Border.all(
-                      color: theme.primary.withValues(alpha: .18),
+                      color: theme.primary.withValues(alpha: .32),
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -297,13 +328,14 @@ class _GlassNavItem extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               AnimatedDefaultTextStyle(
                 duration: duration,
                 style: TextStyle(
                   color: color,
-                  fontSize: 10.5,
+                  fontSize: 11,
                   fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                  letterSpacing: .1,
                 ),
                 child: Text(label),
               ),

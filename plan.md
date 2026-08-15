@@ -269,6 +269,11 @@ Seconde passe de polissage sur les 4 onglets, sans toucher aux contrats des test
 * ⚠️ Validé par revue (pas de SDK local) — à confirmer via CI / build Codemagic.
 * **Fix tests CI (même jour)** : les 4 échecs `flutter test` venaient d'une même cause — pages v5/v6 plus hautes que le viewport de test 800×600. `home_screen` : le texte « Données privées… » remonte juste sous le hero (réassurance au point de décision, toujours visible sans scroll). `settings_screen` : `cacheExtent: 1200` sur le ListView (page courte → toutes les tuiles, dont la « Zone sensible », sont construites → `ensureVisible` fiable) + densification du teaser compact (même empreinte que le banner v4).
 
+### Vague « nav basse + header unifiés » (maj 2026-08-15)
+
+* **Header unique sur les 4 onglets** : l'Accueil abandonne son header custom (`_brandHeader`, `_HeaderIconButton`, `_AlertBadge` supprimés) au profit du `FaktBrandHeader` (header validé du Profil) — mascotte + wordmark + pill de statut **ACCUEIL / BUDGET / FACTURES / PROFIL** + cloche avec badge. Nouveau slot `trailing` optionnel sur `FaktBrandHeader` (badge Premium de l'Accueil). Sémantique cloche « Surveillance des prix » préservée via le tooltip du bouton (contrat de test).
+* **`GlassNavBar` alignée sur le matériau verre unifié** : hairline blanche .16 (au lieu de `borderStrong`), **liseré supérieur** dégradé blanc (bord de verre signature des cartes), indicateur d'onglet actif renforcé (fond .16 + bord .32 + glow), labels 11 pt plus lisibles. API inchangée (`main_shell` intact).
+
 ### Vague « accélération build Codemagic » (maj 2026-08-15)
 
 Optimisations `codemagic.yaml` (le build repartait de zéro à chaque fois) :
