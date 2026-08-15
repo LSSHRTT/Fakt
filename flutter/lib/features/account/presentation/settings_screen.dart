@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -6,10 +8,12 @@ import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 
-/// Onglet Profil (v8) : UNE carte « membre » qui fusionne identité, plan et
-/// engagement (le héros de la page — identité visuelle + plan actuel + stats
-/// + action d'upgrade pour le gratuit), puis de simples listes groupées :
-/// données, préférences, zone sensible. Une page = un héros, pas trois.
+/// Onglet Profil (v9 — « verre iOS ») : UNE carte « membre » héros + listes
+/// groupées, tous en **verre dépoli** ([_GlassPane]) — l'aura de marque du
+/// fond ([FaktBackground]) filtre à travers, comme les panneaux d'iOS
+/// (Control Center, Apple Music). Thème et palette inchangés : l'effet est
+/// dans le matériau, pas la couleur. L'app étant iOS-only, on adopte
+/// franchement ce langage Apple.
 ///
 /// Contrats de tests préservés : e-mail affiché, « Passer à Premium » et
 /// « Exporter mes données » visibles au premier frame, dialogue de
@@ -181,7 +185,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // sont des sujets de confiance, pas des réglages secondaires.
         Padding(
           padding: const EdgeInsets.only(top: AppSpace.xl),
-          child: FaktSettingsGroup(
+          child: _GlassSettingsGroup(
             title: 'Tes données',
             children: [
               _SettingsTile(
@@ -216,7 +220,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         Padding(
           padding: const EdgeInsets.only(top: AppSpace.xl),
-          child: FaktSettingsGroup(
+          child: _GlassSettingsGroup(
             title: 'Préférences',
             children: [
               if (widget.onThemeModeChanged != null)
@@ -244,7 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        // Zone sensible : bord danger (.45) + marge haute XXL pour clôturer
+        // Zone sensible : verre teinté danger + marge haute XXL pour clôturer
         // visuellement l'action irréversible.
         Padding(
           padding: const EdgeInsets.only(top: AppSpace.xxl),
@@ -340,11 +344,160 @@ class _SettingsScreenState extends State<SettingsScreen> {
       };
 }
 
-/// Carte « membre » (héros unique de la page, v8) : UN seul bloc qui
-/// fusionne identité (avatar en anneau), plan actuel (pill) et engagement
-/// (chips). Le gratuit y trouve l'action d'upgrade factuelle ; le Premium y
-/// lit son statut. Finition « carte bancaire » : sheen diagonal statique,
-/// halo d'accent, hairline nette — composition > décoration.
+/// Panneau de verre dépoli (« frosted glass » iOS) : [BackdropFilter] +
+/// surface translucide + hairline lumineuse + ombre douce. Option [accent] :
+/// un blob flouté de la couleur d'accent est posé SOUS le verre (il reste
+/// lisible à travers le flou, façon panneaux iOS teintés).
+///
+/// Accessibilité : si `disableAnimations` / reduce-motion, le flou est
+/// remplacé par une surface quasi opaque (même hiérarchie, aucun coût GPU).
+class _GlassPane extends StatelessWidget {
+  const _GlassPane({
+    required this.child,
+    this.radius = 24,
+    this.tint,
+    this.accent,
+    this.padding = EdgeInsets.zero,
+  });
+
+  final Widget child;
+  final double radius;
+
+  /// Teinte posée SUR le flou (défaut : `surface` du thème).
+  final Color? tint;
+
+  /// Couleur du blob d'accent flouté sous le verre (optionnel).
+  final Color? accent;
+
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final rr = BorderRadius.circular(radius);
+    final base = tint ?? theme.surface;
+    final surfaceAlpha = reduceMotion ? (dark ? .92 : .95) : (dark ? .55 : .7);
+
+    final pane = Container(
+      decoration: BoxDecoration(
+        color: base.withValues(alpha: surfaceAlpha),
+        borderRadius: rr,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: dark ? .10 : .35),
+        ),
+      ),
+      padding: padding,
+      child: child,
+    );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: rr,
+        boxShadow: [
+          BoxShadow(
+            color: theme.canvas.withValues(alpha: dark ? .35 : .12),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: rr,
+        child: Stack(
+          children: [
+            if (accent != null)
+              Positioned(
+                top: -56,
+                right: -36,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          accent!.withValues(alpha: dark ? .35 : .22),
+                          accent!.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                    child: const SizedBox.square(dimension: 190),
+                  ),
+                ),
+              ),
+            if (reduceMotion)
+              pane
+            else
+              BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: pane,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Liste groupée « inset » façon Réglages iOS, en verre dépoli : titre
+/// eyebrow en retrait + carte [_GlassPane] avec séparateurs fins.
+class _GlassSettingsGroup extends StatelessWidget {
+  const _GlassSettingsGroup({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 16, bottom: AppSpace.sm),
+          child: Text(
+            title.toUpperCase(),
+            style: TextStyle(
+              color: theme.muted,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.4,
+            ),
+          ),
+        ),
+        _GlassPane(
+          radius: 18,
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  children[i],
+                  if (i != children.length - 1)
+                    Divider(
+                      indent: 66,
+                      endIndent: 16,
+                      color: theme.border.withValues(alpha: .7),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Carte « membre » (héros unique de la page, v9) : UN seul bloc de verre
+/// dépoli ([_GlassPane], blob d'accent flouté sous-jacent) qui fusionne
+/// identité (avatar en anneau), plan actuel (pill) et engagement (chips).
+/// Le gratuit y trouve l'action d'upgrade factuelle ; le Premium y lit son
+/// statut. Composition & matériau > décoration.
 class _MembershipHeroCard extends StatelessWidget {
   const _MembershipHeroCard({
     required this.email,
@@ -369,162 +522,114 @@ class _MembershipHeroCard extends StatelessWidget {
     final showStats = scansLeft != null || streak > 0 || loyaltyDays > 0;
     final accent = isPremium ? theme.premium : theme.primary;
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.surfaceHigh,
-            theme.surface,
-            accent.withValues(alpha: .04),
-          ],
-          stops: const [0, .7, 1],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: isPremium
-              ? theme.premium.withValues(alpha: .35)
-              : theme.border,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: .08),
-            blurRadius: 28,
-            spreadRadius: -12,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
+    return _GlassPane(
+      radius: 24,
+      accent: accent,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Sheen diagonal statique — haut de carte éclairé, sans animation.
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: const Alignment(-.8, -1),
-                      end: const Alignment(.4, .1),
-                      colors: [
-                        Colors.white.withValues(alpha: .05),
-                        Colors.white.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _MemberAvatar(isPremium: isPremium, accent: accent),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _MemberAvatar(isPremium: isPremium, accent: accent),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Ton espace, tes règles',
-                              style: textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            if (email != null) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                email!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: theme.muted,
-                                ),
-                              ),
-                            ],
-                          ],
+                      Text(
+                        'Ton espace, tes règles',
+                        style: textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      _PlanPill(isPremium: isPremium),
-                    ],
-                  ),
-                  if (showStats) ...[
-                    const SizedBox(height: 14),
-                    _EngagementStatRow(
-                      scansLeft: scansLeft,
-                      streak: streak,
-                      loyaltyDays: loyaltyDays,
-                      isPremium: isPremium,
-                    ),
-                  ],
-                  if (isPremium) ...[
-                    const SizedBox(height: 14),
-                    Divider(color: theme.border, height: 1),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.verified_rounded,
-                          size: 15,
-                          color: theme.premium,
-                        ),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: Text(
-                            'Tout Fakt est débloqué, sans limite.',
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: theme.muted,
-                              fontSize: 13,
-                            ),
+                      if (email != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          email!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: theme.muted,
                           ),
                         ),
                       ],
-                    ),
-                  ] else ...[
-                    const SizedBox(height: 14),
-                    Divider(color: theme.border, height: 1),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Gratuit : 3 scans et 1 lettre par mois. '
-                      'Premium : tout en illimité + surveillance des prix.',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                _PlanPill(isPremium: isPremium),
+              ],
+            ),
+            if (showStats) ...[
+              const SizedBox(height: 14),
+              _EngagementStatRow(
+                scansLeft: scansLeft,
+                streak: streak,
+                loyaltyDays: loyaltyDays,
+                isPremium: isPremium,
+              ),
+            ],
+            if (isPremium) ...[
+              const SizedBox(height: 14),
+              Divider(color: theme.border.withValues(alpha: .7), height: 1),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(
+                    Icons.verified_rounded,
+                    size: 15,
+                    color: theme.premium,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      'Tout Fakt est débloqué, sans limite.',
                       style: textTheme.bodyMedium?.copyWith(
                         color: theme.muted,
-                        height: 1.35,
                         fontSize: 13,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    FilledButton.icon(
-                      onPressed: onPremium,
-                      icon: const Icon(Icons.auto_awesome_rounded, size: 17),
-                      label: const Text('Passer à Premium'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: theme.premium,
-                        foregroundColor: theme.onPremium,
-                        minimumSize: const Size.fromHeight(44),
-                        textStyle: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -.1,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ],
               ),
-            ),
+            ] else ...[
+              const SizedBox(height: 14),
+              Divider(color: theme.border.withValues(alpha: .7), height: 1),
+              const SizedBox(height: 10),
+              Text(
+                'Gratuit : 3 scans et 1 lettre par mois. '
+                'Premium : tout en illimité + surveillance des prix.',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: theme.muted,
+                  height: 1.35,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                onPressed: onPremium,
+                icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                label: const Text('Passer à Premium'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.premium,
+                  foregroundColor: theme.onPremium,
+                  minimumSize: const Size.fromHeight(44),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.1,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -800,8 +905,8 @@ class _SettingsTile extends StatelessWidget {
   }
 }
 
-/// Groupe « Zone sensible » : même grammaire que [FaktSettingsGroup] mais la
-/// carte passe en [FaktCardTone.danger] (bord .45 + halo) pour clôturer
+/// Groupe « Zone sensible » : même grammaire que [_GlassSettingsGroup] mais en
+/// verre teinté danger (tint + blob rouge sous le flou) pour clôturer
 /// visuellement l'action irréversible de suppression de compte.
 class _DangerZone extends StatelessWidget {
   const _DangerZone({required this.onDeleteAccount, this.busy = false});
@@ -829,8 +934,10 @@ class _DangerZone extends StatelessWidget {
             ),
           ),
         ),
-        FaktCard(
-          tone: FaktCardTone.danger,
+        _GlassPane(
+          radius: 18,
+          tint: theme.danger.withValues(alpha: .4),
+          accent: theme.danger,
           padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
           child: _SettingsTile(
             icon: Icons.delete_forever_rounded,
