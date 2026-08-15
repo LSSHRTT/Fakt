@@ -18,14 +18,31 @@ workflows:
   ios-release:
     name: MyFakt iOS — TestFlight
     instance_type: mac_mini_m2
-    max_build_duration: 60
+    max_build_duration: 30
     working_directory: flutter
     integrations:
       app_store_connect: MyFakt ASC API key
+    # Cache inter-builds : sans lui, chaque build retélécharge tous les
+    # packages pub (~1-2 min) et réinstalle tous les pods (~1-3 min).
+    # Codemagic estampille automatiquement par contenu (pubspec.lock /
+    # Podfile.lock) : un changement de dépendances invalide la clé.
+    cache:
+      cache_paths:
+        - $FLUTTER_ROOT/.pub-cache   # packages Dart/Flutter (pub get)
+        - $HOME/.cocoapods           # spécifications CocoaPods
+        - ios/Pods                   # pods installés du projet
+        - ios/.symlinks              # liens plugins Flutter (pod install)
     environment:
-      flutter: stable
+      # Flutter ÉPINGLÉ (plutôt que `stable`) : la chaîne stable bouge →
+      # Codemagic retéléchargeait le SDK et l'image à chaque montée de
+      # version. Bumper consciemment ici, tester, puis acceptation des fixes
+      # de compat (cf. commit « compat Flutter stable frais »).
+      flutter: 3.47.0
       xcode: latest
       cocoapods: default
+      # Podfile.lock est déjà verrouillé : inutile de rafraîchir le dépôt
+      # de specs trunk (~30-60 s économisées).
+      pod_repo_update: false
       groups:
         - supabase            # SUPABASE_URL, SUPABASE_ANON_KEY
         - ios_signing         # IOS_DISTRIBUTION_PRIVATE_KEY (clé privée fixe, base64)
@@ -139,11 +156,12 @@ workflows:
       # On liste les deux variantes (avec et sans préfixe) pour garantir que
       # l'IPA est ramassé quelle que soit la règle de résolution : sans IPA dans
       # les artifacts, l'étape « Publishing » ne trouve rien à envoyer.
+      # ⚠️ Volontairement SANS « build/ios/archive/*.xcarchive » : l'archive
+      # pèse plusieurs centaines de Mo et son upload ralentissait chaque build —
+      # seul l'IPA (et les logs Xcode pour déboguer) est utile.
       - build/ios/ipa/*.ipa
       - flutter/build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
-      - build/ios/archive/*.xcarchive
-      - flutter/build/ios/archive/*.xcarchive
     publishing:
       app_store_connect:
         auth: integration

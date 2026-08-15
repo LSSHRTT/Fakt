@@ -269,6 +269,15 @@ Seconde passe de polissage sur les 4 onglets, sans toucher aux contrats des test
 * ⚠️ Validé par revue (pas de SDK local) — à confirmer via CI / build Codemagic.
 * **Fix tests CI (même jour)** : les 4 échecs `flutter test` venaient d'une même cause — pages v5/v6 plus hautes que le viewport de test 800×600. `home_screen` : le texte « Données privées… » remonte juste sous le hero (réassurance au point de décision, toujours visible sans scroll). `settings_screen` : `cacheExtent: 1200` sur le ListView (page courte → toutes les tuiles, dont la « Zone sensible », sont construites → `ensureVisible` fiable) + densification du teaser compact (même empreinte que le banner v4).
 
+### Vague « accélération build Codemagic » (maj 2026-08-15)
+
+Optimisations `codemagic.yaml` (le build repartait de zéro à chaque fois) :
+* **Cache inter-builds** : `$FLUTTER_ROOT/.pub-cache` (packages), `$HOME/.cocoapods` (specs), `ios/Pods` + `ios/.symlinks` — `pub get` et `pod install` passent de minutes à secondes quand `pubspec.lock`/`Podfile.lock` sont inchangés (estampillage par contenu).
+* **Suppression de l'artifact `.xcarchive`** (centaines de Mo uploadés à chaque build) — on garde l'IPA + les logs Xcode.
+* **Flutter épinglé** (`3.47.0` au lieu de `stable`) : la chaîne stable bougeait → retéléchargement du SDK/image + risque de casses de compat (déjà vécu avec `currentChild`/`Tween<num>`). Bump conscient et testé.
+* `pod_repo_update: false` (Podfile.lock déjà verrouillé) et `max_build_duration: 60 → 30`.
+> À surveiller : la VALIDATION du premier build avec cache (Codemagic), puis la durée réelle comparée.
+
 ### Vague « base neutre + profil v7 » (maj 2026-08-15, retour TestFlight)
 
 Constat sur capture : **trop de vert** partout (fond, surfaces, badges), hiérarchie noyée ; stats d'engagement tronquées (« 2 j de s… »).
