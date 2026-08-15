@@ -345,9 +345,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 }
 
 /// Panneau de verre dépoli (« frosted glass » iOS) : [BackdropFilter] +
-/// surface translucide + hairline lumineuse + ombre douce. Option [accent] :
-/// un blob flouté de la couleur d'accent est posé SOUS le verre (il reste
-/// lisible à travers le flou, façon panneaux iOS teintés).
+/// surface FORTEMENT translucide (le fond passe à travers) + hairline
+/// lumineuse + liseré supérieur (le « bord de verre » qui vend l'effet) +
+/// ombre douce. Option [accent] : un blob flouté de la couleur d'accent est
+/// posé SOUS le verre — à haute intensité, il colore tout le panneau comme
+/// les panneaux teintés d'iOS.
 ///
 /// Accessibilité : si `disableAnimations` / reduce-motion, le flou est
 /// remplacé par une surface quasi opaque (même hiérarchie, aucun coût GPU).
@@ -379,14 +381,15 @@ class _GlassPane extends StatelessWidget {
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final rr = BorderRadius.circular(radius);
     final base = tint ?? theme.surface;
-    final surfaceAlpha = reduceMotion ? (dark ? .92 : .95) : (dark ? .55 : .7);
+    // Très translucide en verre, quasi opaque seulement en repli reduce-motion.
+    final surfaceAlpha = reduceMotion ? (dark ? .92 : .95) : (dark ? .38 : .5);
 
     final pane = Container(
       decoration: BoxDecoration(
         color: base.withValues(alpha: surfaceAlpha),
         borderRadius: rr,
         border: Border.all(
-          color: Colors.white.withValues(alpha: dark ? .10 : .35),
+          color: Colors.white.withValues(alpha: dark ? .16 : .45),
         ),
       ),
       padding: padding,
@@ -408,17 +411,38 @@ class _GlassPane extends StatelessWidget {
         borderRadius: rr,
         child: Stack(
           children: [
+            // Blob d'accent sous le verre : plus grand et plus intense —
+            // il colore le panneau entier à travers le flou.
             if (accent != null)
               Positioned(
-                top: -56,
-                right: -36,
+                top: -60,
+                right: -40,
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          accent!.withValues(alpha: dark ? .35 : .22),
+                          accent!.withValues(alpha: dark ? .55 : .35),
+                          accent!.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                    child: const SizedBox.square(dimension: 220),
+                  ),
+                ),
+              ),
+            if (accent != null)
+              Positioned(
+                bottom: -70,
+                left: -50,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          accent!.withValues(alpha: dark ? .30 : .18),
                           accent!.withValues(alpha: 0),
                         ],
                       ),
@@ -434,6 +458,29 @@ class _GlassPane extends StatelessWidget {
                 filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                 child: pane,
               ),
+            // Liseré supérieur : le bord de verre qui rend l'effet visible.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: radius + 22,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(radius)),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: dark ? .09 : .22),
+                        Colors.white.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
