@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/glass_pane.dart';
 import '../../../core/widgets/premium_teaser.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
@@ -465,106 +466,74 @@ class _BudgetHero extends StatelessWidget {
     final estimated = _eurTotal(overview.savings.estimatedByCurrency);
     final confirmed = _eurTotal(overview.savings.confirmedByCurrency);
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.success.withValues(alpha: .10),
-            theme.surface.withValues(alpha: 0),
-            theme.surface,
-          ],
-          stops: const [0, .45, 1],
-        ),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: theme.success.withValues(alpha: .30)),
-        boxShadow: [
-          BoxShadow(
-            color: theme.success.withValues(alpha: .10),
-            blurRadius: 30,
-            spreadRadius: -10,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(26),
-        child: Stack(
+    return GlassPane(
+      radius: 26,
+      accent: theme.success,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Positioned(
-              top: -54,
-              right: -38,
-              child: _HeroGlow(color: theme.success, size: 160, alpha: .16),
+            Row(
+              children: [
+                FaktIconBadge(
+                  icon: embedded
+                      ? Icons.account_balance_wallet_outlined
+                      : Icons.notifications_active_outlined,
+                  color: theme.success,
+                  size: 36,
+                ),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Text(
+                    embedded
+                        ? 'Ton budget, en un coup d’œil'
+                        : 'Alertes et repères financiers',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      FaktIconBadge(
-                        icon: embedded
-                            ? Icons.account_balance_wallet_outlined
-                            : Icons.notifications_active_outlined,
-                        color: theme.success,
-                        size: 36,
-                      ),
-                      const SizedBox(width: AppSpace.md),
-                      Expanded(
-                        child: Text(
-                          embedded
-                              ? 'Ton budget, en un coup d’œil'
-                              : 'Alertes et repères financiers',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.lg),
-                  Text(
-                    'Économies estimées'.toUpperCase(),
-                    style: TextStyle(
-                      color: theme.success,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.xs),
-                  // LE chiffre de l'écran : unique élément monumental.
-                  _CountUpHero(
-                    value: estimated.round(),
-                    size: 64,
-                    color: theme.success,
-                    suffix: '/ an',
-                  ),
-                  const SizedBox(height: AppSpace.lg),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _HeroChip(
-                          icon: Icons.notifications_active_outlined,
-                          value: '$unread',
-                          label: 'à traiter',
-                          color: unread > 0 ? theme.warning : theme.success,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _HeroChip(
-                          icon: Icons.verified_outlined,
-                          value: eurosSmart(confirmed),
-                          label: 'confirmées',
-                          color: theme.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+            const SizedBox(height: AppSpace.lg),
+            Text(
+              'Économies estimées'.toUpperCase(),
+              style: TextStyle(
+                color: theme.success,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.4,
               ),
+            ),
+            const SizedBox(height: AppSpace.xs),
+            // LE chiffre de l'écran : unique élément monumental.
+            _CountUpHero(
+              value: estimated.round(),
+              size: 64,
+              color: theme.success,
+              suffix: '/ an',
+            ),
+            const SizedBox(height: AppSpace.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: _HeroChip(
+                    icon: Icons.notifications_active_outlined,
+                    value: '$unread',
+                    label: 'à traiter',
+                    color: unread > 0 ? theme.warning : theme.success,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _HeroChip(
+                    icon: Icons.verified_outlined,
+                    value: eurosSmart(confirmed),
+                    label: 'confirmées',
+                    color: theme.primary,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -613,37 +582,6 @@ class _CountUpHero extends StatelessWidget {
           size: size,
           color: color,
         ),
-      ),
-    );
-  }
-}
-
-/// Halo radial décoratif confiné au hero.
-class _HeroGlow extends StatelessWidget {
-  const _HeroGlow({
-    required this.color,
-    required this.size,
-    required this.alpha,
-  });
-
-  final Color color;
-  final double size;
-  final double alpha;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              color.withValues(alpha: alpha),
-              color.withValues(alpha: 0),
-            ],
-          ),
-        ),
-        child: SizedBox.square(dimension: size),
       ),
     );
   }

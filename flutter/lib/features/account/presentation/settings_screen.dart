@@ -1,18 +1,17 @@
-import 'dart:ui';
-
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/glass_pane.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 
 /// Onglet Profil (v9 — « verre iOS ») : UNE carte « membre » héros + listes
-/// groupées, tous en **verre dépoli** ([_GlassPane]) — l'aura de marque du
-/// fond ([FaktBackground]) filtre à travers, comme les panneaux d'iOS
-/// (Control Center, Apple Music). Thème et palette inchangés : l'effet est
-/// dans le matériau, pas la couleur. L'app étant iOS-only, on adopte
+/// groupées, tous en **verre dépoli** ([GlassPane], partagé) — l'aura de
+/// marque du fond ([FaktBackground]) filtre à travers, comme les panneaux
+/// d'iOS (Control Center, Apple Music). Thème et palette inchangés : l'effet
+/// est dans le matériau, pas la couleur. L'app étant iOS-only, on adopte
 /// franchement ce langage Apple.
 ///
 /// Contrats de tests préservés : e-mail affiché, « Passer à Premium » et
@@ -344,152 +343,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       };
 }
 
-/// Panneau de verre dépoli (« frosted glass » iOS) : [BackdropFilter] +
-/// surface FORTEMENT translucide (le fond passe à travers) + hairline
-/// lumineuse + liseré supérieur (le « bord de verre » qui vend l'effet) +
-/// ombre douce. Option [accent] : un blob flouté de la couleur d'accent est
-/// posé SOUS le verre — à haute intensité, il colore tout le panneau comme
-/// les panneaux teintés d'iOS.
-///
-/// Accessibilité : si `disableAnimations` / reduce-motion, le flou est
-/// remplacé par une surface quasi opaque (même hiérarchie, aucun coût GPU).
-class _GlassPane extends StatelessWidget {
-  const _GlassPane({
-    required this.child,
-    this.radius = 24,
-    this.tint,
-    this.accent,
-    this.padding = EdgeInsets.zero,
-  });
-
-  final Widget child;
-  final double radius;
-
-  /// Teinte posée SUR le flou (défaut : `surface` du thème).
-  final Color? tint;
-
-  /// Couleur du blob d'accent flouté sous le verre (optionnel).
-  final Color? accent;
-
-  final EdgeInsetsGeometry padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final rr = BorderRadius.circular(radius);
-    final base = tint ?? theme.surface;
-    // Très translucide en verre, quasi opaque seulement en repli reduce-motion.
-    final surfaceAlpha = reduceMotion ? (dark ? .92 : .95) : (dark ? .38 : .5);
-
-    final pane = Container(
-      decoration: BoxDecoration(
-        color: base.withValues(alpha: surfaceAlpha),
-        borderRadius: rr,
-        border: Border.all(
-          color: Colors.white.withValues(alpha: dark ? .16 : .45),
-        ),
-      ),
-      padding: padding,
-      child: child,
-    );
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: rr,
-        boxShadow: [
-          BoxShadow(
-            color: theme.canvas.withValues(alpha: dark ? .35 : .12),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: rr,
-        child: Stack(
-          children: [
-            // Blob d'accent sous le verre : plus grand et plus intense —
-            // il colore le panneau entier à travers le flou.
-            if (accent != null)
-              Positioned(
-                top: -60,
-                right: -40,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          accent!.withValues(alpha: dark ? .55 : .35),
-                          accent!.withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                    child: const SizedBox.square(dimension: 220),
-                  ),
-                ),
-              ),
-            if (accent != null)
-              Positioned(
-                bottom: -70,
-                left: -50,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          accent!.withValues(alpha: dark ? .30 : .18),
-                          accent!.withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                    child: const SizedBox.square(dimension: 190),
-                  ),
-                ),
-              ),
-            if (reduceMotion)
-              pane
-            else
-              BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: pane,
-              ),
-            // Liseré supérieur : le bord de verre qui rend l'effet visible.
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: radius + 22,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius:
-                        BorderRadius.vertical(top: Radius.circular(radius)),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withValues(alpha: dark ? .09 : .22),
-                        Colors.white.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// Liste groupée « inset » façon Réglages iOS, en verre dépoli : titre
-/// eyebrow en retrait + carte [_GlassPane] avec séparateurs fins.
+/// eyebrow en retrait + carte [GlassPane] avec séparateurs fins.
 class _GlassSettingsGroup extends StatelessWidget {
   const _GlassSettingsGroup({required this.title, required this.children});
 
@@ -514,7 +370,7 @@ class _GlassSettingsGroup extends StatelessWidget {
             ),
           ),
         ),
-        _GlassPane(
+        GlassPane(
           radius: 18,
           child: Material(
             color: Colors.transparent,
@@ -541,7 +397,7 @@ class _GlassSettingsGroup extends StatelessWidget {
 }
 
 /// Carte « membre » (héros unique de la page, v9) : UN seul bloc de verre
-/// dépoli ([_GlassPane], blob d'accent flouté sous-jacent) qui fusionne
+/// dépoli ([GlassPane], blob d'accent flouté sous-jacent) qui fusionne
 /// identité (avatar en anneau), plan actuel (pill) et engagement (chips).
 /// Le gratuit y trouve l'action d'upgrade factuelle ; le Premium y lit son
 /// statut. Composition & matériau > décoration.
@@ -569,7 +425,7 @@ class _MembershipHeroCard extends StatelessWidget {
     final showStats = scansLeft != null || streak > 0 || loyaltyDays > 0;
     final accent = isPremium ? theme.premium : theme.primary;
 
-    return _GlassPane(
+    return GlassPane(
       radius: 24,
       accent: accent,
       child: Padding(
@@ -981,7 +837,7 @@ class _DangerZone extends StatelessWidget {
             ),
           ),
         ),
-        _GlassPane(
+        GlassPane(
           radius: 18,
           tint: theme.danger.withValues(alpha: .4),
           accent: theme.danger,

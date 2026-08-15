@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/glass_pane.dart';
 import '../../../core/widgets/premium_teaser.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
@@ -259,29 +260,13 @@ BillCategoryStyle _spendingStyle(String key) => BillCategoryStyle.fromKey(
       },
     );
 
-/// Coque signature du hero : halo émeraude, hairline teintée, glow bas.
-/// Partagée par la carte chargée et son état skeleton (transition douce).
-BoxDecoration _heroShellDecoration(FaktTheme theme) => BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          theme.primary.withValues(alpha: .10),
-          theme.surface.withValues(alpha: .0),
-          theme.surface,
-        ],
-        stops: const [0, .45, 1],
-      ),
-      borderRadius: BorderRadius.circular(26),
-      border: Border.all(color: theme.primary.withValues(alpha: .28)),
-      boxShadow: [
-        BoxShadow(
-          color: theme.primary.withValues(alpha: .10),
-          blurRadius: 30,
-          spreadRadius: -10,
-          offset: const Offset(0, 14),
-        ),
-      ],
+/// Coque signature du hero : **verre dépoli** ([GlassPane]) avec blobs
+/// émeraude floutés sous la surface — partagée par la carte chargée et son
+/// état skeleton (transition douce et même empreinte visuelle).
+Widget _heroShell({required Widget child}) => GlassPane(
+      radius: 26,
+      accent: AppColors.accent,
+      child: child,
     );
 
 // ============================================================================
@@ -462,79 +447,59 @@ class _SavingsHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    return Container(
-      decoration: _heroShellDecoration(theme),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(26),
-        child: Stack(
+    return _heroShell(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Halos d'ambiance confinés à la carte (profondeur, pure déco).
-            Positioned(
-              top: -50,
-              right: -40,
-              child: _HeroHalo(color: theme.primary, size: 170, alpha: .16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _GreetingLine(firstName: firstName)),
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: FaktMascot(size: 30),
+                ),
+              ],
             ),
-            Positioned(
-              bottom: -60,
-              left: -50,
-              child: _HeroHalo(color: theme.premium, size: 140, alpha: .08),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: _GreetingLine(firstName: firstName)),
-                      const Padding(
-                        padding: EdgeInsets.only(top: 2),
-                        child: FaktMascot(size: 30),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  // Compteur animé : le chiffre « monte » vers la valeur
-                  // réelle — célébration discrète de la preuve de valeur.
-                  Center(child: _CountUpHero(value: savings)),
-                  const SizedBox(height: 6),
-                  Center(
-                    child: Text(
-                      '€ sur l’année',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: theme.textSoft,
-                        letterSpacing: .2,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Center(
-                    child: Text(
-                      '$bills factures analysées',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: theme.muted2,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  _HeroStatRow(
-                    bills: bills,
-                    streak: streak,
-                    scansLeft: scansLeft,
-                    loyaltyDays: loyaltyDays,
-                    isPremium: isPremium,
-                  ),
-                  const SizedBox(height: 16),
-                  _HeroScanCta(
-                    onPressed: onScan,
-                    scansLeft: scansLeft,
-                    isPremium: isPremium,
-                  ),
-                ],
+            const SizedBox(height: 14),
+            // Compteur animé : le chiffre « monte » vers la valeur
+            // réelle — célébration discrète de la preuve de valeur.
+            Center(child: _CountUpHero(value: savings)),
+            const SizedBox(height: 6),
+            Center(
+              child: Text(
+                '€ sur l’année',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: context.faktTheme.textSoft,
+                  letterSpacing: .2,
+                ),
               ),
+            ),
+            const SizedBox(height: 3),
+            Center(
+              child: Text(
+                '$bills factures analysées',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: context.faktTheme.muted2,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            _HeroStatRow(
+              bills: bills,
+              streak: streak,
+              scansLeft: scansLeft,
+              loyaltyDays: loyaltyDays,
+              isPremium: isPremium,
+            ),
+            const SizedBox(height: 16),
+            _HeroScanCta(
+              onPressed: onScan,
+              scansLeft: scansLeft,
+              isPremium: isPremium,
             ),
           ],
         ),
@@ -564,37 +529,6 @@ class _CountUpHero extends StatelessWidget {
         duration: const Duration(milliseconds: 650),
         curve: Curves.easeOutCubic,
         builder: (context, v, _) => FaktHeroNumber(value: '$v', size: 88),
-      ),
-    );
-  }
-}
-
-/// Disque radial décoratif du hero (ambiance 3D douce, jamais interactif).
-class _HeroHalo extends StatelessWidget {
-  const _HeroHalo({
-    required this.color,
-    required this.size,
-    required this.alpha,
-  });
-
-  final Color color;
-  final double size;
-  final double alpha;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              color.withValues(alpha: alpha),
-              color.withValues(alpha: 0),
-            ],
-          ),
-        ),
-        child: SizedBox.square(dimension: size),
       ),
     );
   }
@@ -685,10 +619,10 @@ class _HeroSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
-      decoration: _heroShellDecoration(context.faktTheme),
-      child: Column(
+    return _heroShell(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _GreetingLine(firstName: firstName),
@@ -710,6 +644,7 @@ class _HeroSkeleton extends StatelessWidget {
             borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
           ),
         ],
+        ),
       ),
     );
   }

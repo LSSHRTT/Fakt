@@ -3,14 +3,15 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_theme.dart';
 import 'fakt_ui.dart';
+import 'glass_pane.dart';
 import 'pressable.dart';
 
 /// Carte de conversion Premium — l'ancre d'abonnement réutilisable sur tous
 /// les onglets.
 ///
-/// Design « vitrine » : dégradé or discret, couronne flottante en haut à
-/// droite, eyebrow majuscule, titre éditorial Fraunces, jusqu'à trois
-/// bénéfices concrets (check or), ligne de prix d'ancrage et CTA doré.
+/// Design « vitrine en verre » ([GlassPane]) : blobs or floutés sous le
+/// verre, liseré supérieur, badge doré, titre éditorial Fraunces, jusqu'à
+/// trois bénéfices concrets (check or), ligne de prix d'ancrage et CTA doré.
 /// La carte entière est tappable ([onTap]) comme le CTA — deux chemins vers
 /// le paywall réduisent la friction de conversion.
 ///
@@ -66,110 +67,72 @@ class PremiumTeaserCard extends StatelessWidget {
         scale: .985,
         borderRadius: BorderRadius.circular(26),
         semanticLabel: headline,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                theme.premium.withValues(alpha: .16),
-                theme.premium.withValues(alpha: .05),
-                theme.primary.withValues(alpha: .06),
-              ],
-              stops: const [0, .55, 1],
-            ),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: theme.premium.withValues(alpha: .5)),
-            boxShadow: [
-              BoxShadow(
-                color: theme.premium.withValues(alpha: .20),
-                blurRadius: 26,
-                spreadRadius: -8,
-                offset: const Offset(0, 14),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(26),
-            child: Stack(
-              children: [
-                // Halo or en haut à droite + pastille en bas à gauche.
-                Positioned(
-                  top: -46,
-                  right: -30,
-                  child: _Halo(color: theme.premium, size: 150, alpha: .22),
-                ),
-                Positioned(
-                  bottom: -42,
-                  left: -34,
-                  child: _Halo(color: theme.primary, size: 120, alpha: .12),
-                ),
-                compact
-                    ? _CompactContent(
-                        headline: headline,
-                        subtitle: subtitle,
-                        showPrice: showPrice,
-                        ctaLabel: ctaLabel,
-                        onTap: onTap,
-                      )
-                    : Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const PremiumBadge(glow: true),
-                                const Spacer(),
-                                Icon(
-                                  Icons.workspace_premium_rounded,
-                                  color: theme.premium.withValues(alpha: .85),
-                                  size: 26,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              headline,
-                              style: GoogleFonts.fraunces(
-                                color: theme.text,
-                                fontSize: 23,
-                                height: 1.15,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -.4,
-                              ),
-                            ),
-                            if (subtitle != null) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                subtitle!,
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(color: theme.muted, height: 1.4),
-                              ),
-                            ],
-                            const SizedBox(height: 14),
-                            for (final benefit in benefits.take(3)) ...[
-                              _BenefitRow(label: benefit),
-                              const SizedBox(height: 8),
-                            ],
-                            if (showPrice) ...[
-                              const SizedBox(height: 6),
-                              const _PriceAnchor(),
-                              const SizedBox(height: 14),
-                            ] else
-                              const SizedBox(height: 6),
-                            FaktButton(
-                              label: ctaLabel,
-                              icon: Icons.auto_awesome_rounded,
-                              tone: FaktButtonTone.premium,
-                              onPressed: onTap,
-                            ),
-                          ],
+        child: GlassPane(
+          radius: 26,
+          accent: theme.premium,
+          child: compact
+              ? _CompactContent(
+                  headline: headline,
+                  subtitle: subtitle,
+                  showPrice: showPrice,
+                  ctaLabel: ctaLabel,
+                  onTap: onTap,
+                )
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const PremiumBadge(glow: true),
+                          const Spacer(),
+                          Icon(
+                            Icons.workspace_premium_rounded,
+                            color: theme.premium.withValues(alpha: .85),
+                            size: 26,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        headline,
+                        style: GoogleFonts.fraunces(
+                          color: theme.text,
+                          fontSize: 23,
+                          height: 1.15,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -.4,
                         ),
                       ),
-              ],
-            ),
-          ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          subtitle!,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: theme.muted, height: 1.4),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      for (final benefit in benefits.take(3)) ...[
+                        _BenefitRow(label: benefit),
+                        const SizedBox(height: 8),
+                      ],
+                      if (showPrice) ...[
+                        const SizedBox(height: 6),
+                        const _PriceAnchor(),
+                        const SizedBox(height: 14),
+                      ] else
+                        const SizedBox(height: 6),
+                      FaktButton(
+                        label: ctaLabel,
+                        icon: Icons.auto_awesome_rounded,
+                        tone: FaktButtonTone.premium,
+                        onPressed: onTap,
+                      ),
+                    ],
+                  ),
+                ),
         ),
       ),
     );
@@ -278,31 +241,6 @@ class _CompactContent extends StatelessWidget {
           );
         },
       ),
-    );
-  }
-}
-
-/// Disque dégradé purement décoratif (halo de profondeur).
-class _Halo extends StatelessWidget {
-  const _Halo({required this.color, required this.size, required this.alpha});
-
-  final Color color;
-  final double size;
-  final double alpha;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            color.withValues(alpha: alpha),
-            color.withValues(alpha: 0),
-          ],
-        ),
-      ),
-      child: SizedBox.square(dimension: size),
     );
   }
 }
