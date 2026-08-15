@@ -59,8 +59,12 @@ class GlassPane extends StatelessWidget {
         color: base.withValues(alpha: surfaceAlpha),
         borderRadius: rr,
         border: Border.all(
-          color:
-              borderColor ?? Colors.white.withValues(alpha: dark ? .16 : .45),
+          // Hairline blanche en sombre, encre en clair : sinon aucune
+          // définition sur surface pâle (cartes « tout blanches »).
+          color: borderColor ??
+              (dark
+                  ? Colors.white.withValues(alpha: .16)
+                  : Colors.black.withValues(alpha: .07)),
         ),
       ),
       padding: padding,
@@ -123,7 +127,7 @@ class GlassPane extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.white.withValues(alpha: dark ? .09 : .22),
+                        Colors.white.withValues(alpha: dark ? .09 : .14),
                         Colors.white.withValues(alpha: 0),
                       ],
                     ),

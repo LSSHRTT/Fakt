@@ -265,14 +265,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 16, 0),
-                child: FaktBrandHeader(
-                  status: 'FACTURES',
-                  onAction: () => context.push('/notifications'),
-                  actionIcon: Icons.notifications_none_rounded,
-                  actionTooltip: 'Notifications',
-                ),
+              // Même header que tous les onglets (pas de padding parasite :
+              // FaktBrandHeader gère ses propres marges horizontales).
+              FaktBrandHeader(
+                status: 'FACTURES',
+                onAction: () => context.push('/notifications'),
+                actionIcon: Icons.notifications_none_rounded,
+                actionTooltip: 'Notifications',
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),

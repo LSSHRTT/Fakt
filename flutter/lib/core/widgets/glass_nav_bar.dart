@@ -41,18 +41,23 @@ class GlassNavBar extends StatelessWidget {
     final radius = BorderRadius.circular(glass.radius);
 
     // Surface verre : translucide + flou en mode animé, opaque teintée sinon.
-    // Hairline blanche + liseré supérieur : alignés sur le `GlassPane` des
-    // cartes — un seul matériau dans l'app.
+    // Hairline adaptée à la thématique (blanche en sombre, encre en clair :
+    // une hairline blanche sur surface pâle rendait la barre « toute blanche »),
+    // + liseré supérieur atténué en clair.
     final surfaceAlpha = reduceMotion
         ? (dark ? 0.85 : 0.9)
-        : (dark ? glass.darkSurfaceAlpha : glass.lightSurfaceAlpha);
+        : (dark ? glass.darkSurfaceAlpha : .72);
 
     final surface = Container(
       height: glass.height,
       decoration: BoxDecoration(
         color: theme.surface.withValues(alpha: surfaceAlpha),
         borderRadius: radius,
-        border: Border.all(color: Colors.white.withValues(alpha: .16)),
+        border: Border.all(
+          color: dark
+              ? Colors.white.withValues(alpha: .16)
+              : Colors.black.withValues(alpha: .08),
+        ),
       ),
       child: _GlassNavBarContent(
         selectedIndex: selectedIndex,
@@ -80,7 +85,7 @@ class GlassNavBar extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Colors.white.withValues(alpha: dark ? .08 : .2),
+                Colors.white.withValues(alpha: dark ? .08 : .1),
                 Colors.white.withValues(alpha: 0),
               ],
             ),
