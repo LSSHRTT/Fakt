@@ -6,10 +6,14 @@ import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 
-/// Onglet Profil (v7) : carte d'identité, **section Abonnement** (l'offre
-/// réelle : plan actuel, limites, gestion — pas un autocollant), engagement,
-/// groupes par intention — données, préférences, zone sensible — et pied de
-/// page confidentialité.
+/// Onglet Profil (v8) : UNE carte « membre » qui fusionne identité, plan et
+/// engagement (le héros de la page — identité visuelle + plan actuel + stats
+/// + action d'upgrade pour le gratuit), puis de simples listes groupées :
+/// données, préférences, zone sensible. Une page = un héros, pas trois.
+///
+/// Contrats de tests préservés : e-mail affiché, « Passer à Premium » et
+/// « Exporter mes données » visibles au premier frame, dialogue de
+/// suppression protégé. Voir `settings_screen_test.dart`.
 ///
 /// Les tuiles sont des surfaces Pressable (scale .97 + haptique) alignées sur
 /// le reste de l'app ; la suppression (exigence Apple App Store + RGPD art.17)
@@ -162,38 +166,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     // Sections révélées en cascade (~45 ms de décalage, cf. reveal.dart).
+    // Carte « membre » (héros unique) → listes fonctionnelles.
     final sections = staggered(
       <Widget>[
-        _ProfileCard(
+        _MembershipHeroCard(
           email: widget.email,
           isPremium: widget.isPremium,
           onPremium: widget.onPremium,
           scansLeft: widget.scansLeft,
           streak: widget.streak,
           loyaltyDays: widget.loyaltyDays,
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpace.xl),
-          child: FaktSettingsGroup(
-            title: 'Abonnement',
-            children: [
-              // La section Abonnement montre l'offre RÉELLE (plan actuel,
-              // limites du gratuit ou liberté du Premium), pas un clip
-              // publicitaire. Le CTA du plan gratuit s'appelle
-              // « Passer à Premium » (point d'entrée conversion du profil).
-              if (widget.isPremium)
-                const _PremiumStatusTile()
-              else
-                _FreePlanBlock(onPremium: widget.onPremium),
-              _SettingsTile(
-                icon: Icons.card_giftcard_rounded,
-                color: AppColors.accent2,
-                title: 'Parrainer un ami',
-                subtitle: '30 jours de Premium offerts pour vous deux.',
-                onTap: widget.onReferral,
-              ),
-            ],
-          ),
         ),
         // « Tes données » avant « Préférences » : l'export RGPD et la session
         // sont des sujets de confiance, pas des réglages secondaires.
@@ -251,6 +233,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'Notifications',
                 subtitle: 'Rappels quotidiens et alertes de prix.',
                 onTap: widget.onNotifications,
+              ),
+              _SettingsTile(
+                icon: Icons.card_giftcard_rounded,
+                color: AppColors.accent2,
+                title: 'Parrainer un ami',
+                subtitle: '30 jours de Premium offerts pour vous deux.',
+                onTap: widget.onReferral,
               ),
             ],
           ),
@@ -351,14 +340,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       };
 }
 
-/// Carte profil : mascotte en avatar, identité, statut Premium et — quand ils
-/// sont fournis — une rangée compacte de stats d'engagement calquée sur le
-/// hero de l'accueil. Sans abonnement, elle porte le CTA de conversion doré.
-class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({
+/// Carte « membre » (héros unique de la page, v8) : UN seul bloc qui
+/// fusionne identité (avatar en anneau), plan actuel (pill) et engagement
+/// (chips). Le gratuit y trouve l'action d'upgrade factuelle ; le Premium y
+/// lit son statut. Finition « carte bancaire » : sheen diagonal statique,
+/// halo d'accent, hairline nette — composition > décoration.
+class _MembershipHeroCard extends StatelessWidget {
+  const _MembershipHeroCard({
     required this.email,
     required this.isPremium,
-    this.onPremium,
+    required this.onPremium,
     this.scansLeft,
     this.streak = 0,
     this.loyaltyDays = 0,
@@ -376,187 +367,264 @@ class _ProfileCard extends StatelessWidget {
     final theme = context.faktTheme;
     final textTheme = Theme.of(context).textTheme;
     final showStats = scansLeft != null || streak > 0 || loyaltyDays > 0;
+    final accent = isPremium ? theme.premium : theme.primary;
 
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            (isPremium ? theme.premium : theme.primary).withValues(alpha: .10),
-            theme.surface.withValues(alpha: .0),
+            theme.surfaceHigh,
             theme.surface,
+            accent.withValues(alpha: .04),
           ],
-          stops: const [0, .45, 1],
+          stops: const [0, .7, 1],
         ),
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: (isPremium ? theme.premium : theme.primary)
-              .withValues(alpha: .28),
+          color: isPremium
+              ? theme.premium.withValues(alpha: .35)
+              : theme.border,
         ),
         boxShadow: [
           BoxShadow(
-            color: (isPremium ? theme.premium : theme.primary)
-                .withValues(alpha: .10),
-            blurRadius: 30,
-            spreadRadius: -10,
+            color: accent.withValues(alpha: .08),
+            blurRadius: 28,
+            spreadRadius: -12,
             offset: const Offset(0, 14),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // Anneau dégradé autour de la mascotte : l'identité a un
-                  // vrai cartouche, teinté or si Premium.
-                  Container(
-                    width: 66,
-                    height: 66,
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          (isPremium ? theme.premium : theme.primary)
-                              .withValues(alpha: .7),
-                          (isPremium ? theme.premium : theme.primary)
-                              .withValues(alpha: .15),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: theme.surfaceLow,
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: const FaktLogo(size: 48),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            // Sheen diagonal statique — haut de carte éclairé, sans animation.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: const Alignment(-.8, -1),
+                      end: const Alignment(.4, .1),
+                      colors: [
+                        Colors.white.withValues(alpha: .05),
+                        Colors.white.withValues(alpha: 0),
+                      ],
                     ),
                   ),
-                  if (isPremium)
-                    Positioned(
-                      right: -6,
-                      top: -6,
-                      child: Container(
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              theme.premium,
-                              theme.premium.withValues(alpha: .7),
-                            ],
-                          ),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: theme.surface,
-                            width: 2,
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.workspace_premium_rounded,
-                          size: 14,
-                          color: theme.onPremium,
-                        ),
-                      ),
-                    ),
-                ],
+                ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Ton espace, tes règles',
-                      style: textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (email != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        email!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: theme.muted,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    if (isPremium)
-                      const PremiumBadge(label: 'Premium actif', glow: true)
-                    else if (onPremium != null)
-                      Pressable(
-                        onTap: onPremium,
-                        scale: .97,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                        semanticLabel: 'Découvrir Premium',
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                theme.premium.withValues(alpha: .22),
-                                theme.premium.withValues(alpha: .06),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                            border: Border.all(
-                              color: theme.premium.withValues(alpha: .5),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.auto_awesome_rounded,
-                                size: 13,
-                                color: theme.premium,
+            ),
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _MemberAvatar(isPremium: isPremium, accent: accent),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Ton espace, tes règles',
+                              style: textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
                               ),
-                              const SizedBox(width: 6),
+                            ),
+                            if (email != null) ...[
+                              const SizedBox(height: 4),
                               Text(
-                                'Débloque tout le potentiel',
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: theme.premium,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0,
+                                email!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: theme.muted,
                                 ),
                               ),
                             ],
-                          ),
+                          ],
                         ),
                       ),
+                      const SizedBox(width: 10),
+                      _PlanPill(isPremium: isPremium),
+                    ],
+                  ),
+                  if (showStats) ...[
+                    const SizedBox(height: 14),
+                    _EngagementStatRow(
+                      scansLeft: scansLeft,
+                      streak: streak,
+                      loyaltyDays: loyaltyDays,
+                      isPremium: isPremium,
+                    ),
                   ],
-                ),
+                  if (isPremium) ...[
+                    const SizedBox(height: 14),
+                    Divider(color: theme.border, height: 1),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 15,
+                          color: theme.premium,
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            'Tout Fakt est débloqué, sans limite.',
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: theme.muted,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 14),
+                    Divider(color: theme.border, height: 1),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Gratuit : 3 scans et 1 lettre par mois. '
+                      'Premium : tout en illimité + surveillance des prix.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: theme.muted,
+                        height: 1.35,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      onPressed: onPremium,
+                      icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                      label: const Text('Passer à Premium'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: theme.premium,
+                        foregroundColor: theme.onPremium,
+                        minimumSize: const Size.fromHeight(44),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -.1,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ],
-          ),
-          if (showStats) ...[
-            const SizedBox(height: AppSpace.md),
-            _EngagementStatRow(
-              scansLeft: scansLeft,
-              streak: streak,
-              loyaltyDays: loyaltyDays,
-              isPremium: isPremium,
             ),
           ],
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Avatar de membre : mascotte dans un anneau dégradé (or si Premium) avec
+/// pastille de statut Premium. Extrait pour la lisibilité de la carte mère.
+class _MemberAvatar extends StatelessWidget {
+  const _MemberAvatar({required this.isPremium, required this.accent});
+
+  final bool isPremium;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: 62,
+          height: 62,
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                accent.withValues(alpha: .7),
+                accent.withValues(alpha: .15),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: theme.surfaceLow,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const FaktLogo(size: 44),
+          ),
+        ),
+        if (isPremium)
+          Positioned(
+            right: -5,
+            top: -5,
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    theme.premium,
+                    theme.premium.withValues(alpha: .7),
+                  ],
+                ),
+                shape: BoxShape.circle,
+                border: Border.all(color: theme.surface, width: 2),
+              ),
+              child: Icon(
+                Icons.workspace_premium_rounded,
+                size: 13,
+                color: theme.onPremium,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Pill du plan actuel — fait, pas de déco : « Gratuit » en neutre,
+/// « Premium » en badge or.
+class _PlanPill extends StatelessWidget {
+  const _PlanPill({required this.isPremium});
+
+  final bool isPremium;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    if (isPremium) {
+      return const PremiumBadge(compact: true, glow: true);
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: theme.surfaceTop,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        'GRATUIT',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: theme.muted,
+              letterSpacing: 1.1,
+            ),
       ),
     );
   }
@@ -727,164 +795,6 @@ class _SettingsTile extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Bloc plan Gratuit de la section Abonnement : plan actuel, limites
-/// réelles de l'offre (3 scans + 1 lettre / mois, cf. `usage_limits`) et CTA.
-/// Contenu produit factuel, pas publicitaire. Format compact : le CTA et la
-/// tuile Export restent visibles au premier frame (contrats de tests).
-class _FreePlanBlock extends StatelessWidget {
-  const _FreePlanBlock({required this.onPremium});
-
-  final VoidCallback? onPremium;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Expanded(
-                child: _PlanFact(
-                  label: 'offre actuelle',
-                  value: 'Gratuit',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: theme.surfaceTop,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Text(
-                  '3 scans · 1 lettre / mois',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: theme.muted,
-                        letterSpacing: .2,
-                      ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Premium débloque scans, lettres et historique en illimité, '
-            'et la surveillance automatique des prix.',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: theme.muted,
-                  height: 1.35,
-                  fontSize: 13,
-                ),
-          ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            onPressed: onPremium,
-            icon: const Icon(Icons.auto_awesome_rounded, size: 17),
-            label: const Text('Passer à Premium'),
-            style: FilledButton.styleFrom(
-              backgroundColor: theme.premium,
-              foregroundColor: theme.onPremium,
-              minimumSize: const Size.fromHeight(44),
-              textStyle: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.1,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Fait de plan (label eyebrow + valeur) — lecture instantanée.
-class _PlanFact extends StatelessWidget {
-  const _PlanFact({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label.toUpperCase(),
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: theme.muted2,
-                letterSpacing: 1.1,
-              ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Tuile de statut du plan Premium (section Abonnement) : présent
-/// institutionnel — badge or, rappel factuel des illimités. Pas d'action.
-class _PremiumStatusTile extends StatelessWidget {
-  const _PremiumStatusTile();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      child: Row(
-        children: [
-          _SettingsIcon(
-            icon: Icons.workspace_premium_rounded,
-            color: theme.premium,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Premium actif',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Scans, lettres et historique sans limite.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: theme.muted,
-                      ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          const PremiumBadge(compact: true, glow: true),
-        ],
       ),
     );
   }
