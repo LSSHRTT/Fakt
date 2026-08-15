@@ -26,10 +26,12 @@ workflows:
     # packages pub (~1-2 min) et réinstalle tous les pods (~1-3 min).
     # Codemagic estampille automatiquement par contenu (pubspec.lock /
     # Podfile.lock) : un changement de dépendances invalide la clé.
+    # ⚠️ NE PAS cacher `$HOME/.cocoapods` : c'est le dépôt COMPLET des specs
+    # CocoaPods (plusieurs Go) — le download/extract de l'archive (~5 min)
+    # coûte bien plus cher que le `pod install` qu'il évite.
     cache:
       cache_paths:
         - $FLUTTER_ROOT/.pub-cache   # packages Dart/Flutter (pub get)
-        - $HOME/.cocoapods           # spécifications CocoaPods
         - ios/Pods                   # pods installés du projet
         - ios/.symlinks              # liens plugins Flutter (pod install)
     environment:
