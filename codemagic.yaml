@@ -162,8 +162,22 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        # Envoie automatiquement le build sur TestFlight (béta interne).
-        submit_to_testflight: true
-        # Passer à true + remplir le groupe pour une diffusion béta externe :
+        # ⚠️ `submit_to_testflight: true` ≠ « envoyer sur TestFlight » : cela
+        # soumet le build à la RÉVISION BÊTA EXTERNE d'Apple, qui exige le
+        # formulaire « Test Information » (e-mail feedback + prénom/nom/tél/
+        # e-mail du contact) — le build échouait là-dessus alors qu'il est
+        # DÉJÀ uploadé sur App Store Connect.
+        #
+        # Diffuser instantanément sans formulaire (béta INTERNE, pour toi et
+        # ton équipe App Store Connect) : soumission coupée ici. Après upload,
+        # le build s'ajoute au groupe interne en 1 clic dans App Store Connect
+        # → TestFlight (ou automatiquement si la distribution auto du groupe
+        # interne est activée).
+        submit_to_testflight: false
+        # Pour nominer explicitement le groupe interne dès l'upload,
+        # renseigner son nom EXACT (App Store Connect → TestFlight) :
         # beta_groups:
-        #   - Testeurs MyFakt
+        #   - App Store Connect Users
+        # Et pour ouvrir un jour une béta EXTERNE : submit_to_testflight: true
+        # + beta_groups externes + formulaire « Test Information » rempli.
+        # https://appstoreconnect.apple.com/apps/6785421193/testflight/test-info
