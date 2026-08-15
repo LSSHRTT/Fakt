@@ -41,22 +41,23 @@ class GlassNavBar extends StatelessWidget {
     final radius = BorderRadius.circular(glass.radius);
 
     // Surface verre : translucide + flou en mode animé, opaque teintée sinon.
-    // Hairline adaptée à la thématique (blanche en sombre, encre en clair :
-    // une hairline blanche sur surface pâle rendait la barre « toute blanche »),
-    // + liseré supérieur atténué en clair.
+    // ⚠️ Mode clair : un verre blanc (#FBFDFB) sur fond blanc cassé
+    // (#F4FBF6) n'a AUCUNE présence — la nav utilise la teinte menthe
+    // surfaceLow pour rester un vrai panneau de verre, pas un bloc blanc.
+    final surfaceColor = dark ? theme.surface : theme.surfaceLow;
     final surfaceAlpha = reduceMotion
         ? (dark ? 0.85 : 0.9)
-        : (dark ? glass.darkSurfaceAlpha : .72);
+        : (dark ? glass.darkSurfaceAlpha : .78);
 
     final surface = Container(
       height: glass.height,
       decoration: BoxDecoration(
-        color: theme.surface.withValues(alpha: surfaceAlpha),
+        color: surfaceColor.withValues(alpha: surfaceAlpha),
         borderRadius: radius,
         border: Border.all(
           color: dark
               ? Colors.white.withValues(alpha: .16)
-              : Colors.black.withValues(alpha: .08),
+              : Colors.black.withValues(alpha: .1),
         ),
       ),
       child: _GlassNavBarContent(
