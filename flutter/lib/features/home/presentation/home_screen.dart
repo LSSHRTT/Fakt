@@ -840,71 +840,68 @@ class _QuickActionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     final enabled = onTap != null;
-    return Pressable(
-      onTap: onTap,
-      scale: .97,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      semanticLabel: label,
-      child: Opacity(
-        opacity: enabled ? 1 : .6,
-        child: Container(
-          height: 56,
-          decoration: BoxDecoration(
-            color: enabled ? theme.surface : theme.surfaceLow,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: enabled ? theme.borderStrong : theme.border,
-            ),
-          ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: .14),
-                        borderRadius: BorderRadius.circular(AppRadius.xs),
+    return Opacity(
+      opacity: enabled ? 1 : .6,
+      child: GlassPane(
+        radius: AppRadius.md,
+        tint: enabled ? null : theme.surfaceLow,
+        child: Pressable(
+          onTap: onTap,
+          scale: .97,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          semanticLabel: label,
+          child: SizedBox(
+            height: 56,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: .14),
+                          borderRadius: BorderRadius.circular(AppRadius.xs),
+                        ),
+                        child: Icon(
+                          icon,
+                          size: 16,
+                          color: enabled ? color : theme.muted2,
+                        ),
                       ),
-                      child: Icon(
-                        icon,
-                        size: 16,
-                        color: enabled ? color : theme.muted2,
+                      const SizedBox(width: 8),
+                      Text(
+                        label,
+                        style:
+                            Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: enabled ? theme.text : theme.muted2,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      label,
-                      style:
-                          Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: enabled ? theme.text : theme.muted2,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-              // Point discret (le compte exact vit sur la cloche du header).
-              if (badge > 0)
-                Positioned(
-                  top: 9,
-                  right: 12,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: theme.danger,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: theme.surface, width: 1.5),
-                    ),
+                    ],
                   ),
                 ),
-            ],
+                // Point discret (le compte exact vit sur la cloche du header).
+                if (badge > 0)
+                  Positioned(
+                    top: 9,
+                    right: 12,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: theme.danger,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: theme.surface, width: 1.5),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1054,51 +1051,43 @@ class _SpendingEmpty extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Pressable(
         onTap: onScan,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [
-                theme.primary.withValues(alpha: .12),
-                theme.primary.withValues(alpha: .04),
-              ],
-            ),
-            border: Border.all(color: theme.primary.withValues(alpha: .30)),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: theme.primary.withValues(alpha: .16),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.document_scanner_rounded,
-                  color: theme.primary,
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Scanne ta première facture pour commencer.',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: theme.text,
-                    fontWeight: FontWeight.w600,
+        child: GlassPane(
+          radius: 14,
+          accent: theme.primary,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: theme.primary.withValues(alpha: .16),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.document_scanner_rounded,
+                    color: theme.primary,
+                    size: 18,
                   ),
                 ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: theme.primary,
-                size: 20,
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Scanne ta première facture pour commencer.',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: theme.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: theme.primary,
+                  size: 20,
+                ),
+              ],
+            ),
           ),
         ),
       ),

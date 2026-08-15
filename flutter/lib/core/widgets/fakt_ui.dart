@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_theme.dart';
+import 'glass_pane.dart';
 import 'pressable.dart';
 
 /// Fond canonique d'un écran Fakt.
@@ -295,8 +296,12 @@ class FaktIconBadge extends StatelessWidget {
 
 enum FaktCardTone { neutral, raised, brand, premium, danger }
 
-/// Surface canonique. Variantes sémantiques qui empèchent les écrans de
-/// recréer leurs propres couleurs et ombres.
+/// Surface canonique — **verre dépoli** ([GlassPane]) : toutes les cartes de
+/// l'app partagent le même matériau iOS (l'aura du fond filtre à travers).
+/// Les tons sémantiques mapent sur le verre : `brand`/`premium`/`danger`
+/// reçoivent les blobs d'accent floutés (+ hairline teintée), `danger` en
+/// plus une teinte rouge ; `neutral`/`raised` restent un verre sobre.
+/// L'API publique (tons, padding, margin, onTap, radius) est inchangée.
 class FaktCard extends StatelessWidget {
   const FaktCard({
     super.key,
@@ -318,58 +323,42 @@ class FaktCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final (background, border, glowColor) = switch (tone) {
-      FaktCardTone.neutral => (
-        theme.surface,
-        theme.border,
-        null as Color?,
-      ),
+    final (tint, accent, borderColor) = switch (tone) {
+      FaktCardTone.neutral => (null, null, null),
       FaktCardTone.raised => (
         theme.surfaceHigh,
+        null,
         theme.borderStrong,
-        null as Color?,
       ),
       FaktCardTone.brand => (
-        theme.surface,
-        theme.primary.withValues(alpha: .45),
+        null,
         theme.primary,
+        theme.primary.withValues(alpha: .35),
       ),
       FaktCardTone.premium => (
-        theme.surface,
-        theme.premium.withValues(alpha: .55),
+        null,
         theme.premium,
+        theme.premium.withValues(alpha: .4),
       ),
       FaktCardTone.danger => (
-        theme.surface,
-        theme.danger.withValues(alpha: .45),
+        theme.danger.withValues(alpha: .35),
         theme.danger,
+        theme.danger.withValues(alpha: .45),
       ),
     };
 
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final content = AnimatedContainer(
-      duration: reduceMotion ? Duration.zero : AppMotion.standard,
-      margin: margin,
+    Widget content = GlassPane(
+      radius: radius,
+      tint: tint,
+      accent: accent,
+      borderColor: borderColor,
       padding: padding,
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: border),
-        boxShadow: glowColor != null
-            ? [
-                BoxShadow(
-                  color: glowColor.withValues(alpha: .12),
-                  blurRadius: 24,
-                  spreadRadius: -4,
-                  offset: const Offset(0, 8),
-                ),
-              ]
-            : AppShadows.subtle,
-      ),
       child: child,
     );
 
+    if (margin != null) {
+      content = Padding(padding: margin!, child: content);
+    }
     if (onTap == null) return content;
     return Semantics(
       button: true,

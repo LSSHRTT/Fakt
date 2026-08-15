@@ -25,6 +25,7 @@ class GlassPane extends StatelessWidget {
     this.radius = 24,
     this.tint,
     this.accent,
+    this.borderColor,
     this.padding = EdgeInsets.zero,
   });
 
@@ -36,6 +37,9 @@ class GlassPane extends StatelessWidget {
 
   /// Couleur des blobs d'accent floutés sous le verre (optionnel).
   final Color? accent;
+
+  /// Hairline spécifique (défaut : hairline blanche du verre).
+  final Color? borderColor;
 
   final EdgeInsetsGeometry padding;
 
@@ -55,7 +59,8 @@ class GlassPane extends StatelessWidget {
         color: base.withValues(alpha: surfaceAlpha),
         borderRadius: rr,
         border: Border.all(
-          color: Colors.white.withValues(alpha: dark ? .16 : .45),
+          color:
+              borderColor ?? Colors.white.withValues(alpha: dark ? .16 : .45),
         ),
       ),
       padding: padding,
