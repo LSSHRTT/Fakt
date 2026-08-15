@@ -40,9 +40,6 @@ workflows:
       flutter: 3.47.0
       xcode: latest
       cocoapods: default
-      # Podfile.lock est déjà verrouillé : inutile de rafraîchir le dépôt
-      # de specs trunk (~30-60 s économisées).
-      pod_repo_update: false
       groups:
         - supabase            # SUPABASE_URL, SUPABASE_ANON_KEY
         - ios_signing         # IOS_DISTRIBUTION_PRIVATE_KEY (clé privée fixe, base64)

@@ -275,7 +275,7 @@ Optimisations `codemagic.yaml` (le build repartait de zéro à chaque fois) :
 * **Cache inter-builds** : `$FLUTTER_ROOT/.pub-cache` (packages), `$HOME/.cocoapods` (specs), `ios/Pods` + `ios/.symlinks` — `pub get` et `pod install` passent de minutes à secondes quand `pubspec.lock`/`Podfile.lock` sont inchangés (estampillage par contenu).
 * **Suppression de l'artifact `.xcarchive`** (centaines de Mo uploadés à chaque build) — on garde l'IPA + les logs Xcode.
 * **Flutter épinglé** (`3.47.0` au lieu de `stable`) : la chaîne stable bougeait → retéléchargement du SDK/image + risque de casses de compat (déjà vécu avec `currentChild`/`Tween<num>`). Bump conscient et testé.
-* `pod_repo_update: false` (Podfile.lock déjà verrouillé) et `max_build_duration: 60 → 30`.
+* `pod_repo_update: false` retiré ensuite (champ refusé par le validateur Codemagic « extra fields not permitted » — config telle qu'actée) ; `max_build_duration: 60 → 30`.
 > À surveiller : la VALIDATION du premier build avec cache (Codemagic), puis la durée réelle comparée.
 
 ### Vague « base neutre + profil v7 » (maj 2026-08-15, retour TestFlight)
