@@ -269,6 +269,13 @@ Seconde passe de polissage sur les 4 onglets, sans toucher aux contrats des test
 * ⚠️ Validé par revue (pas de SDK local) — à confirmer via CI / build Codemagic.
 * **Fix tests CI (même jour)** : les 4 échecs `flutter test` venaient d'une même cause — pages v5/v6 plus hautes que le viewport de test 800×600. `home_screen` : le texte « Données privées… » remonte juste sous le hero (réassurance au point de décision, toujours visible sans scroll). `settings_screen` : `cacheExtent: 1200` sur le ListView (page courte → toutes les tuiles, dont la « Zone sensible », sont construites → `ensureVisible` fiable) + densification du teaser compact (même empreinte que le banner v4).
 
+### Vague « base neutre + profil v7 » (maj 2026-08-15, retour TestFlight)
+
+Constat sur capture : **trop de vert** partout (fond, surfaces, badges), hiérarchie noyée ; stats d'engagement tronquées (« 2 j de s… »).
+* **`app_theme.dart`** — la base sombre passe d'une encre **verte** à une **ardoise neutre** (`canvas 0B0E10`, surfaces/bordures/muted neutralisés, sous-ton vert à peine perceptible). L'émeraude (économies, actions) et l'or (Premium) sont désormais les **seules couleurs de sens** — le vert retrouve sa portée. Accents, mode clair et contrats de tests inchangés (aucun test n'affirme de couleur).
+* **`settings_screen.dart` (v7)** — rangée de stats en **chips Wrap à largeur naturelle** (libellés complets visibles, fini les ellipses ; « scans illimités », « N jours de série », « membre depuis N j »), écartement resserré avant les stats.
+> Effet visible sur la nav glass, toutes les cartes et les fonds d'écran (tous token-driven) : base neutre + accents émeraude/or.
+
 ### Vague « facturation Premium réelle + alertes de hausse de prix » (maj 2026-07-01)
 
 Branche la **monétisation réelle** (achats intégrés) et une **feature produit** clé du paywall (alertes de hausse de prix). Backend node re-testé **38 ✅** ; migrations rejouées sur Postgres jetable (**OK**) + trigger vérifié fonctionnellement.

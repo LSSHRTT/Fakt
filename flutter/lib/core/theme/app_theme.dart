@@ -6,19 +6,20 @@ export 'tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Fakt — design system "vert vibrant / conversion".
-/// Direction sombre teintée émeraude, dégradés radiaux discrets, cartes en
-/// verre fumé, accent émeraude + or premium. MaterialApp propose une vraie
-/// palette claire et sombre cohérente ; `AppColors` reste la source de
-/// vérité des valeurs historiques.
+/// Base ardoise neutre (presque sans teinte) : l'émeraude et l'or ne parlent
+/// que pour l'action et la valeur — plus tout n'est vert, plus le vert compte.
+/// MaterialApp propose une vraie palette claire et sombre cohérente ;
+/// `AppColors` reste la source de vérité des valeurs historiques.
 abstract final class AppColors {
-  // Fond : encre verte profonde, jamais noir pur.
-  static const canvas = Color(0xFF0A1310);
+  // Fond : encre neutre avec un sous-ton vert à peine perceptible, jamais
+  // noir pur. La teinte de marque vit dans les accents, pas dans le décor.
+  static const canvas = Color(0xFF0B0E10);
   static const bg = canvas;
-  static const canvasSoft = Color(0xFF0E1A14);
-  static const surfaceLow = Color(0xFF10201A);
-  static const surface = Color(0xFF142620);
-  static const surfaceHigh = Color(0xFF1C332A);
-  static const surfaceTop = Color(0xFF274336);
+  static const canvasSoft = Color(0xFF0F1316);
+  static const surfaceLow = Color(0xFF12171A);
+  static const surface = Color(0xFF161C20);
+  static const surfaceHigh = Color(0xFF1D2429);
+  static const surfaceTop = Color(0xFF262F36);
 
   // Émeraude vibrante (signature conversion), variantes hover/anciennes réf.
   static const accent = Color(0xFF10B981);
@@ -39,9 +40,9 @@ abstract final class AppColors {
   static const textSoft = Color(0xFFC6E6D3);
   static const muted = Color(0xFF8FBFA6);
   static const muted2 = Color(0xFF5E8873);
-  static const border = Color(0xFF1C3A2C);
-  static const borderStrong = Color(0xFF2C5440);
-  static const borderSoft = Color(0xFF132921);
+  static const border = Color(0xFF232C32);
+  static const borderStrong = Color(0xFF37434C);
+  static const borderSoft = Color(0xFF1A2227);
   static const onAccent = Color(0xFF03150D);
   static const onPremium = Color(0xFF231905);
 
@@ -126,20 +127,21 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   @override
   final FaktTypeScale type;
 
-  /// Mode sombre — vert vibrant / conversion.
-  /// Émeraude électrique sur encre verte teintée, or premium.
+  /// Mode sombre — ardoise neutre + émeraude de sens.
+  /// Le fond est volontairement presque neutre : l'émeraude (économies,
+  /// actions) et l'or (Premium) gardent toute leur portée.
   static const dark = FaktTheme(
-    canvas: Color(0xFF0A1310),
-    surfaceLow: Color(0xFF0F1B15),
-    surface: Color(0xFF12211A),
-    surfaceHigh: Color(0xFF1A2E24),
-    surfaceTop: Color(0xFF243D30),
-    border: Color(0xFF1E3628),
-    borderStrong: Color(0xFF2C4D39),
+    canvas: Color(0xFF0B0E10),
+    surfaceLow: Color(0xFF12171A),
+    surface: Color(0xFF161C20),
+    surfaceHigh: Color(0xFF1D2429),
+    surfaceTop: Color(0xFF262F36),
+    border: Color(0xFF232C32),
+    borderStrong: Color(0xFF37434C),
     text: Color(0xFFECFDF5),
-    textSoft: Color(0xFFC6E6D3),
-    muted: Color(0xFF8FBFA6),
-    muted2: Color(0xFF5E8873),
+    textSoft: Color(0xFFC6E0D8),
+    muted: Color(0xFF91A29D),
+    muted2: Color(0xFF63716D),
     primary: Color(0xFF10B981),
     onPrimary: Color(0xFF03150D),
     success: Color(0xFF34D399),

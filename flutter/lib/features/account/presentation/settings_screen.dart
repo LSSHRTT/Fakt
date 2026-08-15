@@ -557,7 +557,7 @@ class _ProfileCard extends StatelessWidget {
             ],
           ),
           if (showStats) ...[
-            const SizedBox(height: AppSpace.lg),
+            const SizedBox(height: AppSpace.md),
             _EngagementStatRow(
               scansLeft: scansLeft,
               streak: streak,
@@ -571,8 +571,9 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-/// Rangée compacte de stats d'engagement — même langage visuel que le hero
-/// de l'accueil : pilules sur surfaceLow .5, rayon 16, séparateurs hairline.
+/// Rangée de stats d'engagement (v7) : chips à largeur naturelle en Wrap
+/// plutôt qu'une rangée à 3 colonnes égales — fini les libellés tronqués
+/// (« 2 j de s… »), chaque repère porte son texte complet sur une ligne.
 class _EngagementStatRow extends StatelessWidget {
   const _EngagementStatRow({
     required this.scansLeft,
@@ -589,25 +590,22 @@ class _EngagementStatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final textTheme = Theme.of(context).textTheme;
-    // Copie locale : promotion non-nulle fiable même si scansLeft == null
-    // (la rangée peut n'être activée que par streak / loyaltyDays).
     final scans = scansLeft;
     final stats = <(IconData, String, Color)>[
       if (scans != null)
         (
           Icons.document_scanner_outlined,
           isPremium
-              ? 'illimités'
+              ? 'scans illimités'
               : scans < 0
-                  ? '—'
-                  : '$scans restants',
+                  ? 'scans —'
+                  : '$scans scan${scans > 1 ? 's' : ''} restant${scans > 1 ? 's' : ''}',
           theme.premium,
         ),
       if (streak > 0)
         (
           Icons.local_fire_department_rounded,
-          '$streak j de série',
+          '$streak jour${streak > 1 ? 's' : ''} de série',
           theme.warning,
         ),
       if (loyaltyDays > 0)
@@ -618,49 +616,35 @@ class _EngagementStatRow extends StatelessWidget {
         ),
     ];
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-      decoration: BoxDecoration(
-        color: theme.surfaceLow.withValues(alpha: .5),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.border),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < stats.length; i++) ...[
-            if (i > 0)
-              Expanded(
-                child: Container(
-                  height: 26,
-                  alignment: Alignment.center,
-                  child: VerticalDivider(
-                    width: 1,
-                    thickness: 1,
-                    color: theme.border,
-                  ),
-                ),
-              ),
-            Expanded(
-              child: Column(
-                children: [
-                  Icon(stats[i].$1, size: 17, color: stats[i].$3),
-                  const SizedBox(height: 5),
-                  Text(
-                    stats[i].$2,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: theme.textSoft,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (icon, label, color) in stats)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: Border.all(color: color.withValues(alpha: .30)),
             ),
-          ],
-        ],
-      ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 14, color: color),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: theme.textSoft,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0,
+                      ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
