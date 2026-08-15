@@ -287,6 +287,7 @@ Optimisations `codemagic.yaml` (le build repartait de zéro à chaque fois) :
 * **Suppression de l'artifact `.xcarchive`** (centaines de Mo uploadés à chaque build) — on garde l'IPA + les logs Xcode.
 * **Flutter épinglé** (`3.47.0` au lieu de `stable`) : la chaîne stable bougeait → retéléchargement du SDK/image + risque de casses de compat (déjà vécu avec `currentChild`/`Tween<num>`). Bump conscient et testé.
 * `pod_repo_update: false` retiré ensuite (champ refusé par le validateur Codemagic « extra fields not permitted » — config telle qu'actée) ; `max_build_duration: 60 → 30`.
+* **TestFlight interne** : `submit_to_testflight: true` soumettait à la **révision bêta EXTERNE** (Apple exige alors le formulaire « Test Information » : feedback e-mail + contact — build bloqué APRÈS un upload pourtant réussi). Passé à `false` : l'upload arrive sur App Store Connect et la distribution interne se fait en 1 clic (ou auto si la distribution automatique du groupe interne est activée). Béta externe = réactiver + remplir le formulaire.
 > À surveiller : la VALIDATION du premier build avec cache (Codemagic), puis la durée réelle comparée.
 
 ### Vague « base neutre + profil v7 » (maj 2026-08-15, retour TestFlight)
