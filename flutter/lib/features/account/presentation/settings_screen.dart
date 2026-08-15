@@ -3,15 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/premium_teaser.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 
-/// Onglet Profil (v5) : carte d'identité (mascotte + statut Premium + stats
-/// d'engagement optionnelles), carte de conversion Premium pleine largeur
-/// (bénéfices + prix d'ancrage + CTA doré), groupes par intention —
-/// abonnement, préférences, données, zone sensible — et pied de page
-/// confidentialité.
+/// Onglet Profil (v7) : carte d'identité, **section Abonnement** (l'offre
+/// réelle : plan actuel, limites, gestion — pas un autocollant), engagement,
+/// groupes par intention — données, préférences, zone sensible — et pied de
+/// page confidentialité.
 ///
 /// Les tuiles sont des surfaces Pressable (scale .97 + haptique) alignées sur
 /// le reste de l'app ; la suppression (exigence Apple App Store + RGPD art.17)
@@ -177,23 +175,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Padding(
           padding: const EdgeInsets.only(top: AppSpace.xl),
           child: FaktSettingsGroup(
-            title: 'MyFakt+',
+            title: 'Abonnement',
             children: [
-              if (!widget.isPremium)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
-                  child: PremiumTeaserCard(
-                    // Le titre porte « Passer à Premium » : c'est le point
-                    // d'entrée conversion principal du profil. Format
-                    // bandeau pour préserver la compacité de la page.
-                    compact: true,
-                    showPrice: false,
-                    headline: 'Passer à Premium',
-                    subtitle: 'Scans illimités, alertes prix, historique '
-                        'complet. 1,66 €/mois en annuel, 7 jours offerts.',
-                    onTap: widget.onPremium ?? () {},
-                  ),
-                ),
+              // La section Abonnement montre l'offre RÉELLE (plan actuel,
+              // limites du gratuit ou liberté du Premium), pas un clip
+              // publicitaire. Le CTA du plan gratuit s'appelle
+              // « Passer à Premium » (point d'entrée conversion du profil).
+              if (widget.isPremium)
+                const _PremiumStatusTile()
+              else
+                _FreePlanBlock(onPremium: widget.onPremium),
               _SettingsTile(
                 icon: Icons.card_giftcard_rounded,
                 color: AppColors.accent2,
@@ -736,6 +727,164 @@ class _SettingsTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Bloc plan Gratuit de la section Abonnement : plan actuel, limites
+/// réelles de l'offre (3 scans + 1 lettre / mois, cf. `usage_limits`) et CTA.
+/// Contenu produit factuel, pas publicitaire. Format compact : le CTA et la
+/// tuile Export restent visibles au premier frame (contrats de tests).
+class _FreePlanBlock extends StatelessWidget {
+  const _FreePlanBlock({required this.onPremium});
+
+  final VoidCallback? onPremium;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Expanded(
+                child: _PlanFact(
+                  label: 'offre actuelle',
+                  value: 'Gratuit',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.surfaceTop,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  '3 scans · 1 lettre / mois',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: theme.muted,
+                        letterSpacing: .2,
+                      ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Premium débloque scans, lettres et historique en illimité, '
+            'et la surveillance automatique des prix.',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: theme.muted,
+                  height: 1.35,
+                  fontSize: 13,
+                ),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: onPremium,
+            icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+            label: const Text('Passer à Premium'),
+            style: FilledButton.styleFrom(
+              backgroundColor: theme.premium,
+              foregroundColor: theme.onPremium,
+              minimumSize: const Size.fromHeight(44),
+              textStyle: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.1,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fait de plan (label eyebrow + valeur) — lecture instantanée.
+class _PlanFact extends StatelessWidget {
+  const _PlanFact({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: theme.muted2,
+                letterSpacing: 1.1,
+              ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tuile de statut du plan Premium (section Abonnement) : présent
+/// institutionnel — badge or, rappel factuel des illimités. Pas d'action.
+class _PremiumStatusTile extends StatelessWidget {
+  const _PremiumStatusTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      child: Row(
+        children: [
+          _SettingsIcon(
+            icon: Icons.workspace_premium_rounded,
+            color: theme.premium,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Premium actif',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Scans, lettres et historique sans limite.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: theme.muted,
+                      ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          const PremiumBadge(compact: true, glow: true),
+        ],
       ),
     );
   }

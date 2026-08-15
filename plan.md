@@ -273,7 +273,7 @@ Seconde passe de polissage sur les 4 onglets, sans toucher aux contrats des test
 
 Constat sur capture : **trop de vert** partout (fond, surfaces, badges), hiérarchie noyée ; stats d'engagement tronquées (« 2 j de s… »).
 * **`app_theme.dart`** — la base sombre passe d'une encre **verte** à une **ardoise neutre** (`canvas 0B0E10`, surfaces/bordures/muted neutralisés, sous-ton vert à peine perceptible). L'émeraude (économies, actions) et l'or (Premium) sont désormais les **seules couleurs de sens** — le vert retrouve sa portée. Accents, mode clair et contrats de tests inchangés (aucun test n'affirme de couleur).
-* **`settings_screen.dart` (v7)** — rangée de stats en **chips Wrap à largeur naturelle** (libellés complets visibles, fini les ellipses ; « scans illimités », « N jours de série », « membre depuis N j »), écartement resserré avant les stats.
+* **`settings_screen.dart` (v7, structurel — pas cosmétique)** — la carte dorée « vitrine » de MyFakt+ est remplacée par une vraie **section Abonnement** : plan actuel (« offre actuelle : Gratuit/pill limites réelles `3 scans · 1 lettre / mois` vs statut Premium institutionnel badge or), raison factuelle du passage à Premium, CTA compact. Parfum structurel : `premium_teaser.dart` reste l'ancre des autres onglets. Rangée de stats en **chips Wrap à largeur naturelle** (anti-troncature : « scans illimités », « N jours de série », « membre depuis N j »).
 > Effet visible sur la nav glass, toutes les cartes et les fonds d'écran (tous token-driven) : base neutre + accents émeraude/or.
 
 ### Vague « facturation Premium réelle + alertes de hausse de prix » (maj 2026-07-01)
