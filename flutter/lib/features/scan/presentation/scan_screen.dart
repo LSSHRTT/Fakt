@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ import '../../../core/widgets/fakt_ui.dart';
 import '../../../core/widgets/glass_pane.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../actions/presentation/letter_screen.dart';
+import '../../extraction/domain/bill.dart';
 import '../../extraction/presentation/correction_screen.dart';
 import '../../price_watch/data/price_watch_repository.dart';
 import '../../result/presentation/result_screen.dart';
@@ -120,6 +122,31 @@ class _ScanScreenState extends State<ScanScreen> {
     return out;
   }
 
+  /// Effets de bord post-résultat, lancés en tâche de fond ([unawaited]) :
+  /// enregistrement rétention + permissions + rappels + notification hausse.
+  /// Jamais sur le chemin critique de l'affichage.
+  Future<void> _afterScan({
+    required double savings,
+    required PriceIncrease? increase,
+    required Bill bill,
+  }) async {
+    try {
+      await EngagementService.instance.recordScan(savings: savings.round());
+      final notif = NotificationService.instance;
+      await notif.requestPermissions();
+      await notif.scheduleRescanReminder();
+      if (increase != null &&
+          await NotificationPrefs.instance.alertsEnabled()) {
+        await notif.showPriceIncrease(
+          increase,
+          categoryLabel: BillCategoryStyle.of(bill.category).label,
+        );
+      }
+    } catch (_) {
+      // Les effets de bord sont optionnels par définition.
+    }
+  }
+
   Future<void> _process(File image) async {
     setState(() {
       _busy = true;
@@ -137,9 +164,19 @@ class _ScanScreenState extends State<ScanScreen> {
       }
 
       setState(() => _status = 'Envoi de la facture…');
-      final docId = await _repo.uploadDocument(image);
+      final docId = await _repo.uploadDocument(image).timeout(
+        const Duration(seconds: 45),
+        onTimeout: () => throw ScanException(
+          'Envoi trop long. Vérifie ta connexion et réessaie.',
+        ),
+      );
       setState(() => _status = 'Analyse en cours…');
-      final result = await _repo.analyze(docId);
+      final result = await _repo.analyze(docId).timeout(
+        const Duration(seconds: 75),
+        onTimeout: () => throw ScanException(
+          'Analyse trop longue. Réessaie dans un instant.',
+        ),
+      );
 
       // Interprétation (logique pure, testée dans analysis_outcome).
       final outcome = parseAnalysis(result);
@@ -178,18 +215,17 @@ class _ScanScreenState extends State<ScanScreen> {
 
       if (!mounted) return;
 
-      // Rétention : mémorise ce scan (compteur + économie du jour) pour les
-      // pop-ups d'engagement affichés au retour sur l'accueil.
+      // Économie trouvée (pour la rétention post-scan) + hausse de prix
+      // (affichée dans le résultat, donc calculée avant navigation).
       final savings = outcome.comparison.savingsVsAvg ?? 0;
-      await EngagementService.instance.recordScan(savings: savings.round());
 
       // Détection de hausse de prix vs l'historique de la même catégorie
-      // (non bloquant : en cas d'échec, on n'affiche simplement pas d'alerte).
+      // (borné par timeout — ne retarde jamais l'arrivée du résultat).
       PriceIncrease? increase;
       try {
         final history = await _priceWatch.historyForCategory(
           bill.category.name,
-        );
+        ).timeout(const Duration(seconds: 20));
         increase = detectIncrease(
           current: {
             'id': billId,
@@ -206,21 +242,15 @@ class _ScanScreenState extends State<ScanScreen> {
         /* pas d'alerte plutôt qu'une fausse alerte */
       }
 
-      // Notifications : demande contextuelle (1er scan), (re)programme la
-      // surveillance passive, et notifie immédiatement une hausse détectée.
-      final notif = NotificationService.instance;
-      await notif.requestPermissions();
-      await notif.scheduleRescanReminder();
-      if (increase != null &&
-          await NotificationPrefs.instance.alertsEnabled()) {
-        await notif.showPriceIncrease(
-          increase,
-          categoryLabel: BillCategoryStyle.of(bill.category).label,
-        );
-      }
-
       if (!mounted) return;
       HapticFeedback.mediumImpact(); // petit « pop » de succès avant le résultat
+
+      // AVANT la permission système : navigation vers le résultat. Les effets
+      // de bord (permissions notifications, rappels, enregistrement) partent
+      // en tâche de fond — la boîte de dialogue système iOS ne bloque JAMAIS
+      // l'arrivée du résultat (cause du « chargement infini » après scan).
+      unawaited(_afterScan(savings: savings, increase: increase, bill: bill));
+
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           // `resCtx` = contexte de l'écran Résultat (valide tant qu'il est

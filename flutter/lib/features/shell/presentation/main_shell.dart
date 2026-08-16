@@ -45,6 +45,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   DashboardSummary? _summary;
   bool _isPremium = false;
+  bool _summaryFailed = false;
   int _scansLeft = kFreeScansPerMonth;
   int _loyaltyDays = 0;
   int _alertCount = 0;
@@ -113,10 +114,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   Future<void> _load() async {
     try {
-      final summary = await _dash.fetch();
-      if (mounted) setState(() => _summary = summary);
+      final summary = await _dash.fetch().timeout(
+        const Duration(seconds: 20),
+        onTimeout: () => throw TimeoutException('dashboard tardif'),
+      );
+      if (mounted) setState(() {
+        _summary = summary;
+        _summaryFailed = false;
+      });
     } catch (_) {
-      // L'accueil reste utilisable hors connexion.
+      // Ne laisse plus l'accueil sur un squelette infini : flag d'erreur
+      // explicite, l'onglet affiche « Impossible de charger — Réessayer ».
+      if (mounted) setState(() => _summaryFailed = true);
     }
     try {
       final premium = await PremiumService.instance.isPremium();
@@ -237,6 +246,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           scansLeft: _scansLeft,
           loyaltyDays: _loyaltyDays,
           onRefresh: _load,
+          loadFailed: _summaryFailed && _summary == null,
           onAlerts: () {
             _selectTab(1);
           },

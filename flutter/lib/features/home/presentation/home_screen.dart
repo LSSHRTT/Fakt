@@ -42,6 +42,7 @@ class HomeScreen extends StatelessWidget {
     this.alertCount = 0,
     this.streak = 0,
     this.onShare,
+    this.loadFailed = false,
   });
 
   final DashboardSummary? summary;
@@ -56,6 +57,11 @@ class HomeScreen extends StatelessWidget {
   final int alertCount;
   final int streak;
   final VoidCallback? onShare;
+
+  /// `true` quand le dernier chargement du tableau de bord a échoué SANS
+  /// qu'aucune donnée ne soit affichée : le hero montre un état d'erreur
+  /// avec « Réessayer » au lieu du squelette infini.
+  final bool loadFailed;
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +129,9 @@ class HomeScreen extends StatelessWidget {
                 const _DateEyebrow(),
                 const SizedBox(height: 14),
                 if (loading)
-                  _HeroSkeleton(firstName: firstName)
+                  loadFailed
+                      ? _HeroError(onRetry: onRefresh)
+                      : _HeroSkeleton(firstName: firstName)
                 else
                   _SavingsHeroCard(
                     firstName: firstName,
@@ -348,6 +356,64 @@ class _SavingsHeroCard extends StatelessWidget {
               onPressed: onScan,
               scansLeft: scansLeft,
               isPremium: isPremium,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Hero en échec de chargement : même coque verre que le hero, message
+/// honnête + bouton « Réessayer » (branche sur [onRefresh]). Remplace le
+/// squelette infini quand le dashboard ne répond plus.
+class _HeroError extends StatelessWidget {
+  const _HeroError({required this.onRetry});
+
+  final Future<void> Function()? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return _heroShell(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.cloud_off_rounded,
+                  color: theme.warning,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Impossible de charger tes économies',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Vérifie ta connexion — la page se recharge dès que possible.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: theme.muted,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 14),
+            FaktButton(
+              label: 'Réessayer',
+              icon: Icons.refresh_rounded,
+              onPressed: onRetry == null
+                  ? null
+                  : () => onRetry!(),
             ),
           ],
         ),

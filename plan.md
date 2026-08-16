@@ -278,6 +278,13 @@ Seconde passe de polissage sur les 4 onglets, sans toucher aux contrats des test
 * **Test discriminatoire nav (même jour)** : en mode sombre la pill passe à **`surfaceHigh` quasi opaque (.9)** — si une capture la montre encore blanche, cela prouvera que le build installé n'exécute pas ce code.
 * **Nav réécrite de zéro (a4f034c, solution radicale demandée)** : structure droite SafeArea→Padding→ClipRRect→BackdropFilter→contenu, hauteur/rayon constants locales (`_height=64`, `_radius=pill`), plus aucune dépendance au `FaktGlass` tiers. Couleurs strictement dérivées des tokens (`surfaceHigh` sombre quasi pleine, `surfaceLow` menthe .78 clair). **_Nav search complète réécrite** avec l'API inchangée (main_shell intact).
 * **Finition graphique nav (même jour, après validation du rendu)** : liseré supérieur « bord de verre » sur la pill (aligné GlassPane), indicateur actif avec halo doux + micro-liseré émeraude (relief iOS), FAB Scan plus signant (icône 21, label 15 w900, bordure .35, glow renforcé).
+
+### Vague « fiabilité : fin des chargements infinis » (maj 2026-08-16)
+
+Retours : chargement infini après scan + squelette infini sur l'accueil.
+* **Après scan — navigation d'abord, effets de bord ensuite** : la boîte de dialogue **permissions système iOS** (`requestPermissions`) était **awaitée AVANT** d'ouvrir le résultat → tant que l'utilisateur ne répondait pas : écran « Analyse en cours… » infini. Désormais la navigation vers le résultat part immédiatement ; `_afterScan()` (recordScan, permissions, rappels, notification hausse) part en `unawaited` en tâche de fond.
+* **Timeouts réseau** : `uploadDocument` 45 s, `analyze` 75 s, `historyForCategory` 20 s — messages d'erreur en français + état « Réessayer » au lieu d'un spinner éternel.
+* **Accueil — plus de squelette infini** : `dashboard.fetch()` borné à 20 s et en cas d'échec `MainShell` bascule `loadFailed` → le hero affiche un **état d'erreur avec bouton « Réessayer »** (`_HeroError`, même coque verre) au lieu de rester sur les skeletons. HomeScreen reçoit `loadFailed` (défaut `false`, contrats des tests de chargement préservés).
 * **`GlassNavBar` alignée sur le matériau verre unifié** : hairline blanche .16 (au lieu de `borderStrong`), **liseré supérieur** dégradé blanc (bord de verre signature des cartes), indicateur d'onglet actif renforcé (fond .16 + bord .32 + glow), labels 11 pt plus lisibles. API inchangée (`main_shell` intact).
 
 ### Vague « scan : choix de la source d'abord » (maj 2026-08-15)
