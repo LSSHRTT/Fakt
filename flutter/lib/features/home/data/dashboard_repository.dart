@@ -9,33 +9,55 @@ class DashboardSummary {
   final int billCount;
   final SpendingSummary spending;
   final String? firstName;
+
+  /// `true` quand UNE des sources a échoué (RLS, réseau) : on affiche les
+  /// vraies valeurs reçues plutôt que de faire échouer toute la page.
+  final bool partial;
+
   const DashboardSummary(
     this.totalSavings,
     this.billCount, {
     required this.spending,
     this.firstName,
+    this.partial = false,
   });
 }
 
 class DashboardRepository {
+  /// Réseau-résilient par bloc : chaque source a sa valeur par défaut —
+  /// l'accueil ne reste JAMAIS vide si une seule ressource échoue.
   Future<DashboardSummary> fetch() async {
-    final actions = await supabase
-        .from('savings_actions')
-        .select('estimated_savings');
     num total = 0;
-    for (final row in (actions as List)) {
-      final v = row['estimated_savings'];
-      if (v is num) total += v;
+    var savingsOk = true;
+    try {
+      final actions = await supabase
+          .from('savings_actions')
+          .select('estimated_savings');
+      for (final row in (actions as List)) {
+        final v = row['estimated_savings'];
+        if (v is num) total += v;
+      }
+    } catch (_) {
+      savingsOk = false;
     }
 
     // Factures : sert au comptage ET au suivi des dépenses par catégorie.
-    final billRows = await supabase
-        .from('bills')
-        .select(
-          'category, total_amount_incl_tax, subscription_monthly, period_start, period_end',
-        );
-    final bills = List<Map<String, dynamic>>.from(billRows as List);
-    final spending = buildSpendingSummary(bills);
+    var bills = <Map<String, dynamic>>[];
+    var spending = const SpendingSummary(
+      byCategory: [],
+      totalScanned: 0,
+      totalAnnualized: 0,
+    );
+    var billsOk = true;
+    try {
+      final billRows = await supabase.from('bills').select(
+            'category, total_amount_incl_tax, subscription_monthly, period_start, period_end',
+          );
+      bills = List<Map<String, dynamic>>.from(billRows as List);
+      spending = buildSpendingSummary(bills);
+    } catch (_) {
+      billsOk = false;
+    }
 
     // Prénom (best-effort) : premier mot de full_name.
     String? firstName;
@@ -61,6 +83,7 @@ class DashboardRepository {
       bills.length,
       spending: spending,
       firstName: firstName,
+      partial: !(savingsOk && billsOk),
     );
   }
 }

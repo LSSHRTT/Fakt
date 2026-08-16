@@ -142,6 +142,7 @@ class HomeScreen extends StatelessWidget {
                     loyaltyDays: loyaltyDays,
                     isPremium: isPremium,
                     onScan: onScan,
+                    partial: summary?.partial ?? false,
                   ),
               ],
             ),
@@ -290,6 +291,7 @@ class _SavingsHeroCard extends StatelessWidget {
     required this.loyaltyDays,
     required this.isPremium,
     required this.onScan,
+    this.partial = false,
   });
 
   final String firstName;
@@ -300,6 +302,10 @@ class _SavingsHeroCard extends StatelessWidget {
   final int loyaltyDays;
   final bool isPremium;
   final VoidCallback onScan;
+
+  /// `true` quand une source a échoué : hint discret d'honnêteté (« chiffres
+  /// partiels ») plutôt qu'une fausse image complète.
+  final bool partial;
 
   @override
   Widget build(BuildContext context) {
@@ -357,6 +363,18 @@ class _SavingsHeroCard extends StatelessWidget {
               scansLeft: scansLeft,
               isPremium: isPremium,
             ),
+            if (partial) ...[
+              const SizedBox(height: 8),
+              Center(
+                child: Text(
+                  'Chiffres partiels — certaines sources n’ont pas répondu.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: context.faktTheme.warning,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
