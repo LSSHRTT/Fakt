@@ -36,7 +36,11 @@ class GlassNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     const glass = FaktGlass.instance;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Détection sombre/clair INFAILLIBLE : dérivée de la luminance du token
+    // `canvas` réellement appliqué (et pas de `Theme.brightness`, qui peut
+    // diverger de l'extension de thème — une nav « blanche » en thème sombre
+    // venait de cette divergence).
+    final dark = theme.canvas.computeLuminance() < .35;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final radius = BorderRadius.circular(glass.radius);
 

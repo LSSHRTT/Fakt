@@ -46,7 +46,10 @@ class GlassPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Détection sombre/clair INFAILLIBLE : dérivée de la luminance du token
+    // `canvas` réellement appliqué (et pas de `Theme.brightness`, qui peut
+    // diverger de l'extension de thème).
+    final dark = theme.canvas.computeLuminance() < .35;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final rr = BorderRadius.circular(radius);

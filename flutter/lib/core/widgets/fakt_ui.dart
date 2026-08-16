@@ -24,7 +24,9 @@ class FaktBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Détection par luminance du token `canvas` (robuste à toute divergence
+    // entre `Theme.brightness` natif et l'extension de thème Fakt).
+    final isDark = theme.canvas.computeLuminance() < .35;
     final glowStops = switch (tone) {
       FaktBackgroundTone.brand => [
         theme.primary.withValues(alpha: isDark ? .22 : 0),
