@@ -88,12 +88,39 @@ class GlassNavBar extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: radius,
-              child: reduceMotion
-                  ? surface
-                  : BackdropFilter(
+              child: Stack(
+                children: [
+                  if (reduceMotion)
+                    surface
+                  else
+                    BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
                       child: surface,
                     ),
+                  // Liseré supérieur — le « bord de verre » signature,
+                  // cohérent avec les cartes GlassPane.
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 20,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.white.withValues(alpha: dark ? .08 : .14),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -141,10 +168,40 @@ class _NavContent extends StatelessWidget {
               curve: AppMotion.enter,
               child: Container(
                 decoration: BoxDecoration(
-                  color: theme.primary.withValues(alpha: .16),
+                  // Indicateur actif : glass-chips émeraude — tinte, hairline,
+                  // halo doux et micro-liseré en haut pour le relief.
+                  color: theme.primary.withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(GlassNavBar._radius),
                   border: Border.all(
-                    color: theme.primary.withValues(alpha: .32),
+                    color: theme.primary.withValues(alpha: .35),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.primary.withValues(alpha: .22),
+                      blurRadius: 14,
+                      spreadRadius: -6,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    height: 2,
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(2),
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.white.withValues(alpha: 0),
+                          theme.primary.withValues(alpha: .55),
+                          Colors.white.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

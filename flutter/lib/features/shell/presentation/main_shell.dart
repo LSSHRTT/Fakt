@@ -391,18 +391,18 @@ class _ScanButtonState extends State<_ScanButton>
                       gradient: AppColors.brandGradient,
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: .28),
+                        color: Colors.white.withValues(alpha: .35),
                       ),
                       boxShadow: [
                         BoxShadow(
                           color: theme.primary
-                              .withValues(alpha: .35 + .1 * pulse),
-                          blurRadius: 22,
+                              .withValues(alpha: .4 + .12 * pulse),
+                          blurRadius: 24,
                           offset: const Offset(0, 8),
                         ),
                         BoxShadow(
-                          color: theme.primary.withValues(alpha: .18),
-                          blurRadius: 40,
+                          color: theme.primary.withValues(alpha: .22),
+                          blurRadius: 44,
                           spreadRadius: 2,
                         ),
                       ],
@@ -423,7 +423,7 @@ class _ScanButtonState extends State<_ScanButton>
                               Icon(
                                 Icons.document_scanner_outlined,
                                 color: theme.onPrimary,
-                                size: 20,
+                                size: 21,
                               ),
                               const SizedBox(width: 8),
                               Text(
@@ -433,8 +433,8 @@ class _ScanButtonState extends State<_ScanButton>
                                     .titleMedium
                                     ?.copyWith(
                                       color: theme.onPrimary,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 14,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
                                       letterSpacing: -.1,
                                     ),
                               ),
