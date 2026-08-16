@@ -48,10 +48,10 @@ class GlassNavBar extends StatelessWidget {
     // ⚠️ Mode clair : un verre blanc (#FBFDFB) sur fond blanc cassé
     // (#F4FBF6) n'a AUCUNE présence — la nav utilise la teinte menthe
     // surfaceLow pour rester un vrai panneau de verre, pas un bloc blanc.
-    final surfaceColor = dark ? theme.surface : theme.surfaceLow;
+    final surfaceColor = dark ? theme.surfaceHigh : theme.surfaceLow;
     final surfaceAlpha = reduceMotion
-        ? (dark ? 0.85 : 0.9)
-        : (dark ? glass.darkSurfaceAlpha : .78);
+        ? (dark ? 0.95 : 0.92)
+        : (dark ? 0.9 : .78);
 
     final surface = Container(
       height: glass.height,
