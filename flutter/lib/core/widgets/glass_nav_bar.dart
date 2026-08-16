@@ -44,19 +44,16 @@ class GlassNavBar extends StatelessWidget {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final radius = BorderRadius.circular(glass.radius);
 
-    // Surface verre : translucide + flou en mode animé, opaque teintée sinon.
-    // ⚠️ Mode clair : un verre blanc (#FBFDFB) sur fond blanc cassé
-    // (#F4FBF6) n'a AUCUNE présence — la nav utilise la teinte menthe
-    // surfaceLow pour rester un vrai panneau de verre, pas un bloc blanc.
-    final surfaceColor = dark ? theme.surfaceHigh : theme.surfaceLow;
-    final surfaceAlpha = reduceMotion
-        ? (dark ? 0.95 : 0.92)
-        : (dark ? 0.9 : .78);
-
+    // DIAGNOSTIC + correctif : en thème sombre, AUCUN chemin de blanchiment
+    // n'est laissé ouvert — surface pleine, sans flou et sans alpha. Si la
+    // barre apparaît encore blanche après ce build, c'est que l'app installée
+    // n'exécute pas ce code.
     final surface = Container(
       height: glass.height,
       decoration: BoxDecoration(
-        color: surfaceColor.withValues(alpha: surfaceAlpha),
+        color: dark
+            ? theme.surfaceHigh
+            : theme.surfaceLow.withValues(alpha: .78),
         borderRadius: radius,
         border: Border.all(
           color: dark
@@ -73,6 +70,17 @@ class GlassNavBar extends StatelessWidget {
         child: child,
       ),
     );
+
+    if (dark) {
+      // Mode sombre : surface pleine, pas de flou, pas d'ombre diffuse.
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+          child: ClipRRect(borderRadius: radius, child: surface),
+        ),
+      );
+    }
 
     // Liseré supérieur — le « bord de verre » signature, identique aux cartes.
     final sheen = Positioned(
