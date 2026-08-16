@@ -5,17 +5,17 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'pressable.dart';
 
-/// Barre d'onglets flottante en verre givré (glassmorphism Apple-style).
+/// Barre d'onglets flottante en verre (réécriture complète).
 ///
-/// Pipeline : `ClipRRect` (pill) → `BackdropFilter` (flou) → surface
-/// translucide + hairline + ombre douce. Un indicateur teinté glisse
-/// fluidement entre les onglets (`AnimatedPositioned`, transform-only,
-/// 60 fps). Le notch central laisse la place au FAB Scan.
+/// Pipeline simple et auditable : SafeArea → Padding → ClipRRect →
+/// BackdropFilter → surface teintée sombre (quasi opaque en sombre, verre
+/// menthe translucide en clair) + hairline + ombre. Indicateur glissant
+/// transform-only (`AnimatedPositioned`), icônes swap animées, badge
+/// d'alertes sur Budget. Le notch central laisse la place au FAB Scan.
 ///
-/// Performance : `RepaintBoundary` autour des couches animées/flou ; si
-/// `MediaQuery.disableAnimationsOf` est vrai, le `BackdropFilter` est
-/// remplacé par une surface opaque teintée (alpha plus élevé) et toutes
-/// les durées tombent à zéro.
+/// Les couleurs proviennent des tokens `FaktTheme` (`context.faktTheme`) :
+/// surfaceHigh en sombre, surfaceLow en clair — aucune couleur « blanche »
+/// fixe codée en dur sur la surface.
 class GlassNavBar extends StatelessWidget {
   const GlassNavBar({
     super.key,
@@ -32,78 +32,41 @@ class GlassNavBar extends StatelessWidget {
   final double notchWidth;
   final Widget child;
 
+  static const double _height = 64;
+  static const double _radius = 999;
+
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    const glass = FaktGlass.instance;
-    // Détection sombre/clair INFAILLIBLE : dérivée de la luminance du token
-    // `canvas` réellement appliqué (et pas de `Theme.brightness`, qui peut
-    // diverger de l'extension de thème — une nav « blanche » en thème sombre
-    // venait de cette divergence).
+    // Détection sombre/clair par luminance du token réel (pas de dépendance
+    // au `Theme.brightness` natif).
     final dark = theme.canvas.computeLuminance() < .35;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final radius = BorderRadius.circular(glass.radius);
+    final radius = BorderRadius.circular(_radius);
 
-    // DIAGNOSTIC + correctif : en thème sombre, AUCUN chemin de blanchiment
-    // n'est laissé ouvert — surface pleine, sans flou et sans alpha. Si la
-    // barre apparaît encore blanche après ce build, c'est que l'app installée
-    // n'exécute pas ce code.
+    // Surface : ardoise quasi pleine en sombre (aucun chemin de blanchiment),
+    // menthe translucide en clair.
+    final surfaceColor = dark
+        ? theme.surfaceHigh.withValues(alpha: .95)
+        : theme.surfaceLow.withValues(alpha: .78);
+    final borderColor = dark
+        ? Colors.white.withValues(alpha: .16)
+        : Colors.black.withValues(alpha: .1);
+
     final surface = Container(
-      height: glass.height,
+      height: _height,
       decoration: BoxDecoration(
-        color: dark
-            ? theme.surfaceHigh
-            : theme.surfaceLow.withValues(alpha: .78),
+        color: surfaceColor,
         borderRadius: radius,
-        border: Border.all(
-          color: dark
-              ? Colors.white.withValues(alpha: .16)
-              : Colors.black.withValues(alpha: .1),
-        ),
+        border: Border.all(color: borderColor),
       ),
-      child: _GlassNavBarContent(
+      child: _NavContent(
         selectedIndex: selectedIndex,
         onTabSelected: onTabSelected,
         alertCount: alertCount,
         notchWidth: notchWidth,
         reduceMotion: reduceMotion,
         child: child,
-      ),
-    );
-
-    if (dark) {
-      // Mode sombre : surface pleine, pas de flou, pas d'ombre diffuse.
-      return SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-          child: ClipRRect(borderRadius: radius, child: surface),
-        ),
-      );
-    }
-
-    // Liseré supérieur — le « bord de verre » signature, identique aux cartes.
-    final sheen = Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      height: 22,
-      child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(glass.radius),
-            ),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.white.withValues(alpha: dark ? .08 : .1),
-                Colors.white.withValues(alpha: 0),
-              ],
-            ),
-          ),
-        ),
       ),
     );
 
@@ -117,29 +80,20 @@ class GlassNavBar extends StatelessWidget {
               borderRadius: radius,
               boxShadow: [
                 BoxShadow(
-                  color: theme.canvas.withValues(alpha: .28),
-                  blurRadius: theme.elevation.floatingBlur,
-                  offset: theme.elevation.floatingOffset,
+                  color: theme.canvas.withValues(alpha: dark ? .4 : .14),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
                 ),
               ],
             ),
             child: ClipRRect(
               borderRadius: radius,
-              child: Stack(
-                children: [
-                  if (reduceMotion)
-                    surface
-                  else
-                    BackdropFilter(
-                      filter: ImageFilter.blur(
-                        sigmaX: glass.blurSigma,
-                        sigmaY: glass.blurSigma,
-                      ),
+              child: reduceMotion
+                  ? surface
+                  : BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
                       child: surface,
                     ),
-                  sheen,
-                ],
-              ),
             ),
           ),
         ),
@@ -148,9 +102,9 @@ class GlassNavBar extends StatelessWidget {
   }
 }
 
-/// Contenu de la barre : indicateur glissant + 4 onglets + notch.
-class _GlassNavBarContent extends StatelessWidget {
-  const _GlassNavBarContent({
+/// Contenu de la barre : indicateur glissant + 4 onglets + notch scan.
+class _NavContent extends StatelessWidget {
+  const _NavContent({
     required this.selectedIndex,
     required this.onTabSelected,
     required this.alertCount,
@@ -172,36 +126,25 @@ class _GlassNavBarContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    const glass = FaktGlass.instance;
     return LayoutBuilder(
       builder: (context, constraints) {
         final itemWidth = (constraints.maxWidth - notchWidth) / 4;
         return Stack(
           children: [
-            // Indicateur actif : glisse entre les onglets (transform-only).
-            RepaintBoundary(
-              child: AnimatedPositioned(
-                left: _offset(selectedIndex, itemWidth) + 4,
-                top: 6,
-                bottom: 6,
-                width: itemWidth - 8,
-                duration:
-                    reduceMotion ? Duration.zero : theme.motion.medium,
-                curve: AppMotion.enter,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: theme.primary.withValues(alpha: .16),
-                    borderRadius: BorderRadius.circular(glass.radius),
-                    border: Border.all(
-                      color: theme.primary.withValues(alpha: .32),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: theme.primary.withValues(alpha: .22),
-                        blurRadius: 16,
-                        spreadRadius: -6,
-                      ),
-                    ],
+            // Indicateur actif (glisse entre les onglets, transform-only).
+            AnimatedPositioned(
+              left: _offset(selectedIndex, itemWidth) + 4,
+              top: 6,
+              bottom: 6,
+              width: itemWidth - 8,
+              duration: reduceMotion ? Duration.zero : AppMotion.standard,
+              curve: AppMotion.enter,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: theme.primary.withValues(alpha: .16),
+                  borderRadius: BorderRadius.circular(GlassNavBar._radius),
+                  border: Border.all(
+                    color: theme.primary.withValues(alpha: .32),
                   ),
                 ),
               ),
@@ -209,7 +152,7 @@ class _GlassNavBarContent extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: _GlassNavItem(
+                  child: _NavItem(
                     icon: Icons.home_outlined,
                     activeIcon: Icons.home_rounded,
                     label: 'Accueil',
@@ -219,7 +162,7 @@ class _GlassNavBarContent extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: _GlassNavItem(
+                  child: _NavItem(
                     icon: Icons.account_balance_wallet_outlined,
                     activeIcon: Icons.account_balance_wallet_rounded,
                     label: 'Budget',
@@ -231,7 +174,7 @@ class _GlassNavBarContent extends StatelessWidget {
                 ),
                 SizedBox(width: notchWidth, child: child),
                 Expanded(
-                  child: _GlassNavItem(
+                  child: _NavItem(
                     icon: Icons.receipt_long_outlined,
                     activeIcon: Icons.receipt_long_rounded,
                     label: 'Factures',
@@ -241,7 +184,7 @@ class _GlassNavBarContent extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: _GlassNavItem(
+                  child: _NavItem(
                     icon: Icons.person_outline_rounded,
                     activeIcon: Icons.person_rounded,
                     label: 'Profil',
@@ -259,10 +202,9 @@ class _GlassNavBarContent extends StatelessWidget {
   }
 }
 
-/// Onglet en verre : scale 0.96 à la pression (Pressable), swap d'icône
-/// animé outlined → filled, badge alertes, Semantics(button/selected).
-class _GlassNavItem extends StatelessWidget {
-  const _GlassNavItem({
+/// Onglet : icône swap animée + libellé + badge, ping haptique via Pressable.
+class _NavItem extends StatelessWidget {
+  const _NavItem({
     required this.icon,
     required this.activeIcon,
     required this.label,
@@ -284,7 +226,7 @@ class _GlassNavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     final color = selected ? theme.primary : theme.muted;
-    final duration = reduceMotion ? Duration.zero : theme.motion.fast;
+    final duration = reduceMotion ? Duration.zero : AppMotion.fast;
     return Semantics(
       button: true,
       selected: selected,
@@ -293,7 +235,7 @@ class _GlassNavItem extends StatelessWidget {
         onTap: onTap,
         scale: 0.96,
         haptic: !reduceMotion,
-        borderRadius: BorderRadius.circular(FaktGlass.instance.radius),
+        borderRadius: BorderRadius.circular(GlassNavBar._radius),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
@@ -308,10 +250,7 @@ class _GlassNavItem extends StatelessWidget {
                     switchOutCurve: AppMotion.exit,
                     transitionBuilder: (child, animation) => ScaleTransition(
                       scale: animation,
-                      child: FadeTransition(
-                        opacity: animation,
-                        child: child,
-                      ),
+                      child: FadeTransition(opacity: animation, child: child),
                     ),
                     child: Icon(
                       selected ? activeIcon : icon,
@@ -326,12 +265,14 @@ class _GlassNavItem extends StatelessWidget {
                       top: -5,
                       child: Container(
                         constraints: const BoxConstraints(minWidth: 16),
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: theme.danger,
                           borderRadius:
-                              BorderRadius.circular(theme.radii.pill),
+                              BorderRadius.circular(AppRadius.pill),
                         ),
                         child: Text(
                           badge > 9 ? '9+' : '$badge',
