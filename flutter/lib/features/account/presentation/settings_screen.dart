@@ -264,7 +264,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // Cache généreux : la page est courte, tout est toujours construit —
       // les actions compétentes (dont la « Zone sensible » en pied) restent
       // trouvables via ensureVisible quel que soit le viewport.
-      scrollCacheExtent: 1200,
+      // ignore: deprecated_member_use -- `scrollCacheExtent` (Flutter 3.41+)
+      // exige un type `ScrollCacheExtent` différent ; `cacheExtent` fonctionne
+      // encore sur toutes les SDK cibles (codemagic + CI).
+      cacheExtent: 1200,
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 132),
       children: [
         ...sections,
