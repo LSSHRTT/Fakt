@@ -627,6 +627,25 @@ class _ComparisonBars extends StatelessWidget {
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
+    // Montants absents : afficher un message honnête plutôt que deux pistes
+    // vides qui ressemblent à un chargement infini.
+    if (maxValue <= 0) {
+      return Row(
+        children: [
+          Icon(Icons.info_outline_rounded, size: 15, color: theme.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Montants indisponibles pour cette facture.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: theme.muted,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     Widget bar(String label, double fraction, Color color) {
       return Row(
         children: [
