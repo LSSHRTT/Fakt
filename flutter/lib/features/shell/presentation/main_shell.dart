@@ -266,6 +266,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           onRefresh: _load,
           loadFailed: _summaryFailed && _summary == null,
           loadError: _summaryError,
+          appVersion: _appVersion,
           onAlerts: () {
             _selectTab(1);
           },

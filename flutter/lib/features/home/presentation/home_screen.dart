@@ -44,6 +44,7 @@ class HomeScreen extends StatelessWidget {
     this.onShare,
     this.loadFailed = false,
     this.loadError,
+    this.appVersion = '',
   });
 
   final DashboardSummary? summary;
@@ -67,6 +68,10 @@ class HomeScreen extends StatelessWidget {
   /// Motif exact de l'échec (timeout, RLS, réseau…) affiché sous la carte
   /// d'erreur : une capture suffit alors pour diagnostiquer la cause racine.
   final String? loadError;
+
+  /// Version+build affichée sur les états hero skeleton/erreur : atteste à
+  /// quel build correspond une capture (diagnostic version/contenu).
+  final String appVersion;
 
   @override
   Widget build(BuildContext context) {
@@ -135,8 +140,15 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 if (loading)
                   loadFailed
-                      ? _HeroError(onRetry: onRefresh, detail: loadError)
-                      : _HeroSkeleton(firstName: firstName)
+                      ? _HeroError(
+                          onRetry: onRefresh,
+                          detail: loadError,
+                          appVersion: appVersion,
+                        )
+                      : _HeroSkeleton(
+                          firstName: firstName,
+                          appVersion: appVersion,
+                        )
                 else
                   _SavingsHeroCard(
                     firstName: firstName,
@@ -391,12 +403,15 @@ class _SavingsHeroCard extends StatelessWidget {
 /// honnête + bouton « Réessayer » (branche sur [onRefresh]). Remplace le
 /// squelette infini quand le dashboard ne répond plus.
 class _HeroError extends StatelessWidget {
-  const _HeroError({required this.onRetry, this.detail});
+  const _HeroError({required this.onRetry, this.detail, this.appVersion = ''});
 
   final Future<void> Function()? onRetry;
 
   /// Motif exact de l'échec (diagnostic — capture utilisable).
   final String? detail;
+
+  /// Version+build affichée sur la carte d'erreur.
+  final String appVersion;
 
   @override
   Widget build(BuildContext context) {
@@ -444,6 +459,10 @@ class _HeroError extends StatelessWidget {
                   height: 1.3,
                 ),
               ),
+            ],
+            if (appVersion.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              _BuildTag(appVersion),
             ],
             const SizedBox(height: 14),
             FaktButton(
@@ -560,12 +579,34 @@ class _HeroScanCta extends StatelessWidget {
   }
 }
 
+/// Libellé version+build discret en bas d'un hero skeleton/erreur —
+/// toute capture prouve alors la version réellement installée.
+class _BuildTag extends StatelessWidget {
+  const _BuildTag(this.version);
+  final String version;
+
+  @override
+  Widget build(BuildContext context) {
+    if (version.isEmpty) return const SizedBox.shrink();
+    return Center(
+      child: Text(
+        version,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: context.faktTheme.muted2,
+          letterSpacing: .4,
+        ),
+      ),
+    );
+  }
+}
+
 /// Hero en chargement : même coque signature, salutation conservée (elle
 /// n'invente rien), le reste attend les données réelles en skeletons —
 /// chiffre, sous-titre, repères et CTA, calqués sur la carte chargée.
 class _HeroSkeleton extends StatelessWidget {
-  const _HeroSkeleton({required this.firstName});
+  const _HeroSkeleton({required this.firstName, this.appVersion = ''});
   final String firstName;
+  final String appVersion;
 
   @override
   Widget build(BuildContext context) {
@@ -593,6 +634,10 @@ class _HeroSkeleton extends StatelessWidget {
             height: 54,
             borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
           ),
+          if (appVersion.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _BuildTag(appVersion),
+          ],
         ],
         ),
       ),
