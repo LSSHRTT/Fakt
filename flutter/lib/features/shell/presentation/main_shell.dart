@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/billing/billing_service.dart';
@@ -46,6 +47,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   DashboardSummary? _summary;
   bool _isPremium = false;
   bool _summaryFailed = false;
+  String? _summaryError;
+  String _appVersion = '';
   int _scansLeft = kFreeScansPerMonth;
   int _loyaltyDays = 0;
   int _alertCount = 0;
@@ -59,6 +62,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _initBilling();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        if (!mounted) return;
+        final info = await PackageInfo.fromPlatform();
+        if (mounted) {
+          setState(() => _appVersion = 'v${info.version} (${info.buildNumber})');
+        }
+      } catch (_) {
+        // Non bloquant : libellé de version optionnel.
+      }
       try {
         if (!mounted) return;
         await NotificationPriming.maybePrime(context);
@@ -122,10 +134,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         _summary = summary;
         _summaryFailed = false;
       });
-    } catch (_) {
+    } catch (e) {
       // Ne laisse plus l'accueil sur un squelette infini : flag d'erreur
-      // explicite, l'onglet affiche « Impossible de charger — Réessayer ».
-      if (mounted) setState(() => _summaryFailed = true);
+      // explicite + motif conservé pour la carte Réessayer.
+      if (mounted) {
+        setState(() {
+          _summaryFailed = true;
+          _summaryError = e.toString();
+        });
+      }
     }
     try {
       final premium = await PremiumService.instance.isPremium();
@@ -230,6 +247,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       scansLeft: _scansLeft,
       streak: _streak,
       loyaltyDays: _loyaltyDays,
+      appVersion: _appVersion,
     );
   }
 
@@ -247,6 +265,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           loyaltyDays: _loyaltyDays,
           onRefresh: _load,
           loadFailed: _summaryFailed && _summary == null,
+          loadError: _summaryError,
           onAlerts: () {
             _selectTab(1);
           },

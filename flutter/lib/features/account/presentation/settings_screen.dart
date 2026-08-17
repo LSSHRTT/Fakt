@@ -53,6 +53,7 @@ class SettingsScreen extends StatefulWidget {
     this.scansLeft,
     this.streak = 0,
     this.loyaltyDays = 0,
+    this.appVersion = '',
   });
 
   /// Mode tab : pas d'AppBar, header de marque inline (cohérent avec les
@@ -75,6 +76,10 @@ class SettingsScreen extends StatefulWidget {
 
   /// Ancienneté du compte en jours (« membre depuis N j »). 0 = masquée.
   final int loyaltyDays;
+
+  /// Version + build number affichés en pied (« v1.0.0 (83) ») — atteste la
+  /// version réellement installée à tout instant (diagnostic).
+  final String appVersion;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -277,6 +282,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           textAlign: TextAlign.center,
           style: textTheme.labelMedium?.copyWith(color: theme.muted2),
         ),
+        if (widget.appVersion.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            widget.appVersion,
+            textAlign: TextAlign.center,
+            style: textTheme.labelSmall?.copyWith(color: theme.muted2),
+          ),
+        ],
         const SizedBox(height: 24),
       ],
     );

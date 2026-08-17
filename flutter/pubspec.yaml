@@ -33,6 +33,7 @@ dependencies:
   flutter_local_notifications: ^17.2.3 # alertes hausse de prix + rappel de surveillance
   timezone: ^0.9.4 # base de fuseaux requise par zonedSchedule (planification)
   google_fonts: ^6.2.1 # typo premium (Fraunces display + Inter UI) — design system v2
+  package_info_plus: ^9.0.1 # affiche version+build num. (aide au diagnostic version installée)
 
 dev_dependencies:
   flutter_test:

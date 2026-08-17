@@ -43,6 +43,7 @@ class HomeScreen extends StatelessWidget {
     this.streak = 0,
     this.onShare,
     this.loadFailed = false,
+    this.loadError,
   });
 
   final DashboardSummary? summary;
@@ -62,6 +63,10 @@ class HomeScreen extends StatelessWidget {
   /// qu'aucune donnée ne soit affichée : le hero montre un état d'erreur
   /// avec « Réessayer » au lieu du squelette infini.
   final bool loadFailed;
+
+  /// Motif exact de l'échec (timeout, RLS, réseau…) affiché sous la carte
+  /// d'erreur : une capture suffit alors pour diagnostiquer la cause racine.
+  final String? loadError;
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +135,7 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 if (loading)
                   loadFailed
-                      ? _HeroError(onRetry: onRefresh)
+                      ? _HeroError(onRetry: onRefresh, detail: loadError)
                       : _HeroSkeleton(firstName: firstName)
                 else
                   _SavingsHeroCard(
@@ -386,9 +391,12 @@ class _SavingsHeroCard extends StatelessWidget {
 /// honnête + bouton « Réessayer » (branche sur [onRefresh]). Remplace le
 /// squelette infini quand le dashboard ne répond plus.
 class _HeroError extends StatelessWidget {
-  const _HeroError({required this.onRetry});
+  const _HeroError({required this.onRetry, this.detail});
 
   final Future<void> Function()? onRetry;
+
+  /// Motif exact de l'échec (diagnostic — capture utilisable).
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -425,13 +433,23 @@ class _HeroError extends StatelessWidget {
                 height: 1.4,
               ),
             ),
+            if (detail != null && detail!.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                detail!.length > 140 ? '${detail!.substring(0, 140)}…' : detail!,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: theme.muted2,
+                  height: 1.3,
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             FaktButton(
               label: 'Réessayer',
               icon: Icons.refresh_rounded,
-              onPressed: onRetry == null
-                  ? null
-                  : () => onRetry!(),
+              onPressed: onRetry == null ? null : () => onRetry!(),
             ),
           ],
         ),
