@@ -279,6 +279,15 @@ Seconde passe de polissage sur les 4 onglets, sans toucher aux contrats des test
 * **Nav réécrite de zéro (a4f034c, solution radicale demandée)** : structure droite SafeArea→Padding→ClipRRect→BackdropFilter→contenu, hauteur/rayon constants locales (`_height=64`, `_radius=pill`), plus aucune dépendance au `FaktGlass` tiers. Couleurs strictement dérivées des tokens (`surfaceHigh` sombre quasi pleine, `surfaceLow` menthe .78 clair). **_Nav search complète réécrite** avec l'API inchangée (main_shell intact).
 * **Finition graphique nav (même jour, après validation du rendu)** : liseré supérieur « bord de verre » sur la pill (aligné GlassPane), indicateur actif avec halo doux + micro-liseré émeraude (relief iOS), FAB Scan plus signant (icône 21, label 15 w900, bordure .35, glow renforcé).
 
+### Vague « landing-v2 — refonte lancement style Ciao Energy » (maj 2026-08-18)
+
+Nouveau site `landing-v2/` (statique pur, déployable Cloudflare Pages sans build), l'ancien `landing/` intact jusqu'à bascule :
+* **Concept** : scrollytelling en 8 actes autour d'UNE facture 3D (l'objet héros) — papier brut → scan (cadre + scanline émeraude) → analyse (260 particules orbitent) → économie (convergence vers le chiffre) → actions/premium/FAQ/CTA. Textes repris de l'existant (honnêteté, TRVE/ARCEP/CRE, FAQ, prix Premium 1,66 €/mois annuel).
+* **Stack statique** : Three.js r128 local (589 Ko), texture de facture 100 % procédurale (canvas 2D → texture, zéro download), IntersectionObserver pour `[data-rise]`, barre de progression, parallax pointeur inertiel.
+* **Fallbacks** : `prefers-reduced-motion` ou WebGL absent → scène masquée, contenu 100 % lisible ; DPR clampé à 2 ; pause du rendu onglet caché.
+* **API App Store** : placeholder `__APPSTORE_URL__` conservé (même mécanisme que le site actuel). Android/waitlist volontairement absents.
+* À faire ensuite : estimateur à sliders porté, OG image, `_headers`/`_redirects`, bascule Cloudflare Pages sur `/landing-v2`.
+
 ### Vague « fiabilité : fin des chargements infinis » (maj 2026-08-16)
 
 Retours : chargement infini après scan + squelette infini sur l'accueil.
