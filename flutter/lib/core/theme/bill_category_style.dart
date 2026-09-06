@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:fakt/core/features/extraction/domain/bill.dart';
+import 'package:fakt/features/extraction/domain/bill.dart';
 
 /// Identité visuelle d'une catégorie (icône + couleur + libellé).
 /// Sur fond sombre : on garde des couleurs saturées mais pas criardes, pour
