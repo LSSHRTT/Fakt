@@ -1,15 +1,15 @@
 ﻿import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/fakt_brand.dart';
-import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/glass_pane.dart';
-import '../../../core/widgets/pressable.dart';
-import '../../../core/widgets/reveal.dart';
+import 'package:fakt/features/account/core/theme/app_theme.dart';
+import 'package:fakt/features/account/core/widgets/fakt_brand.dart';
+import 'package:fakt/features/account/core/widgets/fakt_ui.dart';
+import 'package:fakt/features/account/core/widgets/glass_pane.dart';
+import 'package:fakt/features/account/core/widgets/pressable.dart';
+import 'package:fakt/features/account/core/widgets/reveal.dart';
 
 /// Onglet Profil (v10 — refonte « data-first ») : carte membre compacte +
 /// groupes fonctionnels resserrés. Le verre dépoli reste le matériau signature
-/// ([GlassPane]) mais les surfaces sont plus denses, les séparateurs plus fins
+/// Surfaces denses, séparateurs fins
 /// et la hiérarchie typographique plus nette. L'identité visuelle suit la
 /// palette bleu acier / slate du thème (fintech utilitaire), sans violet ni
 /// indigo par défaut.
@@ -270,21 +270,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SafeArea(
             top: true,
             bottom: false,
-            child: FaktBrandHeader(
+            child: SizedBox.shrink(
               status: 'PROFIL',
               onAction: widget.onNotificationsAction ?? widget.onNotifications,
               actionIcon: Icons.notifications_none_rounded,
               actionTooltip: 'Notifications',
             ),
           ),
-          Expanded(child: FaktBackground(child: body)),
+          Expanded(child: Container(child: body)),
         ],
       );
     }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Réglages')),
-      body: FaktBackground(child: body),
+      body: Container(child: body),
     );
   }
 
@@ -327,7 +327,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       };
 }
 
-/// Groupe de réglages : titre eyebrow + carte GlassPane avec séparateurs fins.
+/// Groupe de réglages : titre eyebrow + carte avec séparateurs fins.
 class _SettingsGroup extends StatelessWidget {
   const _SettingsGroup({required this.title, required this.children});
 
@@ -352,7 +352,7 @@ class _SettingsGroup extends StatelessWidget {
             ),
           ),
         ),
-        GlassPane(
+        Container(
           radius: 18,
           child: Material(
             color: Colors.transparent,
@@ -405,7 +405,7 @@ class _MembershipHeroCard extends StatelessWidget {
     final showStats = scansLeft != null || streak > 0 || loyaltyDays > 0;
     final accent = isPremium ? theme.premium : theme.primary;
 
-    return GlassPane(
+    return Container(
       radius: 22,
       accent: accent,
       child: Padding(
@@ -780,7 +780,7 @@ class _DangerZone extends StatelessWidget {
             ),
           ),
         ),
-        GlassPane(
+        Container(
           radius: 18,
           tint: theme.danger.withValues(alpha: .35),
           accent: theme.danger,

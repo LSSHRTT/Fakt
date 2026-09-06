@@ -7,23 +7,23 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/bill_category_style.dart';
-import '../../../core/engagement/engagement_service.dart';
-import '../../../core/notifications/notification_service.dart';
-import '../../../core/notifications/notification_prefs.dart';
-import '../../../core/price_watch/price_increase.dart';
-import '../../../core/widgets/fakt_brand.dart';
-import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/pressable.dart';
-import '../../actions/presentation/letter_screen.dart';
-import '../../extraction/domain/bill.dart';
-import '../../extraction/presentation/correction_screen.dart';
-import '../../price_watch/data/price_watch_repository.dart';
-import '../../result/presentation/result_screen.dart';
-import '../data/scan_repository.dart';
-import '../domain/analysis_outcome.dart';
-import '../domain/scan_quality.dart';
+import 'package:fakt/features/scan/core/theme/app_theme.dart';
+import 'package:fakt/features/scan/core/theme/bill_category_style.dart';
+import 'package:fakt/features/scan/core/engagement/engagement_service.dart';
+import 'package:fakt/features/scan/core/notifications/notification_service.dart';
+import 'package:fakt/features/scan/core/notifications/notification_prefs.dart';
+import 'package:fakt/features/scan/core/price_watch/price_increase.dart';
+import 'package:fakt/features/scan/core/widgets/fakt_brand.dart';
+import 'package:fakt/features/scan/core/widgets/fakt_ui.dart';
+import 'package:fakt/features/scan/core/widgets/pressable.dart';
+import 'package:fakt/features/scan/actions/presentation/letter_screen.dart';
+import 'package:fakt/features/scan/extraction/domain/bill.dart';
+import 'package:fakt/features/scan/extraction/presentation/correction_screen.dart';
+import 'package:fakt/features/scan/price_watch/data/price_watch_repository.dart';
+import 'package:fakt/features/scan/result/presentation/result_screen.dart';
+import 'package:fakt/features/scan/data/scan_repository.dart';
+import 'package:fakt/features/scan/domain/analysis_outcome.dart';
+import 'package:fakt/features/scan/domain/scan_quality.dart';
 
 /// Parcours scan : capture OU import (PDF/photo déjà enregistrée) -> upload ->
 /// analyse -> résultat. Vise les TAP 1/2 du parcours < 3 clics.

@@ -3,8 +3,8 @@ import 'dart:io' show Platform;
 
 import 'package:in_app_purchase/in_app_purchase.dart';
 
-import '../config/supabase_client.dart';
-import '../premium/premium_service.dart';
+import 'package:fakt/core/config/supabase_client.dart';
+import 'package:fakt/core/premium/premium_service.dart';
 import 'purchase_logic.dart';
 
 /// Facturation Premium (achats intégrés). I/O uniquement : le store

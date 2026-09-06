@@ -1,4 +1,4 @@
-import '../../extraction/domain/bill.dart';
+import 'package:fakt/features/scan/extraction/domain/bill.dart';
 
 /// Une offre du moment (fournisseur) renvoyée par compare-bill.
 /// Sites officiels vérifiés (prix indicatifs) — jamais d'URL/tarif inventé.

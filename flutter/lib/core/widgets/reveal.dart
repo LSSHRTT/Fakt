@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import 'package:fakt/core/theme/app_theme.dart';
 
 /// Apparition douce (fondu + léger glissement) avec délai.
 /// Sert à animer l'entrée des écrans en cascade.

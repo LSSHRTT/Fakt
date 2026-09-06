@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../features/auth/data/auth_repository.dart';
-import '../../features/auth/presentation/login_screen.dart';
-import '../../features/auth/presentation/onboarding_screen.dart';
-import '../../features/account/presentation/notification_settings_screen.dart';
-import '../billing/billing_service.dart';
-import '../widgets/error_screen.dart';
-import '../../features/premium/presentation/paywall_screen.dart';
-import '../../features/price_watch/presentation/price_alerts_screen.dart';
-import '../../features/referral/presentation/referral_screen.dart';
-import '../../features/scan/presentation/scan_screen.dart';
-import '../../features/shell/presentation/main_shell.dart';
+import 'package:fakt/core/features/auth/data/auth_repository.dart';
+import 'package:fakt/core/features/auth/presentation/login_screen.dart';
+import 'package:fakt/core/features/auth/presentation/onboarding_screen.dart';
+import 'package:fakt/core/features/account/presentation/notification_settings_screen.dart';
+import 'package:fakt/core/billing/billing_service.dart';
+import 'package:fakt/core/widgets/error_screen.dart';
+import 'package:fakt/core/features/premium/presentation/paywall_screen.dart';
+import 'package:fakt/core/features/price_watch/presentation/price_alerts_screen.dart';
+import 'package:fakt/core/features/referral/presentation/referral_screen.dart';
+import 'package:fakt/core/features/scan/presentation/scan_screen.dart';
+import 'package:fakt/core/features/shell/presentation/main_shell.dart';
 
 /// Routeur avec redirection selon l'état d'authentification ET la complétude
 /// du profil (code postal requis pour la comparaison marché).

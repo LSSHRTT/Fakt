@@ -2,8 +2,8 @@
 // plateforme → testable (voir test/notification_planner_test.dart).
 // L'I/O (planification, permissions) est dans notification_service.dart.
 
-import '../format/money.dart';
-import '../price_watch/price_increase.dart';
+import 'package:fakt/core/format/money.dart';
+import 'package:fakt/core/price_watch/price_increase.dart';
 
 /// Contenu d'une notification : titre + corps.
 class NotifContent {

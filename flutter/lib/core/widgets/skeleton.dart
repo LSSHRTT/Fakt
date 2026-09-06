@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import 'package:fakt/core/theme/app_theme.dart';
 
 /// Placeholder shimmer — adapté aux surfaces sombres (les tons pâles d'un
 /// squelette clair ne fonctionnent pas sur fond navy).

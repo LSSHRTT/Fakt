@@ -1,4 +1,4 @@
-import '../../../core/config/supabase_client.dart';
+import 'package:fakt/features/price_watch/core/config/supabase_client.dart';
 
 /// Accès aux factures passées d'une catégorie pour la détection de hausse de
 /// prix. I/O seulement : la décision est PURE (core/price_watch/price_increase).

@@ -1,6 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../premium/premium_service.dart';
+import 'package:fakt/core/premium/premium_service.dart';
 import 'engagement_logic.dart' as logic;
 import 'retention_counter.dart' as retention;
 

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/config/supabase_client.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/bill_category_style.dart';
-import '../domain/bill.dart';
+import 'package:fakt/features/extraction/core/config/supabase_client.dart';
+import 'package:fakt/features/extraction/core/theme/app_theme.dart';
+import 'package:fakt/features/extraction/core/theme/bill_category_style.dart';
+import 'package:fakt/features/extraction/domain/bill.dart';
 
 /// Correction manuelle d'une facture marquée `needs_review`.
 /// Style fintech utilitaire : densité, contraste, feedback immédiat.

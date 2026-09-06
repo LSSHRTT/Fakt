@@ -4,8 +4,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../config/supabase_client.dart';
-import '../router/app_router.dart';
+import 'package:fakt/core/config/supabase_client.dart';
+import 'package:fakt/core/router/app_router.dart';
 
 /// Enregistrement APNs sans dépendance Firebase.
 ///

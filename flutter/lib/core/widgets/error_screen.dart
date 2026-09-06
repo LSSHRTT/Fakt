@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import 'package:fakt/core/theme/app_theme.dart';
 import 'fakt_ui.dart';
 
 /// Écran d'erreur / hors-ligne.
@@ -37,8 +37,8 @@ class AppErrorScreen extends StatelessWidget {
     final theme = context.faktTheme;
     return Scaffold(
       backgroundColor: theme.canvas,
-      body: FaktBackground(
-        tone: FaktBackgroundTone.calm,
+      body: Container(
+        tone: null,
         child: SafeArea(
           child: Center(
             child: Padding(
@@ -81,7 +81,7 @@ class AppErrorScreen extends StatelessWidget {
                     const SizedBox(height: AppSpace.xl),
                     SizedBox(
                       width: 200,
-                      child: FaktButton(
+                      child: FilledButton(
                         label: retryLabel,
                         onPressed: onRetry,
                       ),

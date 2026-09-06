@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import 'package:fakt/core/theme/app_theme.dart';
 
 /// Marque Fakt : wordmark typographique + badge glyph « € ».
 /// La mascotte, les effets de glow et les confettis ont été retirés pour une

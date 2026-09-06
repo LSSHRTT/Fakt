@@ -5,29 +5,29 @@ import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../core/billing/billing_service.dart';
-import '../../../core/engagement/engagement_nudges.dart';
-import '../../../core/engagement/engagement_service.dart';
-import '../../../core/notifications/notification_prefs.dart';
-import '../../../core/notifications/notification_priming.dart';
-import '../../../core/notifications/notification_service.dart';
-import '../../../core/notifications/push_token_service.dart';
-import '../../../core/premium/premium_service.dart';
-import '../../../core/share/share_messages.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/theme_controller.dart';
-import '../../../core/usage/usage_limits.dart' show kFreeScansPerMonth;
-import '../../../core/usage/usage_service.dart';
-import '../../../core/widgets/glass_nav_bar.dart';
-import '../../account/data/account_repository.dart';
-import '../../account/data/export_repository.dart';
-import '../../account/presentation/settings_screen.dart';
-import '../../history/presentation/history_screen.dart';
-import '../../home/data/dashboard_repository.dart';
-import '../../home/presentation/home_screen.dart';
-import '../../premium/presentation/paywall_screen.dart';
-import '../../price_watch/data/price_alerts_repository.dart';
-import '../../price_watch/presentation/budget_screen.dart';
+import 'package:fakt/features/shell/core/billing/billing_service.dart';
+import 'package:fakt/features/shell/core/engagement/engagement_nudges.dart';
+import 'package:fakt/features/shell/core/engagement/engagement_service.dart';
+import 'package:fakt/features/shell/core/notifications/notification_prefs.dart';
+import 'package:fakt/features/shell/core/notifications/notification_priming.dart';
+import 'package:fakt/features/shell/core/notifications/notification_service.dart';
+import 'package:fakt/features/shell/core/notifications/push_token_service.dart';
+import 'package:fakt/features/shell/core/premium/premium_service.dart';
+import 'package:fakt/features/shell/core/share/share_messages.dart';
+import 'package:fakt/features/shell/core/theme/app_theme.dart';
+import 'package:fakt/features/shell/core/theme/theme_controller.dart';
+import 'package:fakt/core/usage/usage_limits.dart' show kFreeScansPerMonth;
+import 'package:fakt/features/shell/core/usage/usage_service.dart';
+import 'package:fakt/features/shell/core/widgets/glass_nav_bar.dart';
+import 'package:fakt/features/shell/account/data/account_repository.dart';
+import 'package:fakt/features/shell/account/data/export_repository.dart';
+import 'package:fakt/features/shell/account/presentation/settings_screen.dart';
+import 'package:fakt/features/shell/history/presentation/history_screen.dart';
+import 'package:fakt/features/shell/home/data/dashboard_repository.dart';
+import 'package:fakt/features/shell/home/presentation/home_screen.dart';
+import 'package:fakt/features/shell/premium/presentation/paywall_screen.dart';
+import 'package:fakt/features/shell/price_watch/data/price_alerts_repository.dart';
+import 'package:fakt/features/shell/price_watch/presentation/budget_screen.dart';
 
 /// Coque principale : destinations en bas, action Scan au centre.
 /// Tab bar en verre fumé sur canvas sombre, action scan en FAB menthe glow.
@@ -418,7 +418,7 @@ class _ScanButtonState extends State<_ScanButton>
                     height: 56,
                     margin: const EdgeInsets.only(top: 4),
                     decoration: BoxDecoration(
-                      gradient: AppColors.brandGradient,
+                      gradient: LinearGradient(colors: [Color(0xFF2563EB)]),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: .35),

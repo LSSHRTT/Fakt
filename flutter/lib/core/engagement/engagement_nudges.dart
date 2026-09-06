@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:in_app_review/in_app_review.dart';
 
-import '../theme/app_theme.dart';
+import 'package:fakt/core/theme/app_theme.dart';
 import 'engagement_logic.dart';
 import 'engagement_service.dart';
 

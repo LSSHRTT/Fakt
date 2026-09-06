@@ -6,19 +6,19 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/premium/premium_service.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/bill_category_style.dart';
-import '../../../core/widgets/fakt_brand.dart';
-import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/premium_teaser.dart';
-import '../../../core/widgets/pressable.dart';
-import '../../../core/widgets/reveal.dart';
-import '../../../core/widgets/skeleton.dart';
-import '../../actions/presentation/letter_screen.dart';
-import '../../result/presentation/result_screen.dart';
-import '../data/history_repository.dart';
-import '../domain/history_logic.dart';
+import 'package:fakt/features/history/core/premium/premium_service.dart';
+import 'package:fakt/features/history/core/theme/app_theme.dart';
+import 'package:fakt/features/history/core/theme/bill_category_style.dart';
+import 'package:fakt/features/history/core/widgets/fakt_brand.dart';
+import 'package:fakt/features/history/core/widgets/fakt_ui.dart';
+import 'package:fakt/features/history/core/widgets/premium_teaser.dart';
+import 'package:fakt/features/history/core/widgets/pressable.dart';
+import 'package:fakt/features/history/core/widgets/reveal.dart';
+import 'package:fakt/features/history/core/widgets/skeleton.dart';
+import 'package:fakt/features/history/actions/presentation/letter_screen.dart';
+import 'package:fakt/features/history/result/presentation/result_screen.dart';
+import 'package:fakt/features/history/data/history_repository.dart';
+import 'package:fakt/features/history/domain/history_logic.dart';
 
 /// Onglet Historique (v6 — liste dense fintech) : header compact, recherche
 /// inline, tri en chip discrète, puis une liste ultra-dense sans cartes
@@ -207,10 +207,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            FaktButton(
+            FilledButton(
               label: 'Découvrir Premium',
               icon: Icons.auto_awesome,
-              tone: FaktButtonTone.premium,
+              tone: null,
               onPressed: () {
                 Navigator.of(sheetCtx).pop();
                 context.push('/premium');
@@ -239,13 +239,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
     return Scaffold(
       backgroundColor: context.faktTheme.canvas,
-      body: FaktBackground(
+      body: Container(
         child: SafeArea(
           bottom: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              FaktBrandHeader(
+              SizedBox.shrink(
                 status: 'FACTURES',
                 onAction: () => context.push('/notifications'),
                 actionIcon: Icons.notifications_none_rounded,
@@ -368,14 +368,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 132),
       children: [
         const SizedBox(height: 40),
-        FaktEmptyState(
+        Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.inbox_outlined), SizedBox(height: 16), Text(
           icon: Icons.cloud_off_rounded,
           title: 'Impossible de charger tes factures',
           message: 'Vérifie ta connexion puis relance le chargement.',
           color: theme.warning,
           action: SizedBox(
             width: 180,
-            child: FaktButton(
+            child: FilledButton(
               label: 'Réessayer',
               icon: Icons.refresh_rounded,
               onPressed: () => setState(() => _future = _repo.list()),
@@ -394,7 +394,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 132),
         children: const [
           SizedBox(height: 40),
-          FaktEmptyState(
+          Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.inbox_outlined), SizedBox(height: 16), Text(
             icon: Icons.search_off_rounded,
             title: 'Aucun résultat',
             message: 'Essaie un autre mot-clé.',
@@ -445,7 +445,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         Center(
           child: SizedBox(
             width: 232,
-            child: FaktButton(
+            child: FilledButton(
               label: 'Scanner une facture',
               icon: Icons.document_scanner_rounded,
               onPressed: () => context.push('/scan'),
@@ -847,7 +847,7 @@ class _DenseBillRow extends StatelessWidget {
             height: 16,
             borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
           )
-        : FaktMoneyText(
+        : Text(
             amount,
             style: GoogleFonts.fraunces(
               fontSize: 15,

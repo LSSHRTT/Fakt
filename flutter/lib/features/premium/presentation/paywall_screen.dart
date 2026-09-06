@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/fakt_brand.dart';
-import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/glass_pane.dart';
-import '../../../core/widgets/pressable.dart';
-import '../../../core/widgets/reveal.dart';
+import 'package:fakt/features/premium/core/theme/app_theme.dart';
+import 'package:fakt/features/premium/core/widgets/fakt_brand.dart';
+import 'package:fakt/features/premium/core/widgets/fakt_ui.dart';
+import 'package:fakt/features/premium/core/widgets/glass_pane.dart';
+import 'package:fakt/features/premium/core/widgets/pressable.dart';
+import 'package:fakt/features/premium/core/widgets/reveal.dart';
 
 /// Écran Premium (paywall v10 — refonte « data-first ») : orienté conversion,
 /// honnête. L'accroche d'aversion à la perte n'utilise que les **vraies**
@@ -13,7 +13,7 @@ import '../../../core/widgets/reveal.dart';
 /// testable sans store. `embedded` : true quand affiché comme onglet.
 ///
 /// Identité visuelle fintech utilitaire (bleu acier / slate), cohérente avec
-/// le reste de l'app. Le verre dépoli ([GlassPane]) structure les sections
+/// le reste de l'app. Les containers structurés organisent les sections
 /// clés (comparatif, plans) sans surcharge décorative.
 class PaywallScreen extends StatefulWidget {
   final Future<void> Function(String plan)? onSubscribe;
@@ -140,7 +140,7 @@ class _PaywallScreenState extends State<PaywallScreen>
                         title: 'Gratuit pour commencer. Premium pour tout automatiser.',
                       ),
                       const SizedBox(height: 12),
-                      GlassPane(
+                      Container(
                         radius: 18,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -216,12 +216,12 @@ class _PaywallScreenState extends State<PaywallScreen>
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      FaktButton(
+                      FilledButton(
                         onPressed: _subscribe,
                         loading: _busy,
                         icon: Icons.auto_awesome_rounded,
                         label: 'Essai gratuit de 7 jours',
-                        tone: FaktButtonTone.premium,
+                        tone: null,
                       ),
                       const SizedBox(height: 10),
                       Text(
@@ -260,16 +260,16 @@ class _PaywallScreenState extends State<PaywallScreen>
           SafeArea(
             top: true,
             bottom: false,
-            child: FaktBrandHeader(status: 'PREMIUM'),
+            child: SizedBox.shrink(status: 'PREMIUM'),
           ),
-          Expanded(child: FaktBackground(tone: FaktBackgroundTone.premium, child: body)),
+          Expanded(child: Container(tone: null, child: body)),
         ],
       );
     }
 
     return Scaffold(
       appBar: AppBar(title: const Text('MyFakt Premium')),
-      body: FaktBackground(tone: FaktBackgroundTone.premium, child: body),
+      body: Container(tone: null, child: body),
     );
   }
 
@@ -281,14 +281,14 @@ class _PaywallScreenState extends State<PaywallScreen>
         ? 'MyFakt a trouvé ce potentiel réel. Premium surveille ensuite chaque contrat pour t’aider à le conserver.'
         : 'Scans, alertes, historique et décisions réunis dans un seul système de vigilance.';
 
-    return FaktPageHero(
+    return Column(children: [
       eyebrow: 'MyFakt Premium',
       title: title,
       subtitle: subtitle,
       icon: Icons.auto_awesome_rounded,
-      tone: FaktSceneTone.premium,
+      tone: null,
       showVisual: false,
-      trailing: const FaktGlyphBadge(
+      trailing: const SizedBox.shrink(
         size: 64,
         icon: Icons.workspace_premium_rounded,
       ),
@@ -296,18 +296,18 @@ class _PaywallScreenState extends State<PaywallScreen>
         spacing: 8,
         runSpacing: 8,
         children: [
-          const FaktPill(
+          const Chip(label: Text(
             label: '7 jours offerts',
             icon: Icons.bolt_rounded,
             color: AppColors.premium,
           ),
-          const FaktPill(
+          const Chip(label: Text(
             label: 'Annulation libre',
             icon: Icons.check_circle_outline_rounded,
             color: AppColors.accent,
           ),
           if (hasSavings)
-            const FaktPill(
+            const Chip(label: Text(
               label: 'Potentiel vérifié',
               icon: Icons.verified_outlined,
               color: AppColors.success,
@@ -427,7 +427,7 @@ class _PaywallScreenState extends State<PaywallScreen>
 
   Widget _roi(BuildContext context, int savings) {
     final theme = context.faktTheme;
-    return GlassPane(
+    return Container(
       radius: 16,
       accent: theme.primary,
       padding: const EdgeInsets.all(14),

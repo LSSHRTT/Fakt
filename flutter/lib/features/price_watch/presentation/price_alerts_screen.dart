@@ -3,17 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/format/money.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/bill_category_style.dart';
-import '../../../core/widgets/fakt_brand.dart';
-import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/glass_pane.dart';
-import '../../../core/widgets/premium_teaser.dart';
-import '../../../core/widgets/pressable.dart';
-import '../../../core/widgets/reveal.dart';
-import '../../../core/widgets/skeleton.dart';
-import '../data/price_alerts_repository.dart';
+import 'package:fakt/features/price_watch/core/format/money.dart';
+import 'package:fakt/features/price_watch/core/theme/app_theme.dart';
+import 'package:fakt/features/price_watch/core/theme/bill_category_style.dart';
+import 'package:fakt/features/price_watch/core/widgets/fakt_brand.dart';
+import 'package:fakt/features/price_watch/core/widgets/fakt_ui.dart';
+import 'package:fakt/features/price_watch/core/widgets/glass_pane.dart';
+import 'package:fakt/features/price_watch/core/widgets/premium_teaser.dart';
+import 'package:fakt/features/price_watch/core/widgets/pressable.dart';
+import 'package:fakt/features/price_watch/core/widgets/reveal.dart';
+import 'package:fakt/features/price_watch/core/widgets/skeleton.dart';
+import 'package:fakt/features/price_watch/data/price_alerts_repository.dart';
 
 /// Onglet Budget (v5) : le centre de pilotage des économies.
 /// Hiérarchie éditoriale volontairement asymétrique —
@@ -159,8 +159,8 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final content = FaktBackground(
-        tone: FaktBackgroundTone.calm,
+    final content = Container(
+        tone: null,
         child: RefreshIndicator(
           onRefresh: _refresh,
           color: theme.primary,
@@ -200,7 +200,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
         bottom: false,
         child: Column(
           children: [
-            FaktBrandHeader(
+            SizedBox.shrink(
               status: 'BUDGET',
               onAction: () => context.push('/notifications'),
               actionIcon: Icons.notifications_none_rounded,
@@ -319,21 +319,21 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
           ),
         if (data.usedLegacyFeed) ...[
           const SizedBox(height: AppSpace.md),
-          const FaktNotice(
+          const Container(
             title: 'Mode de compatibilité',
             message:
                 'Le nouveau centre n’est pas encore disponible côté serveur. '
                 'Les anciennes alertes de prix restent accessibles.',
-            tone: FaktNoticeTone.info,
+            tone: null,
           ),
         ],
         if (data.alertFeedFailed) ...[
           const SizedBox(height: AppSpace.md),
-          FaktNotice(
+          Container(
             title: 'Alertes temporairement indisponibles',
             message:
                 'Les autres vues restent utilisables. Tire vers le bas pour réessayer.',
-            tone: FaktNoticeTone.warning,
+            tone: null,
             action: TextButton.icon(
               onPressed: _refresh,
               icon: const Icon(Icons.refresh_rounded),
@@ -392,10 +392,10 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
       if (filtered.isEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpace.md),
-          child: FaktCard(
+          child: Card(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
-              child: FaktEmptyState(
+              child: Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.inbox_outlined), SizedBox(height: 16), Text(
                 icon: data.alerts.isEmpty
                     ? Icons.notifications_none_rounded
                     : Icons.filter_alt_off_rounded,
@@ -466,7 +466,7 @@ class _BudgetHero extends StatelessWidget {
     final estimated = _eurTotal(overview.savings.estimatedByCurrency);
     final confirmed = _eurTotal(overview.savings.confirmedByCurrency);
 
-    return GlassPane(
+    return Container(
       radius: 26,
       accent: theme.success,
       child: Padding(
@@ -620,7 +620,7 @@ class _HeroChip extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FaktMoneyText(
+                Text(
                   value,
                   color: theme.text,
                   style: const TextStyle(
@@ -770,14 +770,14 @@ class _AlertCard extends StatelessWidget {
       child: Pressable(
         onTap: onOpen,
         borderRadius: BorderRadius.circular(theme.radii.lg),
-        child: FaktCard(
+        child: Card(
           // Non lue → ton brand (bordure + halo) ; le retour au ton neutre
-          // s'anime via l'AnimatedContainer de FaktCard quand elle est lue.
+          // s'anime via l'AnimatedContainer de la Card quand elle est lue.
           tone: alert.isUnread
-              ? FaktCardTone.brand
+              ? null
               : alert.type == 'price_increase'
-                  ? FaktCardTone.danger
-                  : FaktCardTone.neutral,
+                  ? null
+                  : null,
           padding: const EdgeInsets.all(14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -834,7 +834,7 @@ class _AlertCard extends StatelessWidget {
                                 : theme.success,
                           ),
                           const SizedBox(width: 5),
-                          FaktMoneyText(
+                          Text(
                             '${alert.deltaMonthly >= 0 ? '+' : ''}'
                             '${eurosSmart(alert.deltaMonthly)}/mois',
                             color: alert.deltaMonthly > 0
@@ -876,7 +876,7 @@ class _AlertCard extends StatelessWidget {
                             runSpacing: 6,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              FaktPill(
+                              Chip(label: Text(
                                 label: _alertTypeLabel(alert.type),
                                 color: color,
                                 compact: true,
@@ -938,7 +938,7 @@ class _AlertCard extends StatelessWidget {
   }
 }
 
-/// CTA compact d'alerte : même signature que FaktButton primary, en densité
+/// CTA compact d'alerte : même signature que FilledButton primary, en densité
 /// réduite pour tenir dans une carte.
 class _TinyFilledButton extends StatelessWidget {
   const _TinyFilledButton({required this.onPressed, required this.label});
@@ -980,12 +980,12 @@ class _FinancialSections extends StatelessWidget {
         ),
         if (overview.isPartiallyUnavailable) ...[
           const SizedBox(height: AppSpace.md),
-          const FaktNotice(
+          const Container(
             title: 'Données partielles',
             message:
                 'Une source est indisponible ou pas encore déployée. '
                 'Seules les données récupérées sont affichées.',
-            tone: FaktNoticeTone.warning,
+            tone: null,
           ),
         ],
         const SizedBox(height: AppSpace.xl),
@@ -1050,7 +1050,7 @@ class _DeadlinesSection extends StatelessWidget {
         else
           // Une seule carte sectionnée : lignes compactes séparées par des
           // dividers, au lieu d'un mur de cartes identiques.
-          FaktCard(
+          Card(
             padding: EdgeInsets.zero,
             child: Column(
               children: [
@@ -1115,7 +1115,7 @@ class _DeadlineRow extends StatelessWidget {
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
-                    FaktPill(
+                    Chip(label: Text(
                       label: timing,
                       color: overdue ? theme.warning : theme.success,
                       compact: true,
@@ -1216,7 +1216,7 @@ class _SavingsJourneyCard extends StatelessWidget {
         theme.success
       ),
     ];
-    return FaktCard(
+    return Card(
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1307,7 +1307,7 @@ class _SavingsTotalsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return FaktCard(
+    return Card(
       padding: const EdgeInsets.all(16),
       child: IntrinsicHeight(
         child: Row(
@@ -1396,7 +1396,7 @@ class _SavingsColumn extends StatelessWidget {
           for (final total in totals.entries)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
-              child: FaktMoneyText(
+              child: Text(
                 _amount(total.value, total.key),
                 color: color,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -1436,14 +1436,14 @@ class _PriceTrendsSection extends StatelessWidget {
         if (!billsAvailable || !marketAvailable)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpace.sm),
-            child: FaktNotice(
+            child: Container(
               message:
                   [
                     if (!billsAvailable) 'factures',
                     if (!marketAvailable) 'historique marché',
                   ].join(' et ') +
                   ' indisponible${!billsAvailable && !marketAvailable ? 's' : ''}.',
-              tone: FaktNoticeTone.warning,
+              tone: null,
             ),
           ),
         if (visible.isEmpty)
@@ -1481,7 +1481,7 @@ class _PriceTrendCard extends StatelessWidget {
             ? theme.danger
             : (delta < 0 ? theme.success : theme.textSoft);
 
-    return FaktCard(
+    return Card(
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
@@ -1526,7 +1526,7 @@ class _PriceTrendCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 if (previous == null)
-                  FaktMoneyText(
+                  Text(
                     _amount(latest.value, trend.currency, precise: true),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w900,
@@ -1573,7 +1573,7 @@ class _PriceTrendCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                FaktMoneyText(
+                Text(
                   '${delta! >= 0 ? '+' : ''}'
                   '${_amount(delta, trend.currency, precise: true)}',
                   color: deltaColor,
@@ -1669,7 +1669,7 @@ class _UnavailableCard extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) {
-    return FaktCard(
+    return Card(
       child: Text(
         '$label. Cette section sera remplie quand la source répondra.',
         style: Theme.of(context).textTheme.bodyMedium,
@@ -1683,7 +1683,7 @@ class _NoDataCard extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) {
-    return FaktCard(
+    return Card(
       child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
     );
   }

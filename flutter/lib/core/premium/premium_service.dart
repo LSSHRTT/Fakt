@@ -1,4 +1,4 @@
-import '../config/supabase_client.dart';
+import 'package:fakt/core/config/supabase_client.dart';
 
 /// Accès au statut premium de l'utilisateur (colonne `profiles.is_premium`).
 ///

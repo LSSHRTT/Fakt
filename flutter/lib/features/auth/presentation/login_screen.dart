@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/fakt_brand.dart';
-import '../data/auth_repository.dart';
+import 'package:fakt/features/auth/core/theme/app_theme.dart';
+import 'package:fakt/features/auth/core/widgets/fakt_brand.dart';
+import 'package:fakt/features/auth/data/auth_repository.dart';
 
 /// Login fintech utilitaire : dense, lisible, sans décor superflu.
 /// Palette slate/bleu acier ; accent bleu roi pour l'action primaire.

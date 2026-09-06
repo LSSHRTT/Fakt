@@ -2,8 +2,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../price_watch/price_increase.dart';
-import '../router/app_router.dart';
+import 'package:fakt/core/price_watch/price_increase.dart';
+import 'package:fakt/core/router/app_router.dart';
 import 'notification_planner.dart';
 import 'notification_prefs.dart';
 

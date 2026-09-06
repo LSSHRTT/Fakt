@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/app_theme.dart';
+import 'package:fakt/core/theme/app_theme.dart';
 
 /// Interaction unifiée : pression, clavier, focus et retour haptique.
 class Pressable extends StatefulWidget {

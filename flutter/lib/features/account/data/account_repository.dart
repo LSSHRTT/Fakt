@@ -1,7 +1,7 @@
-import '../../../core/config/supabase_client.dart';
-import '../../../core/notifications/notification_service.dart';
-import '../../../core/notifications/push_token_service.dart';
-import '../../../core/premium/premium_service.dart';
+import 'package:fakt/features/account/core/config/supabase_client.dart';
+import 'package:fakt/features/account/core/notifications/notification_service.dart';
+import 'package:fakt/features/account/core/notifications/push_token_service.dart';
+import 'package:fakt/features/account/core/premium/premium_service.dart';
 
 /// Erreur présentable à l'utilisateur lors d'une opération sur le compte.
 class AccountException implements Exception {

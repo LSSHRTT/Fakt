@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/bill_category_style.dart';
-import '../../../core/widgets/fakt_brand.dart';
-import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/glass_pane.dart';
-import '../../../core/widgets/premium_teaser.dart';
-import '../../../core/widgets/pressable.dart';
-import '../../../core/widgets/reveal.dart';
-import '../../../core/widgets/skeleton.dart';
-import '../data/dashboard_repository.dart';
-import '../domain/spending_summary.dart';
+import 'package:fakt/features/home/core/theme/app_theme.dart';
+import 'package:fakt/features/home/core/theme/bill_category_style.dart';
+import 'package:fakt/features/home/core/widgets/fakt_brand.dart';
+import 'package:fakt/features/home/core/widgets/fakt_ui.dart';
+import 'package:fakt/features/home/core/widgets/glass_pane.dart';
+import 'package:fakt/features/home/core/widgets/premium_teaser.dart';
+import 'package:fakt/features/home/core/widgets/pressable.dart';
+import 'package:fakt/features/home/core/widgets/reveal.dart';
+import 'package:fakt/features/home/core/widgets/skeleton.dart';
+import 'package:fakt/features/home/data/dashboard_repository.dart';
+import 'package:fakt/features/home/domain/spending_summary.dart';
 
 /// Accueil Fakt — layout fintech utilitaire.
 ///

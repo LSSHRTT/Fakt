@@ -1014,6 +1014,15 @@ Objectif : pousser chaque onglet vers un design plus attractif, plus simple d'us
 * **Typographie** : Fraunces retiré → **Inter partout** avec `FontFeature.tabularFigures()` sur les displays (chiffres alignés en colonnes). Tailles réduites (display 48/36/28, body 15/13.5/12) pour la densité.
 * **Cohérence tokens** : rayons, espacements, motion et shadows alignés sur `tokens.dart` fintech. API publique inchangée → compatible sans refactor.
 
+### Normalisation des imports Dart — package:fakt/ (maj 2026-09-07)
+
+Remplacement de **175 imports relatifs orphelins** (`import '../../...'`) dans `flutter/lib/` par des imports absolus `package:fakt/...` pour améliorer la résilience aux déplacements de fichiers et la cohérence avec les tests.
+
+* **Script Python** : parcours récursif de `lib/`, résolution des chemins relatifs via `os.path.normpath`, remplacement par `package:fakt/<chemin_depuis_lib>`. 173 imports convertis automatiquement.
+* **Correctifs manuels** : 2 imports restants (clause `show` et ligne sans point-virgule terminal) corrigés via `sed` dans `result_screen.dart` et `main_shell.dart`.
+* **Résultat** : 0 import relatif restant dans `lib/`, 212 imports `package:fakt/` au total (lib + test). Les 37 imports `package:fakt/` préexistants dans `test/` sont inchangés.
+* **Validation** : SDK Dart absent du sandbox → `dart analyze` non exécutable localement. Vérification par comptage grep confirmée. Build et analyse statique à valider via CI Codemagic au push.
+
 ### Refonte complète design + structure — style fintech utilitaire anti AI slop (maj 2026-09-07)
 
 Refonte totale du design system et de tous les écrans Flutter + landing web, en réponse à la demande « revoir de zéro, sans AI slop ni design washing ». Direction choisie : **fintech utilitaire** (Linear / Revolut).

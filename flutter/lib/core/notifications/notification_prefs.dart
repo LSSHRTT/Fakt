@@ -1,6 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../config/supabase_client.dart';
+import 'package:fakt/core/config/supabase_client.dart';
 import 'notification_planner.dart';
 import 'push_token_service.dart';
 

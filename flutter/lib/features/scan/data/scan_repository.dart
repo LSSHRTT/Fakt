@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart'
     show StorageException, FileOptions;
-import '../../../core/config/supabase_client.dart';
+import 'package:fakt/features/scan/core/config/supabase_client.dart';
 
 /// Compresse/redimensionne l'image AVANT l'upload (exécuté dans un isolate via
 /// `compute` pour ne pas geler l'interface).

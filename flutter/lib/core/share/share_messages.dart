@@ -2,7 +2,7 @@
 // L'envoi (share_plus) est déclenché par l'UI ; ici on ne fait que composer
 // le texte, honnête et sans promesse exagérée.
 
-import '../format/money.dart';
+import 'package:fakt/core/format/money.dart';
 
 /// Message partagé quand l'utilisateur diffuse ses économies.
 /// - avec économies : met en avant le montant réel trouvé ;

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/notifications/notification_prefs.dart';
-import '../../../core/notifications/notification_service.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/fakt_ui.dart';
+import 'package:fakt/features/account/core/notifications/notification_prefs.dart';
+import 'package:fakt/features/account/core/notifications/notification_service.dart';
+import 'package:fakt/features/account/core/theme/app_theme.dart';
+import 'package:fakt/features/account/core/widgets/fakt_ui.dart';
 
 /// Réglages granulaires des notifications intelligentes.
 /// Le local reste immédiatement fonctionnel ; la synchronisation serveur est
@@ -92,7 +92,7 @@ class _NotificationSettingsScreenState
     final value = _value;
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
-      body: FaktBackground(
+      body: Container(
         child: value == null
             ? const Center(child: CircularProgressIndicator())
             : LayoutBuilder(
@@ -124,7 +124,7 @@ class _NotificationSettingsScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FaktNotice(
+        const Container(
           title: 'Utile, jamais envahissant',
           message:
               'Le digest serveur remplace les rappels quotidiens et ne part que lorsqu’il résume des données réelles. Les alertes urgentes respectent aussi tes heures silencieuses.',
@@ -320,7 +320,7 @@ class _NotificationSettingsScreenState
           ],
         ),
         const SizedBox(height: 20),
-        const FaktNotice(
+        const Container(
           message:
               'Les autorisations iOS restent prioritaires. La synchronisation des choix et du token APNs se retente automatiquement à la prochaine ouverture.',
           icon: Icons.info_outline_rounded,

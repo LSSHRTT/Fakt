@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/theme/app_theme.dart';
-import '../data/auth_repository.dart';
+import 'package:fakt/features/auth/core/theme/app_theme.dart';
+import 'package:fakt/features/auth/data/auth_repository.dart';
 
 /// Onboarding fintech utilitaire : une seule donnée (code postal),
 /// présentée avec densité et lisibilité. Slate/bleu acier, pas de décor.

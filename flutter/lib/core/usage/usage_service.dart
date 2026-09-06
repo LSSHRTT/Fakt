@@ -1,5 +1,5 @@
-import '../config/supabase_client.dart';
-import '../premium/premium_service.dart';
+import 'package:fakt/core/config/supabase_client.dart';
+import 'package:fakt/core/premium/premium_service.dart';
 import 'usage_limits.dart' as limits;
 
 /// Compte l'usage du mois en cours (scans, lettres) depuis la base — donc lié

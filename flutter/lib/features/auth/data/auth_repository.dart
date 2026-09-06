@@ -1,5 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../core/config/supabase_client.dart';
+import 'package:fakt/features/auth/core/config/supabase_client.dart';
 
 /// Compte de démonstration pour l'App Review (guideline 2.1(a) : Apple exige
 /// un accès sans dépendre de NOTRE e-mail OTP, que ses reviewers ne reçoivent

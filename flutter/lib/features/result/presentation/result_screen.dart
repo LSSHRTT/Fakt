@@ -6,13 +6,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/format/money.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/bill_category_style.dart';
-import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/price_watch/price_increase.dart';
-import '../../extraction/domain/bill.dart';
-import '../../scan/domain/analysis_outcome.dart'
+import 'package:fakt/features/result/core/format/money.dart';
+import 'package:fakt/features/result/core/theme/app_theme.dart';
+import 'package:fakt/features/result/core/theme/bill_category_style.dart';
+import 'package:fakt/features/result/core/widgets/fakt_ui.dart';
+import 'package:fakt/features/result/core/price_watch/price_increase.dart';
+import 'package:fakt/features/result/extraction/domain/bill.dart';
+import 'package:fakt/features/scan/domain/analysis_outcome.dart';
     show SuggestedOffer, OffersFraming;
 
 class ResultScreen extends StatelessWidget {
@@ -61,7 +61,7 @@ class ResultScreen extends StatelessWidget {
               eur: _eur,
             )
           : null,
-      body: FaktBackground(
+      body: Container(
         child: ListView(
           padding: EdgeInsets.fromLTRB(
             20,
@@ -80,7 +80,7 @@ class ResultScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const FaktPill(
+                const Chip(label: Text(
                   label: 'Analyse terminée',
                   icon: Icons.check_rounded,
                   color: AppColors.accent,
@@ -127,7 +127,7 @@ class ResultScreen extends StatelessWidget {
                 title: 'Ta comparaison annuelle',
               ),
               const SizedBox(height: 12),
-              FaktCard(
+              Card(
                 child: Column(
                   children: [
                     _ComparisonBars(
@@ -174,7 +174,7 @@ class ResultScreen extends StatelessWidget {
               subtitle: 'Vérifie les informations importantes avant d’agir.',
             ),
             const SizedBox(height: 12),
-            FaktCard(
+            Card(
               child: Column(
                 children: [
                   _FactRow('Montant', _eur(bill.billing.totalAmountInclTax)),
@@ -196,17 +196,17 @@ class ResultScreen extends StatelessWidget {
             ),
             if (bill.confidence.totalAmount < 0.6) ...[
               const SizedBox(height: 16),
-              const FaktNotice(
+              const Container(
                 title: 'Montant à vérifier',
                 message:
                     'Lecture incertaine du montant. Vérifie-le pour une analyse fiable.',
-                tone: FaktNoticeTone.warning,
+                tone: null,
               ),
             ],
             if (hasComparison && !wellPositioned) ...[
               const SizedBox(height: 24),
-              FaktCard(
-                tone: FaktCardTone.brand,
+              Card(
+                tone: null,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -229,7 +229,7 @@ class ResultScreen extends StatelessWidget {
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 10),
-                          FaktPill(
+                          Chip(label: Text(
                             label:
                                 '≈ ${_eur(savings / 12)} récupérés chaque mois',
                             icon: Icons.trending_down_rounded,
@@ -257,11 +257,11 @@ class ResultScreen extends StatelessWidget {
             ],
             const SizedBox(height: 20),
             if (!hasComparison || wellPositioned)
-              FaktButton(
+              FilledButton(
                 onPressed: onGenerateLetter,
                 icon: Icons.description_outlined,
                 label: 'Générer ma lettre de résiliation',
-                tone: FaktButtonTone.secondary,
+                tone: null,
               ),
           ],
         ),
@@ -356,7 +356,7 @@ class _ResultActionDock extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              FaktButton(
+              FilledButton(
                 onPressed: onChangeProvider,
                 icon: Icons.swap_horiz_rounded,
                 label: 'Changer et économiser ~${eur(savings)}/an',

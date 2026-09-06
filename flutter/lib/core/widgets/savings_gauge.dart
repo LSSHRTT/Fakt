@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import 'package:fakt/core/theme/app_theme.dart';
 
 /// Jauge circulaire animée : pourcentage d'économie (« −X% moins cher »).
 /// Sur fond sombre, l'anneau dégradé menthe rejoint la signature premium

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../core/referral/referral_code.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/fakt_ui.dart';
-import '../data/referral_repository.dart';
+import 'package:fakt/features/referral/core/referral/referral_code.dart';
+import 'package:fakt/features/referral/core/theme/app_theme.dart';
+import 'package:fakt/features/referral/core/widgets/fakt_ui.dart';
+import 'package:fakt/features/referral/data/referral_repository.dart';
 
 /// Écran Parrainage : partage mon code (+30 j Premium pour mon ami et moi),
 /// et permet à un nouvel utilisateur de saisir le code de son parrain.
@@ -125,11 +125,11 @@ class _ReferralScreenState extends State<ReferralScreen> {
     final theme = context.faktTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Parrainage')),
-      body: FaktBackground(
+      body: Container(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _loadFailed
-            ? FaktEmptyState(
+            ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.inbox_outlined), SizedBox(height: 16), Text(
                 icon: Icons.link_off_rounded,
                 title: 'Parrainage indisponible',
                 message:
@@ -137,7 +137,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 color: theme.warning,
                 action: SizedBox(
                   width: 180,
-                  child: FaktButton(
+                  child: FilledButton(
                     label: 'Réessayer',
                     icon: Icons.refresh_rounded,
                     onPressed: () {

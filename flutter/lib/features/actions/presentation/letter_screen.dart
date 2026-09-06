@@ -3,12 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../core/engagement/engagement_service.dart';
-import '../../../core/usage/usage_service.dart';
-import '../../extraction/domain/bill.dart';
-import '../data/letter_repository.dart';
-import '../data/letter_templates.dart';
+import 'package:fakt/features/actions/core/theme/app_theme.dart';
+import 'package:fakt/features/actions/core/engagement/engagement_service.dart';
+import 'package:fakt/features/actions/core/usage/usage_service.dart';
+import 'package:fakt/features/actions/extraction/domain/bill.dart';
+import 'package:fakt/features/actions/data/letter_repository.dart';
+import 'package:fakt/features/actions/data/letter_templates.dart';
 
 /// Écran de génération de lettre de résiliation.
 /// Style fintech utilitaire : formulaire dense, hiérarchie claire, action unique.
