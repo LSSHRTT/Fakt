@@ -37,58 +37,55 @@ class AppErrorScreen extends StatelessWidget {
     final theme = context.faktTheme;
     return Scaffold(
       backgroundColor: theme.canvas,
-      body: Container(
-        tone: null,
-        child: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpace.xl),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 84,
-                    height: 84,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          theme.info.withValues(alpha: .3),
-                          theme.info.withValues(alpha: .04),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(AppRadius.xl),
-                      border: Border.all(
-                        color: theme.info.withValues(alpha: .35),
-                      ),
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        theme.info.withValues(alpha: .3),
+                        theme.info.withValues(alpha: .04),
+                      ],
                     ),
-                    child: Icon(icon, size: 40, color: theme.info),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    border: Border.all(
+                      color: theme.info.withValues(alpha: .35),
+                    ),
                   ),
+                  child: Icon(icon, size: 40, color: theme.info),
+                ),
+                const SizedBox(height: AppSpace.xl),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpace.sm),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                if (onRetry != null) ...[
                   const SizedBox(height: AppSpace.xl),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-                  Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  if (onRetry != null) ...[
-                    const SizedBox(height: AppSpace.xl),
-                    SizedBox(
-                      width: 200,
-                      child: FilledButton(
-                        label: retryLabel,
-                        onPressed: onRetry,
-                      ),
+                  SizedBox(
+                    width: 200,
+                    child: FilledButton(
+                      onPressed: onRetry,
+                      child: Text(retryLabel),
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         ),

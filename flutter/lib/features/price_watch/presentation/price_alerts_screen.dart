@@ -15,16 +15,16 @@ import 'package:fakt/features/price_watch/core/widgets/reveal.dart';
 import 'package:fakt/features/price_watch/core/widgets/skeleton.dart';
 import 'package:fakt/features/price_watch/data/price_alerts_repository.dart';
 
-/// Onglet Budget (v5) : le centre de pilotage des économies.
-/// Hiérarchie éditoriale volontairement asymétrique —
-/// 1. UN chiffre monumental (économies estimées, FaktHeroNumber) ; les autres
-///    repères (« à traiter », « confirmées ») restent des chips compactes,
-/// 2. l'ancre de conversion Premium (gratuit uniquement) : la surveillance
-///    automatique est la promesse-maîtresse de l'abonnement,
-/// 3. les alertes qui méritent une action (cartes compactes, filtres en un
-///    geste, entrée en cascade unique au chargement),
-/// 4. les repères détaillés sous un seul grand en-tête « Repères financiers »
-///    (échéances sectionnées, économies en deux colonnes, tendances).
+/// Onglet Budget (v5) : centre de pilotage des économies.
+///
+/// Hiérarchie éditoriale :
+/// 1. UN chiffre monumental (économies estimées) ; les autres repères restent
+///    des chips compactes.
+/// 2. L'ancre de conversion Premium (gratuit uniquement) : la surveillance
+///    automatique est la promesse-maîtresse de l'abonnement.
+/// 3. Les alertes qui méritent une action (cartes compactes, filtres en un
+///    geste, entrée en cascade unique au chargement).
+/// 4. Les repères détaillés sous un seul grand en-tête « Repères financiers ».
 ///
 /// L'écran sert les deux modes : onglet intégré (Budget) et route autonome
 /// « Centre d'alertes ».
@@ -45,8 +45,7 @@ class PriceAlertsScreen extends StatefulWidget {
   /// Statut d'abonnement : masque l'ancre de conversion quand actif.
   final bool isPremium;
 
-  /// Ouvre le paywall. `null` (route standalone « Centre d'alertes »,
-  /// tests) → aucune ancre de conversion affichée.
+  /// Ouvre le paywall. `null` (route standalone, tests) → aucune ancre.
   final VoidCallback? onGoPremium;
 
   @override
@@ -68,10 +67,8 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
   }
 
   Future<_HubData> _load() async {
-    final alertsFuture = _repo.list();
-    final overviewFuture = _repo.financialOverview();
-    final alerts = await alertsFuture;
-    final overview = await overviewFuture;
+    final alerts = await _repo.list();
+    final overview = await _repo.financialOverview();
     return _HubData(
       alerts: alerts,
       overview: overview,
@@ -82,9 +79,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
 
   Future<void> _refresh() async {
     final future = _load();
-    setState(() {
-      _future = future;
-    });
+    setState(() => _future = future);
     await future;
   }
 
@@ -149,9 +144,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
   void _showActionFailure() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text(
-          'Action non enregistrée. Vérifie ta connexion puis réessaie.',
-        ),
+        content: Text('Action non enregistrée. Vérifie ta connexion puis réessaie.'),
       ),
     );
   }
@@ -159,40 +152,37 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final content = Container(
-        tone: null,
-        child: RefreshIndicator(
-          onRefresh: _refresh,
-          color: theme.primary,
-          backgroundColor: theme.surfaceHigh,
-          child: FutureBuilder<_HubData>(
-            future: _future,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const _LoadingView();
-              }
-              final data = snapshot.data ?? const _HubData();
-              return LayoutBuilder(
-                builder: (context, constraints) {
-                  final horizontal = constraints.maxWidth < 390
-                      ? AppSpace.md
-                      : AppSpace.lg;
-                  return ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      horizontal,
-                      AppSpace.sm,
-                      horizontal,
-                      AppSpace.xxxl,
-                    ),
-                    children: _contentChildren(context, data),
-                  );
-                },
+    final content = RefreshIndicator(
+      onRefresh: _refresh,
+      color: theme.primary,
+      backgroundColor: theme.surfaceHigh,
+      child: FutureBuilder<_HubData>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const _LoadingView();
+          }
+          final data = snapshot.data ?? const _HubData();
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final horizontal = constraints.maxWidth < 390
+                  ? AppSpace.md
+                  : AppSpace.lg;
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  horizontal,
+                  AppSpace.sm,
+                  horizontal,
+                  AppSpace.xxxl,
+                ),
+                children: _buildContentChildren(context, data),
               );
             },
-          ),
-        ),
-      );
+          );
+        },
+      ),
+    );
 
     if (widget.embedded) {
       return SafeArea(
@@ -219,19 +209,13 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
     );
   }
 
-  /// Construit la liste des enfants du ListView : l'entrée en cascade
-  /// [hero → en-tête alertes → filtres → 3 premières cartes] n'a lieu qu'une
-  /// fois par chargement de données (jamais au scroll — les FadeSlideIn sont
-  /// reconstruits uniquement quand la donnée change).
-  List<Widget> _contentChildren(BuildContext context, _HubData data) {
-    final unread = data.alerts
-        .where((alert) => alert.isUnread)
-        .length;
-    final types = data.alerts.map((alert) => alert.type).toSet().toList()
-      ..sort();
+  List<Widget> _buildContentChildren(BuildContext context, _HubData data) {
+    final unreadCount = data.alerts.where((a) => a.isUnread).length;
+    final types = data.alerts.map((a) => a.type).toSet().toList()..sort();
     if (_selectedType != null && !types.contains(_selectedType)) {
       _selectedType = null;
     }
+
     final filtered = data.alerts.where((alert) {
       if (_unreadOnly && !alert.isUnread) return false;
       if (_selectedType != null && alert.type != _selectedType) return false;
@@ -240,43 +224,57 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
 
     final hero = _BudgetHero(
       embedded: widget.embedded,
-      unread: unread,
+      unread: unreadCount,
       overview: data.overview,
     );
 
-    // Ancre de conversion : la promesse-maîtresse de Premium est la
-    // surveillance automatique — c'est exactement le sujet de cet onglet.
-    final onGoPremium = widget.onGoPremium;
-    final premiumTeaser = !widget.isPremium && onGoPremium != null
-        ? Padding(
-            padding: const EdgeInsets.only(top: AppSpace.sm),
-            child: PremiumTeaserCard(
-              headline: 'La surveillance passe en automatique',
-              subtitle:
-                  'En gratuit, Fakt compare quand tu scannes. Premium veille '
-                  'en continu et te prévient à chaque hausse.',
-              benefits: const [
-                'Alertes à chaque hausse de prix',
-                'Scans et lettres illimités',
-                'Historique re-consultable à volonté',
-              ],
-              onTap: onGoPremium,
-            ),
-          )
-        : null;
+    final premiumTeaser = _buildPremiumTeaser();
+    final heading = _buildAlertsHeading(unreadCount, data.alerts.length);
+    final filters = _buildFilters(data, unreadCount, types);
 
-    final heading = FaktSectionHeader(
+    return [
+      ...staggered([hero, heading, filters]),
+      const SizedBox(height: AppSpace.lg),
+      _buildAlertsList(context, filtered, data),
+      if (premiumTeaser != null) premiumTeaser,
+      const SizedBox(height: AppSpace.xxxl),
+      _FinancialSections(overview: data.overview),
+    ];
+  }
+
+  Widget? _buildPremiumTeaser() {
+    final onGoPremium = widget.onGoPremium;
+    if (widget.isPremium || onGoPremium == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.sm),
+      child: PremiumTeaserCard(
+        headline: 'La surveillance passe en automatique',
+        subtitle:
+            'En gratuit, Fakt compare quand tu scannes. Premium veille '
+            'en continu et te prévient à chaque hausse.',
+        benefits: const [
+          'Alertes à chaque hausse de prix',
+          'Scans et lettres illimités',
+          'Historique re-consultable à volonté',
+        ],
+        onTap: onGoPremium,
+      ),
+    );
+  }
+
+  Widget _buildAlertsHeading(int unreadCount, int totalCount) {
+    return _SectionHeader(
       eyebrow: 'Pilotage',
       title: widget.embedded ? 'À surveiller' : 'Alertes',
-      subtitle: data.alerts.isEmpty
+      subtitle: totalCount == 0
           ? null
-          : '$unread non lue${unread > 1 ? 's' : ''} sur ${data.alerts.length}',
-      trailing: _markingAllRead && unread > 0
+          : '$unreadCount non lue${unreadCount > 1 ? 's' : ''} sur $totalCount',
+      trailing: _markingAllRead && unreadCount > 0
           ? const SizedBox.square(
               dimension: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : unread > 0
+          : unreadCount > 0
               ? TextButton.icon(
                   onPressed: _markAllRead,
                   icon: const Icon(Icons.done_all_rounded, size: 16),
@@ -284,8 +282,10 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                 )
               : null,
     );
+  }
 
-    final filters = Column(
+  Widget _buildFilters(_HubData data, int unreadCount, List<String> types) {
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (data.alerts.isNotEmpty)
@@ -299,7 +299,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                 onTap: () => setState(() => _unreadOnly = false),
               ),
               _FilterChip(
-                label: 'Non lues ($unread)',
+                label: 'Non lues ($unreadCount)',
                 selected: _unreadOnly,
                 onTap: () => setState(() => _unreadOnly = true),
               ),
@@ -308,11 +308,8 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                   label: _alertTypeLabel(type),
                   icon: _alertIcon(type),
                   selected: _selectedType == type,
-                  // Re-taper un filtre actif le retire (pas besoin d'un
-                  // chip « tous les types » supplémentaire).
                   onTap: () => setState(
-                    () => _selectedType =
-                        _selectedType == type ? null : type,
+                    () => _selectedType = _selectedType == type ? null : type,
                   ),
                 ),
             ],
@@ -324,7 +321,6 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
             message:
                 'Le nouveau centre n’est pas encore disponible côté serveur. '
                 'Les anciennes alertes de prix restent accessibles.',
-            tone: null,
           ),
         ],
         if (data.alertFeedFailed) ...[
@@ -333,7 +329,6 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
             title: 'Alertes temporairement indisponibles',
             message:
                 'Les autres vues restent utilisables. Tire vers le bas pour réessayer.',
-            tone: null,
             action: TextButton.icon(
               onPressed: _refresh,
               icon: const Icon(Icons.refresh_rounded),
@@ -343,25 +338,8 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
         ],
       ],
     );
-
-    return [
-      // Cascade d'entrée : hero (30ms) → en-tête (75ms) → filtres (120ms),
-      // prolongée par les 3 premières cartes d'alerte (voir _buildAlertsList).
-      ...staggered([hero, heading, filters]),
-      const SizedBox(height: AppSpace.lg),
-      _buildAlertsList(context, filtered, data),
-      // Ancre de conversion APRÈS les alertes : elles restent l'action
-      // principale de l'onglet ; l'upsell conclut le traitement des alertes
-      // (« tu as tout traité à la main — Premium le ferait en continu »).
-      if (premiumTeaser != null) premiumTeaser,
-      const SizedBox(height: AppSpace.xxxl),
-      _FinancialSections(overview: data.overview),
-    ];
   }
 
-  /// Liste des alertes : AnimatedSwitcher (240 ms, opacité seule) au changement
-  /// de filtre + re-stagger léger des trois premières cartes. Gated reduce
-  /// motion : sans animation, la colonne est rendue directement.
   Widget _buildAlertsList(
     BuildContext context,
     List<PriceAlert> filtered,
@@ -395,16 +373,30 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
           child: Card(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
-              child: Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.inbox_outlined), SizedBox(height: 16), Text(
-                icon: data.alerts.isEmpty
-                    ? Icons.notifications_none_rounded
-                    : Icons.filter_alt_off_rounded,
-                title: data.alerts.isEmpty
-                    ? 'Aucune alerte'
-                    : 'Aucune alerte pour ce filtre',
-                message: data.alerts.isEmpty
-                    ? 'Les alertes générées à partir de tes données apparaîtront ici.'
-                    : 'Modifie les filtres pour retrouver les autres alertes.',
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      data.alerts.isEmpty
+                          ? Icons.notifications_none_rounded
+                          : Icons.filter_alt_off_rounded,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      data.alerts.isEmpty
+                          ? 'Aucune alerte'
+                          : 'Aucune alerte pour ce filtre',
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      data.alerts.isEmpty
+                          ? 'Les alertes générées à partir de tes données apparaîtront ici.'
+                          : 'Modifie les filtres pour retrouver les autres alertes.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -445,8 +437,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
 }
 
 // ============================================================================
-// Hero Budget : UN chiffre monumental (économies estimées), les autres
-// repères en chips compactes.
+// Hero Budget
 // ============================================================================
 
 class _BudgetHero extends StatelessWidget {
@@ -489,7 +480,9 @@ class _BudgetHero extends StatelessWidget {
                     embedded
                         ? 'Ton budget, en un coup d’œil'
                         : 'Alertes et repères financiers',
-                    style: Theme.of(context).textTheme.titleMedium
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
                         ?.copyWith(fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -506,7 +499,6 @@ class _BudgetHero extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpace.xs),
-            // LE chiffre de l'écran : unique élément monumental.
             _CountUpHero(
               value: estimated.round(),
               size: 64,
@@ -542,8 +534,6 @@ class _BudgetHero extends StatelessWidget {
   }
 }
 
-/// Chiffre monumental animé : montée 0 → valeur (650 ms, easeOutCubic,
-/// coupée si reduce-motion).
 class _CountUpHero extends StatelessWidget {
   const _CountUpHero({
     required this.value,
@@ -633,9 +623,10 @@ class _HeroChip extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: theme.muted),
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelSmall
+                      ?.copyWith(color: theme.muted),
                 ),
               ],
             ),
@@ -647,12 +638,9 @@ class _HeroChip extends StatelessWidget {
 }
 
 // ============================================================================
-// Composants des sections.
+// Composants UI réutilisables
 // ============================================================================
 
-/// En-tête de sous-section, niveau eyebrow : les sections détaillées
-/// (Échéances, Économies, Évolution) ne concurrencent pas le grand en-tête
-/// « Repères financiers ».
 class _SubHeader extends StatelessWidget {
   const _SubHeader({required this.label});
 
@@ -771,13 +759,6 @@ class _AlertCard extends StatelessWidget {
         onTap: onOpen,
         borderRadius: BorderRadius.circular(theme.radii.lg),
         child: Card(
-          // Non lue → ton brand (bordure + halo) ; le retour au ton neutre
-          // s'anime via l'AnimatedContainer de la Card quand elle est lue.
-          tone: alert.isUnread
-              ? null
-              : alert.type == 'price_increase'
-                  ? null
-                  : null,
           padding: const EdgeInsets.all(14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -792,140 +773,18 @@ class _AlertCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            alert.displayTitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                        if (alert.isUnread) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: theme.success,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    if (showDelta) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.center,
-                        children: [
-                          Icon(
-                            alert.deltaMonthly > 0
-                                ? Icons.trending_up_rounded
-                                : Icons.trending_down_rounded,
-                            size: 20,
-                            color: alert.deltaMonthly > 0
-                                ? theme.danger
-                                : theme.success,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${alert.deltaMonthly >= 0 ? '+' : ''}'
-                            '${eurosSmart(alert.deltaMonthly)}/mois',
-                            color: alert.deltaMonthly > 0
-                                ? theme.danger
-                                : theme.success,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w900,
-                                ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${eurosSmart(alert.previousMonthly)} → '
-                        '${eurosSmart(alert.currentMonthly)} par mois',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ] else if (alert.displayBody.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        alert.displayBody,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(color: theme.muted),
-                      ),
-                    ],
+                    _AlertTitleRow(title: alert.displayTitle, isUnread: alert.isUnread, theme: theme),
+                    if (showDelta) _AlertDeltaRow(alert: alert, theme: theme)
+                    else if (alert.displayBody.isNotEmpty)
+                      _AlertBodyText(body: alert.displayBody, theme: theme),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Chip(label: Text(
-                                label: _alertTypeLabel(alert.type),
-                                color: color,
-                                compact: true,
-                              ),
-                              if (date != null)
-                                Text(
-                                  _formatDate(context, date),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
-                                      ?.copyWith(color: theme.muted2),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                    _AlertMetaRow(type: alert.type, date: date, color: color),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        if (onOpen != null)
-                          _TinyFilledButton(
-                            onPressed: onOpen,
-                            label: _destinationLabel(alert.deepLink),
-                          ),
-                        if (onRead != null) ...[
-                          const SizedBox(width: 6),
-                          Tooltip(
-                            message: 'Marquer comme lue',
-                            child: IconButton.outlined(
-                              onPressed: onRead,
-                              icon: const Icon(
-                                Icons.mark_email_read_outlined,
-                                size: 18,
-                              ),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ),
-                        ],
-                        const Spacer(),
-                        Tooltip(
-                          message: 'Ignorer',
-                          child: IconButton.outlined(
-                            onPressed: onDismiss,
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ),
-                      ],
+                    _AlertActionsRow(
+                      onOpen: onOpen,
+                      onRead: onRead,
+                      onDismiss: onDismiss,
+                      deepLink: alert.deepLink,
                     ),
                   ],
                 ),
@@ -938,8 +797,212 @@ class _AlertCard extends StatelessWidget {
   }
 }
 
-/// CTA compact d'alerte : même signature que FilledButton primary, en densité
-/// réduite pour tenir dans une carte.
+class _AlertTitleRow extends StatelessWidget {
+  const _AlertTitleRow({
+    required this.title,
+    required this.isUnread,
+    required this.theme,
+  });
+
+  final String title;
+  final bool isUnread;
+  final FaktTheme theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ),
+        if (isUnread) ...[
+          const SizedBox(width: 6),
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: theme.success,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _AlertDeltaRow extends StatelessWidget {
+  const _AlertDeltaRow({required this.alert, required this.theme});
+
+  final PriceAlert alert;
+  final FaktTheme theme;
+
+  @override
+  Widget build(BuildContext context) {
+    final isIncrease = alert.deltaMonthly > 0;
+    final deltaColor = isIncrease ? theme.danger : theme.success;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(
+                isIncrease
+                    ? Icons.trending_up_rounded
+                    : Icons.trending_down_rounded,
+                size: 20,
+                color: deltaColor,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                '${alert.deltaMonthly >= 0 ? '+' : ''}'
+                '${eurosSmart(alert.deltaMonthly)}/mois',
+                color: deltaColor,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w900),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${eurosSmart(alert.previousMonthly)} → '
+            '${eurosSmart(alert.currentMonthly)} par mois',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AlertBodyText extends StatelessWidget {
+  const _AlertBodyText({required this.body, required this.theme});
+
+  final String body;
+  final FaktTheme theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        body,
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context)
+            .textTheme
+            .bodyMedium
+            ?.copyWith(color: theme.muted),
+      ),
+    );
+  }
+}
+
+class _AlertMetaRow extends StatelessWidget {
+  const _AlertMetaRow({
+    required this.type,
+    required this.date,
+    required this.color,
+  });
+
+  final String type;
+  final DateTime? date;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Chip(
+                label: Text(
+                  label: _alertTypeLabel(type),
+                  color: color,
+                  compact: true,
+                ),
+              ),
+              if (date != null)
+                Text(
+                  _formatDate(context, date),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: theme.muted2),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AlertActionsRow extends StatelessWidget {
+  const _AlertActionsRow({
+    required this.onOpen,
+    required this.onRead,
+    required this.onDismiss,
+    required this.deepLink,
+  });
+
+  final VoidCallback? onOpen;
+  final VoidCallback? onRead;
+  final VoidCallback onDismiss;
+  final String deepLink;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        if (onOpen != null)
+          _TinyFilledButton(
+            onPressed: onOpen,
+            label: _destinationLabel(deepLink),
+          ),
+        if (onRead != null) ...[
+          const SizedBox(width: 6),
+          Tooltip(
+            message: 'Marquer comme lue',
+            child: IconButton.outlined(
+              onPressed: onRead,
+              icon: const Icon(Icons.mark_email_read_outlined, size: 18),
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ],
+        const Spacer(),
+        Tooltip(
+          message: 'Ignorer',
+          child: IconButton.outlined(
+            onPressed: onDismiss,
+            icon: const Icon(Icons.close_rounded, size: 18),
+            visualDensity: VisualDensity.compact,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _TinyFilledButton extends StatelessWidget {
   const _TinyFilledButton({required this.onPressed, required this.label});
 
@@ -963,6 +1026,10 @@ class _TinyFilledButton extends StatelessWidget {
   }
 }
 
+// ============================================================================
+// Sections financières
+// ============================================================================
+
 class _FinancialSections extends StatelessWidget {
   const _FinancialSections({required this.overview});
 
@@ -973,7 +1040,7 @@ class _FinancialSections extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const FaktSectionHeader(
+        const _SectionHeader(
           eyebrow: 'Vue d’ensemble',
           title: 'Repères financiers',
           subtitle: 'Des constats datés, sans extrapolation.',
@@ -1020,22 +1087,20 @@ class _DeadlinesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final relevant =
-        deadlines
-            .where(
-              (item) =>
-                  !item.date.isBefore(today.subtract(const Duration(days: 30))),
-            )
-            .toList()
-          ..sort((a, b) {
-            final aOverdue = a.date.isBefore(today);
-            final bOverdue = b.date.isBefore(today);
-            if (aOverdue != bOverdue) return aOverdue ? 1 : -1;
-            return aOverdue
-                ? b.date.compareTo(a.date)
-                : a.date.compareTo(b.date);
-          });
+    final relevant = deadlines
+        .where((item) =>
+            !item.date.isBefore(today.subtract(const Duration(days: 30))))
+        .toList()
+      ..sort((a, b) {
+        final aOverdue = a.date.isBefore(today);
+        final bOverdue = b.date.isBefore(today);
+        if (aOverdue != bOverdue) return aOverdue ? 1 : -1;
+        return aOverdue
+            ? b.date.compareTo(a.date)
+            : a.date.compareTo(b.date);
+      });
     final visible = relevant.take(8).toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1048,8 +1113,6 @@ class _DeadlinesSection extends StatelessWidget {
             label: 'Aucune échéance datée dans tes factures récentes.',
           )
         else
-          // Une seule carte sectionnée : lignes compactes séparées par des
-          // dividers, au lieu d'un mur de cartes identiques.
           Card(
             padding: EdgeInsets.zero,
             child: Column(
@@ -1081,8 +1144,8 @@ class _DeadlineRow extends StatelessWidget {
     final timing = overdue
         ? 'Dépassée de ${-days} j'
         : days == 0
-        ? 'Aujourd’hui'
-        : 'Dans $days j';
+            ? 'Aujourd’hui'
+            : 'Dans $days j';
     final accent = overdue ? theme.warning : style.color;
 
     return Padding(
@@ -1115,10 +1178,12 @@ class _DeadlineRow extends StatelessWidget {
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
-                    Chip(label: Text(
-                      label: timing,
-                      color: overdue ? theme.warning : theme.success,
-                      compact: true,
+                    Chip(
+                      label: Text(
+                        label: timing,
+                        color: overdue ? theme.warning : theme.success,
+                        compact: true,
+                      ),
                     ),
                   ],
                 ),
@@ -1140,10 +1205,10 @@ class _DeadlineRow extends StatelessWidget {
                     Text(
                       _formatDate(context, deadline.date),
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: theme.textSoft,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0,
-                      ),
+                            color: theme.textSoft,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0,
+                          ),
                     ),
                   ],
                 ),
@@ -1195,27 +1260,19 @@ class _SavingsJourneyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     final steps = <(IconData, String, Color)>[
-      (
-        Icons.search_rounded,
-        '${summary.suggestedCount} repérée${summary.suggestedCount > 1 ? 's' : ''}',
-        theme.success
-      ),
-      (
-        Icons.pending_actions_rounded,
-        '${summary.inProgressCount} en cours',
-        theme.warning
-      ),
-      (
-        Icons.task_alt_rounded,
-        '${summary.completedCount} terminée${summary.completedCount > 1 ? 's' : ''}',
-        theme.primary
-      ),
-      (
-        Icons.verified_rounded,
-        '${summary.confirmedCount} confirmée${summary.confirmedCount > 1 ? 's' : ''}',
-        theme.success
-      ),
+      (Icons.search_rounded,
+          '${summary.suggestedCount} repérée${summary.suggestedCount > 1 ? 's' : ''}',
+          theme.success),
+      (Icons.pending_actions_rounded,
+          '${summary.inProgressCount} en cours', theme.warning),
+      (Icons.task_alt_rounded,
+          '${summary.completedCount} terminée${summary.completedCount > 1 ? 's' : ''}',
+          theme.primary),
+      (Icons.verified_rounded,
+          '${summary.confirmedCount} confirmée${summary.confirmedCount > 1 ? 's' : ''}',
+          theme.success),
     ];
+
     return Card(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -1237,8 +1294,7 @@ class _SavingsJourneyCard extends StatelessWidget {
           Row(
             children: [
               for (var i = 0; i < steps.length; i++) ...[
-                if (i > 0)
-                  const Expanded(child: _JourneyConnector()),
+                if (i > 0) const Expanded(child: _JourneyConnector()),
                 Expanded(
                   child: Column(
                     children: [
@@ -1252,7 +1308,8 @@ class _SavingsJourneyCard extends StatelessWidget {
                             color: steps[i].$3.withValues(alpha: .4),
                           ),
                         ),
-                        child: Icon(steps[i].$1, size: 16, color: steps[i].$3),
+                        child:
+                            Icon(steps[i].$1, size: 16, color: steps[i].$3),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -1260,11 +1317,12 @@ class _SavingsJourneyCard extends StatelessWidget {
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: theme.textSoft,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelSmall?.copyWith(
+                                  color: theme.textSoft,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.2,
+                                ),
                       ),
                     ],
                   ),
@@ -1291,8 +1349,6 @@ class _JourneyConnector extends StatelessWidget {
   }
 }
 
-/// Une seule carte, deux colonnes (estimées | confirmées) séparées par un
-/// divider vertical — remplace les deux _SavingsCard jumelles.
 class _SavingsTotalsCard extends StatelessWidget {
   const _SavingsTotalsCard({
     required this.summary,
@@ -1385,7 +1441,8 @@ class _SavingsColumn extends StatelessWidget {
         if (!available)
           Text(
             'Source indisponible ou non déployée.',
-            style: TextStyle(color: theme.warning, fontSize: 12, height: 1.35),
+            style:
+                TextStyle(color: theme.warning, fontSize: 12, height: 1.35),
           )
         else if (totals.isEmpty)
           Text(
@@ -1400,8 +1457,8 @@ class _SavingsColumn extends StatelessWidget {
                 _amount(total.value, total.key),
                 color: color,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+                      fontWeight: FontWeight.w900,
+                    ),
               ),
             ),
         const SizedBox(height: 6),
@@ -1529,8 +1586,8 @@ class _PriceTrendCard extends StatelessWidget {
                   Text(
                     _amount(latest.value, trend.currency, precise: true),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
+                          fontWeight: FontWeight.w900,
+                        ),
                   )
                 else
                   Row(
@@ -1598,8 +1655,10 @@ class _PriceTrendCard extends StatelessWidget {
   }
 }
 
-/// Squelette shimmer (reduce-motion aware via Skeleton) qui calque la vraie
-/// structure : hero → en-tête → filtres → cartes.
+// ============================================================================
+// États de chargement et placeholders
+// ============================================================================
+
 class _LoadingView extends StatelessWidget {
   const _LoadingView();
 
@@ -1666,7 +1725,9 @@ class _LoadingView extends StatelessWidget {
 
 class _UnavailableCard extends StatelessWidget {
   const _UnavailableCard({required this.label});
+
   final String label;
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -1680,7 +1741,9 @@ class _UnavailableCard extends StatelessWidget {
 
 class _NoDataCard extends StatelessWidget {
   const _NoDataCard({required this.label});
+
   final String label;
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -1688,6 +1751,10 @@ class _NoDataCard extends StatelessWidget {
     );
   }
 }
+
+// ============================================================================
+// Modèles et utilitaires
+// ============================================================================
 
 class _HubData {
   final List<PriceAlert> alerts;
@@ -1724,35 +1791,35 @@ String? _safeDestination(String raw) {
 }
 
 String _alertTypeLabel(String type) => switch (type) {
-  'price_increase' => 'Hausse de prix',
-  'savings_opportunity' => 'Économie possible',
-  'contract_deadline' => 'Fin de contrat',
-  'bill_expected' => 'Facture attendue',
-  'monthly_digest' => 'Bilan périodique',
-  'letter_followup' => 'Suivi de courrier',
-  'quota_reset' => 'Quota renouvelé',
-  _ => type.replaceAll('_', ' '),
-};
+      'price_increase' => 'Hausse de prix',
+      'savings_opportunity' => 'Économie possible',
+      'contract_deadline' => 'Fin de contrat',
+      'bill_expected' => 'Facture attendue',
+      'monthly_digest' => 'Bilan périodique',
+      'letter_followup' => 'Suivi de courrier',
+      'quota_reset' => 'Quota renouvelé',
+      _ => type.replaceAll('_', ' '),
+    };
 
 IconData _alertIcon(String type) => switch (type) {
-  'price_increase' => Icons.trending_up_rounded,
-  'savings_opportunity' => Icons.savings_outlined,
-  'contract_deadline' => Icons.event_busy_outlined,
-  'bill_expected' => Icons.receipt_long_outlined,
-  'monthly_digest' => Icons.insights_outlined,
-  'letter_followup' => Icons.mark_email_unread_outlined,
-  'quota_reset' => Icons.restart_alt_rounded,
-  _ => Icons.notifications_none_rounded,
-};
+      'price_increase' => Icons.trending_up_rounded,
+      'savings_opportunity' => Icons.savings_outlined,
+      'contract_deadline' => Icons.event_busy_outlined,
+      'bill_expected' => Icons.receipt_long_outlined,
+      'monthly_digest' => Icons.insights_outlined,
+      'letter_followup' => Icons.mark_email_unread_outlined,
+      'quota_reset' => Icons.restart_alt_rounded,
+      _ => Icons.notifications_none_rounded,
+    };
 
 Color _alertColor(FaktTheme theme, String type) => switch (type) {
-  'price_increase' => theme.danger,
-  'savings_opportunity' => theme.success,
-  'contract_deadline' => theme.warning,
-  'monthly_digest' => theme.success,
-  'quota_reset' => theme.premium,
-  _ => theme.primary,
-};
+      'price_increase' => theme.danger,
+      'savings_opportunity' => theme.success,
+      'contract_deadline' => theme.warning,
+      'monthly_digest' => theme.success,
+      'quota_reset' => theme.premium,
+      _ => theme.primary,
+    };
 
 String _destinationLabel(String deepLink) {
   final path = Uri.tryParse(deepLink)?.path;
@@ -1776,4 +1843,32 @@ String _amount(double value, String currency, {bool precise = false}) {
   var number = value.toStringAsFixed(decimals).replaceAll('.', ',');
   number = number.replaceFirst(RegExp(r',?0+$'), '');
   return currency == 'EUR' ? '$number €' : '$number $currency';
+}
+
+/// Section header utilitaire — remplace _SectionHeader supprimé.
+class _SectionHeader extends StatelessWidget {
+  final String? eyebrow;
+  final String title;
+  final String? subtitle;
+  const _SectionHeader({this.eyebrow, required this.title, this.subtitle});
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (eyebrow != null)
+            Text(eyebrow!, style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.primary, fontWeight: FontWeight.w600)),
+          Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+          if (subtitle != null)
+            Padding(padding: const EdgeInsets.only(top: 4),
+              child: Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant))),
+        ],
+      ),
+    );
+  }
 }
