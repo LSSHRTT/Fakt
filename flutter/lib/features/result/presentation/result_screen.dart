@@ -1,16 +1,15 @@
 // Écran Résultat — "Vous payez X / Moyenne Y / Économie Z" (docs/03 §4, docs/04).
 // L'analyse s'affiche automatiquement (0 clic), l'action est à 1 tap.
+// Refonte statique : aucune animation, aucun effet décoratif, lecture immédiate.
 
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/format/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/bill_category_style.dart';
 import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/reveal.dart';
 import '../../../core/price_watch/price_increase.dart';
 import '../../extraction/domain/bill.dart';
 import '../../scan/domain/analysis_outcome.dart'
@@ -70,7 +69,7 @@ class ResultScreen extends StatelessWidget {
             20,
             hasComparison && !wellPositioned ? 150 : 36,
           ),
-          children: staggered([
+          children: [
             Row(
               children: [
                 Expanded(
@@ -264,7 +263,7 @@ class ResultScreen extends StatelessWidget {
                 label: 'Générer ma lettre de résiliation',
                 tone: FaktButtonTone.secondary,
               ),
-          ]),
+          ],
         ),
       ),
     );
@@ -375,16 +374,14 @@ class _ResultActionDock extends StatelessWidget {
   }
 }
 
-// Carte « héros » de l'économie. Quand il y a une économie à réaliser, le
-// montant monte de 0 à sa valeur (compteur animé) et un éclat de confettis +
-// un halo qui pulse célèbrent le gain — repris du prototype web (countUp +
-// celebrate). « Bien placé » reste statique (rien à célébrer).
-class _SavingsHero extends StatefulWidget {
+/// Carte héros de l'économie. Affichage statique du montant annuel et mensuel.
+class _SavingsHero extends StatelessWidget {
   final Color accent;
   final bool wellPositioned;
   final num savings;
   final int percent;
   final String Function(num?) eur;
+
   const _SavingsHero({
     required this.accent,
     required this.wellPositioned,
@@ -394,63 +391,13 @@ class _SavingsHero extends StatefulWidget {
   });
 
   @override
-  State<_SavingsHero> createState() => _SavingsHeroState();
-}
-
-class _SavingsHeroState extends State<_SavingsHero>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _celebrate;
-  late final List<_Spark> _sparks;
-
-  bool get _celebrating => !widget.wellPositioned && widget.savings > 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _celebrate = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1100),
-    );
-    final rnd = math.Random();
-    // 9 confettis projetés vers le haut, comme le prototype (dx ∈ [-70,70],
-    // dy ∈ [-120,-20]).
-    _sparks = List.generate(
-      9,
-      (_) => _Spark(
-        dx: rnd.nextDouble() * 140 - 70,
-        dy: rnd.nextDouble() * -100 - 20,
-      ),
-    );
-    if (_celebrating) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final reduceMotion =
-            MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-        if (mounted && !reduceMotion) {
-          HapticFeedback.mediumImpact();
-          _celebrate.forward();
-        }
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _celebrate.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final accent = widget.accent;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final hero = Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Eyebrow éditorial : catégorie visuelle + verdict.
         Text(
-          widget.wellPositioned
+          wellPositioned
               ? 'Tu es déjà bien placé'
               : 'Économie potentielle',
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -460,7 +407,7 @@ class _SavingsHeroState extends State<_SavingsHero>
           ),
         ),
         const SizedBox(height: 14),
-        if (widget.wellPositioned) ...[
+        if (wellPositioned) ...[
           Text(
             '—',
             style: Theme.of(context).textTheme.displayMedium?.copyWith(
@@ -476,109 +423,32 @@ class _SavingsHeroState extends State<_SavingsHero>
               fontWeight: FontWeight.w500,
             ),
           ),
-        ] else
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: widget.savings.toDouble()),
-            duration: reduceMotion ? Duration.zero : AppMotion.entrance,
-            curve: AppMotion.enter,
-            builder: (_, v, __) {
-              final rounded = v.round();
-              return Column(
-                children: [
-                  FaktHeroNumber(
-                    value: '$rounded',
-                    unit: '€',
-                    suffix: '/an',
-                    size: 124,
-                    color: accent,
-                  ),
-                ],
-              );
-            },
+        ] else ...[
+          FaktHeroNumber(
+            value: '${savings.round()}',
+            unit: '€',
+            suffix: '/an',
+            size: 124,
+            color: accent,
           ),
-        const SizedBox(height: 10),
-        if (!widget.wellPositioned)
+          const SizedBox(height: 10),
           Text(
-            '≈ ${widget.eur(widget.savings / 12)} chaque mois',
+            '≈ ${eur(savings / 12)} chaque mois',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
               color: theme.muted,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-        const SizedBox(height: 6),
-        Container(
-          height: 1,
-          width: 48,
-          color: theme.border,
-        ),
-      ],
-    );
-
-    if (!_celebrating || reduceMotion) return hero;
-
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        AnimatedBuilder(
-          animation: _celebrate,
-          builder: (context, child) {
-            final t = Curves.easeOut.transform(_celebrate.value);
-            return Container(
-              decoration: BoxDecoration(
-                boxShadow: [
-                  BoxShadow(
-                    color: accent.withValues(alpha: (1 - t) * .3),
-                    spreadRadius: t * 18,
-                    blurRadius: 24,
-                  ),
-                ],
-              ),
-              child: child,
-            );
-          },
-          child: hero,
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: AnimatedBuilder(
-              animation: _celebrate,
-              builder: (_, __) => CustomPaint(
-                painter: _ConfettiPainter(_sparks, _celebrate.value, accent),
-              ),
-            ),
+          const SizedBox(height: 6),
+          Container(
+            height: 1,
+            width: 48,
+            color: theme.border,
           ),
-        ),
+        ],
       ],
     );
   }
-}
-
-class _Spark {
-  final double dx, dy;
-  const _Spark({required this.dx, required this.dy});
-}
-
-class _ConfettiPainter extends CustomPainter {
-  final List<_Spark> sparks;
-  final double t; // progression 0 → 1
-  final Color color;
-  _ConfettiPainter(this.sparks, this.t, this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (t <= 0 || t >= 1) return;
-    final eased = Curves.easeOut.transform(t);
-    final center = Offset(size.width / 2, size.height * .42);
-    final paint = Paint()
-      ..color = color.withValues(alpha: (1 - t).clamp(0.0, 1.0));
-    for (final s in sparks) {
-      final pos = center + Offset(s.dx * eased, s.dy * eased);
-      canvas.drawCircle(pos, 3.5 * (1 - .8 * t), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ConfettiPainter old) => old.t != t || old.color != color;
 }
 
 class _CategoryChip extends StatelessWidget {
@@ -624,8 +494,6 @@ class _ComparisonBars extends StatelessWidget {
     final maxValue = math.max(userValue, marketValue);
     final userFraction = maxValue <= 0 ? 0.0 : userValue / maxValue;
     final marketFraction = maxValue <= 0 ? 0.0 : marketValue / maxValue;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
     // Montants absents : afficher un message honnête plutôt que deux pistes
     // vides qui ressemblent à un chargement infini.
@@ -660,16 +528,11 @@ class _ComparisonBars extends StatelessWidget {
                 height: 9,
                 color: theme.surfaceTop,
                 alignment: Alignment.centerLeft,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: fraction),
-                  duration: reduceMotion ? Duration.zero : AppMotion.slow,
-                  curve: AppMotion.enter,
-                  builder: (_, value, __) => FractionallySizedBox(
-                    widthFactor: value <= 0
-                        ? 0
-                        : value.clamp(.02, 1).toDouble(),
-                    child: ColoredBox(color: color),
-                  ),
+                child: FractionallySizedBox(
+                  widthFactor: fraction <= 0
+                      ? 0
+                      : fraction.clamp(.02, 1).toDouble(),
+                  child: ColoredBox(color: color),
                 ),
               ),
             ),
@@ -703,36 +566,36 @@ class _CompareRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: TextStyle(
-              color: strong ? theme.text : theme.muted,
-              fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: strong ? theme.text : theme.muted,
+                fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 14),
-        Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              color: positive ? theme.primary : theme.text,
-              fontWeight: strong || positive
-                  ? FontWeight.w900
-                  : FontWeight.w700,
-              fontSize: strong ? 18 : 14,
+          const SizedBox(width: 14),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: positive ? theme.primary : theme.text,
+                fontWeight: strong || positive
+                    ? FontWeight.w900
+                    : FontWeight.w700,
+                fontSize: strong ? 18 : 14,
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
   }
 }
 

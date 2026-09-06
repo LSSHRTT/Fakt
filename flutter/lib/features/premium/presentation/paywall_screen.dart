@@ -1,19 +1,26 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
+import '../../../core/widgets/glass_pane.dart';
 import '../../../core/widgets/pressable.dart';
-import '../../../core/widgets/visual_signature.dart';
+import '../../../core/widgets/reveal.dart';
 
-/// Écran Premium (paywall) — orienté conversion, mais honnête : l'accroche
-/// d'aversion à la perte n'utilise que les **vraies** économies déjà repérées
-/// (`savingsFound`). Piloté par `onSubscribe` -> testable sans store.
-/// `embedded` : true quand affiché comme onglet (pas de flèche retour).
+/// Écran Premium (paywall v10 — refonte « data-first ») : orienté conversion,
+/// honnête. L'accroche d'aversion à la perte n'utilise que les **vraies**
+/// économies déjà repérées (`savingsFound`). Piloté par `onSubscribe` →
+/// testable sans store. `embedded` : true quand affiché comme onglet.
+///
+/// Identité visuelle fintech utilitaire (bleu acier / slate), cohérente avec
+/// le reste de l'app. Le verre dépoli ([GlassPane]) structure les sections
+/// clés (comparatif, plans) sans surcharge décorative.
 class PaywallScreen extends StatefulWidget {
   final Future<void> Function(String plan)? onSubscribe;
   final Future<void> Function()? onRestore;
   final bool embedded;
   final int? savingsFound;
+
   const PaywallScreen({
     super.key,
     this.onSubscribe,
@@ -31,12 +38,7 @@ class _PaywallScreenState extends State<PaywallScreen>
   String _plan = 'year';
   bool _busy = false;
 
-  /// Révélation d'entrée du paywall : fondu + translation, bornée,
-  /// transform/opacity uniquement, coupée si reduceMotion.
   late final AnimationController _reveal;
-
-  /// Stages de révélation — créés une seule fois (pas de CurvedAnimation
-  /// jetable à chaque build) et disposés avec l'état.
   late final CurvedAnimation _heroStage;
   late final CurvedAnimation _compareStage;
   late final CurvedAnimation _planStage;
@@ -116,142 +118,158 @@ class _PaywallScreenState extends State<PaywallScreen>
     final savings = widget.savingsFound;
     final hasSavings = savings != null && savings > 0;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('MyFakt Premium'),
-        automaticallyImplyLeading: !widget.embedded,
-      ),
-      body: FaktBackground(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: SizedBox(
-                width: double.infinity,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _rise(_heroStage, _hero(context, hasSavings, savings)),
-                    const SizedBox(height: 24),
-                    _rise(
-                      _compareStage,
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const FaktSectionHeader(
-                            eyebrow: 'Tout comprendre',
-                            title:
-                                'Gratuit pour commencer. Premium pour tout automatiser.',
-                          ),
-                          const SizedBox(height: 12),
-                          FaktCard(child: _comparison(context)),
-                        ],
+    final body = SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _rise(_heroStage, _hero(context, hasSavings, savings)),
+                const SizedBox(height: 24),
+                _rise(
+                  _compareStage,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const FaktSectionHeader(
+                        eyebrow: 'Tout comprendre',
+                        title: 'Gratuit pour commencer. Premium pour tout automatiser.',
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    _rise(
-                      _planStage,
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const FaktSectionHeader(
-                            eyebrow: 'Ton abonnement',
-                            title: 'Choisis ton rythme',
-                            subtitle:
-                                '7 jours offerts, puis annulation possible à tout moment.',
-                          ),
-                          const SizedBox(height: 16),
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final stacked =
-                                  constraints.maxWidth < 350 ||
-                                  MediaQuery.textScalerOf(context).scale(1) >
-                                      1.15;
-                              final month = _planCard(
-                                context,
-                                'month',
-                                '4,99 €',
-                                'par mois',
-                                'sans engagement',
-                                null,
-                              );
-                              final year = _planCard(
-                                context,
-                                'year',
-                                '1,66 €',
-                                'par mois',
-                                'soit 19,99 € / an',
-                                'MEILLEURE OFFRE',
-                              );
-                              if (stacked) {
-                                return Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    month,
-                                    const SizedBox(height: 14),
-                                    year,
-                                  ],
-                                );
-                              }
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: month),
-                                  const SizedBox(width: 10),
-                                  Expanded(child: year),
-                                ],
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (hasSavings) ...[
-                      const SizedBox(height: 16),
-                      _rise(_roiStage, _roi(context, savings)),
-                    ],
-                    const SizedBox(height: 20),
-                    _rise(
-                      _ctaStage,
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          FaktButton(
-                            onPressed: _subscribe,
-                            loading: _busy,
-                            icon: Icons.auto_awesome_rounded,
-                            label: 'Essai gratuit de 7 jours',
-                            tone: FaktButtonTone.premium,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            _plan == 'year'
-                                ? 'Puis 19,99 €/an. Annulable en 1 clic, à tout moment.'
-                                : 'Puis 4,99 €/mois. Annulable en 1 clic, à tout moment.',
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _rise(_trustStage, _trust()),
-                    if (widget.onRestore != null) ...[
-                      const SizedBox(height: 4),
-                      TextButton(
-                        onPressed: _busy ? null : () => widget.onRestore!(),
-                        child: const Text('Restaurer mes achats'),
+                      const SizedBox(height: 12),
+                      GlassPane(
+                        radius: 18,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: _comparison(context),
+                        ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(height: 24),
+                _rise(
+                  _planStage,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const FaktSectionHeader(
+                        eyebrow: 'Ton abonnement',
+                        title: 'Choisis ton rythme',
+                        subtitle: '7 jours offerts, puis annulation possible à tout moment.',
+                      ),
+                      const SizedBox(height: 16),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final stacked =
+                              constraints.maxWidth < 340 ||
+                              MediaQuery.textScalerOf(context).scale(1) > 1.15;
+                          final month = _planCard(
+                            context,
+                            'month',
+                            '4,99 €',
+                            'par mois',
+                            'sans engagement',
+                            null,
+                          );
+                          final year = _planCard(
+                            context,
+                            'year',
+                            '1,66 €',
+                            'par mois',
+                            'soit 19,99 € / an',
+                            'MEILLEURE OFFRE',
+                          );
+                          if (stacked) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                month,
+                                const SizedBox(height: 12),
+                                year,
+                              ],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: month),
+                              const SizedBox(width: 10),
+                              Expanded(child: year),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                if (hasSavings) ...[
+                  const SizedBox(height: 16),
+                  _rise(_roiStage, _roi(context, savings)),
+                ],
+                const SizedBox(height: 20),
+                _rise(
+                  _ctaStage,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FaktButton(
+                        onPressed: _subscribe,
+                        loading: _busy,
+                        icon: Icons.auto_awesome_rounded,
+                        label: 'Essai gratuit de 7 jours',
+                        tone: FaktButtonTone.premium,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        _plan == 'year'
+                            ? 'Puis 19,99 €/an. Annulable en 1 clic, à tout moment.'
+                            : 'Puis 4,99 €/mois. Annulable en 1 clic, à tout moment.',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: context.faktTheme.muted,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _rise(_trustStage, _trust()),
+                if (widget.onRestore != null) ...[
+                  const SizedBox(height: 6),
+                  Center(
+                    child: TextButton(
+                      onPressed: _busy ? null : () => widget.onRestore!(),
+                      child: const Text('Restaurer mes achats'),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
       ),
+    );
+
+    if (widget.embedded) {
+      return Column(
+        children: [
+          SafeArea(
+            top: true,
+            bottom: false,
+            child: FaktBrandHeader(status: 'PREMIUM'),
+          ),
+          Expanded(child: FaktBackground(tone: FaktBackgroundTone.premium, child: body)),
+        ],
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('MyFakt Premium')),
+      body: FaktBackground(tone: FaktBackgroundTone.premium, child: body),
     );
   }
 
@@ -271,7 +289,7 @@ class _PaywallScreenState extends State<PaywallScreen>
       tone: FaktSceneTone.premium,
       showVisual: false,
       trailing: const FaktGlyphBadge(
-        size: 72,
+        size: 64,
         icon: Icons.workspace_premium_rounded,
       ),
       footer: Wrap(
@@ -292,7 +310,7 @@ class _PaywallScreenState extends State<PaywallScreen>
             const FaktPill(
               label: 'Potentiel vérifié',
               icon: Icons.verified_outlined,
-              color: AppColors.accent2,
+              color: AppColors.success,
             ),
         ],
       ),
@@ -303,18 +321,18 @@ class _PaywallScreenState extends State<PaywallScreen>
     final theme = context.faktTheme;
     Widget row(String label, Widget free, Widget prem, {bool last = false}) =>
         Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
           decoration: BoxDecoration(
             border: last
                 ? null
-                : Border(bottom: BorderSide(color: theme.border)),
+                : Border(bottom: BorderSide(color: theme.border.withValues(alpha: .5))),
           ),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   label,
-                  style: TextStyle(color: theme.muted, fontSize: 12.5),
+                  style: TextStyle(color: theme.textSoft, fontSize: 12.5),
                 ),
               ),
               SizedBox(width: 64, child: Center(child: free)),
@@ -325,21 +343,20 @@ class _PaywallScreenState extends State<PaywallScreen>
     final yes = Icon(Icons.check_rounded, color: theme.premium, size: 17);
     final no = Icon(
       Icons.close,
-      color: theme.muted.withValues(alpha: .5),
+      color: theme.muted.withValues(alpha: .45),
       size: 16,
     );
     Widget t(String s, {bool premium = false}) => Text(
-      s,
-      style: TextStyle(
-        color: premium ? theme.text : theme.muted,
-        fontSize: 12.5,
-        fontWeight: premium ? FontWeight.w700 : FontWeight.w500,
-      ),
-    );
+          s,
+          style: TextStyle(
+            color: premium ? theme.text : theme.muted,
+            fontSize: 12.5,
+            fontWeight: premium ? FontWeight.w700 : FontWeight.w500,
+          ),
+        );
 
     return Stack(
       children: [
-        // Bande or verticale : met en valeur la colonne Premium du comparatif.
         Positioned.fill(
           child: Align(
             alignment: Alignment.centerRight,
@@ -350,57 +367,55 @@ class _PaywallScreenState extends State<PaywallScreen>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    theme.premium.withValues(alpha: .1),
-                    theme.premium.withValues(alpha: .03),
+                    theme.premium.withValues(alpha: .08),
+                    theme.premium.withValues(alpha: .02),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: Border.all(
-                  color: theme.premium.withValues(alpha: .18),
-                ),
               ),
             ),
           ),
         ),
         Column(
           children: [
-            Row(
-              children: [
-                const Expanded(child: SizedBox()),
-                const SizedBox(
-                  width: 64,
-                  child: Center(
-                    child: Text(
-                      'Gratuit',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: Row(
+                children: [
+                  const Expanded(child: SizedBox()),
+                  SizedBox(
+                    width: 64,
+                    child: Center(
+                      child: Text(
+                        'Gratuit',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11,
+                          color: theme.muted,
+                          letterSpacing: .4,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                SizedBox(
-                  width: 64,
-                  child: Center(
-                    child: Text(
-                      'Premium',
-                      style: TextStyle(
-                        color: theme.premium,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
+                  SizedBox(
+                    width: 64,
+                    child: Center(
+                      child: Text(
+                        'Premium',
+                        style: TextStyle(
+                          color: theme.premium,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11,
+                          letterSpacing: .4,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 4),
             row('Scan & analyse', t('3 / mois'), t('illimité', premium: true)),
-            row(
-              'Lettres de résiliation',
-              t('1 / mois'),
-              t('illimité', premium: true),
-            ),
+            row('Lettres de résiliation', t('1 / mois'), t('illimité', premium: true)),
             row('Alertes hausse de prix', no, yes),
             row('Surveillance 24/7', no, yes),
             row('Suivi des dépenses', no, yes, last: true),
@@ -412,75 +427,56 @@ class _PaywallScreenState extends State<PaywallScreen>
 
   Widget _roi(BuildContext context, int savings) {
     final theme = context.faktTheme;
-    return Container(
-    padding: const EdgeInsets.all(13),
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          theme.primary.withValues(alpha: .16),
-          theme.primary.withValues(alpha: .04),
-        ],
-      ),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: theme.primary.withValues(alpha: .35)),
-      boxShadow: [
-        BoxShadow(
-          color: theme.primary.withValues(alpha: .16),
-          blurRadius: 18,
-          spreadRadius: -6,
-          offset: const Offset(0, 8),
-        ),
-      ],
-    ),
-    child: Row(
-      children: [
-        Icon(Icons.verified_outlined, color: theme.primary, size: 20),
-        const SizedBox(width: 10),
-        Expanded(
-          child: RichText(
-            text: TextSpan(
-              style: TextStyle(
-                color: theme.text,
-                fontSize: 12.5,
-                height: 1.45,
-              ),
-              children: [
-                const TextSpan(text: 'Premium se rembourse '),
-                TextSpan(
-                  text: 'dès ta 1ʳᵉ résiliation',
-                  style: TextStyle(
-                    color: theme.primary,
-                    fontWeight: FontWeight.w700,
+    return GlassPane(
+      radius: 16,
+      accent: theme.primary,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Icon(Icons.verified_outlined, color: theme.primary, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                style: TextStyle(
+                  color: theme.text,
+                  fontSize: 12.5,
+                  height: 1.45,
+                ),
+                children: [
+                  const TextSpan(text: 'Premium se rembourse '),
+                  TextSpan(
+                    text: 'dès ta 1ʳᵉ résiliation',
+                    style: TextStyle(
+                      color: theme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                TextSpan(
-                  text:
-                      ' : 19,99 €/an contre $savings € d\'économies trouvées.',
-                ),
-              ],
+                  TextSpan(
+                    text: " : 19,99 €/an contre $savings € d'économies trouvées.",
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
   }
 
   Widget _trust() {
     final theme = context.faktTheme;
     Widget item(IconData i, String s) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(i, color: theme.primary, size: 13),
-        const SizedBox(width: 4),
-        Text(s, style: TextStyle(color: theme.muted, fontSize: 10.5)),
-      ],
-    );
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(i, color: theme.muted, size: 13),
+            const SizedBox(width: 4),
+            Text(s, style: TextStyle(color: theme.muted, fontSize: 10.5)),
+          ],
+        );
     return Wrap(
       alignment: WrapAlignment.center,
-      spacing: 13,
+      spacing: 14,
       runSpacing: 6,
       children: [
         item(Icons.lock_outline, 'Paiement sécurisé'),
@@ -513,21 +509,21 @@ class _PaywallScreenState extends State<PaywallScreen>
           gradient: active
               ? LinearGradient(
                   colors: [
-                    theme.premium.withValues(alpha: .18),
-                    theme.premium.withValues(alpha: .04),
+                    theme.premium.withValues(alpha: .14),
+                    theme.premium.withValues(alpha: .03),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 )
               : null,
-          color: active ? null : theme.surfaceLow,
+          color: active ? null : theme.surfaceLow.withValues(alpha: .6),
           border: Border.all(
             color: active ? theme.premium : theme.border,
-            width: active ? 1.6 : 1,
+            width: active ? 1.5 : 1,
           ),
           borderRadius: BorderRadius.circular(AppRadius.lg),
           boxShadow: active
-              ? AppShadows.glow(theme.premium, strength: .22)
+              ? AppShadows.glow(theme.premium, strength: .18)
               : const [],
         ),
         child: AnimatedScale(
@@ -558,8 +554,8 @@ class _PaywallScreenState extends State<PaywallScreen>
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: theme.premium.withValues(alpha: .35),
-                          blurRadius: 12,
+                          color: theme.premium.withValues(alpha: .30),
+                          blurRadius: 10,
                           spreadRadius: -3,
                           offset: const Offset(0, 4),
                         ),
@@ -582,10 +578,10 @@ class _PaywallScreenState extends State<PaywallScreen>
               Text(
                 price,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontSize: 23,
-                  height: 1,
-                  fontWeight: FontWeight.w600,
-                ),
+                      fontSize: 23,
+                      height: 1,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
               const SizedBox(height: 3),
               Text(per, style: TextStyle(color: theme.muted, fontSize: 11)),

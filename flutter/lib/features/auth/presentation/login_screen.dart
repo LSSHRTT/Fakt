@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/fakt_brand.dart';
-import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/visual_signature.dart';
 import '../data/auth_repository.dart';
 
+/// Login fintech utilitaire : dense, lisible, sans décor superflu.
+/// Palette slate/bleu acier ; accent bleu roi pour l'action primaire.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override
@@ -34,7 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await _repo.sendCode(email);
       setState(() => _sent = true);
     } catch (e) {
-      setState(() => _error = 'Échec de l\'envoi. Réessayez.');
+      setState(() => _error = "Échec de l'envoi. Réessayez.");
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -77,139 +78,316 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final fakt = theme.extension<FaktTheme>()!;
+
     return Scaffold(
-      body: FaktBackground(
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - 40,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 980),
-                    child: FaktSplitLayout(
-                      leading: FaktPageHero(
-                        eyebrow: 'Ton copilote budget',
-                        title: 'Les chiffres parlent. Tu décides.',
-                        subtitle:
-                            'MyFakt relie tes factures, les prix du marché et les prochaines actions dans une vue claire.',
-                        icon: Icons.receipt_long_rounded,
-                        trailing: const MascotHero(size: 120),
-                        footer: const FaktSignalRail(
-                          labels: ['Facture', 'Lecture', 'Marché', 'Action'],
-                          active: 3,
+      backgroundColor: fakt.canvas,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // En-tête compact : logo + titre fonctionnel
+                  Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: fakt.primary.withValues(alpha: .12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.receipt_long_rounded,
+                          size: 18,
+                          color: fakt.primary,
                         ),
                       ),
-                      content: FaktCard(
-                        tone: FaktCardTone.raised,
-                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Align(
-                              alignment: Alignment.centerLeft,
-                              child: FaktWordmark(fontSize: 26),
-                            ),
-                            const SizedBox(height: 18),
-                            Text(
-                              _sent ? 'Plus qu’une étape' : 'Bienvenue',
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
-                            const SizedBox(height: 7),
-                            Text(
-                              _sent
-                                  ? 'Le passage sécurisé vers ton espace.'
-                                  : 'Connecte-toi sans mot de passe.',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: 24),
-                            if (_sent) ...[
-                              const FaktPill(
-                                label: 'Code envoyé',
-                                icon: Icons.mark_email_read_outlined,
-                                color: AppColors.accent,
+                      const SizedBox(width: 12),
+                      Text(
+                        'MyFakt',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -.2,
+                          color: fakt.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
+
+                  // Titre contextuel
+                  Text(
+                    _sent ? 'Vérification' : 'Connexion',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: fakt.text,
+                      letterSpacing: -.3,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _sent
+                        ? 'Saisis le code envoyé à ${_email.text.trim()}'
+                        : 'Accède à ton espace sans mot de passe.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: fakt.muted,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Formulaire dans une carte sobre
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: fakt.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: fakt.border, width: 1),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_sent) ...[
+                            // Champ code OTP
+                            TextField(
+                              controller: _code,
+                              keyboardType: TextInputType.number,
+                              textAlign: TextAlign.center,
+                              maxLength: 6,
+                              autofocus: true,
+                              autofillHints: const [AutofillHints.oneTimeCode],
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 8,
+                                color: fakt.text,
                               ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'Entre le code à 6 chiffres envoyé à ${_email.text.trim()}.',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                              const SizedBox(height: 18),
-                              TextField(
-                                controller: _code,
-                                keyboardType: TextInputType.number,
-                                textAlign: TextAlign.center,
-                                maxLength: 6,
-                                autofocus: true,
-                                autofillHints: const [
-                                  AutofillHints.oneTimeCode,
-                                ],
-                                style: const TextStyle(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 10,
+                              decoration: InputDecoration(
+                                hintText: '••••••',
+                                hintStyle: TextStyle(
+                                  color: fakt.muted2.withValues(alpha: .4),
+                                  letterSpacing: 8,
                                 ),
-                                decoration: InputDecoration(
-                                  hintText: '••••••',
-                                  counterText: '',
-                                  errorText: _error,
+                                counterText: '',
+                                errorText: _error,
+                                filled: true,
+                                fillColor: fakt.surfaceLow,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 18,
                                 ),
-                                onChanged: (v) {
-                                  if (v.trim().length == 6 && !_verifying) {
-                                    _verify();
-                                  }
-                                },
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: fakt.border,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: fakt.border,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: fakt.primary,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                errorBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: fakt.danger,
+                                  ),
+                                ),
                               ),
-                              const SizedBox(height: 16),
-                              FaktButton(
-                                onPressed: _verify,
-                                loading: _verifying,
-                                icon: Icons.login_rounded,
-                                label: 'Se connecter',
+                              onChanged: (v) {
+                                if (v.trim().length == 6 && !_verifying) {
+                                  _verify();
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            FilledButton(
+                              onPressed: _verifying ? null : _verify,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: fakt.primary,
+                                foregroundColor: fakt.onPrimary,
+                                disabledBackgroundColor:
+                                    fakt.primary.withValues(alpha: .4),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                ),
                               ),
-                              const SizedBox(height: 6),
-                              TextButton(
-                                onPressed: _verifying ? null : _changeEmail,
+                              child: _verifying
+                                  ? SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                          fakt.onPrimary,
+                                        ),
+                                      ),
+                                    )
+                                  : const Text('Se connecter'),
+                            ),
+                            const SizedBox(height: 12),
+                            Align(
+                              alignment: Alignment.center,
+                              child: TextButton(
+                                onPressed:
+                                    _verifying ? null : _changeEmail,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: fakt.muted,
+                                  textStyle: const TextStyle(fontSize: 13),
+                                ),
                                 child: const Text('Modifier l’adresse e-mail'),
                               ),
-                            ] else ...[
-                              TextField(
-                                controller: _email,
-                                keyboardType: TextInputType.emailAddress,
-                                textInputAction: TextInputAction.done,
-                                autofillHints: const [AutofillHints.email],
-                                decoration: InputDecoration(
-                                  labelText: 'Adresse e-mail',
-                                  prefixIcon: const Icon(
-                                    Icons.alternate_email_rounded,
-                                  ),
-                                  errorText: _error,
+                            ),
+                          ] else ...[
+                            // Champ email
+                            TextField(
+                              controller: _email,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.done,
+                              autofillHints: const [AutofillHints.email],
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: fakt.text,
+                              ),
+                              decoration: InputDecoration(
+                                labelText: 'Adresse e-mail',
+                                labelStyle: TextStyle(
+                                  color: fakt.muted,
+                                  fontSize: 14,
                                 ),
-                                onSubmitted: (_) => _submit(),
+                                prefixIcon: Icon(
+                                  Icons.alternate_email_rounded,
+                                  size: 20,
+                                  color: fakt.muted2,
+                                ),
+                                errorText: _error,
+                                filled: true,
+                                fillColor: fakt.surfaceLow,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: fakt.border,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: fakt.border,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: fakt.primary,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                errorBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: fakt.danger,
+                                  ),
+                                ),
                               ),
-                              const SizedBox(height: 16),
-                              FaktButton(
-                                onPressed: _submit,
-                                loading: _sending,
-                                icon: Icons.arrow_forward_rounded,
-                                label: 'Recevoir mon code',
+                              onSubmitted: (_) => _submit(),
+                            ),
+                            const SizedBox(height: 16),
+                            FilledButton(
+                              onPressed: _sending ? null : _submit,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: fakt.primary,
+                                foregroundColor: fakt.onPrimary,
+                                disabledBackgroundColor:
+                                    fakt.primary.withValues(alpha: .4),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                ),
                               ),
-                              const SizedBox(height: 14),
-                              Text(
-                                'Aucun mot de passe à retenir. Ton code est envoyé de façon sécurisée par e-mail.',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
+                              child: _sending
+                                  ? SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                          fakt.onPrimary,
+                                        ),
+                                      ),
+                                    )
+                                  : const Text('Recevoir mon code'),
+                            ),
                           ],
-                        ),
+                        ],
                       ),
                     ),
                   ),
-                ),
+
+                  // Note de sécurité discrète en bas
+                  if (!_sent) ...[
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 14,
+                          color: fakt.muted2,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Authentification sécurisée par e-mail',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: fakt.muted2,
+                              fontSize: 12,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
               ),
             ),
           ),

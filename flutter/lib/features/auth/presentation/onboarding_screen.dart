@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/fakt_brand.dart';
-import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/visual_signature.dart';
 import '../data/auth_repository.dart';
 
-/// Onboarding minimal : on demande seulement le code postal (suffit à la
-/// comparaison marché). Moins on demande, mieux c'est (confidentialité + UX).
+/// Onboarding fintech utilitaire : une seule donnée (code postal),
+/// présentée avec densité et lisibilité. Slate/bleu acier, pas de décor.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
   @override
@@ -36,7 +34,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } catch (_) {
       setState(() {
         _saving = false;
-        _error = 'Échec de l\'enregistrement.';
+        _error = "Échec de l'enregistrement.";
       });
     }
   }
@@ -49,92 +47,198 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final fakt = theme.extension<FaktTheme>()!;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Bienvenue')),
-      body: FaktBackground(
-        child: SafeArea(
-          top: false,
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - 36,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 980),
-                    child: FaktSplitLayout(
-                      leading: FaktPageHero(
-                        eyebrow: 'Une seule donnée',
-                        title: 'Le bon marché, au bon endroit',
-                        subtitle:
-                            'Ton code postal connecte la facture aux références locales pertinentes, sans demander ton adresse.',
-                        icon: Icons.location_searching_rounded,
-                        tone: FaktSceneTone.calm,
-                        trailing: const MascotHero(size: 120),
-                        footer: const FaktSignalRail(
-                          labels: ['Région', 'Tarifs', 'Comparaison'],
-                          active: 0,
-                          color: AppColors.accent2,
+      backgroundColor: fakt.canvas,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // En-tête compact : logo + titre fonctionnel
+                  Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: fakt.primary.withValues(alpha: .12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.location_searching_rounded,
+                          size: 18,
+                          color: fakt.primary,
                         ),
                       ),
-                      content: FaktCard(
-                        tone: FaktCardTone.raised,
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const FaktPill(
-                              label: 'Configuration privée',
-                              icon: Icons.shield_outlined,
-                              color: AppColors.accent,
-                            ),
-                            const SizedBox(height: 18),
-                            Text(
-                              'Ta zone de comparaison',
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Cinq chiffres suffisent pour personnaliser les futurs repères marché.',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: 22),
-                            TextField(
-                              controller: _postal,
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.done,
-                              maxLength: 5,
-                              decoration: InputDecoration(
-                                labelText: 'Code postal',
-                                prefixIcon: const Icon(
-                                  Icons.location_on_outlined,
-                                ),
-                                errorText: _error,
-                              ),
-                              onSubmitted: (_) => _save(),
-                            ),
-                            const SizedBox(height: 14),
-                            FaktButton(
-                              onPressed: _save,
-                              loading: _saving,
-                              icon: Icons.arrow_forward_rounded,
-                              label: 'Commencer',
-                            ),
-                            const SizedBox(height: 14),
-                            const FaktNotice(
-                              message:
-                                  'MyFakt ne demande ni adresse complète, ni accès à tes contacts.',
-                              icon: Icons.shield_outlined,
-                            ),
-                          ],
+                      const SizedBox(width: 12),
+                      Text(
+                        'MyFakt',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -.2,
+                          color: fakt.text,
                         ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
+
+                  // Titre contextuel
+                  Text(
+                    'Configuration',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: fakt.text,
+                      letterSpacing: -.3,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Ton code postal permet de comparer tes factures aux tarifs locaux.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: fakt.muted,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Formulaire dans une carte sobre
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: fakt.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: fakt.border, width: 1),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            controller: _postal,
+                            keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.done,
+                            maxLength: 5,
+                            autofocus: true,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 6,
+                              color: fakt.text,
+                            ),
+                            textAlign: TextAlign.center,
+                            decoration: InputDecoration(
+                              hintText: '•••••',
+                              hintStyle: TextStyle(
+                                color: fakt.muted2.withValues(alpha: .4),
+                                letterSpacing: 6,
+                              ),
+                              labelText: 'Code postal',
+                              labelStyle: TextStyle(
+                                color: fakt.muted,
+                                fontSize: 14,
+                              ),
+                              counterText: '',
+                              errorText: _error,
+                              filled: true,
+                              fillColor: fakt.surfaceLow,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 18,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(color: fakt.border),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(color: fakt.border),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(
+                                  color: fakt.primary,
+                                  width: 1.5,
+                                ),
+                              ),
+                              errorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(color: fakt.danger),
+                              ),
+                            ),
+                            onSubmitted: (_) => _save(),
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: _saving ? null : _save,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: fakt.primary,
+                              foregroundColor: fakt.onPrimary,
+                              disabledBackgroundColor:
+                                  fakt.primary.withValues(alpha: .4),
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              textStyle: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                              ),
+                            ),
+                            child: _saving
+                                ? SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        fakt.onPrimary,
+                                      ),
+                                    ),
+                                  )
+                                : const Text('Commencer'),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ),
+
+                  // Note de confidentialité discrète
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.shield_outlined,
+                        size: 14,
+                        color: fakt.muted2,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Aucune adresse complète ni contact requis',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: fakt.muted2,
+                            fontSize: 12,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),

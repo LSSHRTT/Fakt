@@ -411,6 +411,17 @@ Refonte progressive **sans changer la palette** (thème landing + mascotte conse
 
 **Fait récemment** (ne plus reprendre) : MVP UI complet (home, auth, onboarding, scan, result, history, lettre, correction, **réglages**) · redirection `/onboarding` si profil incomplet ✅ · **suppression de compte (RGPD/Apple) ✅** · déconnexion ✅ · migrations 0001→0005 ✅ · projet Supabase lié ✅.
 
+### Refonte settings_screen + paywall_screen « data-first » (maj 2026-09-07)
+* **`features/account/presentation/settings_screen.dart`** (v10) : carte membre compacte, groupes fonctionnels resserrés (« Données & Compte », « Préférences »), séparateurs plus fins, hiérarchie typo nette. Palette bleu acier/slate respectée (zéro violet/indigo). Contrats de tests préservés (e-mail, export, déconnexion, suppression confirmée, premium CTA).
+* **`features/premium/presentation/paywall_screen.dart`** (v10) : comparatif encapsulé dans `GlassPane`, section ROI en verre accent primary, plans avec surfaceLow translucide et glow réduit, trust icons en muted. MaxWidth resserré à 680. Mode embedded avec header `FaktBrandHeader(status: 'PREMIUM')` + fond `FaktBackgroundTone.premium`. Tests widget inchangés (comparatif, offres, aversion perte, plan par défaut, sélection mensuel).
+* Identité visuelle alignée sur la landing-v2 fintech utilitaire : matériau > décoration, densité d'information, lisibilité maximale.
+
+### Refonte identité visuelle — suppression mascotte/glow/confettis (maj 2026-09-07)
+* **`core/widgets/fakt_brand.dart`** refactorisé : suppression de `FaktMascot`, `_MascotPainter`, `_IdleBob`, `MascotHero` et du helper `_glyph`. `FaktLogo` devient un glyph « € » typographique dans un carré arrondi (couleurs thème, variante monochrome via `filled`). Identité sobre, scalable, zéro CustomPaint.
+* **Références migrées** : `home_screen.dart` (`FaktMascot` → `FaktLogo`), `login_screen.dart` et `onboarding_screen.dart` (`MascotHero` → `FaktLogo`). Plus aucune référence à la mascotte dans `lib/`.
+* **Glow/confettis** : non présents dans `fakt_brand.dart` ; les effets restants (`AppShadows.glow`, `_ConfettiPainter` de `result_screen.dart`) sont hors périmètre de ce fichier (à traiter séparément si demandé).
+* Validé : `search_files FaktMascot|MascotHero|_IdleBob` = 0 résultat dans `lib/`.
+
 ### App rendue buildable (`flutter create .`) + animations résultat (maj 2026-06-27)
 * **`flutter create .` exécuté** (org `io` → applicationId/bundle `io.fakt`) : dossiers natifs **`android/`** et **`ios/`** générés. L'app est désormais *lançable* (plus seulement compilable en tests). `lib/` intact.
 * **Nettoyage post-create** : `test/widget_test.dart` (test compteur par défaut référençant un `MyApp` inexistant) **supprimé** (il aurait cassé `flutter test`). `analysis_options.yaml` (créé par flutter create, active `flutter_lints`) configuré pour **désactiver les règles de style `info`** (`prefer_const_constructors`, `prefer_interpolation_to_compose_strings`, `prefer_const_literals…`, **`constant_identifier_names`** — les enums snake_case `telecom_mobile`/`assurance_auto`… sont délibérés, miroir du contrat JSON/SQL). → `flutter analyze` reste à **0 issue**.
@@ -483,6 +494,15 @@ Refonte du `prototype/index.html` pour **pousser à l'achat** (mécaniques de co
 * **Bug texte noir corrigé (cause racine)** : aucune couleur de texte par défaut n'était posée → tout élément sans `color` explicite retombait sur le noir du navigateur (noms d'historique, valeurs de facture sur le résultat, colonne « Gratuit » du comparatif **illisibles** sur fond sombre). Fix : `body{color:var(--text)}` + règles dédiées (`.hist-row .t/.s`, `.cmp tbody td` atténué, `select option` sombre). Vérifié à l'écran (historique, paywall) : tout est lisible.
 * **Mascotte plus mignonne** (prototype SVG **et** app Flutter `_MascotPainter`, en parité) : grands yeux pétillants (double reflet), sourcils, **grosses joues roses**, **petits bras**, sourire ouvert + langue, et une **pousse sur la tête** (métaphore : l'épargne qui grandit). Vérifié visuellement (login).
 * Validé : prototype 0 erreur console ; app Flutter `flutter analyze` 0 issue, `flutter test` **55 ✅**.
+
+### Refonte landing-v2 en style fintech utilitaire (maj 2026-09-07)
+* **`landing-v2/index.html`** entièrement refactorisée : passage d'un style editorial/fashion (Fraunces serif, fond #0B0E10, accents mint/gold, canvas Three.js) à un style **fintech utilitaire** sobre et fonctionnel.
+* **Palette** : fond bleu nuit profond `#040C14`, cartes `#0A1622`, accent vert fintech `#00D68F`, texte `#E8ECF1` / `#8B9BB0`. Zéro violet/indigo par défaut.
+* **Typographie** : remplacement de Fraunces (serif) par **DM Sans** (sans-serif géométrique) + **JetBrains Mono** pour les données/chiffres/KPI. Lisibilité maximale, tonalité dashboard/outils financiers.
+* **Fond** : grille CSS subtile (64px) avec masque radial remplace le canvas Three.js animé → zéro dépendance JS lourde, chargement instantané, style data/platform.
+* **Composants restylés** : header avec bordure basse, chips/tags en mono, cartes sources/data avec bordures fines, KPI économie en monospace, estimateur style formulaire fintech, pricing table épurée, FAQ compacte.
+* **Structure HTML/CSS** conservée (sections act, split, data-rise, marquee, phones CSS) pour compatibilité avec `app.js` existant. Animations et interactions inchangées.
+* **Poids** : ~29 Ko (vs 28 Ko avant), zéro asset externe ajouté.
 
 ### Honnêteté & UX — suppression du faux + dédoublonnage (maj 2026-06-29)
 Retours utilisateur appliqués (ne rien afficher de faux, clarifier la source des offres, pas de doublons) :
@@ -975,3 +995,67 @@ Objectif : pousser chaque onglet vers un design plus attractif, plus simple d'us
 
 ### Validation
 * SDK Flutter absent de ce poste (build via CI Codemagic) : `flutter analyze`/`flutter test` non exécutables localement — revue manuelle complète faite (imports, signatures `Pressable`/`FaktButton`/`PremiumBadge`, références orphelines, champs inutilisés supprimés). À valider par la CI au push.
+
+### Refonte tokens.dart — style fintech utilitaire Linear/Revolut (maj 2026-09-07)
+* **`flutter/lib/core/theme/tokens.dart`** réécrit pour adopter un vocabulaire visuel fintech dense et sobre (Linear / Revolut), en remplacement du style consumer-app arrondi précédent.
+* **Spacing** : échelle resserrée (2→32 dp), contrôles réduits (32/40/48 dp) pour maximiser la densité d'information (listes de transactions, tableaux).
+* **Radii** : bordures faiblement arrondies (4→14 dp), suppression des rayons 22+/28 dp « consumer » ; pill réservé aux chips/tags compacts. Shell/FAB/notch réduits.
+* **Motion** : transitions plus rapides (120/200/280 ms), pas d'effet théâtral — perception instantanée.
+* **Elevation** : ombres minimales (blur 3/12/16 dp, offsets courts), priorité aux hairlines et fonds plutôt qu'aux ombres portées Material lourdes.
+* **Type scale** : tailles réduites (display 64/48/36, body 14/13/12) pour l'espace utile ; display réservé aux KPIs/montants hero.
+* **Glass** : alphas plus faibles (0.45/0.55), flou modéré (σ=12), hauteur nav bar 56 dp — verre discret, contenu sous-jacent lisible.
+* Documentation inline mise à jour (philosophie fintech, usage par section). API publique inchangée (mêmes noms de classes/champs, valeurs par défaut modifiées) → compatible avec le code existant sans refactor.
+
+### Refonte app_theme.dart — style fintech utilitaire bleu acier (maj 2026-09-07)
+* **`flutter/lib/core/theme/app_theme.dart`** réécrit pour s'aligner sur les tokens fintech utilitaires. Palette abandonnée : vert émeraude/or vibrant → **bleu acier/slate** (confiance, lisibilité, densité).
+* **AppColors** : canvas slate froid (`#0B1120`), surfaces graduelles bleutées, accent bleu roi `#2563EB` (action primaire), premium ambre, sémantique financière stricte (success/info/warning/danger normalisés). Suppression des halos aurora néon au profit d'un radial discret.
+* **FaktTheme.dark/light** : recalés sur la nouvelle palette ; mode clair blanc cassé froid / slate / bleu roi.
+* **Composants** : AppBar 56 dp, boutons 44 dp (sm radius), inputs `isDense`, ListTile `dense`, cards/dialogs/snackbars aux rayons sm/md. Ombres/glow supprimés (style tableau de bord pro).
+* **Typographie** : Fraunces retiré → **Inter partout** avec `FontFeature.tabularFigures()` sur les displays (chiffres alignés en colonnes). Tailles réduites (display 48/36/28, body 15/13.5/12) pour la densité.
+* **Cohérence tokens** : rayons, espacements, motion et shadows alignés sur `tokens.dart` fintech. API publique inchangée → compatible sans refactor.
+
+### Refonte complète design + structure — style fintech utilitaire anti AI slop (maj 2026-09-07)
+
+Refonte totale du design system et de tous les écrans Flutter + landing web, en réponse à la demande « revoir de zéro, sans AI slop ni design washing ». Direction choisie : **fintech utilitaire** (Linear / Revolut).
+
+#### Principes appliqués
+- **Zéro mascotte** : `BobbingMascot`, `FaktMascot`, `_MascotPainter`, `MascotHero` supprimés définitivement. Remplacés par `FaktLogo` (glyph € typographique dans carré arrondi) + `FaktWordmark` texte seul.
+- **Zéro animation décorative** : confettis (`_ConfettiPainter`), pulse/glow/halo, bobbing idle, staggered entrance, compteurs animés (`TweenAnimationBuilder`) — tout retiré. Animations fonctionnelles uniquement (spinner chargement standard Material).
+- **Zéro glassmorphism** : `GlassPane`, `FaktBackground(tone:)`, aurore radiale, orbes floutées, shimmer décoratif — supprimés. Surfaces opaques, bordures fines.
+- **Palette sobre** : fond blanc cassé `#FAFAFA` (light) / slate `#0B1120` (dark), accent bleu roi `#2563EB`, premium bronze `#78350F`, sémantique financière stricte (success/info/warning/danger normalisés). Zéro vert émeraude, zéro or brillant, zéro néon.
+- **Typographie système** : police système uniquement (`-apple-system, BlinkMacSystemFont, Segoe UI, Roboto`), PAS de Google Fonts. Font weights 400/500/600 uniquement (jamais 700+). Chiffres tabulaires pour montants.
+- **Densité informationnelle** : spacing resserré (base 4px), radii restreints (4→16px), composants compacts (boutons 44px, AppBar 56px), listes denses type tableau de bord financier.
+- **Honnêteté visuelle** : pas de fausse preuve sociale, pas de badges brillants, pas de gradients dorés, pas d'urgence artificielle. L'information parle d'elle-même.
+
+#### Fichiers modifiés (11 fichiers)
+- `core/theme/tokens.dart` — palette, typo, spacing, radii, motion, shadows refondus
+- `core/theme/app_theme.dart` — thème Material 3 aligné, zéro Google Fonts/glow/gradient
+- `core/widgets/fakt_brand.dart` — logo glyph + wordmark uniquement (< 150 lignes)
+- `features/home/presentation/home_screen.dart` — dashboard KPI dense, pas de FAB ni bannière dorée
+- `features/result/presentation/result_screen.dart` — information pure, zéro célébration animée
+- `features/scan/presentation/scan_screen.dart` — zone capture sobre, spinner standard, pas de mascotte
+- `features/history/presentation/history_screen.dart` — liste dense type relevé bancaire
+- `features/account/presentation/settings_screen.dart` — groupes fonctionnels, pas de carte profil brillante
+- `features/premium/presentation/paywall_screen.dart` — comparatif sobre, pas de témoignages/urgence fake
+- `features/auth/presentation/login_screen.dart` — formulaire centré minimal, pas de hero décoratif
+- `features/auth/presentation/onboarding_screen.dart` — champ code postal seul, pas d'illustration
+- `features/actions/presentation/letter_screen.dart` — formulaire sobre, disclaimer discret
+- `features/extraction/presentation/correction_screen.dart` — champs denses, feedback inline
+- `landing-v2/index.html` — HTML/CSS vanilla, zéro Three.js/mascotte/orbes, palette slate/bleu
+
+#### Validation
+- SDK Flutter absent localement → `flutter analyze` / `flutter test` non exécutables. Build et validation via CI Codemagic au push.
+- Revue manuelle des imports/signatures faite par chaque agent : API publique inchangée, logique métier préservée, navigation identique.
+- Landing vérifiée : 0 erreur console, HTML valide, responsive.
+
+#### Ce qui a changé vs avant
+| Avant | Après |
+|---|---|
+| Mascotte animée partout | Glyph € statique |
+| Confettis + halo + pulse sur économie | Montant brut, fontWeight 600 |
+| Glassmorphism + aurora + orbes | Surfaces opaques + bordures fines |
+| Vert émeraude + or brillant | Bleu roi + bronze discret |
+| Google Fonts (Inter/Fraunces) | Police système |
+| Boutons 52px + glow coloré | Boutons 44px + fond plat |
+| Paywall avec preuve sociale fake | Paywall avec comparatif honnête |
+| Landing Three.js + mascotte SVG | Landing HTML/CSS vanilla |

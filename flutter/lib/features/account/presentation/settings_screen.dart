@@ -7,24 +7,16 @@ import '../../../core/widgets/glass_pane.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/reveal.dart';
 
-/// Onglet Profil (v9 — « verre iOS ») : UNE carte « membre » héros + listes
-/// groupées, tous en **verre dépoli** ([GlassPane], partagé) — l'aura de
-/// marque du fond ([FaktBackground]) filtre à travers, comme les panneaux
-/// d'iOS (Control Center, Apple Music). Thème et palette inchangés : l'effet
-/// est dans le matériau, pas la couleur. L'app étant iOS-only, on adopte
-/// franchement ce langage Apple.
+/// Onglet Profil (v10 — refonte « data-first ») : carte membre compacte +
+/// groupes fonctionnels resserrés. Le verre dépoli reste le matériau signature
+/// ([GlassPane]) mais les surfaces sont plus denses, les séparateurs plus fins
+/// et la hiérarchie typographique plus nette. L'identité visuelle suit la
+/// palette bleu acier / slate du thème (fintech utilitaire), sans violet ni
+/// indigo par défaut.
 ///
 /// Contrats de tests préservés : e-mail affiché, « Passer à Premium » et
-/// « Exporter mes données » visibles au premier frame, dialogue de
-/// suppression protégé. Voir `settings_screen_test.dart`.
-///
-/// Les tuiles sont des surfaces Pressable (scale .97 + haptique) alignées sur
-/// le reste de l'app ; la suppression (exigence Apple App Store + RGPD art.17)
-/// reste enfermée dans une « Zone sensible » à bord danger et passe par une
-/// confirmation explicite pour éviter tout effacement accidentel.
-///
-/// Piloté par callbacks (comme les autres écrans) afin d'être testable sans
-/// réseau ni Supabase.
+/// « Exporter mes données » visibles au premier frame, dialogue de suppression
+/// protégé. Voir `settings_screen_test.dart`.
 class SettingsScreen extends StatefulWidget {
   final String? email;
   final Future<void> Function()? onSignOut;
@@ -56,37 +48,31 @@ class SettingsScreen extends StatefulWidget {
     this.appVersion = '',
   });
 
-  /// Mode tab : pas d'AppBar, header de marque inline (cohérent avec les
-  /// autres onglets). La barre de navigation basse reste visible.
+  /// Mode tab : pas d'AppBar, header de marque inline.
   final bool embedded;
 
-  /// Action affichée à droite du header de marque (icône `notifications`
-  /// par défaut quand le tab Profil est actif).
+  /// Action affichée à droite du header de marque.
   final VoidCallback? onNotificationsAction;
 
-  /// Statut d'abonnement : remplace l'upsell par un statut doré quand actif.
+  /// Statut d'abonnement.
   final bool isPremium;
 
   /// Scans restants ce mois-ci. `null` = quota inconnu → stat masquée.
-  /// Ignoré visuellement si [isPremium] (« illimités »).
   final int? scansLeft;
 
   /// Jours consécutifs d'utilisation (série). 0 = stat masquée.
   final int streak;
 
-  /// Ancienneté du compte en jours (« membre depuis N j »). 0 = masquée.
+  /// Ancienneté du compte en jours. 0 = masquée.
   final int loyaltyDays;
 
-  /// Version + build number affichés en pied (« v1.0.0 (83) ») — atteste la
-  /// version réellement installée à tout instant (diagnostic).
+  /// Version + build number affichés en pied.
   final String appVersion;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-/// Quelle action est en cours — cible le spinner 18 px dans la tuile
-/// concernée plutôt qu'une barre de progression globale.
 enum _BusyAction { export, signOut, delete }
 
 class _SettingsScreenState extends State<SettingsScreen> {
@@ -146,16 +132,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await action();
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(success)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success)));
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Impossible de terminer cette action. Réessaie.'),
-          ),
+          const SnackBar(content: Text('Impossible de terminer cette action. Réessaie.')),
         );
       }
     } finally {
@@ -173,8 +155,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final theme = context.faktTheme;
     final textTheme = Theme.of(context).textTheme;
 
-    // Sections révélées en cascade (~45 ms de décalage, cf. reveal.dart).
-    // Carte « membre » (héros unique) → listes fonctionnelles.
     final sections = staggered(
       <Widget>[
         _MembershipHeroCard(
@@ -185,18 +165,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           streak: widget.streak,
           loyaltyDays: widget.loyaltyDays,
         ),
-        // « Tes données » avant « Préférences » : l'export RGPD et la session
-        // sont des sujets de confiance, pas des réglages secondaires.
         Padding(
-          padding: const EdgeInsets.only(top: AppSpace.xl),
-          child: _GlassSettingsGroup(
-            title: 'Tes données',
+          padding: const EdgeInsets.only(top: AppSpace.lg),
+          child: _SettingsGroup(
+            title: 'Données & Compte',
             children: [
               _SettingsTile(
                 icon: Icons.download_rounded,
                 color: AppColors.accent,
                 title: 'Exporter mes données',
-                subtitle: 'Télécharge une copie (JSON) de tes données.',
+                subtitle: 'Télécharge une copie JSON de tes données.',
                 busy: _busy && _busyAction == _BusyAction.export,
                 onTap: _busy
                     ? null
@@ -223,60 +201,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: AppSpace.xl),
-          child: _GlassSettingsGroup(
+          padding: const EdgeInsets.only(top: AppSpace.lg),
+          child: _SettingsGroup(
             title: 'Préférences',
             children: [
               if (widget.onThemeModeChanged != null)
                 _SettingsTile(
                   icon: Icons.brightness_6_rounded,
-                  color: AppColors.accent2,
-                  title: 'Thème',
+                  color: AppColors.info,
+                  title: 'Apparence',
                   subtitle: _themeLabel(_selectedTheme),
                   onTap: () => _selectTheme(context),
                 ),
               _SettingsTile(
                 icon: Icons.notifications_none_rounded,
-                color: AppColors.info,
+                color: AppColors.warning,
                 title: 'Notifications',
                 subtitle: 'Rappels quotidiens et alertes de prix.',
                 onTap: widget.onNotifications,
               ),
               _SettingsTile(
                 icon: Icons.card_giftcard_rounded,
-                color: AppColors.accent2,
+                color: AppColors.success,
                 title: 'Parrainer un ami',
-                subtitle: '30 jours de Premium offerts pour vous deux.',
+                subtitle: '30 jours offerts pour vous deux.',
                 onTap: widget.onReferral,
               ),
             ],
           ),
         ),
-        // Zone sensible : verre teinté danger + marge haute XXL pour clôturer
-        // visuellement l'action irréversible.
         Padding(
-          padding: const EdgeInsets.only(top: AppSpace.xxl),
+          padding: const EdgeInsets.only(top: AppSpace.xl),
           child: _DangerZone(
             busy: _busy && _busyAction == _BusyAction.delete,
             onDeleteAccount: _busy ? null : _confirmDelete,
           ),
         ),
       ],
-      step: const Duration(milliseconds: 45),
+      step: const Duration(milliseconds: 40),
     );
 
     final body = ListView(
-      // Cache généreux : la page est courte, tout est toujours construit —
-      // les actions compétentes (dont la « Zone sensible » en pied) restent
-      // trouvables via ensureVisible quel que soit le viewport.
-      // ignore: deprecated_member_use -- `scrollCacheExtent` (Flutter 3.41+)
-      // exige un type `ScrollCacheExtent` différent ; `cacheExtent` fonctionne
-      // encore sur toutes les SDK cibles (codemagic + CI).
       cacheExtent: 1200,
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 132),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
       children: [
         ...sections,
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
         Text(
           'Tes données restent privées, chiffrées et supprimables à tout moment.',
           textAlign: TextAlign.center,
@@ -307,9 +277,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               actionTooltip: 'Notifications',
             ),
           ),
-          Expanded(
-            child: FaktBackground(child: body),
-          ),
+          Expanded(child: FaktBackground(child: body)),
         ],
       );
     }
@@ -359,11 +327,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       };
 }
 
-
-/// Liste groupée « inset » façon Réglages iOS, en verre dépoli : titre
-/// eyebrow en retrait + carte [GlassPane] avec séparateurs fins.
-class _GlassSettingsGroup extends StatelessWidget {
-  const _GlassSettingsGroup({required this.title, required this.children});
+/// Groupe de réglages : titre eyebrow + carte GlassPane avec séparateurs fins.
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.title, required this.children});
 
   final String title;
   final List<Widget> children;
@@ -375,7 +341,7 @@ class _GlassSettingsGroup extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 16, bottom: AppSpace.sm),
+          padding: const EdgeInsets.only(left: 14, bottom: AppSpace.sm),
           child: Text(
             title.toUpperCase(),
             style: TextStyle(
@@ -398,9 +364,9 @@ class _GlassSettingsGroup extends StatelessWidget {
                   children[i],
                   if (i != children.length - 1)
                     Divider(
-                      indent: 66,
+                      indent: 64,
                       endIndent: 16,
-                      color: theme.border.withValues(alpha: .7),
+                      color: theme.border.withValues(alpha: .6),
                     ),
                 ],
               ],
@@ -412,11 +378,9 @@ class _GlassSettingsGroup extends StatelessWidget {
   }
 }
 
-/// Carte « membre » (héros unique de la page, v9) : UN seul bloc de verre
-/// dépoli ([GlassPane], blob d'accent flouté sous-jacent) qui fusionne
-/// identité (avatar en anneau), plan actuel (pill) et engagement (chips).
-/// Le gratuit y trouve l'action d'upgrade factuelle ; le Premium y lit son
-/// statut. Composition & matériau > décoration.
+/// Carte membre compacte : identité + plan + stats d'engagement dans un seul
+/// bloc de verre. Le gratuit y trouve l'action d'upgrade ; le Premium y lit
+/// son statut. Composition > décoration.
 class _MembershipHeroCard extends StatelessWidget {
   const _MembershipHeroCard({
     required this.email,
@@ -442,7 +406,7 @@ class _MembershipHeroCard extends StatelessWidget {
     final accent = isPremium ? theme.premium : theme.primary;
 
     return GlassPane(
-      radius: 24,
+      radius: 22,
       accent: accent,
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -459,7 +423,7 @@ class _MembershipHeroCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Ton espace, tes règles',
+                        'Ton espace',
                         style: textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
@@ -470,9 +434,7 @@ class _MembershipHeroCard extends StatelessWidget {
                           email!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: theme.muted,
-                          ),
+                          style: textTheme.bodySmall?.copyWith(color: theme.muted),
                         ),
                       ],
                     ],
@@ -493,15 +455,11 @@ class _MembershipHeroCard extends StatelessWidget {
             ],
             if (isPremium) ...[
               const SizedBox(height: 14),
-              Divider(color: theme.border.withValues(alpha: .7), height: 1),
+              Divider(color: theme.border.withValues(alpha: .6), height: 1),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Icon(
-                    Icons.verified_rounded,
-                    size: 15,
-                    color: theme.premium,
-                  ),
+                  Icon(Icons.verified_rounded, size: 15, color: theme.premium),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
@@ -516,7 +474,7 @@ class _MembershipHeroCard extends StatelessWidget {
               ),
             ] else ...[
               const SizedBox(height: 14),
-              Divider(color: theme.border.withValues(alpha: .7), height: 1),
+              Divider(color: theme.border.withValues(alpha: .6), height: 1),
               const SizedBox(height: 10),
               Text(
                 'Gratuit : 3 scans et 1 lettre par mois. '
@@ -556,8 +514,6 @@ class _MembershipHeroCard extends StatelessWidget {
   }
 }
 
-/// Avatar de membre : mascotte dans un anneau dégradé (or si Premium) avec
-/// pastille de statut Premium. Extrait pour la lisibilité de la carte mère.
 class _MemberAvatar extends StatelessWidget {
   const _MemberAvatar({required this.isPremium, required this.accent});
 
@@ -571,52 +527,45 @@ class _MemberAvatar extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Container(
-          width: 62,
-          height: 62,
+          width: 58,
+          height: 58,
           padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                accent.withValues(alpha: .7),
-                accent.withValues(alpha: .15),
+                accent.withValues(alpha: .6),
+                accent.withValues(alpha: .12),
               ],
             ),
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Container(
             decoration: BoxDecoration(
               color: theme.surfaceLow,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(18),
             ),
-            child: const FaktLogo(size: 44),
+            child: const FaktLogo(size: 40),
           ),
         ),
         if (isPremium)
           Positioned(
-            right: -5,
-            top: -5,
+            right: -4,
+            top: -4,
             child: Container(
-              width: 22,
-              height: 22,
+              width: 20,
+              height: 20,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    theme.premium,
-                    theme.premium.withValues(alpha: .7),
-                  ],
+                  colors: [theme.premium, theme.premium.withValues(alpha: .7)],
                 ),
                 shape: BoxShape.circle,
                 border: Border.all(color: theme.surface, width: 2),
               ),
-              child: Icon(
-                Icons.workspace_premium_rounded,
-                size: 13,
-                color: theme.onPremium,
-              ),
+              child: Icon(Icons.workspace_premium_rounded, size: 12, color: theme.onPremium),
             ),
           ),
       ],
@@ -624,8 +573,6 @@ class _MemberAvatar extends StatelessWidget {
   }
 }
 
-/// Pill du plan actuel — fait, pas de déco : « Gratuit » en neutre,
-/// « Premium » en badge or.
 class _PlanPill extends StatelessWidget {
   const _PlanPill({required this.isPremium});
 
@@ -654,9 +601,6 @@ class _PlanPill extends StatelessWidget {
   }
 }
 
-/// Rangée de stats d'engagement (v7) : chips à largeur naturelle en Wrap
-/// plutôt qu'une rangée à 3 colonnes égales — fini les libellés tronqués
-/// (« 2 j de s… »), chaque repère porte son texte complet sur une ligne.
 class _EngagementStatRow extends StatelessWidget {
   const _EngagementStatRow({
     required this.scansLeft,
@@ -686,17 +630,9 @@ class _EngagementStatRow extends StatelessWidget {
           theme.premium,
         ),
       if (streak > 0)
-        (
-          Icons.local_fire_department_rounded,
-          '$streak jour${streak > 1 ? 's' : ''} de série',
-          theme.warning,
-        ),
+        (Icons.local_fire_department_rounded, '$streak jour${streak > 1 ? 's' : ''} de série', theme.warning),
       if (loyaltyDays > 0)
-        (
-          Icons.calendar_month_outlined,
-          'membre depuis $loyaltyDays j',
-          theme.primary,
-        ),
+        (Icons.calendar_month_outlined, 'membre depuis $loyaltyDays j', theme.primary),
     ];
 
     return Wrap(
@@ -705,16 +641,16 @@ class _EngagementStatRow extends StatelessWidget {
       children: [
         for (final (icon, label, color) in stats)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: .12),
+              color: color.withValues(alpha: .10),
               borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(color: color.withValues(alpha: .30)),
+              border: Border.all(color: color.withValues(alpha: .25)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 14, color: color),
+                Icon(icon, size: 13, color: color),
                 const SizedBox(width: 6),
                 Text(
                   label,
@@ -732,9 +668,6 @@ class _EngagementStatRow extends StatelessWidget {
   }
 }
 
-/// Tuile de réglage : Pressable (scale .97 + haptique + focus clavier),
-/// icône costaud, chevron en slot trailing — remplacé par un spinner 18 px
-/// quand l'action de cette tuile est en cours.
 class _SettingsTile extends StatelessWidget {
   const _SettingsTile({
     required this.icon,
@@ -762,14 +695,14 @@ class _SettingsTile extends StatelessWidget {
     final disabled = !enabled && !busy;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Pressable(
         onTap: enabled ? onTap : null,
         scale: .97,
         borderRadius: BorderRadius.circular(AppRadius.md),
         semanticLabel: title,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
           child: Row(
             children: [
               _SettingsIcon(icon: icon, color: color),
@@ -812,10 +745,7 @@ class _SettingsTile extends StatelessWidget {
                   ),
                 )
               else
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: disabled ? theme.muted2 : theme.muted,
-                ),
+                Icon(Icons.chevron_right_rounded, color: disabled ? theme.muted2 : theme.muted),
             ],
           ),
         ),
@@ -824,9 +754,6 @@ class _SettingsTile extends StatelessWidget {
   }
 }
 
-/// Groupe « Zone sensible » : même grammaire que [_GlassSettingsGroup] mais en
-/// verre teinté danger (tint + blob rouge sous le flou) pour clôturer
-/// visuellement l'action irréversible de suppression de compte.
 class _DangerZone extends StatelessWidget {
   const _DangerZone({required this.onDeleteAccount, this.busy = false});
 
@@ -855,7 +782,7 @@ class _DangerZone extends StatelessWidget {
         ),
         GlassPane(
           radius: 18,
-          tint: theme.danger.withValues(alpha: .4),
+          tint: theme.danger.withValues(alpha: .35),
           accent: theme.danger,
           padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
           child: _SettingsTile(
@@ -885,21 +812,18 @@ class _SettingsIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 38,
-      height: 38,
+      width: 36,
+      height: 36,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            color.withValues(alpha: .22),
-            color.withValues(alpha: .05),
-          ],
+          colors: [color.withValues(alpha: .18), color.withValues(alpha: .04)],
         ),
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: color.withValues(alpha: .32)),
+        border: Border.all(color: color.withValues(alpha: .28)),
       ),
-      child: Icon(icon, color: color, size: 20),
+      child: Icon(icon, color: color, size: 19),
     );
   }
 }

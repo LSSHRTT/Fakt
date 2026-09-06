@@ -20,19 +20,14 @@ import '../../result/presentation/result_screen.dart';
 import '../data/history_repository.dart';
 import '../domain/history_logic.dart';
 
-/// Onglet Historique (v5) : un header compact (titre + tri en chip), une
-/// recherche à hauteur de pouce, l'ancre de conversion Premium en tête (la
-/// re-consultation est incluse dans l'abonnement), puis les factures groupées
-/// par mois — chaque groupe porte son en-tête majuscule et son nombre de
-/// factures (« MARS 2026 · 4 »). Dans chaque carte, le montant parle en
-/// premier (Fraunces titleLarge, chiffres tabulaires) ; fournisseur et
-/// catégorie restent au second niveau.
-///
-/// Premium : chaque facture est re-consultable (on rejoue le résultat depuis
-/// le JSON conservé — un squelette remplace le montant pendant le rejeu pour
-/// bloquer les double-taps et donner du feedback). Gratuit : la liste reste
-/// visible (un cadenas or sur chaque carte explicite le verrou), mais
-/// l'ouverture propose de passer premium.
+/// Onglet Historique (v6 — liste dense fintech) : header compact, recherche
+/// inline, tri en chip discrète, puis une liste ultra-dense sans cartes
+/// individuelles. Chaque facture tient sur une ligne : avatar de catégorie
+/// miniaturisé à gauche, fournisseur + date empilés au centre, montant en
+/// Fraunces tabulaires aligné à droite. Les mois sont séparés par un simple
+/// filet typographique majuscule. Premium verrouille la ligne par un cadenas
+/// or discret ; le rejeu affiche un squelette inline pour bloquer les
+/// double-taps.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -40,8 +35,6 @@ class HistoryScreen extends StatefulWidget {
   State<HistoryScreen> createState() => _HistoryScreenState();
 }
 
-/// Une ligne de la liste aplatie : en-tête de mois OU facture, avec un
-/// éventuel délai d'entrée en cascade (réservé au premier chargement).
 final class _HistoryRow {
   const _HistoryRow.header(this.label, this.count, this.entranceDelay)
     : bill = null;
@@ -49,7 +42,7 @@ final class _HistoryRow {
     : label = null,
       count = 0;
 
-  final String? label; // non nul → en-tête de mois
+  final String? label;
   final int count;
   final Map<String, dynamic>? bill;
   final Duration? entranceDelay;
@@ -57,8 +50,6 @@ final class _HistoryRow {
   bool get isHeader => label != null;
 }
 
-/// Factures consécutives d'un même mois — l'ordre suit le tri actif, on
-/// groupe APRÈS `filterAndSortBills` (jamais avant).
 final class _MonthGroup {
   _MonthGroup(this.label);
   final String label;
@@ -73,29 +64,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
   String? _openingBillKey;
   String _query = '';
   BillSort _sort = BillSort.dateDesc;
-
-  /// Statut d'abonnement (pour l'ancre de conversion et les cadenas des
-  /// cartes). `null` = pas encore connu → rendu neutre (ni teaser ni
-  /// cadenas), pour ne jamais flasher un verrou à un membre Premium.
   bool? _isPremium;
-
-  /// La cascade d'entrée ne se joue qu'au premier chargement des données —
-  /// jamais sur les frappes de recherche ni les changements de tri.
   bool _entrancePlayed = false;
 
-  /// Cartes animées à l'ouverture (délais bornés, reduce-motion via FadeSlideIn).
-  static const _entranceCardCount = 5;
+  static const _entranceCardCount = 8;
 
   @override
   void initState() {
     super.initState();
     _future = _load();
-    // Pré-charge le statut premium (met en cache pour l'affichage des cadenas).
     unawaited(_syncPremium());
   }
 
-  /// Les symboles de date fr sont requis pour formater « MMMM yyyy » (l'app
-  /// ne déclare pas de délégués de localisation) — initialisation idempotente.
   Future<List<Map<String, dynamic>>> _load() async {
     await initializeDateFormatting('fr_FR');
     return _repo.list();
@@ -265,8 +245,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Même header que tous les onglets (pas de padding parasite :
-              // FaktBrandHeader gère ses propres marges horizontales).
               FaktBrandHeader(
                 status: 'FACTURES',
                 onAction: () => context.push('/notifications'),
@@ -281,7 +259,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
                 child: _SearchField(
                   controller: _search,
                   onChanged: (v) => setState(() => _query = v),
@@ -316,10 +294,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
           sort: _sort,
         );
 
-        // La cascade d'entrée est réservée au tout premier rendu avec
-        // données : on pose le drapeau après ce frame, sans setState — les
-        // FadeSlideIn déjà montés terminent leur course, les reconstructions
-        // suivantes (recherche, tri, tirer-rafraîchir) n'en rajoutent plus.
         if (!_entrancePlayed) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _entrancePlayed = true;
@@ -329,13 +303,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
         final reduceMotion =
             MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
-        // Les frappes de recherche font respirer la liste (fondu court) ;
-        // un simple changement de tri reste instantané.
         return RepaintBoundary(
           child: AnimatedSwitcher(
             duration: reduceMotion
                 ? Duration.zero
-                : const Duration(milliseconds: 220),
+                : const Duration(milliseconds: 180),
             switchInCurve: AppMotion.enter,
             switchOutCurve: AppMotion.exit,
             layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -343,7 +315,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
               children: [
                 for (final child in previousChildren)
                   IgnorePointer(child: child),
-                // Flutter 3.44+ : `currentChild` est typé `Widget?`.
                 if (currentChild != null) currentChild,
               ],
             ),
@@ -359,35 +330,33 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  /// Squelette de chargement : il annonce la structure à venir (un en-tête
-  /// de mois, puis des cartes).
   Widget _buildSkeleton() {
     Widget monthLine() => const Skeleton(
-          width: 118,
-          height: 10,
+          width: 96,
+          height: 8,
           borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
         );
-    Widget cardLine() => const Skeleton(
-          height: 78,
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+    Widget rowLine() => const Skeleton(
+          height: 44,
+          borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
         );
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 132),
       children: [
         monthLine(),
-        const SizedBox(height: 12),
-        cardLine(),
         const SizedBox(height: 10),
-        cardLine(),
-        const SizedBox(height: 10),
-        cardLine(),
+        rowLine(),
+        const SizedBox(height: 6),
+        rowLine(),
+        const SizedBox(height: 6),
+        rowLine(),
         const SizedBox(height: 14),
         monthLine(),
-        const SizedBox(height: 12),
-        cardLine(),
         const SizedBox(height: 10),
-        cardLine(),
+        rowLine(),
+        const SizedBox(height: 6),
+        rowLine(),
       ],
     );
   }
@@ -417,9 +386,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  /// État vide : la mascotte souhaite la bienvenue (doc design §5.4 — logo
-  /// 64 px + une ligne en Fraunces italique + une action unique). La
-  /// recherche sans résultat reste sobre, sans mascotte.
   Widget _buildEmpty(BuildContext context, {required bool hasBills}) {
     final theme = context.faktTheme;
     if (hasBills) {
@@ -498,8 +464,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final theme = context.faktTheme;
     final monthFmt = DateFormat('MMMM yyyy', 'fr_FR');
 
-    // 1. Groupage par occurrence consécutive de mois : l'ordre des groupes
-    //    suit fidèlement le tri actif (ne modifie jamais filterAndSortBills).
     final groups = <_MonthGroup>[];
     String? currentKey;
     for (final b in items) {
@@ -514,12 +478,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       groups.last.bills.add(b);
     }
 
-    // 2. Aplatissement en-têtes + factures, avec la cascade (bornée aux
-    //    premières cartes, uniquement au premier chargement).
     final rows = <_HistoryRow>[];
     var cardsSeen = 0;
     Duration? entrance() => !_entrancePlayed && cardsSeen < _entranceCardCount
-        ? Duration(milliseconds: (30 + 45 * cardsSeen).clamp(0, 420).toInt())
+        ? Duration(milliseconds: (20 + 30 * cardsSeen).clamp(0, 300).toInt())
         : null;
     for (final g in groups) {
       rows.add(_HistoryRow.header(g.label, g.bills.length, entrance()));
@@ -540,15 +502,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
       backgroundColor: theme.surfaceHigh,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 132),
-        // +1 pour l'ancre de conversion en tête (utilisateur gratuit connu).
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 132),
         itemCount: rows.length + (_isPremium == false ? 1 : 0),
         itemBuilder: (context, i) {
-          // 0 — Ancre de conversion : re-consultation incluse dans Premium.
           if (_isPremium == false) {
             if (i == 0) {
               return Padding(
-                padding: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: PremiumTeaserCard(
                   headline: 'Re-consulte chaque facture',
                   subtitle:
@@ -583,23 +543,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
             final spokenDate = date == null
                 ? ''
                 : ', ${DateFormat('dd/MM/yyyy').format(date)}';
-            content = Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _HistoryBillCard(
-                provider: provider,
-                category: style.label,
-                categoryColor: style.color,
-                date: date,
-                amount: amountStr,
-                avatar: style.avatar(),
-                locked: _isPremium == false,
-                opening: _opening && _openingBillKey == _billKey(b),
-                onTap: () => _onTapBill(b),
-                semanticLabel: _isPremium == false
-                    ? '$provider, ${style.label}$spokenDate, $amountStr. '
-                          'Réservé à Premium : ouvrir pour en savoir plus.'
-                    : '$provider, ${style.label}$spokenDate, $amountStr. Ouvrir la facture.',
-              ),
+            content = _DenseBillRow(
+              provider: provider,
+              category: style.label,
+              categoryColor: style.color,
+              date: date,
+              amount: amountStr,
+              avatar: style.avatar(),
+              locked: _isPremium == false,
+              opening: _opening && _openingBillKey == _billKey(b),
+              onTap: () => _onTapBill(b),
+              semanticLabel: _isPremium == false
+                  ? '$provider, ${style.label}$spokenDate, $amountStr. '
+                        'Réservé à Premium : ouvrir pour en savoir plus.'
+                  : '$provider, ${style.label}$spokenDate, $amountStr. Ouvrir la facture.',
             );
           }
           final delay = row.entranceDelay;
@@ -608,7 +565,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               : FadeSlideIn(
                   delay: delay,
                   duration: AppMotion.standard,
-                  offset: 14,
+                  offset: 8,
                   child: content,
                 );
         },
@@ -617,8 +574,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
-/// Libellé court du tri pour la chip (« Trier · récent ») — les libellés
-/// longs restent ceux du menu (history_logic.dart, inchangé).
 extension _BillSortChipLabel on BillSort {
   String get shortLabel => switch (this) {
     BillSort.dateDesc => 'récent',
@@ -628,8 +583,6 @@ extension _BillSortChipLabel on BillSort {
   };
 }
 
-/// Titre + tri. Le contrôle de tri est une chip (« Trier · récent ») qui
-/// ouvre le même PopupMenuButton — un seul langage de contrôle sur la page.
 class _HeaderBlock extends StatelessWidget {
   const _HeaderBlock({required this.sort, required this.onSortChanged});
 
@@ -693,9 +646,9 @@ class _HeaderBlock extends StatelessWidget {
               )
               .toList(),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
-              color: theme.surfaceLow.withValues(alpha: .6),
+              color: theme.surfaceLow.withValues(alpha: .5),
               borderRadius: const BorderRadius.all(
                 Radius.circular(AppRadius.pill),
               ),
@@ -704,20 +657,20 @@ class _HeaderBlock extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.sort_rounded, size: 14, color: theme.muted),
-                const SizedBox(width: 6),
+                Icon(Icons.sort_rounded, size: 13, color: theme.muted),
+                const SizedBox(width: 5),
                 Text(
                   'Trier · ${sort.shortLabel}',
-                  style: textTheme.labelMedium?.copyWith(
+                  style: textTheme.labelSmall?.copyWith(
                     color: theme.textSoft,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .2,
                   ),
                 ),
-                const SizedBox(width: 3),
+                const SizedBox(width: 2),
                 Icon(
                   Icons.expand_more_rounded,
-                  size: 15,
+                  size: 14,
                   color: theme.muted,
                 ),
               ],
@@ -729,8 +682,6 @@ class _HeaderBlock extends StatelessWidget {
   }
 }
 
-/// En-tête de section mensuelle : libellé majuscule + nombre de factures du
-/// mois. Lecture vocale propre (« Mars 2026, 4 factures »).
 class _MonthHeader extends StatelessWidget {
   const _MonthHeader({
     required this.label,
@@ -745,16 +696,16 @@ class _MonthHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final base = Theme.of(context).textTheme.labelMedium?.copyWith(
+    final base = Theme.of(context).textTheme.labelSmall?.copyWith(
           color: theme.muted2,
           fontWeight: FontWeight.w800,
-          letterSpacing: 1.3,
+          letterSpacing: 1.2,
         );
     final spoken = label.isNotEmpty
         ? '${label[0].toUpperCase()}${label.substring(1)}'
         : label;
     return Padding(
-      padding: EdgeInsets.only(top: first ? 2 : 20, bottom: 10, left: 4),
+      padding: EdgeInsets.only(top: first ? 4 : 18, bottom: 6, left: 2),
       child: Semantics(
         container: true,
         header: true,
@@ -771,15 +722,14 @@ class _MonthHeader extends StatelessWidget {
                       style: base?.copyWith(
                         color: theme.muted,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: .8,
+                        letterSpacing: .6,
                       ),
                     ),
                   ],
                 ),
                 style: base,
               ),
-              const SizedBox(width: 12),
-              // Filet éditorial allongé : rythme visuel entre les mois.
+              const SizedBox(width: 10),
               Expanded(
                 child: Container(
                   height: 1,
@@ -820,21 +770,21 @@ class _SearchField extends StatelessWidget {
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
-        hintText: 'Rechercher (fournisseur, catégorie)…',
-        hintStyle: TextStyle(color: theme.muted2, fontSize: 14),
-        prefixIcon: Icon(Icons.search_rounded, color: theme.muted, size: 20),
+        hintText: 'Rechercher…',
+        hintStyle: TextStyle(color: theme.muted2, fontSize: 13),
+        prefixIcon: Icon(Icons.search_rounded, color: theme.muted, size: 18),
         suffixIcon: controller.text.isEmpty
             ? null
             : IconButton(
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(Icons.close_rounded, size: 16),
                 tooltip: 'Effacer',
                 onPressed: onCleared,
               ),
         filled: true,
-        fillColor: theme.surfaceLow.withValues(alpha: .6),
+        fillColor: theme.surfaceLow.withValues(alpha: .5),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 13,
+          horizontal: 14,
+          vertical: 11,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -856,15 +806,13 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-/// Carte de facture, deux niveaux de densité : l'avatar de catégorie et le
-/// fournisseur (titleMedium) au premier plan, le montant en Fraunces
-/// titleLarge — chiffres tabulaires — comme signal dominant, date et
-/// catégorie relégués en bodySmall / pill. Pendant le rejeu (ouverture), le
-/// montant devient un squelette : feedback visible et double-tap bloqué.
-/// Si [locked] (utilisateur gratuit), la flèche d'ouverture devient un
-/// cadenas or : le verrou se comprend avant même le tap (vers l'upsell).
-class _HistoryBillCard extends StatelessWidget {
-  const _HistoryBillCard({
+/// Ligne dense fintech : avatar 32 px, fournisseur en bodyMedium bold, date
+/// en caption muted, montant en Fraunces tabulaires aligné à droite. Pas de
+/// carte individuelle — juste un séparateur bas de 1 px entre les lignes.
+/// Locked → cadenas or 14 px à la place de la flèche. Opening → squelette
+/// inline sur le montant.
+class _DenseBillRow extends StatelessWidget {
+  const _DenseBillRow({
     required this.provider,
     required this.category,
     required this.categoryColor,
@@ -892,119 +840,113 @@ class _HistoryBillCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     final textTheme = Theme.of(context).textTheme;
-    final textScale = MediaQuery.textScalerOf(context).scale(1);
 
-    final amountContent = opening
-        ? Skeleton(
-            width: 78,
-            height: 22,
-            borderRadius: const BorderRadius.all(
-              Radius.circular(AppRadius.pill),
-            ),
+    final amountWidget = opening
+        ? const Skeleton(
+            width: 56,
+            height: 16,
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
           )
         : FaktMoneyText(
             amount,
-            style: textTheme.titleLarge?.copyWith(
+            style: GoogleFonts.fraunces(
+              fontSize: 15,
               fontWeight: FontWeight.w600,
               color: theme.text,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           );
 
-    final details = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          provider,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: textTheme.titleMedium,
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 7,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            FaktPill(
-              label: category,
-              color: categoryColor,
-              compact: true,
-            ),
-            if (date != null)
-              Text(
-                DateFormat('dd/MM/yyyy').format(date!),
-                style: textTheme.bodySmall,
-              ),
-          ],
-        ),
-      ],
-    );
-
-    final trailing = Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        amountContent,
-        const SizedBox(width: 5),
-        if (locked)
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              color: theme.premium.withValues(alpha: .14),
-              shape: BoxShape.circle,
-              border: Border.all(color: theme.premium.withValues(alpha: .4)),
-            ),
-            child: Icon(
-              Icons.lock_rounded,
-              color: theme.premium,
-              size: 14,
-            ),
-          )
-        else
-          Icon(
-            Icons.arrow_forward_rounded,
-            color: theme.primary,
-            size: 18,
-          ),
-      ],
-    );
-
     return Pressable(
       onTap: opening ? null : onTap,
-      borderRadius: BorderRadius.circular(theme.radii.lg),
+      borderRadius: BorderRadius.circular(theme.radii.sm),
       semanticLabel: semanticLabel,
-      child: FaktCard(
-        padding: const EdgeInsets.all(14),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final stacked = constraints.maxWidth < 330 || textScale > 1.25;
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                avatar,
-                const SizedBox(width: 12),
-                Expanded(
-                  child: stacked
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            details,
-                            const SizedBox(height: 10),
-                            trailing,
-                          ],
-                        )
-                      : Row(
-                          children: [
-                            Expanded(child: details),
-                            const SizedBox(width: 12),
-                            trailing,
-                          ],
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: theme.border.withValues(alpha: .5),
+              width: .5,
+            ),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(width: 32, height: 32, child: avatar),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    provider,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: categoryColor,
+                          shape: BoxShape.circle,
                         ),
-                ),
-              ],
-            );
-          },
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: theme.muted,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                      if (date != null) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: Text(
+                            '·',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: theme.muted2,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          DateFormat('dd/MM').format(date!),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: theme.muted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            amountWidget,
+            const SizedBox(width: 6),
+            if (locked)
+              Icon(Icons.lock_rounded, color: theme.premium, size: 14)
+            else
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: theme.muted2,
+                size: 12,
+              ),
+          ],
         ),
       ),
     );

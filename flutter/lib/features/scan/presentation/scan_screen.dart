@@ -15,7 +15,6 @@ import '../../../core/notifications/notification_prefs.dart';
 import '../../../core/price_watch/price_increase.dart';
 import '../../../core/widgets/fakt_brand.dart';
 import '../../../core/widgets/fakt_ui.dart';
-import '../../../core/widgets/glass_pane.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../actions/presentation/letter_screen.dart';
 import '../../extraction/domain/bill.dart';
@@ -28,6 +27,11 @@ import '../domain/scan_quality.dart';
 
 /// Parcours scan : capture OU import (PDF/photo déjà enregistrée) -> upload ->
 /// analyse -> résultat. Vise les TAP 1/2 du parcours < 3 clics.
+///
+/// Style « fintech utilitaire » : hiérarchie dense, typographie fonctionnelle,
+/// palette teal/slate, pas de glassmorphism décoratif, feedback opérationnel
+/// explicite. L'accent est mis sur la lisibilité et la confiance plutôt que
+/// sur l'ornement.
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key, this.autoStart = false});
 
@@ -44,7 +48,6 @@ class _ScanScreenState extends State<ScanScreen> {
   final _priceWatch = PriceWatchRepository();
   String _status = '';
   bool _busy = false;
-  // Affiche le choix Scanner/Importer au lieu de lancer la caméra direct.
   bool _choiceMade = false;
 
   @override
@@ -72,8 +75,6 @@ class _ScanScreenState extends State<ScanScreen> {
     }
   }
 
-  /// Import d'un fichier déjà enregistré (PDF ou photo) — pas besoin
-  /// d'imprimer une facture reçue par e-mail pour la scanner.
   Future<void> _importFile() async {
     setState(() => _choiceMade = true);
     try {
@@ -105,7 +106,6 @@ class _ScanScreenState extends State<ScanScreen> {
     }
   }
 
-  /// Rendu de la 1ʳᵉ page du PDF en image (l'IA lit une image, pas un PDF).
   Future<File> _firstPageAsImage(File pdf) async {
     final bytes = await pdf.readAsBytes();
     Uint8List? page;
@@ -122,9 +122,6 @@ class _ScanScreenState extends State<ScanScreen> {
     return out;
   }
 
-  /// Effets de bord post-résultat, lancés en tâche de fond ([unawaited]) :
-  /// enregistrement rétention + permissions + rappels + notification hausse.
-  /// Jamais sur le chemin critique de l'affichage.
   Future<void> _afterScan({
     required double savings,
     required PriceIncrease? increase,
@@ -153,7 +150,6 @@ class _ScanScreenState extends State<ScanScreen> {
       _status = 'Vérification de la photo…';
     });
     try {
-      // Pré-contrôle de lisibilité (taille) — évite de gaspiller une analyse.
       final pre = assessScanQuality(imageBytes: await image.length());
       if (pre.verdict == ScanVerdict.retake) {
         setState(() {
@@ -178,14 +174,12 @@ class _ScanScreenState extends State<ScanScreen> {
         ),
       );
 
-      // Interprétation (logique pure, testée dans analysis_outcome).
       final outcome = parseAnalysis(result);
       final bill = outcome.bill;
       final billId = outcome.billId;
 
       if (!mounted) return;
 
-      // Lisibilité post-analyse : le modèle indique s'il a vraiment pu lire.
       final quality = assessScanQuality(
         overallConfidence: bill.confidence.overall,
         amountConfidence: bill.confidence.totalAmount,
@@ -200,7 +194,6 @@ class _ScanScreenState extends State<ScanScreen> {
       final needsReview =
           outcome.needsReview || quality.verdict == ScanVerdict.review;
 
-      // Faible confiance -> on propose d'abord la correction.
       if (needsReview && billId != null) {
         final corrected = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
@@ -215,12 +208,8 @@ class _ScanScreenState extends State<ScanScreen> {
 
       if (!mounted) return;
 
-      // Économie trouvée (pour la rétention post-scan) + hausse de prix
-      // (affichée dans le résultat, donc calculée avant navigation).
       final savings = outcome.comparison.savingsVsAvg ?? 0;
 
-      // Détection de hausse de prix vs l'historique de la même catégorie
-      // (borné par timeout — ne retarde jamais l'arrivée du résultat).
       PriceIncrease? increase;
       try {
         final history = await _priceWatch.historyForCategory(
@@ -243,20 +232,12 @@ class _ScanScreenState extends State<ScanScreen> {
       }
 
       if (!mounted) return;
-      HapticFeedback.mediumImpact(); // petit « pop » de succès avant le résultat
+      HapticFeedback.mediumImpact();
 
-      // AVANT la permission système : navigation vers le résultat. Les effets
-      // de bord (permissions notifications, rappels, enregistrement) partent
-      // en tâche de fond — la boîte de dialogue système iOS ne bloque JAMAIS
-      // l'arrivée du résultat (cause du « chargement infini » après scan).
       unawaited(_afterScan(savings: savings, increase: increase, bill: bill));
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          // `resCtx` = contexte de l'écran Résultat (valide tant qu'il est
-          // affiché). Indispensable : l'écran de scan est détruit par le
-          // pushReplacement, donc son `context` est périmé -> la navigation des
-          // boutons (lettre / changer) échouait en silence (« rien ne se passe »).
           builder: (resCtx) => ResultScreen(
             bill: bill,
             comparison: outcome.comparison,
@@ -291,28 +272,29 @@ class _ScanScreenState extends State<ScanScreen> {
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return Scaffold(
-      appBar: AppBar(title: const Text('Analyser une facture')),
-      body: FaktBackground(
-        child: SafeArea(
-          top: false,
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 540),
-                child: AnimatedSwitcher(
-                  duration: reduceMotion ? Duration.zero : AppMotion.standard,
-                  switchInCurve: AppMotion.enter,
-                  switchOutCurve: AppMotion.exit,
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: ScaleTransition(
-                      scale: Tween(begin: .985, end: 1.0).animate(animation),
-                      child: child,
-                    ),
-                  ),
-                  child: !_choiceMade ? _buildChoice() : _buildStatus(),
+      appBar: AppBar(
+        title: const Text('Analyser une facture'),
+        backgroundColor: _FintechColors.surface,
+        elevation: 0,
+        scrolledUnderElevation: 1,
+      ),
+      backgroundColor: _FintechColors.background,
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: AnimatedSwitcher(
+                duration: reduceMotion ? Duration.zero : AppMotion.standard,
+                switchInCurve: AppMotion.enter,
+                switchOutCurve: AppMotion.exit,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: child,
                 ),
+                child: !_choiceMade ? _buildChoice() : _buildStatus(),
               ),
             ),
           ),
@@ -322,66 +304,85 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Widget _buildChoice() {
-    final theme = context.faktTheme;
     return Column(
       key: const ValueKey('scan-choice'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 6),
-        const Center(
-          child: FaktGlyphBadge(size: 84, icon: Icons.document_scanner_rounded),
+        const SizedBox(height: 8),
+        // En-tête utilitaire : icône sobre + titre fonctionnel
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: _FintechColors.accent.withValues(alpha: .10),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: _FintechColors.accent.withValues(alpha: .20),
+                ),
+              ),
+              child: const Icon(
+                Icons.document_scanner_rounded,
+                color: _FintechColors.accent,
+                size: 28,
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'Ajouter une facture',
+              style: TextStyle(
+                color: _FintechColors.textPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -.3,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        Text(
-          'Ajouter une facture',
+        const SizedBox(height: 8),
+        const Text(
+          'Chiffré · Vérifiable · Supprimable',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: theme.text,
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -.4,
+            color: _FintechColors.textMuted,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            letterSpacing: .2,
           ),
         ),
-        const SizedBox(height: 7),
-        Text(
-          'Choisis la voie la plus simple. Chiffré, vérifiable, supprimable.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: theme.muted, fontSize: 13, height: 1.4),
-        ),
-        const SizedBox(height: 20),
-        _ScanSourceCard(
+        const SizedBox(height: 24),
+        _FintechActionCard(
           icon: Icons.document_scanner_outlined,
           title: 'Scanner maintenant',
-          subtitle: 'Cadre auto · netteté vérifiée',
+          subtitle: 'Cadre auto · Netteté vérifiée',
           badge: 'Recommandé',
           onTap: _startScan,
           primary: true,
         ),
         const SizedBox(height: 10),
-        _ScanSourceCard(
+        _FintechActionCard(
           icon: Icons.upload_file_outlined,
           title: 'Importer un fichier',
-          subtitle: 'PDF, JPG, PNG, HEIC',
+          subtitle: 'PDF · JPG · PNG · HEIC',
           onTap: _importFile,
         ),
-        const SizedBox(height: 20),
-        FaktStepIndicator(
-          labels: const ['Ajout', 'Lecture', 'Comparaison', 'Décision'],
+        const SizedBox(height: 24),
+        // Stepper compact style dashboard
+        const _FintechStepper(
+          labels: ['Ajout', 'Lecture', 'Comparaison', 'Décision'],
           current: 0,
-          color: theme.primary,
         ),
-        const SizedBox(height: 16),
-        const Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 14,
-          runSpacing: 8,
+        const SizedBox(height: 20),
+        // Trust signals en ligne, discrets
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _ScanTrust(icon: Icons.lock_outline_rounded, label: 'Chiffré'),
-            _ScanTrust(
-              icon: Icons.delete_outline_rounded,
-              label: 'Supprimable',
-            ),
-            _ScanTrust(icon: Icons.tune_rounded, label: 'Corrigeable'),
+            _TrustChip(icon: Icons.lock_outline_rounded, label: 'Chiffré'),
+            SizedBox(width: 16),
+            _TrustChip(icon: Icons.delete_outline_rounded, label: 'Supprimable'),
+            SizedBox(width: 16),
+            _TrustChip(icon: Icons.tune_rounded, label: 'Corrigeable'),
           ],
         ),
       ],
@@ -397,70 +398,139 @@ class _ScanScreenState extends State<ScanScreen> {
 
   Widget _buildStatus() {
     final failed = !_busy && _status.isNotEmpty;
-    return FaktCard(
+    return Container(
       key: const ValueKey('scan-status'),
-      tone: _busy ? FaktCardTone.brand : FaktCardTone.raised,
-      padding: const EdgeInsets.fromLTRB(22, 28, 22, 22),
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+      decoration: BoxDecoration(
+        color: _FintechColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _FintechColors.border),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_busy) ...[
-            FaktStepIndicator(
+            _FintechStepper(
               labels: const ['Prépare', 'Envoie', 'Analyse', 'Décide'],
               current: _currentStep,
-              color: context.faktTheme.primary,
             ),
-            const SizedBox(height: 22),
-            const Center(child: _AnalyzingVisual()),
-            const SizedBox(height: 10),
-            Text(
-              'On transforme les lignes en réponse claire',
+            const SizedBox(height: 28),
+            const Center(child: _ProcessingIndicator()),
+            const SizedBox(height: 16),
+            const Text(
+              'Traitement en cours',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
+              style: TextStyle(
+                color: _FintechColors.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-            const SizedBox(height: 7),
+            const SizedBox(height: 6),
             Text(
+              _status,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: _FintechColors.accent,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'monospace',
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
               'Montant, contrat, consommation et repère marché sont vérifiés dans cet ordre.',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
+              style: TextStyle(
+                color: _FintechColors.textMuted,
+                fontSize: 11,
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: 18),
           ],
           if (failed)
-            FaktNotice(
-              title: 'On n’a pas pu terminer',
-              message: _status,
-              tone: FaktNoticeTone.warning,
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: _FintechColors.warningBg,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: _FintechColors.warningBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.error_outline_rounded,
+                          color: _FintechColors.warningText, size: 18),
+                      SizedBox(width: 8),
+                      Text(
+                        'Échec du traitement',
+                        style: TextStyle(
+                          color: _FintechColors.warningText,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _status,
+                    style: const TextStyle(
+                      color: _FintechColors.warningText,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (_busy)
+            Semantics(
+              liveRegion: true,
+              label: _status,
+              child: const SizedBox.shrink(),
             )
           else
             Semantics(
               liveRegion: true,
               label: _status,
-              child: AnimatedSwitcher(
-                duration:
-                    (MediaQuery.maybeOf(context)?.disableAnimations ?? false)
-                    ? Duration.zero
-                    : AppMotion.standard,
-                child: Text(
-                  _status,
-                  key: ValueKey(_status),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: context.faktTheme.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
+              child: Text(
+                _status,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: _FintechColors.accent,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'monospace',
                 ),
               ),
             ),
           if (failed) ...[
             const SizedBox(height: 18),
-            FaktButton(
-              onPressed: () => setState(() {
-                _choiceMade = false;
-                _status = '';
-              }),
-              icon: Icons.refresh_rounded,
-              label: 'Réessayer autrement',
+            SizedBox(
+              height: 44,
+              child: ElevatedButton.icon(
+                onPressed: () => setState(() {
+                  _choiceMade = false;
+                  _status = '';
+                }),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Réessayer autrement'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _FintechColors.accent,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ),
           ],
         ],
@@ -469,8 +539,31 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 }
 
-class _ScanSourceCard extends StatelessWidget {
-  const _ScanSourceCard({
+// ---------------------------------------------------------------------------
+// Palette fintech utilitaire — teal/slate, pas de violet/indigo générique.
+// ---------------------------------------------------------------------------
+
+class _FintechColors {
+  _FintechColors._();
+
+  static const background = Color(0xFFF4F6F8);
+  static const surface = Color(0xFFFFFFFF);
+  static const textPrimary = Color(0xFF1A2332);
+  static const textMuted = Color(0xFF6B7A8D);
+  static const accent = Color(0xFF0D9488); // teal-600
+  static const accentSoft = Color(0xFFCCFBF1); // teal-100
+  static const border = Color(0xFFE2E8F0);
+  static const warningBg = Color(0xFFFFF7ED);
+  static const warningBorder = Color(0xFFFED7AA);
+  static const warningText = Color(0xFF9A3412);
+}
+
+// ---------------------------------------------------------------------------
+// Carte d'action style fintech : fond blanc, bordure fine, badge discret.
+// ---------------------------------------------------------------------------
+
+class _FintechActionCard extends StatelessWidget {
+  const _FintechActionCard({
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -488,135 +581,226 @@ class _ScanSourceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.faktTheme;
     return Pressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: GlassPane(
-        radius: AppRadius.lg,
-        accent: primary ? theme.primary : null,
-        tint: primary ? null : theme.surfaceLow,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: primary
-                      ? theme.primary.withValues(alpha: .14)
-                      : theme.surfaceHigh,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: primary
-                        ? theme.primary.withValues(alpha: .22)
-                        : theme.border,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _FintechColors.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: primary
+                ? _FintechColors.accent.withValues(alpha: .40)
+                : _FintechColors.border,
+            width: primary ? 1.5 : 1,
+          ),
+          boxShadow: primary
+              ? [
+                  BoxShadow(
+                    color: _FintechColors.accent.withValues(alpha: .08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
-                ),
-                child: Icon(
-                  icon,
-                  color: primary ? theme.primary : theme.muted,
-                  size: 22,
-                ),
+                ]
+              : null,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: primary
+                    ? _FintechColors.accentSoft
+                    : _FintechColors.background,
+                borderRadius: BorderRadius.circular(8),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
+              child: Icon(
+                icon,
+                color: primary ? _FintechColors.accent : _FintechColors.textMuted,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            color: _FintechColors.textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (badge != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _FintechColors.accentSoft,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                           child: Text(
-                            title,
-                            style: TextStyle(
-                              color: theme.text,
-                              fontSize: 14,
+                            badge!,
+                            style: const TextStyle(
+                              color: _FintechColors.accent,
+                              fontSize: 10,
                               fontWeight: FontWeight.w700,
+                              letterSpacing: .2,
                             ),
                           ),
                         ),
-                        if (badge != null) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: theme.primary.withValues(alpha: .12),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              badge!,
-                              style: TextStyle(
-                                color: theme.primary,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: _FintechColors.textMuted,
+                      fontSize: 12,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: theme.muted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: theme.muted,
-                size: 18,
-              ),
-            ],
-          ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: _FintechColors.textMuted,
+              size: 18,
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _ScanTrust extends StatelessWidget {
-  const _ScanTrust({required this.icon, required this.label});
+// ---------------------------------------------------------------------------
+// Stepper horizontal compact, style tableau de bord financier.
+// ---------------------------------------------------------------------------
+
+class _FintechStepper extends StatelessWidget {
+  const _FintechStepper({required this.labels, required this.current});
+
+  final List<String> labels;
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < labels.length; i++) ...[
+          if (i > 0)
+            Expanded(
+              child: Container(
+                height: 1,
+                color: i <= current
+                    ? _FintechColors.accent
+                    : _FintechColors.border,
+              ),
+            ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: i <= current
+                      ? _FintechColors.accent
+                      : _FintechColors.background,
+                  border: Border.all(
+                    color: i <= current
+                        ? _FintechColors.accent
+                        : _FintechColors.border,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '${i + 1}',
+                  style: TextStyle(
+                    color: i <= current ? Colors.white : _FintechColors.textMuted,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                labels[i],
+                style: TextStyle(
+                  color: i <= current
+                      ? _FintechColors.textPrimary
+                      : _FintechColors.textMuted,
+                  fontSize: 10,
+                  fontWeight: i <= current ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Trust chip : icône + label en ligne, discret.
+// ---------------------------------------------------------------------------
+
+class _TrustChip extends StatelessWidget {
+  const _TrustChip({required this.icon, required this.label});
 
   final IconData icon;
   final String label;
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.faktTheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: theme.muted, size: 14),
-        const SizedBox(width: 5),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        Icon(icon, color: _FintechColors.textMuted, size: 13),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            color: _FintechColors.textMuted,
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
       ],
     );
   }
 }
 
-/// Halo animé autour d'un glyphe financier premium — remplace la mascotte
-/// disparue par une attente « vivante » et cohéente avec le language sombre.
-class _AnalyzingVisual extends StatefulWidget {
-  const _AnalyzingVisual();
+// ---------------------------------------------------------------------------
+// Indicateur de traitement : spinner sobre + anneau teal, pas de halo décoratif.
+// ---------------------------------------------------------------------------
+
+class _ProcessingIndicator extends StatefulWidget {
+  const _ProcessingIndicator();
   @override
-  State<_AnalyzingVisual> createState() => _AnalyzingVisualState();
+  State<_ProcessingIndicator> createState() => _ProcessingIndicatorState();
 }
 
-class _AnalyzingVisualState extends State<_AnalyzingVisual>
+class _ProcessingIndicatorState extends State<_ProcessingIndicator>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1600),
+    duration: const Duration(milliseconds: 1200),
   );
 
   @override
@@ -626,7 +810,7 @@ class _AnalyzingVisualState extends State<_AnalyzingVisual>
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     if (reduceMotion) {
       _c.stop();
-      _c.value = .35;
+      _c.value = .5;
     } else if (!_c.isAnimating) {
       _c.repeat();
     }
@@ -638,74 +822,72 @@ class _AnalyzingVisualState extends State<_AnalyzingVisual>
     super.dispose();
   }
 
-  Widget _ring(double phase) {
-    final t = (_c.value + phase) % 1.0;
-    final theme = context.faktTheme;
-    final size = 120 + t * 70;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: theme.primary.withValues(alpha: (1 - t) * .45),
-          width: 2,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final theme = context.faktTheme;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     if (reduceMotion) {
-      return SizedBox(
-        width: 160,
-        height: 160,
-        child: Center(child: FaktGlyphBadge(size: 112, icon: Icons.euro_rounded)),
+      return const SizedBox(
+        width: 64,
+        height: 64,
+        child: Center(
+          child: Icon(Icons.euro_rounded, color: _FintechColors.accent, size: 32),
+        ),
       );
     }
     return SizedBox(
-      width: 200,
-      height: 200,
+      width: 80,
+      height: 80,
       child: AnimatedBuilder(
         animation: _c,
         builder: (_, __) => Stack(
           alignment: Alignment.center,
           children: [
-            _ring(0),
-            _ring(0.5),
+            // Anneau extérieur rotatif
+            Transform.rotate(
+              angle: _c.value * 2 * 3.14159,
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: _FintechColors.accent.withValues(alpha: .15),
+                    width: 2,
+                  ),
+                ),
+              ),
+            ),
+            // Arc actif
+            Transform.rotate(
+              angle: -_c.value * 2 * 3.14159,
+              child: SizedBox(
+                width: 72,
+                height: 72,
+                child: CircularProgressIndicator(
+                  value: .25,
+                  strokeWidth: 2.5,
+                  strokeCap: StrokeCap.round,
+                  color: _FintechColors.accent,
+                  backgroundColor: Colors.transparent,
+                ),
+              ),
+            ),
+            // Symbole central statique
             Container(
-              width: 120,
-              height: 120,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    theme.primary.withValues(alpha: .35),
-                    theme.surface,
-                  ],
-                ),
-                border: Border.all(color: theme.primary.withValues(alpha: .55)),
-                boxShadow: [
-                  BoxShadow(
-                    color: theme.primary.withValues(alpha: .35),
-                    blurRadius: 40,
-                    spreadRadius: 4,
-                  ),
-                ],
+                color: _FintechColors.accent.withValues(alpha: .08),
               ),
               alignment: Alignment.center,
-              child: Text(
+              child: const Text(
                 '€',
                 style: TextStyle(
-                  color: theme.primary,
-                  fontSize: 56,
-                  fontWeight: FontWeight.w900,
+                  color: _FintechColors.accent,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
                   height: 1,
                 ),
               ),
