@@ -12,7 +12,7 @@ import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/core/widgets/fakt_ui.dart';
 import 'package:fakt/core/price_watch/price_increase.dart';
-import 'package:fakt/features/result/extraction/domain/bill.dart';
+import 'package:fakt/features/extraction/domain/bill.dart';
 import 'package:fakt/features/scan/domain/analysis_outcome.dart'
     show SuggestedOffer, OffersFraming;
 

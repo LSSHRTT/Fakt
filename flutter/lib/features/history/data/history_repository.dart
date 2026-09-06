@@ -1,5 +1,5 @@
 import 'package:fakt/core/config/supabase_client.dart';
-import 'package:fakt/features/history/scan/domain/analysis_outcome.dart';
+import 'package:fakt/features/scan/domain/analysis_outcome.dart';
 
 /// Re-consultation d'une facture de l'historique (fonctionnalité premium).
 ///

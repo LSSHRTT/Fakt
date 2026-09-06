@@ -15,8 +15,8 @@ import 'package:fakt/core/widgets/premium_teaser.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/core/widgets/reveal.dart';
 import 'package:fakt/core/widgets/skeleton.dart';
-import 'package:fakt/features/history/actions/presentation/letter_screen.dart';
-import 'package:fakt/features/history/result/presentation/result_screen.dart';
+import 'package:fakt/features/actions/presentation/letter_screen.dart';
+import 'package:fakt/features/result/presentation/result_screen.dart';
 import 'package:fakt/features/history/data/history_repository.dart';
 import 'package:fakt/features/history/domain/history_logic.dart';
 

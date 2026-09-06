@@ -6,7 +6,7 @@ import 'package:printing/printing.dart';
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/engagement/engagement_service.dart';
 import 'package:fakt/core/usage/usage_service.dart';
-import 'package:fakt/features/actions/extraction/domain/bill.dart';
+import 'package:fakt/features/extraction/domain/bill.dart';
 import 'package:fakt/features/actions/data/letter_repository.dart';
 import 'package:fakt/features/actions/data/letter_templates.dart';
 
