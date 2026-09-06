@@ -1,4 +1,4 @@
-import 'package:fakt/features/price_watch/core/config/supabase_client.dart';
+import 'package:fakt/core/config/supabase_client.dart';
 
 /// Source physique d'une alerte. Le legacy reste explicite pour que ses
 /// écritures n'empruntent jamais la RPC de la table générique.

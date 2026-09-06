@@ -3,16 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:fakt/features/price_watch/core/format/money.dart';
-import 'package:fakt/features/price_watch/core/theme/app_theme.dart';
-import 'package:fakt/features/price_watch/core/theme/bill_category_style.dart';
-import 'package:fakt/features/price_watch/core/widgets/fakt_brand.dart';
-import 'package:fakt/features/price_watch/core/widgets/fakt_ui.dart';
-import 'package:fakt/features/price_watch/core/widgets/glass_pane.dart';
-import 'package:fakt/features/price_watch/core/widgets/premium_teaser.dart';
-import 'package:fakt/features/price_watch/core/widgets/pressable.dart';
-import 'package:fakt/features/price_watch/core/widgets/reveal.dart';
-import 'package:fakt/features/price_watch/core/widgets/skeleton.dart';
+import 'package:fakt/core/format/money.dart';
+import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/theme/bill_category_style.dart';
+import 'package:fakt/core/widgets/fakt_brand.dart';
+import 'package:fakt/core/widgets/fakt_ui.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
+import 'package:fakt/core/widgets/premium_teaser.dart';
+import 'package:fakt/core/widgets/pressable.dart';
+import 'package:fakt/core/widgets/reveal.dart';
+import 'package:fakt/core/widgets/skeleton.dart';
 import 'package:fakt/features/price_watch/data/price_alerts_repository.dart';
 
 /// Onglet Budget (v5) : centre de pilotage des économies.

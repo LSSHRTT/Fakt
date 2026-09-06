@@ -7,11 +7,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'package:fakt/features/result/core/format/money.dart';
-import 'package:fakt/features/result/core/theme/app_theme.dart';
-import 'package:fakt/features/result/core/theme/bill_category_style.dart';
-import 'package:fakt/features/result/core/widgets/fakt_ui.dart';
-import 'package:fakt/features/result/core/price_watch/price_increase.dart';
+import 'package:fakt/core/format/money.dart';
+import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/theme/bill_category_style.dart';
+import 'package:fakt/core/widgets/fakt_ui.dart';
+import 'package:fakt/core/price_watch/price_increase.dart';
 import 'package:fakt/features/result/extraction/domain/bill.dart';
 import 'package:fakt/features/scan/domain/analysis_outcome.dart'
     show SuggestedOffer, OffersFraming;

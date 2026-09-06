@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:fakt/features/auth/core/theme/app_theme.dart';
-import 'package:fakt/features/auth/core/widgets/fakt_brand.dart';
+import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/widgets/fakt_brand.dart';
 import 'package:fakt/features/auth/data/auth_repository.dart';
 
 /// Login fintech utilitaire : dense, lisible, sans décor superflu.

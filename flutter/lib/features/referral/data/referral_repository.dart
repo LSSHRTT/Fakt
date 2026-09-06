@@ -1,5 +1,5 @@
-import 'package:fakt/features/referral/core/config/supabase_client.dart';
-import 'package:fakt/features/referral/core/premium/premium_service.dart';
+import 'package:fakt/core/config/supabase_client.dart';
+import 'package:fakt/core/premium/premium_service.dart';
 
 /// Erreur de parrainage présentable à l'utilisateur.
 class ReferralException implements Exception {

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'package:fakt/features/premium/core/theme/app_theme.dart';
-import 'package:fakt/features/premium/core/widgets/fakt_brand.dart';
-import 'package:fakt/features/premium/core/widgets/fakt_ui.dart';
-import 'package:fakt/features/premium/core/widgets/glass_pane.dart';
-import 'package:fakt/features/premium/core/widgets/pressable.dart';
-import 'package:fakt/features/premium/core/widgets/reveal.dart';
+import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/widgets/fakt_brand.dart';
+import 'package:fakt/core/widgets/fakt_ui.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
+import 'package:fakt/core/widgets/pressable.dart';
+import 'package:fakt/core/widgets/reveal.dart';
 
 /// Écran Premium (paywall v10 — refonte « data-first »).
 ///

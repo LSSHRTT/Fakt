@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:fakt/features/account/core/notifications/notification_prefs.dart';
-import 'package:fakt/features/account/core/notifications/notification_service.dart';
-import 'package:fakt/features/account/core/theme/app_theme.dart';
-import 'package:fakt/features/account/core/widgets/fakt_ui.dart';
+import 'package:fakt/core/notifications/notification_prefs.dart';
+import 'package:fakt/core/notifications/notification_service.dart';
+import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/widgets/fakt_ui.dart';
 
 /// Réglages granulaires des notifications intelligentes.
 /// Le local reste immédiatement fonctionnel ; la synchronisation serveur est

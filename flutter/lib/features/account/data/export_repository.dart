@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:share_plus/share_plus.dart';
 
-import 'package:fakt/features/account/core/config/supabase_client.dart';
+import 'package:fakt/core/config/supabase_client.dart';
 import 'package:fakt/features/account/domain/data_export.dart';
 
 /// Erreur présentable lors de l'export des données.

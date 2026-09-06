@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
-import 'package:fakt/features/referral/core/referral/referral_code.dart';
-import 'package:fakt/features/referral/core/theme/app_theme.dart';
+import 'package:fakt/core/referral/referral_code.dart';
+import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/features/referral/data/referral_repository.dart';
 
 /// Écran Parrainage : partage mon code (+30 j Premium pour mon ami et moi),

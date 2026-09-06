@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-import 'package:fakt/features/home/core/theme/app_theme.dart';
-import 'package:fakt/features/home/core/theme/bill_category_style.dart';
-import 'package:fakt/features/home/core/widgets/fakt_brand.dart';
-import 'package:fakt/features/home/core/widgets/fakt_ui.dart';
-import 'package:fakt/features/home/core/widgets/glass_pane.dart';
-import 'package:fakt/features/home/core/widgets/premium_teaser.dart';
-import 'package:fakt/features/home/core/widgets/pressable.dart';
-import 'package:fakt/features/home/core/widgets/reveal.dart';
-import 'package:fakt/features/home/core/widgets/skeleton.dart';
+import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/theme/bill_category_style.dart';
+import 'package:fakt/core/widgets/fakt_brand.dart';
+import 'package:fakt/core/widgets/fakt_ui.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
+import 'package:fakt/core/widgets/premium_teaser.dart';
+import 'package:fakt/core/widgets/pressable.dart';
+import 'package:fakt/core/widgets/reveal.dart';
+import 'package:fakt/core/widgets/skeleton.dart';
 import 'package:fakt/features/home/data/dashboard_repository.dart';
 import 'package:fakt/features/home/domain/spending_summary.dart';
 

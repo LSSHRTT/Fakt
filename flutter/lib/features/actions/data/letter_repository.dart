@@ -3,7 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart' show PdfGoogleFonts;
 
-import 'package:fakt/features/actions/core/config/supabase_client.dart';
+import 'package:fakt/core/config/supabase_client.dart';
 import 'letter_templates.dart';
 
 /// Génère le PDF de la lettre et enregistre une trace dans generated_letters.

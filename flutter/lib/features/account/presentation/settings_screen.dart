@@ -1,11 +1,11 @@
 ﻿import 'package:flutter/material.dart';
 
-import 'package:fakt/features/account/core/theme/app_theme.dart';
-import 'package:fakt/features/account/core/widgets/fakt_brand.dart';
-import 'package:fakt/features/account/core/widgets/fakt_ui.dart';
-import 'package:fakt/features/account/core/widgets/glass_pane.dart';
-import 'package:fakt/features/account/core/widgets/pressable.dart';
-import 'package:fakt/features/account/core/widgets/reveal.dart';
+import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/widgets/fakt_brand.dart';
+import 'package:fakt/core/widgets/fakt_ui.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
+import 'package:fakt/core/widgets/pressable.dart';
+import 'package:fakt/core/widgets/reveal.dart';
 
 /// Onglet Profil (v10 — refonte « data-first ») : carte membre compacte +
 /// groupes fonctionnels resserrés. Le verre dépoli reste le matériau signature

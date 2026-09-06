@@ -1,4 +1,4 @@
-import 'package:fakt/features/home/core/config/supabase_client.dart';
+import 'package:fakt/core/config/supabase_client.dart';
 import 'package:fakt/features/home/domain/spending_summary.dart';
 
 /// Synthèse pour le tableau de bord d'accueil : total des économies repérées
