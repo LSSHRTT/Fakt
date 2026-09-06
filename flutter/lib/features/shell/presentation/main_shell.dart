@@ -18,16 +18,15 @@ import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/theme_controller.dart';
 import 'package:fakt/core/usage/usage_limits.dart' show kFreeScansPerMonth;
 import 'package:fakt/core/usage/usage_service.dart';
-import 'package:fakt/core/widgets/glass_nav_bar.dart';
-import 'package:fakt/features/shell/account/data/account_repository.dart';
-import 'package:fakt/features/shell/account/data/export_repository.dart';
-import 'package:fakt/features/shell/account/presentation/settings_screen.dart';
-import 'package:fakt/features/shell/history/presentation/history_screen.dart';
-import 'package:fakt/features/shell/home/data/dashboard_repository.dart';
-import 'package:fakt/features/shell/home/presentation/home_screen.dart';
-import 'package:fakt/features/shell/premium/presentation/paywall_screen.dart';
-import 'package:fakt/features/shell/price_watch/data/price_alerts_repository.dart';
-import 'package:fakt/features/shell/price_watch/presentation/budget_screen.dart';
+import 'package:fakt/features/account/data/account_repository.dart';
+import 'package:fakt/features/account/data/export_repository.dart';
+import 'package:fakt/features/account/presentation/settings_screen.dart';
+import 'package:fakt/features/history/presentation/history_screen.dart';
+import 'package:fakt/features/home/data/dashboard_repository.dart';
+import 'package:fakt/features/home/presentation/home_screen.dart';
+import 'package:fakt/features/premium/presentation/paywall_screen.dart';
+import 'package:fakt/features/price_watch/data/price_alerts_repository.dart';
+import 'package:fakt/features/price_watch/presentation/budget_screen.dart';
 
 /// Coque principale : destinations en bas, action Scan au centre.
 /// Tab bar en verre fumé sur canvas sombre, action scan en FAB menthe glow.
@@ -303,7 +302,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: GlassNavBar(
+      bottomNavigationBar: _FaktNavBar(
         selectedIndex: _selectedIndex,
         onTabSelected: _selectTab,
         alertCount: _alertCount,
@@ -480,6 +479,33 @@ class _ScanButtonState extends State<_ScanButton>
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// Navigation bar utilitaire — remplace GlassNavBar supprimé.
+class _FaktNavBar extends StatelessWidget {
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+  const _FaktNavBar({required this.currentIndex, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return BottomNavigationBar(
+      currentIndex: currentIndex,
+      onTap: onTap,
+      type: BottomNavigationBarType.fixed,
+      backgroundColor: theme.colorScheme.surface,
+      selectedItemColor: theme.colorScheme.primary,
+      unselectedItemColor: theme.colorScheme.onSurfaceVariant,
+      items: const [
+        BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Accueil'),
+        BottomNavigationBarItem(icon: Icon(Icons.trending_up_outlined), label: 'Budget'),
+        BottomNavigationBarItem(icon: Icon(Icons.document_scanner_outlined), label: 'Scan'),
+        BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined), label: 'Factures'),
+        BottomNavigationBarItem(icon: Icon(Icons.settings_outlined), label: 'Réglages'),
+      ],
     );
   }
 }
