@@ -163,7 +163,7 @@ class FaktBrandHeader extends StatelessWidget {
                           badge > 9 ? '9+' : '$badge',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Colors.white,
+                            color: const Color(0xFFFDFBF7),
                             fontSize: 9,
                             fontWeight: FontWeight.w900,
                           ),

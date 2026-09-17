@@ -1,5 +1,4 @@
 import 'package:fakt/features/extraction/domain/bill.dart';
-import 'package:fakt/features/extraction/domain/bill.dart';
 
 /// Type de lettre selon le cadre légal (docs/05_lettres_resiliation.md).
 /// `generique` = catégories sans cadre légal de résiliation dédié (eau, banque,

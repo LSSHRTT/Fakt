@@ -3,7 +3,6 @@
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/widgets/fakt_brand.dart';
 import 'package:fakt/core/widgets/fakt_ui.dart';
-import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/core/widgets/reveal.dart';
 
@@ -208,7 +207,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (widget.onThemeModeChanged != null)
                 _SettingsTile(
                   icon: Icons.brightness_6_rounded,
-                  color: AppColors.info,
+                  color: AppColors.warning,
                   title: 'Apparence',
                   subtitle: _themeLabel(_selectedTheme),
                   onTap: () => _selectTheme(context),
@@ -241,10 +240,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       step: const Duration(milliseconds: 40),
     );
 
-    final body = ListView(
-      cacheExtent: 1200,
+    final body = SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-      children: [
+      child: Column(
+        children: [
         ...sections,
         const SizedBox(height: 24),
         Text(
@@ -262,6 +261,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
         const SizedBox(height: 24),
       ],
+      ),
     );
 
     if (widget.embedded) {
@@ -270,7 +270,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SafeArea(
             top: true,
             bottom: false,
-            child: SizedBox.shrink(
+            child: FaktBrandHeader(
               status: 'PROFIL',
               onAction: widget.onNotificationsAction ?? widget.onNotifications,
               actionIcon: Icons.notifications_none_rounded,
@@ -352,8 +352,9 @@ class _SettingsGroup extends StatelessWidget {
             ),
           ),
         ),
-        Container(
+        FaktCard(
           radius: 18,
+          padding: EdgeInsets.zero,
           child: Material(
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(18),
@@ -405,9 +406,9 @@ class _MembershipHeroCard extends StatelessWidget {
     final showStats = scansLeft != null || streak > 0 || loyaltyDays > 0;
     final accent = isPremium ? theme.premium : theme.primary;
 
-    return Container(
+    return FaktCard(
+      tone: isPremium ? FaktCardTone.premium : FaktCardTone.brand,
       radius: 22,
-      accent: accent,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -780,10 +781,9 @@ class _DangerZone extends StatelessWidget {
             ),
           ),
         ),
-        Container(
+        FaktCard(
+          tone: FaktCardTone.danger,
           radius: 18,
-          tint: theme.danger.withValues(alpha: .35),
-          accent: theme.danger,
           padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
           child: _SettingsTile(
             icon: Icons.delete_forever_rounded,

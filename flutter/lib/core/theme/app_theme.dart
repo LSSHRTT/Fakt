@@ -5,71 +5,47 @@ import 'tokens.dart';
 export 'tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Fakt — design system fintech utilitaire.
-/// Palette bleu acier / slate : confiance, lisibilité, densité d'information.
-/// L'accent bleu roi signale l'action primaire ; le vert/rouge restent
-/// réservés aux états financiers (gain/perte, succès/erreur).
-/// MaterialApp propose une vraie palette claire et sombre cohérente ;
-/// `AppColors` reste la source de vérité des valeurs historiques.
+/// Fakt — design system « registre financier » v2 (refonte complète 2026-09-17).
+///
+/// Identité : registre comptable chaleureux. Deux modes cohérents :
+/// - Clair : papier #FAF9F6, surfaces #F5F0E8 / #EDE6DA, texte sépia #2C2418,
+///   accent vert finance #0A8754, or #B08D57 pour Premium.
+/// - Sombre : encre chaude #16130E, surfaces éclaircies, accents lumineux.
+///
+/// Principes : chiffres tabulaires partout, ombres ≤ 0.08 alpha,
+/// rayons 4–14, hairlines, zéro noir/blanc pur, zéro gris froid.
 abstract final class AppColors {
-  // Fond : slate neutre froid, presque sans teinte, pour maximiser le contraste
-  // et la lisibilité des données chiffrées.
-  static const canvas = Color(0xFF0B1120);
-  static const bg = canvas;
-  static const canvasSoft = Color(0xFF0F172A);
-  static const surfaceLow = Color(0xFF131C31);
-  static const surface = Color(0xFF182236);
-  static const surfaceHigh = Color(0xFF1E293B);
-  static const surfaceTop = Color(0xFF273548);
+  // ── Clair (registre) ────────────────────────────────────────────────
+  static const paper = Color(0xFFFAF9F6);
+  static const paper2 = Color(0xFFF5F0E8);
+  static const surfaceAlt = Color(0xFFEDE6DA);
 
-  // Bleu roi (action primaire, liens, focus).
-  static const accent = Color(0xFF2563EB);
-  static const accentMuted = Color(0xFF1D4ED8);
-  static const accent2 = Color(0xFF3B82F6);
-  static const accentSoft = Color(0x332563EB);
+  // ── Accents ─────────────────────────────────────────────────────────
+  static const accent = Color(0xFF0A8754); // vert finance
+  static const accentDeep = Color(0xFF076B43);
+  static const accentSoft = Color(0xFFE8F5EE);
+  static const gold = Color(0xFFB08D57);
+  static const goldDeep = Color(0xFF92740C);
+  static const goldSoft = Color(0xFFFFF7E6);
 
-  // Or/ambre (premium, plan supérieur).
-  static const premium = Color(0xFFF59E0B);
-  static const premiumDeep = Color(0xFFD97706);
+  // ── Sémantique ──────────────────────────────────────────────────────
+  static const success = Color(0xFF0A8754);
+  static const warning = Color(0xFFD97706);
+  static const danger = Color(0xFFDC2626);
 
-  // Sémantique financière stricte.
-  static const success = Color(0xFF10B981);
-  static const info = Color(0xFF38BDF8);
-  static const warning = Color(0xFFFBBF24);
-  static const danger = Color(0xFFEF4444);
+  // ── Sombre (encre chaude) ───────────────────────────────────────────
+  static const ink = Color(0xFF16130E);
+  static const ink2 = Color(0xFF201B14);
+  static const ink3 = Color(0xFF2A2419);
 
-  static const text = Color(0xFFF1F5F9);
-  static const textSoft = Color(0xFFCBD5E1);
-  static const muted = Color(0xFF94A3B8);
-  static const muted2 = Color(0xFF64748B);
-  static const border = Color(0xFF1E293B);
-  static const borderStrong = Color(0xFF334155);
-  static const borderSoft = Color(0xFF162032);
-  static const onAccent = Color(0xFFFFFFFF);
-  static const onPremium = Color(0xFF271605);
-
-  static const brandGradient = LinearGradient(
-    colors: [accent2, accent],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-  static const premiumGradient = LinearGradient(
-    colors: [Color(0xFFFFE08A), premium, premiumDeep],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-  static const ambientGradient = LinearGradient(
-    colors: [canvas, canvasSoft],
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-  );
-  static const hairlineSteel = Color(0xFF334155);
-  // Halo radial discret — ambiance froide, pas d'effet néon.
-  static const aurora = RadialGradient(
-    center: Alignment(0, -0.6),
-    radius: 1.1,
-    colors: [Color(0x1A2563EB), Color(0x00000000)],
-  );
+  // ── Alias de compatibilité (écrans hérités) ─────────────────────────
+  static const canvas = paper;              // fond clair historique
+  static const accent2 = accent;            // ancien bleu clair → vert
+  static const accentMuted = accentDeep;
+  static const premium = gold;
+  static const premiumDeep = goldDeep;
+  static const onPremium = Color(0xFFFDFAF2);
+  static const muted = Color(0xFF8C8172);   // sépia neutre, pas de gris froid
 }
 
 @immutable
@@ -121,7 +97,6 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   final Color premium;
   final Color onPremium;
 
-  /// Tokens structurels — accessibles via `context.faktTheme.space.md`, etc.
   final FaktSpacing space;
   final FaktRadii radii;
   final FaktMotion motion;
@@ -129,50 +104,50 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   @override
   final FaktTypeScale type;
 
-  /// Mode sombre — slate froid + bleu roi fonctionnel.
+  /// Mode sombre — encre chaude + accents lumineux.
   static const dark = FaktTheme(
-    canvas: Color(0xFF0B1120),
-    surfaceLow: Color(0xFF131C31),
-    surface: Color(0xFF182236),
-    surfaceHigh: Color(0xFF1E293B),
-    surfaceTop: Color(0xFF273548),
-    border: Color(0xFF1E293B),
-    borderStrong: Color(0xFF334155),
-    text: Color(0xFFF1F5F9),
-    textSoft: Color(0xFFCBD5E1),
-    muted: Color(0xFF94A3B8),
-    muted2: Color(0xFF64748B),
-    primary: Color(0xFF2563EB),
-    onPrimary: Color(0xFFFFFFFF),
-    success: Color(0xFF10B981),
-    info: Color(0xFF38BDF8),
-    warning: Color(0xFFFBBF24),
-    danger: Color(0xFFEF4444),
-    premium: Color(0xFFF59E0B),
-    onPremium: Color(0xFF271605),
+    canvas: Color(0xFF16130E),
+    surfaceLow: Color(0xFF201B14),
+    surface: Color(0xFF241E15),
+    surfaceHigh: Color(0xFF2A2419),
+    surfaceTop: Color(0xFF322A1D),
+    border: Color(0xFF332B1E),
+    borderStrong: Color(0xFF4A3E29),
+    text: Color(0xFFF5F0E8),
+    textSoft: Color(0xFFD6CCBB),
+    muted: Color(0xFFA2957E),
+    muted2: Color(0xFF6E6350),
+    primary: Color(0xFF4CC38A),
+    onPrimary: Color(0xFF0E2018),
+    success: Color(0xFF4CC38A),
+    info: Color(0xFF7FA8C9),
+    warning: Color(0xFFE0A64B),
+    danger: Color(0xFFE2765D),
+    premium: Color(0xFFD4B36A),
+    onPremium: Color(0xFF241B08),
   );
 
-  /// Mode clair — blanc cassé froid / slate / bleu roi.
+  /// Mode clair — papier chaud, sépia, vert finance.
   static const light = FaktTheme(
-    canvas: Color(0xFFF8FAFC),
-    surfaceLow: Color(0xFFF1F5F9),
-    surface: Color(0xFFFFFFFF),
-    surfaceHigh: Color(0xFFFFFFFF),
-    surfaceTop: Color(0xFFF1F5F9),
-    border: Color(0xFFE2E8F0),
-    borderStrong: Color(0xFFCBD5E1),
-    text: Color(0xFF0F172A),
-    textSoft: Color(0xFF334155),
-    muted: Color(0xFF64748B),
-    muted2: Color(0xFF94A3B8),
-    primary: Color(0xFF2563EB),
-    onPrimary: Color(0xFFFFFFFF),
-    success: Color(0xFF059669),
-    info: Color(0xFF0284C7),
-    warning: Color(0xFFD97706),
-    danger: Color(0xFFDC2626),
-    premium: Color(0xFFB45309),
-    onPremium: Color(0xFFFFFFFF),
+    canvas: AppColors.paper,
+    surfaceLow: AppColors.paper2,
+    surface: Color(0xFFFEFDFB),
+    surfaceHigh: Color(0xFFFCFAF5),
+    surfaceTop: AppColors.surfaceAlt,
+    border: Color(0xFFE5DFD1),
+    borderStrong: Color(0xFFC9BFA9),
+    text: Color(0xFF2C2418),
+    textSoft: Color(0xFF6B5E4F),
+    muted: Color(0xFF8C9BA5),
+    muted2: Color(0xFFA99E8C),
+    primary: AppColors.accent,
+    onPrimary: Color(0xFFFDFBF7),
+    success: AppColors.accent,
+    info: Color(0xFF54708A),
+    warning: AppColors.warning,
+    danger: AppColors.danger,
+    premium: AppColors.gold,
+    onPremium: Color(0xFFFDFAF2),
   );
 
   @override
@@ -266,12 +241,12 @@ extension FaktThemeContext on BuildContext {
 }
 
 abstract final class AppRadius {
-  static const double xs = 6;
-  static const double sm = 8;
-  static const double md = 10;
-  static const double lg = 12;
-  static const double xl = 16;
-  static const double xxl = 20;
+  static const double xs = 4;
+  static const double sm = 6;
+  static const double md = 8;
+  static const double lg = 10;
+  static const double xl = 14;
+  static const double xxl = 18;
   static const double pill = 999;
 }
 
@@ -299,18 +274,30 @@ abstract final class AppMotion {
 }
 
 abstract final class AppShadows {
-  // Ombres discrètes, pas de glow coloré : style tableau de bord professionnel.
+  // Ombres chaudes très discrètes — jamais plus de 0.08 d'alpha effectif.
   static List<BoxShadow> get soft => [
-    BoxShadow(color: Colors.black.withValues(alpha: .25), blurRadius: 16, offset: const Offset(0, 8)),
+    BoxShadow(
+      color: const Color(0xFF2C2418).withValues(alpha: .08),
+      blurRadius: 18,
+      offset: const Offset(0, 6),
+    ),
   ];
   static List<BoxShadow> get subtle => [
-    BoxShadow(color: Colors.black.withValues(alpha: .15), blurRadius: 8, offset: const Offset(0, 2)),
+    BoxShadow(
+      color: const Color(0xFF2C2418).withValues(alpha: .05),
+      blurRadius: 8,
+      offset: const Offset(0, 2),
+    ),
   ];
   static List<BoxShadow> get card => subtle;
 
-  /// Pas de glow en fintech utilitaire — remplacé par un halo neutre discret.
-  static List<BoxShadow> glow(Color color, {double strength = .18}) => [
-    BoxShadow(color: color.withValues(alpha: strength), blurRadius: 12, spreadRadius: -2, offset: const Offset(0, 2)),
+  static List<BoxShadow> glow(Color color, {double strength = .12}) => [
+    BoxShadow(
+      color: color.withValues(alpha: strength),
+      blurRadius: 12,
+      spreadRadius: -2,
+      offset: const Offset(0, 2),
+    ),
   ];
 
   static List<BoxShadow> float(Color color) => soft;
@@ -318,8 +305,6 @@ abstract final class AppShadows {
 
 const double kRadius = AppRadius.lg;
 
-/// Theme par défaut : clair (MaterialApp `theme:`), le sombre passe par
-/// `buildDarkAppTheme()`.
 ThemeData buildAppTheme() => _buildTheme(Brightness.light);
 ThemeData buildDarkAppTheme() => _buildTheme(Brightness.dark);
 ThemeData buildLightAppTheme() => _buildTheme(Brightness.light);
@@ -342,7 +327,7 @@ ThemeData _buildTheme(Brightness brightness) {
   final onPrimary = ref.onPrimary;
   final highlight = dark
       ? Colors.white.withValues(alpha: .04)
-      : Colors.black.withValues(alpha: .04);
+      : const Color(0xFF2C2418).withValues(alpha: .04);
 
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.accent,
@@ -350,14 +335,15 @@ ThemeData _buildTheme(Brightness brightness) {
   ).copyWith(
     primary: primary,
     onPrimary: onPrimary,
-    secondary: dark ? AppColors.accent2 : AppColors.accentMuted,
-    onSecondary: onPrimary,
+    secondary: ref.premium,
+    onSecondary: ref.onPremium,
     tertiary: ref.premium,
     onTertiary: ref.onPremium,
     error: ref.danger,
-    onError: Colors.white,
+    onError: Color(0xFFFDFBF7),
     surface: surface,
     onSurface: text,
+    onSurfaceVariant: textSoft,
     surfaceContainerLowest: canvas,
     surfaceContainerLow: surfaceLow,
     surfaceContainer: surface,
@@ -388,7 +374,7 @@ ThemeData _buildTheme(Brightness brightness) {
     iconTheme: IconThemeData(color: textSoft, size: 20),
     primaryIconTheme: IconThemeData(color: onPrimary, size: 20),
     appBarTheme: AppBarThemeData(
-      backgroundColor: Colors.transparent,
+      backgroundColor: canvas,
       foregroundColor: text,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -414,7 +400,7 @@ ThemeData _buildTheme(Brightness brightness) {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         textStyle: const TextStyle(
           fontSize: 14,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0,
         ),
         shape: RoundedRectangleBorder(
@@ -429,7 +415,7 @@ ThemeData _buildTheme(Brightness brightness) {
         minimumSize: const Size.fromHeight(44),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         side: BorderSide(color: borderStrong, width: 1),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
@@ -439,7 +425,7 @@ ThemeData _buildTheme(Brightness brightness) {
       style: TextButton.styleFrom(
         foregroundColor: primary,
         minimumSize: const Size(36, 36),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.xs),
         ),
@@ -461,7 +447,7 @@ ThemeData _buildTheme(Brightness brightness) {
       labelStyle: TextStyle(color: muted, fontSize: 13),
       floatingLabelStyle: TextStyle(
         color: primary,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         fontSize: 12,
       ),
       prefixIconColor: muted,
@@ -575,7 +561,7 @@ ThemeData _buildTheme(Brightness brightness) {
   );
 }
 
-// Fintech utilitaire : Inter partout (chiffres tabulaires, UI dense).
+// Registre financier : Inter partout (chiffres tabulaires, UI dense).
 // Pas de serif éditorial — la priorité est la lisibilité des données.
 TextTheme _buildTextTheme({
   required Color text,
@@ -589,7 +575,7 @@ TextTheme _buildTextTheme({
       color: text,
       fontSize: 48,
       height: 1.0,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w800,
       letterSpacing: -1.5,
       fontFeatures: const [FontFeature.tabularFigures()],
     ),
@@ -597,7 +583,7 @@ TextTheme _buildTextTheme({
       color: text,
       fontSize: 36,
       height: 1.05,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w800,
       letterSpacing: -1.0,
       fontFeatures: const [FontFeature.tabularFigures()],
     ),
@@ -605,7 +591,7 @@ TextTheme _buildTextTheme({
       color: text,
       fontSize: 28,
       height: 1.1,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w800,
       letterSpacing: -.8,
       fontFeatures: const [FontFeature.tabularFigures()],
     ),
@@ -613,34 +599,34 @@ TextTheme _buildTextTheme({
       color: text,
       fontSize: 22,
       height: 1.15,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       letterSpacing: -.4,
     ),
     headlineSmall: inter.headlineSmall?.copyWith(
       color: text,
       fontSize: 18,
       height: 1.2,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       letterSpacing: -.2,
     ),
     titleLarge: inter.titleLarge?.copyWith(
       color: text,
       fontSize: 16,
       height: 1.25,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       letterSpacing: -.1,
     ),
     titleMedium: inter.titleMedium?.copyWith(
       color: text,
       fontSize: 14,
       height: 1.3,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
     ),
     titleSmall: inter.titleSmall?.copyWith(
       color: textSoft,
       fontSize: 13,
       height: 1.3,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
     ),
     bodyLarge: inter.bodyLarge?.copyWith(
       color: textSoft,
@@ -660,18 +646,18 @@ TextTheme _buildTextTheme({
     labelLarge: inter.labelLarge?.copyWith(
       color: text,
       fontSize: 13,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
     ),
     labelMedium: inter.labelMedium?.copyWith(
       color: muted,
       fontSize: 11,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       letterSpacing: .5,
     ),
     labelSmall: inter.labelSmall?.copyWith(
       color: muted2,
       fontSize: 10,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       letterSpacing: .8,
     ),
   );

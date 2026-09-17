@@ -124,7 +124,7 @@ class _NotificationSettingsScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Container(
+        const FaktNotice(
           title: 'Utile, jamais envahissant',
           message:
               'Le digest serveur remplace les rappels quotidiens et ne part que lorsqu’il résume des données réelles. Les alertes urgentes respectent aussi tes heures silencieuses.',
@@ -320,10 +320,10 @@ class _NotificationSettingsScreenState
           ],
         ),
         const SizedBox(height: 20),
-        const Container(
+        const FaktNotice(
+          icon: Icons.info_outline_rounded,
           message:
               'Les autorisations iOS restent prioritaires. La synchronisation des choix et du token APNs se retente automatiquement à la prochaine ouverture.',
-          icon: Icons.info_outline_rounded,
         ),
       ],
     );

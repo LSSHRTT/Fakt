@@ -10,7 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:fakt/core/format/money.dart';
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
-import 'package:fakt/core/widgets/fakt_ui.dart';
+import 'package:fakt/core/widgets/fakt_brand.dart';
 import 'package:fakt/core/price_watch/price_increase.dart';
 import 'package:fakt/features/extraction/domain/bill.dart';
 import 'package:fakt/features/scan/domain/analysis_outcome.dart'
@@ -101,10 +101,10 @@ class ResultScreen extends StatelessWidget {
           ],
           const SizedBox(height: 20),
           if (!hasComparison || wellPositioned)
-            FilledButton(
+            FilledButton.icon(
               onPressed: onGenerateLetter,
-              icon: Icons.description_outlined,
-              label: 'Générer ma lettre de résiliation',
+              icon: const Icon(Icons.description_outlined),
+              label: const Text('Générer ma lettre de résiliation'),
             ),
         ],
       ),
@@ -158,7 +158,7 @@ class _HeaderSection extends StatelessWidget {
           ),
         ),
         const Chip(
-          label: 'Analyse terminée',
+          label: Text('Analyse terminée'),
           avatar: Icon(Icons.check_rounded, size: 14),
           backgroundColor: AppColors.accent,
         ),
@@ -346,9 +346,9 @@ class _NextStepCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const FaktIconBadge(
+            const FaktGlyphBadge(
+              size: 38,
               icon: Icons.route_rounded,
-              color: AppColors.accent,
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -366,7 +366,7 @@ class _NextStepCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Chip(
-                    label: '≈ ${eur(savings / 12)} récupérés chaque mois',
+                    label: Text('≈ ${eur(savings / 12)} récupérés chaque mois'),
                     avatar: const Icon(Icons.trending_down_rounded, size: 14),
                     backgroundColor: AppColors.accent,
                   ),
@@ -463,10 +463,10 @@ class _ResultActionDock extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              FilledButton(
+              FilledButton.icon(
                 onPressed: onChangeProvider,
-                icon: Icons.swap_horiz_rounded,
-                label: 'Changer et économiser ~${eur(savings)}/an',
+                icon: const Icon(Icons.swap_horiz_rounded),
+                label: Text('Changer et économiser ~${eur(savings)}/an'),
               ),
               TextButton.icon(
                 onPressed: onGenerateLetter,
@@ -557,12 +557,35 @@ class _SavingsHero extends StatelessWidget {
                 ),
           ),
         ] else ...[
-          FaktHeroNumber(
-            value: '${savings.round()}',
-            unit: '€',
-            suffix: '/an',
-            size: 124,
-            color: resolvedAccent,
+          Text.rich(
+            TextSpan(
+              text: '${savings.round()}',
+              style: TextStyle(
+                fontSize: 124,
+                fontWeight: FontWeight.w800,
+                color: resolvedAccent,
+                height: 1,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+              children: [
+                TextSpan(
+                  text: '€',
+                  style: TextStyle(
+                    fontSize: 124 * 0.5,
+                    fontWeight: FontWeight.w800,
+                    color: resolvedAccent,
+                  ),
+                ),
+                TextSpan(
+                  text: ' /an',
+                  style: TextStyle(
+                    fontSize: 124 * 0.22,
+                    fontWeight: FontWeight.w700,
+                    color: resolvedAccent,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           Text(
@@ -878,10 +901,19 @@ class _OfferRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          FaktIconBadge(
-            icon: Icons.storefront_rounded,
-            color: offer.highlight ? accent : AppColors.accent2,
-            size: 42,
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              color: (offer.highlight ? accent : AppColors.gold)
+                  .withValues(alpha: 0.14),
+            ),
+            child: Icon(
+              Icons.storefront_rounded,
+              size: 22,
+              color: offer.highlight ? accent : AppColors.gold,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

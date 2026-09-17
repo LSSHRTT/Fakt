@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
-import 'fakt_ui.dart';
 
 /// Écran d'erreur / hors-ligne.
 ///

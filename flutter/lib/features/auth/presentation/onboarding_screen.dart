@@ -48,7 +48,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final fakt = theme.extension<FaktTheme>()!;
+    final fakt = context.faktTheme;
 
     return Scaffold(
       backgroundColor: fakt.canvas,

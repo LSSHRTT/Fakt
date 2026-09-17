@@ -29,7 +29,7 @@ dependencies:
   shared_preferences: ^2.3.2 # persistance des compteurs d'engagement/rétention (pop-ups)
   in_app_review: ^2.0.9 # demande de note App Store/Play au bon moment (rétention)
   in_app_purchase: ^3.2.0 # abonnement Premium (achats intégrés App Store / Play)
-  in_app_purchase_storekit: ^0.4.10 # accès direct iOS : forcer StoreKit 1 (reçu compatible verifyReceipt)
+  in_app_purchase_storekit: ^0.4.8+1 # accès direct iOS : forcer StoreKit 1 (reçu compatible verifyReceipt)
   flutter_local_notifications: ^17.2.3 # alertes hausse de prix + rappel de surveillance
   timezone: ^0.9.4 # base de fuseaux requise par zonedSchedule (planification)
   google_fonts: ^6.2.1 # typo premium (Fraunces display + Inter UI) — design system v2

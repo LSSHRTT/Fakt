@@ -13,7 +13,6 @@ import 'package:fakt/core/engagement/engagement_service.dart';
 import 'package:fakt/core/notifications/notification_service.dart';
 import 'package:fakt/core/notifications/notification_prefs.dart';
 import 'package:fakt/core/price_watch/price_increase.dart';
-import 'package:fakt/core/widgets/fakt_brand.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/features/actions/presentation/letter_screen.dart';
 import 'package:fakt/features/extraction/domain/bill.dart';
@@ -520,7 +519,7 @@ class _ScanScreenState extends State<ScanScreen> {
                 label: const Text('Réessayer autrement'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _FintechColors.accent,
-                  foregroundColor: Colors.white,
+                  foregroundColor: const Color(0xFFFDFBF7),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -730,7 +729,7 @@ class _FintechStepper extends StatelessWidget {
                 child: Text(
                   '${i + 1}',
                   style: TextStyle(
-                    color: i <= current ? Colors.white : _FintechColors.textMuted,
+                    color: i <= current ? const Color(0xFFFDFBF7) : _FintechColors.textMuted,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),

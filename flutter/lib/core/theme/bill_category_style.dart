@@ -13,7 +13,7 @@ class BillCategoryStyle {
 
   factory BillCategoryStyle.fromKey(String? key) =>
       _byKey[key] ??
-      const BillCategoryStyle('Autre', Icons.receipt_long, Color(0xFF94A3B8));
+      const BillCategoryStyle('Autre', Icons.receipt_long, Color(0xFF8C8172));
 
   factory BillCategoryStyle.of(BillCategory category) =>
       BillCategoryStyle.fromKey(category.name);
@@ -103,7 +103,7 @@ class BillCategoryStyle {
     'autre': BillCategoryStyle(
       'Autre',
       Icons.receipt_long_rounded,
-      Color(0xFF94A3B8),
+      Color(0xFF8C8172),
     ),
   };
 

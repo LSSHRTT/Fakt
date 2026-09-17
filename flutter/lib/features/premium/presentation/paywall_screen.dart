@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
-import 'package:fakt/core/widgets/fakt_brand.dart';
-import 'package:fakt/core/widgets/fakt_ui.dart';
-import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/widgets/pressable.dart';
-import 'package:fakt/core/widgets/reveal.dart';
 
 /// Écran Premium (paywall v10 — refonte « data-first »).
 ///
@@ -178,10 +174,10 @@ class _PaywallScreenState extends State<PaywallScreen>
     if (widget.embedded) {
       return Column(
         children: [
-          SafeArea(
+          const SafeArea(
             top: true,
             bottom: false,
-            child: SizedBox.shrink(status: 'PREMIUM'),
+            child: SizedBox.shrink(),
           ),
           Expanded(child: body),
         ],
@@ -214,39 +210,76 @@ class _HeroSection extends StatelessWidget {
         ? 'MyFakt a trouvé ce potentiel réel. Premium surveille ensuite chaque contrat pour t’aider à le conserver.'
         : 'Scans, alertes, historique et décisions réunis dans un seul système de vigilance.';
 
-    return FaktHero(
-      eyebrow: 'MyFakt Premium',
-      title: title,
-      subtitle: subtitle,
-      icon: Icons.auto_awesome_rounded,
-      tone: null,
-      showVisual: false,
-      trailing: const SizedBox.shrink(
-        size: 64,
-        icon: Icons.workspace_premium_rounded,
-      ),
-      footer: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          const Chip(
-            label: '7 jours offerts',
-            avatar: Icon(Icons.bolt_rounded, size: 14),
-            backgroundColor: AppColors.premium,
+    final theme = context.faktTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'MyFakt Premium',
+          style: TextStyle(
+            color: theme.premium,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: .7,
           ),
-          const Chip(
-            label: 'Annulation libre',
-            avatar: Icon(Icons.check_circle_outline_rounded, size: 14),
-            backgroundColor: AppColors.accent,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          title,
+          style: TextStyle(
+            color: theme.text,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            height: 1.2,
           ),
-          if (hasSavings)
-            const Chip(
-              label: 'Potentiel vérifié',
-              avatar: Icon(Icons.verified_outlined, size: 14),
-              backgroundColor: AppColors.success,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          subtitle,
+          style: TextStyle(
+            color: theme.muted,
+            fontSize: 13,
+            height: 1.45,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: theme.premium.withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          child: Icon(
+            Icons.workspace_premium_rounded,
+            color: theme.premium,
+            size: 30,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Chip(
+              label: const Text('7 jours offerts'),
+              avatar: const Icon(Icons.bolt_rounded, size: 14),
+              backgroundColor: AppColors.premium,
             ),
-        ],
-      ),
+            Chip(
+              label: const Text('Annulation libre'),
+              avatar: const Icon(Icons.check_circle_outline_rounded, size: 14),
+              backgroundColor: AppColors.accent,
+            ),
+            if (hasSavings)
+              Chip(
+                label: const Text('Potentiel vérifié'),
+                avatar: const Icon(Icons.verified_outlined, size: 14),
+                backgroundColor: AppColors.success,
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -256,6 +289,7 @@ class _ComparisonSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -265,7 +299,10 @@ class _ComparisonSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Container(
-          radius: 18,
+          decoration: BoxDecoration(
+            color: theme.surfaceLow.withValues(alpha: .6),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: const _ComparisonTable(),
@@ -604,9 +641,12 @@ class _RoiSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     return Container(
-      radius: 16,
-      accent: theme.primary,
       padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.surfaceLow.withValues(alpha: .6),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: theme.primary.withValues(alpha: .35)),
+      ),
       child: Row(
         children: [
           Icon(Icons.verified_outlined, color: theme.primary, size: 20),
@@ -657,11 +697,16 @@ class _CtaSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FilledButton(
-          onPressed: onSubscribe,
-          loading: busy,
-          icon: Icons.auto_awesome_rounded,
-          label: 'Essai gratuit de 7 jours',
+        FilledButton.icon(
+          onPressed: busy ? null : onSubscribe,
+          icon: busy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.auto_awesome_rounded),
+          label: const Text('Essai gratuit de 7 jours'),
         ),
         const SizedBox(height: 10),
         Text(

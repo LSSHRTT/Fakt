@@ -7,9 +7,6 @@ import 'package:fakt/core/format/money.dart';
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/core/widgets/fakt_brand.dart';
-import 'package:fakt/core/widgets/fakt_ui.dart';
-import 'package:fakt/core/widgets/glass_pane.dart';
-import 'package:fakt/core/widgets/premium_teaser.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/core/widgets/reveal.dart';
 import 'package:fakt/core/widgets/skeleton.dart';
@@ -79,7 +76,9 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
 
   Future<void> _refresh() async {
     final future = _load();
-    setState(() => _future = future);
+    setState(() {
+      _future = future;
+    });
     await future;
   }
 
@@ -190,7 +189,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
         bottom: false,
         child: Column(
           children: [
-            SizedBox.shrink(
+            FaktBrandHeader(
               status: 'BUDGET',
               onAction: () => context.push('/notifications'),
               actionIcon: Icons.notifications_none_rounded,
@@ -247,18 +246,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
     if (widget.isPremium || onGoPremium == null) return null;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.sm),
-      child: PremiumTeaserCard(
-        headline: 'La surveillance passe en automatique',
-        subtitle:
-            'En gratuit, Fakt compare quand tu scannes. Premium veille '
-            'en continu et te prévient à chaque hausse.',
-        benefits: const [
-          'Alertes à chaque hausse de prix',
-          'Scans et lettres illimités',
-          'Historique re-consultable à volonté',
-        ],
-        onTap: onGoPremium,
-      ),
+      child: _PremiumTeaser(onGoPremium: onGoPremium),
     );
   }
 
@@ -316,7 +304,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
           ),
         if (data.usedLegacyFeed) ...[
           const SizedBox(height: AppSpace.md),
-          const Container(
+          _InfoNotice(
             title: 'Mode de compatibilité',
             message:
                 'Le nouveau centre n’est pas encore disponible côté serveur. '
@@ -325,7 +313,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
         ],
         if (data.alertFeedFailed) ...[
           const SizedBox(height: AppSpace.md),
-          Container(
+          _InfoNotice(
             title: 'Alertes temporairement indisponibles',
             message:
                 'Les autres vues restent utilisables. Tire vers le bas pour réessayer.',
@@ -458,21 +446,22 @@ class _BudgetHero extends StatelessWidget {
     final confirmed = _eurTotal(overview.savings.confirmedByCurrency);
 
     return Container(
-      radius: 26,
-      accent: theme.success,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: theme.border),
+      ),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                FaktIconBadge(
+                FaktGlyphBadge(
+                  size: 36,
                   icon: embedded
                       ? Icons.account_balance_wallet_outlined
                       : Icons.notifications_active_outlined,
-                  color: theme.success,
-                  size: 36,
                 ),
                 const SizedBox(width: AppSpace.md),
                 Expanded(
@@ -529,7 +518,6 @@ class _BudgetHero extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -547,31 +535,53 @@ class _CountUpHero extends StatelessWidget {
   final Color color;
   final String? suffix;
 
+  Widget _number(String v, double size, Color color, String? suffix) {
+    return Text.rich(
+      TextSpan(
+        text: v,
+        style: TextStyle(
+          fontSize: size,
+          fontWeight: FontWeight.w800,
+          color: color,
+          height: 1,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+        children: [
+          TextSpan(
+            text: '€',
+            style: TextStyle(
+              fontSize: size * 0.5,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+          if (suffix != null)
+            TextSpan(
+              text: suffix,
+              style: TextStyle(
+                fontSize: size * 0.22,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     if (reduceMotion) {
-      return FaktHeroNumber(
-        value: '$value',
-        unit: '€',
-        suffix: suffix,
-        size: size,
-        color: color,
-      );
+      return _number('$value', size, color, suffix);
     }
     return RepaintBoundary(
       child: TweenAnimationBuilder<int>(
         tween: IntTween(begin: 0, end: value),
         duration: const Duration(milliseconds: 650),
         curve: Curves.easeOutCubic,
-        builder: (context, v, _) => FaktHeroNumber(
-          value: '$v',
-          unit: '€',
-          suffix: suffix,
-          size: size,
-          color: color,
-        ),
+        builder: (context, v, _) => _number('$v', size, color, suffix),
       ),
     );
   }
@@ -612,10 +622,10 @@ class _HeroChip extends StatelessWidget {
               children: [
                 Text(
                   value,
-                  color: theme.text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
+                    color: theme.text,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -759,13 +769,13 @@ class _AlertCard extends StatelessWidget {
         onTap: onOpen,
         borderRadius: BorderRadius.circular(theme.radii.lg),
         child: Card(
-          padding: const EdgeInsets.all(14),
-          child: Row(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              FaktIconBadge(
+              FaktGlyphBadge(
                 icon: _alertIcon(alert.type),
-                color: color,
                 size: 40,
               ),
               const SizedBox(width: 12),
@@ -792,6 +802,7 @@ class _AlertCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -868,11 +879,10 @@ class _AlertDeltaRow extends StatelessWidget {
               Text(
                 '${alert.deltaMonthly >= 0 ? '+' : ''}'
                 '${eurosSmart(alert.deltaMonthly)}/mois',
-                color: deltaColor,
                 style: Theme.of(context)
                     .textTheme
                     .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w900),
+                    ?.copyWith(fontWeight: FontWeight.w900, color: deltaColor),
               ),
             ],
           ),
@@ -934,15 +944,14 @@ class _AlertMetaRow extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Chip(
-                label: Text(
-                  label: _alertTypeLabel(type),
-                  color: color,
-                  compact: true,
-                ),
+                label: Text(_alertTypeLabel(type)),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: color.withValues(alpha: .10),
+                side: BorderSide(color: color.withValues(alpha: .32)),
               ),
               if (date != null)
                 Text(
-                  _formatDate(context, date),
+                  _formatDate(context, date ?? DateTime.now()),
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall
@@ -1047,12 +1056,11 @@ class _FinancialSections extends StatelessWidget {
         ),
         if (overview.isPartiallyUnavailable) ...[
           const SizedBox(height: AppSpace.md),
-          const Container(
+          _InfoNotice(
             title: 'Données partielles',
             message:
                 'Une source est indisponible ou pas encore déployée. '
                 'Seules les données récupérées sont affichées.',
-            tone: null,
           ),
         ],
         const SizedBox(height: AppSpace.xl),
@@ -1114,7 +1122,6 @@ class _DeadlinesSection extends StatelessWidget {
           )
         else
           Card(
-            padding: EdgeInsets.zero,
             child: Column(
               children: [
                 for (var i = 0; i < visible.length; i++) ...[
@@ -1179,10 +1186,13 @@ class _DeadlineRow extends StatelessWidget {
                       ),
                     ),
                     Chip(
-                      label: Text(
-                        label: timing,
-                        color: overdue ? theme.warning : theme.success,
-                        compact: true,
+                      label: Text(timing),
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: (overdue ? theme.warning : theme.success)
+                          .withValues(alpha: .10),
+                      side: BorderSide(
+                        color: (overdue ? theme.warning : theme.success)
+                            .withValues(alpha: .32),
                       ),
                     ),
                   ],
@@ -1274,8 +1284,9 @@ class _SavingsJourneyCard extends StatelessWidget {
     ];
 
     return Card(
-      padding: const EdgeInsets.all(14),
-      child: Column(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -1332,6 +1343,7 @@ class _SavingsJourneyCard extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -1364,35 +1376,37 @@ class _SavingsTotalsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     return Card(
-      padding: const EdgeInsets.all(16),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: _SavingsColumn(
-                icon: Icons.lightbulb_outline_rounded,
-                title: 'Estimées',
-                color: theme.success,
-                totals: summary.estimatedByCurrency,
-                count: summary.estimatedCount,
-                available: estimatesAvailable,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _SavingsColumn(
+                  icon: Icons.lightbulb_outline_rounded,
+                  title: 'Estimées',
+                  color: theme.success,
+                  totals: summary.estimatedByCurrency,
+                  count: summary.estimatedCount,
+                  available: estimatesAvailable,
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpace.md),
-            Container(width: 1, color: theme.border),
-            const SizedBox(width: AppSpace.md),
-            Expanded(
-              child: _SavingsColumn(
-                icon: Icons.verified_outlined,
-                title: 'Confirmées',
-                color: theme.primary,
-                totals: summary.confirmedByCurrency,
-                count: summary.confirmedCount,
-                available: confirmedAvailable,
+              const SizedBox(width: AppSpace.md),
+              Container(width: 1, color: theme.border),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: _SavingsColumn(
+                  icon: Icons.verified_outlined,
+                  title: 'Confirmées',
+                  color: theme.primary,
+                  totals: summary.confirmedByCurrency,
+                  count: summary.confirmedCount,
+                  available: confirmedAvailable,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1455,9 +1469,9 @@ class _SavingsColumn extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
                 _amount(total.value, total.key),
-                color: color,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w900,
+                      color: color,
                     ),
               ),
             ),
@@ -1493,14 +1507,13 @@ class _PriceTrendsSection extends StatelessWidget {
         if (!billsAvailable || !marketAvailable)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpace.sm),
-            child: Container(
-              message:
-                  [
-                    if (!billsAvailable) 'factures',
-                    if (!marketAvailable) 'historique marché',
-                  ].join(' et ') +
-                  ' indisponible${!billsAvailable && !marketAvailable ? 's' : ''}.',
-              tone: null,
+            child: Text(
+              [
+                if (!billsAvailable) 'factures',
+                if (!marketAvailable) 'historique marché',
+              ].join(' et ') +
+              ' indisponible${!billsAvailable && !marketAvailable ? 's' : ''}.',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
         if (visible.isEmpty)
@@ -1539,8 +1552,9 @@ class _PriceTrendCard extends StatelessWidget {
             : (delta < 0 ? theme.success : theme.textSoft);
 
     return Card(
-      padding: const EdgeInsets.all(12),
-      child: Row(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
         children: [
           style.avatar(size: 38),
           const SizedBox(width: 12),
@@ -1633,10 +1647,10 @@ class _PriceTrendCard extends StatelessWidget {
                 Text(
                   '${delta! >= 0 ? '+' : ''}'
                   '${_amount(delta, trend.currency, precise: true)}',
-                  color: deltaColor,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 14,
+                    color: deltaColor,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -1650,6 +1664,7 @@ class _PriceTrendCard extends StatelessWidget {
               ],
             ),
         ],
+      ),
       ),
     );
   }
@@ -1850,7 +1865,13 @@ class _SectionHeader extends StatelessWidget {
   final String? eyebrow;
   final String title;
   final String? subtitle;
-  const _SectionHeader({this.eyebrow, required this.title, this.subtitle});
+  final Widget? trailing;
+  const _SectionHeader({
+    this.eyebrow,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+  });
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1867,6 +1888,88 @@ class _SectionHeader extends StatelessWidget {
             Padding(padding: const EdgeInsets.only(top: 4),
               child: Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Teaser Premium sobre — remplace PremiumTeaserCard supprimé.
+class _PremiumTeaser extends StatelessWidget {
+  const _PremiumTeaser({required this.onGoPremium});
+  final VoidCallback onGoPremium;
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Card(
+      child: InkWell(
+        onTap: onGoPremium,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const FaktGlyphBadge(
+                      size: 30, icon: Icons.workspace_premium_rounded),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'La surveillance passe en automatique',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'En gratuit, Fakt compare quand tu scannes. Premium veille '
+                'en continu et te prévient à chaque hausse.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Alertes à chaque hausse · scans et lettres illimités',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelSmall
+                    ?.copyWith(color: theme.primary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Notice d'information sobre — remplace FaktNotice supprimé.
+class _InfoNotice extends StatelessWidget {
+  const _InfoNotice({required this.title, required this.message, this.action});
+  final String title;
+  final String message;
+  final Widget? action;
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: theme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 4),
+          Text(message, style: Theme.of(context).textTheme.bodySmall),
+          if (action != null) ...[const SizedBox(height: 8), action!],
         ],
       ),
     );

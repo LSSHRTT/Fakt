@@ -65,7 +65,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         if (!mounted) return;
         final info = await PackageInfo.fromPlatform();
         if (mounted) {
-          setState(() => _appVersion = 'v${info.version} (${info.buildNumber})');
+          setState(
+            () => _appVersion = 'v${info.version} (${info.buildNumber})',
+          );
         }
       } catch (_) {
         // Non bloquant : libellé de version optionnel.
@@ -105,13 +107,17 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     billing.onPremiumGranted = () {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Bienvenue dans Premium ! 🎉 Tout est débloqué.')),
+        const SnackBar(
+          content: Text('Bienvenue dans Premium ! 🎉 Tout est débloqué.'),
+        ),
       );
       _load();
     };
     billing.onError = (message) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     };
     billing.start();
   }
@@ -129,10 +135,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         const Duration(seconds: 20),
         onTimeout: () => throw TimeoutException('dashboard tardif'),
       );
-      if (mounted) setState(() {
-        _summary = summary;
-        _summaryFailed = false;
-      });
+      if (mounted) {
+        setState(() {
+          _summary = summary;
+          _summaryFailed = false;
+        });
+      }
     } catch (e) {
       // Ne laisse plus l'accueil sur un squelette infini : flag d'erreur
       // explicite + motif conservé pour la carte Réessayer.
@@ -251,38 +259,38 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   List<Widget> _tabs() => [
-        HomeScreen(
-          embedded: true,
-          onScan: () {
-            _openScan();
-          },
-          onGoPremium: () {
-            _openPremium();
-          },
-          isPremium: _isPremium,
-          scansLeft: _scansLeft,
-          loyaltyDays: _loyaltyDays,
-          onRefresh: _load,
-          loadFailed: _summaryFailed && _summary == null,
-          loadError: _summaryError,
-          appVersion: _appVersion,
-          onAlerts: () {
-            _selectTab(1);
-          },
-          alertCount: _alertCount,
-          streak: _streak,
-          onShare: _shareSavings,
-        ),
-        BudgetScreen(
-          alertCount: _alertCount,
-          isPremium: _isPremium,
-          onGoPremium: () {
-            _openPremium();
-          },
-        ),
-        const HistoryScreen(),
-        _settingsScreen(embedded: true),
-      ];
+    HomeScreen(
+      embedded: true,
+      onScan: () {
+        _openScan();
+      },
+      onGoPremium: () {
+        _openPremium();
+      },
+      isPremium: _isPremium,
+      scansLeft: _scansLeft,
+      loyaltyDays: _loyaltyDays,
+      onRefresh: _load,
+      loadFailed: _summaryFailed && _summary == null,
+      loadError: _summaryError,
+      appVersion: _appVersion,
+      onAlerts: () {
+        _selectTab(1);
+      },
+      alertCount: _alertCount,
+      streak: _streak,
+      onShare: _shareSavings,
+    ),
+    BudgetScreen(
+      alertCount: _alertCount,
+      isPremium: _isPremium,
+      onGoPremium: () {
+        _openPremium();
+      },
+    ),
+    const HistoryScreen(),
+    _settingsScreen(embedded: true),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -303,17 +311,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: _FaktNavBar(
-        selectedIndex: _selectedIndex,
-        onTabSelected: _selectTab,
-        alertCount: _alertCount,
-        notchWidth: compact ? 92 : 108,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            _openScan();
-          },
-          child: SizedBox(width: compact ? 92 : 108, height: 72),
-        ),
+        currentIndex: _selectedIndex,
+        onTap: _selectTab,
       ),
     );
   }
@@ -390,8 +389,9 @@ class _ScanButtonState extends State<_ScanButton>
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final enterDuration =
-        reduceMotion ? Duration.zero : const Duration(milliseconds: 480);
+    final enterDuration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 480);
     return Semantics(
       button: true,
       label: 'Scanner une facture',
@@ -417,15 +417,16 @@ class _ScanButtonState extends State<_ScanButton>
                     height: 56,
                     margin: const EdgeInsets.only(top: 4),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [Color(0xFF2563EB)]),
+                      gradient: LinearGradient(colors: [Color(0xFF0A8754)]),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: .35),
+                        color: const Color(0xFFFDFBF7).withValues(alpha: .35),
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: theme.primary
-                              .withValues(alpha: .4 + .12 * pulse),
+                          color: theme.primary.withValues(
+                            alpha: .4 + .12 * pulse,
+                          ),
                           blurRadius: 24,
                           offset: const Offset(0, 8),
                         ),
@@ -441,8 +442,7 @@ class _ScanButtonState extends State<_ScanButton>
                       child: InkWell(
                         onTap: widget.onPressed,
                         borderRadius: BorderRadius.circular(999),
-                        splashColor:
-                            theme.onPrimary.withValues(alpha: .12),
+                        splashColor: theme.onPrimary.withValues(alpha: .12),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           child: Row(
@@ -457,9 +457,7 @@ class _ScanButtonState extends State<_ScanButton>
                               const SizedBox(width: 8),
                               Text(
                                 'Scan',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
+                                style: Theme.of(context).textTheme.titleMedium
                                     ?.copyWith(
                                       color: theme.onPrimary,
                                       fontWeight: FontWeight.w900,
@@ -483,29 +481,75 @@ class _ScanButtonState extends State<_ScanButton>
   }
 }
 
-
-/// Navigation bar utilitaire — remplace GlassNavBar supprimé.
+/// Barre de navigation basse — dense, utilitaire, sans effet décoratif.
+/// Surface pleine + hairline supérieure ; l'état actif utilise l'icône
+/// remplie et la couleur primaire, l'inactif reste en outline discret.
 class _FaktNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
   const _FaktNavBar({required this.currentIndex, required this.onTap});
+
+  static const _items = [
+    (Icons.home_outlined, Icons.home_rounded, 'Accueil'),
+    (Icons.trending_up_outlined, Icons.trending_up_rounded, 'Budget'),
+    (Icons.document_scanner_outlined, Icons.document_scanner_rounded, 'Scan'),
+    (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Factures'),
+    (Icons.settings_outlined, Icons.settings_rounded, 'Réglages'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return BottomNavigationBar(
-      currentIndex: currentIndex,
-      onTap: onTap,
-      type: BottomNavigationBarType.fixed,
-      backgroundColor: theme.colorScheme.surface,
-      selectedItemColor: theme.colorScheme.primary,
-      unselectedItemColor: theme.colorScheme.onSurfaceVariant,
-      items: const [
-        BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Accueil'),
-        BottomNavigationBarItem(icon: Icon(Icons.trending_up_outlined), label: 'Budget'),
-        BottomNavigationBarItem(icon: Icon(Icons.document_scanner_outlined), label: 'Scan'),
-        BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined), label: 'Factures'),
-        BottomNavigationBarItem(icon: Icon(Icons.settings_outlined), label: 'Réglages'),
-      ],
+    final cs = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cs.surface,
+        border: Border(
+          top: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.6)),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 62,
+          child: Row(
+            children: [
+              for (var i = 0; i < _items.length; i++)
+                Expanded(
+                  child: InkResponse(
+                    onTap: () => onTap(i),
+                    radius: 36,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          i == currentIndex ? _items[i].$2 : _items[i].$1,
+                          size: 24,
+                          color: i == currentIndex
+                              ? cs.primary
+                              : cs.onSurfaceVariant,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _items[i].$3,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                fontSize: 10.5,
+                                fontWeight: i == currentIndex
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: i == currentIndex
+                                    ? cs.primary
+                                    : cs.onSurfaceVariant,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

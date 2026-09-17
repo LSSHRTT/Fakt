@@ -383,7 +383,7 @@ class _CategoryField extends StatelessWidget {
             style: TextStyle(color: t.muted, fontSize: 11.5, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         DropdownButtonFormField<BillCategory>(
-          value: value,
+          initialValue: value,
           isExpanded: true,
           dropdownColor: t.surfaceHigh,
           icon: Icon(Icons.keyboard_arrow_down_rounded, color: t.muted),

@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/core/widgets/fakt_brand.dart';
-import 'package:fakt/core/widgets/fakt_ui.dart';
-import 'package:fakt/core/widgets/glass_pane.dart';
-import 'package:fakt/core/widgets/premium_teaser.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/core/widgets/reveal.dart';
 import 'package:fakt/core/widgets/skeleton.dart';
@@ -99,7 +95,7 @@ class HomeScreen extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: onRefresh ?? () async {},
       color: _kPrimary,
-      backgroundColor: Colors.white,
+      backgroundColor: _kSurface,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(16, 12, 16, embedded ? 120 : 32),
@@ -196,11 +192,11 @@ BillCategoryStyle _spendingStyle(String key) => BillCategoryStyle.fromKey(
 
 const _kPrimary = Color(0xFF0A8754); // vert finance
 const _kPrimarySoft = Color(0xFFE8F5EE);
-const _kText = Color(0xFF1B2A33);
-const _kTextSoft = Color(0xFF4A5D68);
-const _kMuted = Color(0xFF8C9BA5);
-const _kBorder = Color(0xFFE2E8EC);
-const _kSurface = Color(0xFFF7F9FA);
+const _kText = Color(0xFF2C2418);
+const _kTextSoft = Color(0xFF6B5E4F);
+const _kMuted = Color(0xFF8C8172);
+const _kBorder = Color(0xFFE5DFD1);
+const _kSurface = Color(0xFFF5F0E8);
 const _kWarning = Color(0xFFD97706);
 const _kDanger = Color(0xFFDC2626);
 
@@ -220,7 +216,7 @@ class _UtilHeader extends StatelessWidget {
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: _kSurface,
         border: Border(bottom: BorderSide(color: _kBorder)),
       ),
       child: Row(
@@ -279,7 +275,7 @@ class _UtilKpiCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _kSurface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: _kBorder),
       ),
@@ -327,7 +323,7 @@ class _UtilKpiCard extends StatelessWidget {
                 label: const Text('Scanner'),
                 style: FilledButton.styleFrom(
                   backgroundColor: _kPrimary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: _kSurface,
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                   textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -405,7 +401,7 @@ class _UtilMetricTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _kSurface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: _kBorder),
       ),
@@ -487,7 +483,7 @@ class _UtilActionChip extends StatelessWidget {
         child: Container(
           height: 44,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: _kSurface,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: _kBorder),
           ),
@@ -562,7 +558,6 @@ class _UtilSpendingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final annualText = annual >= 1000
         ? '${(annual / 1000).toStringAsFixed(1)} k€'
         : '${annual.toStringAsFixed(0)} €';
@@ -570,7 +565,7 @@ class _UtilSpendingRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _kSurface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: _kBorder),
       ),
@@ -719,7 +714,7 @@ class _UtilHeroSkeleton extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _kSurface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: _kBorder),
       ),
@@ -754,7 +749,7 @@ class _UtilErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _kSurface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: _kBorder),
       ),
@@ -792,7 +787,7 @@ class _UtilErrorCard extends StatelessWidget {
               label: const Text('Réessayer'),
               style: FilledButton.styleFrom(
                 backgroundColor: _kPrimary,
-                foregroundColor: Colors.white,
+                foregroundColor: _kSurface,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 textStyle: const TextStyle(fontWeight: FontWeight.w700),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -824,7 +819,7 @@ class _UtilScanFab extends StatelessWidget {
         label: const Text('Scan'),
         style: FilledButton.styleFrom(
           backgroundColor: _kPrimary,
-          foregroundColor: Colors.white,
+          foregroundColor: _kSurface,
           minimumSize: const Size(100, 52),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

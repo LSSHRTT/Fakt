@@ -10,8 +10,6 @@ import 'package:fakt/core/premium/premium_service.dart';
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/core/widgets/fakt_brand.dart';
-import 'package:fakt/core/widgets/fakt_ui.dart';
-import 'package:fakt/core/widgets/premium_teaser.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/core/widgets/reveal.dart';
 import 'package:fakt/core/widgets/skeleton.dart';
@@ -47,8 +45,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
   BillSort _sort = BillSort.dateDesc;
   bool? _isPremium;
   bool _entrancePlayed = false;
-
-  static const _entranceCardCount = 8;
 
   @override
   void initState() {
@@ -189,9 +185,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            FilledButton(
-              label: 'Découvrir Premium',
-              icon: Icons.auto_awesome,
+            FilledButton.icon(
+              label: const Text('Découvrir Premium'),
+              icon: const Icon(Icons.auto_awesome),
               onPressed: () {
                 Navigator.of(sheetCtx).pop();
                 context.push('/premium');
@@ -223,11 +219,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox.shrink(
-              status: 'FACTURES',
-              onAction: () => context.push('/notifications'),
-              actionIcon: Icons.notifications_none_rounded,
-              actionTooltip: 'Notifications',
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 12, 0),
+              child: Row(
+                children: [
+                  const Expanded(child: SizedBox.shrink()),
+                  IconButton(
+                    tooltip: 'Notifications',
+                    icon: const Icon(Icons.notifications_none_rounded),
+                    onPressed: () => context.push('/notifications'),
+                  ),
+                ],
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -412,9 +415,9 @@ class _ErrorView extends StatelessWidget {
               const SizedBox(height: 20),
               SizedBox(
                 width: 180,
-                child: FilledButton(
-                  label: 'Réessayer',
-                  icon: Icons.refresh_rounded,
+                child: FilledButton.icon(
+                  label: const Text('Réessayer'),
+                  icon: const Icon(Icons.refresh_rounded),
                   onPressed: onRetry,
                 ),
               ),
@@ -481,7 +484,7 @@ class _EmptyState extends StatelessWidget {
         Text(
           'Ta première facture atterrit ici.',
           textAlign: TextAlign.center,
-          style: fraunces(
+          style: TextStyle(
             fontStyle: FontStyle.italic,
             fontSize: theme.type.titleSm,
             fontWeight: FontWeight.w500,
@@ -499,9 +502,9 @@ class _EmptyState extends StatelessWidget {
         Center(
           child: SizedBox(
             width: 232,
-            child: FilledButton(
-              label: 'Scanner une facture',
-              icon: Icons.document_scanner_rounded,
+            child: FilledButton.icon(
+              label: const Text('Scanner une facture'),
+              icon: const Icon(Icons.document_scanner_rounded),
               onPressed: () => context.push('/scan'),
             ),
           ),
@@ -550,16 +553,53 @@ class _GroupedBillList extends StatelessWidget {
             if (i == 0) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: PremiumTeaserCard(
-                  headline: 'Re-consulte chaque facture',
-                  subtitle: 'Analyse, comparaison à jour et meilleures offres — '
-                      'autant de fois que tu veux.',
-                  benefits: const [
-                    'Rouvre toutes tes analyses passées',
-                    'Comparaison aux prix du jour',
-                    'Lettres de résiliation illimitées',
-                  ],
-                  onTap: () => context.push('/premium'),
+                child: Material(
+                  color: theme.surfaceHigh,
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(AppRadius.lg),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => context.push('/premium'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: theme.premium.withValues(alpha: .16),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.workspace_premium, color: theme.premium, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Re-consulte chaque facture',
+                                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Analyse, comparaison à jour et meilleures offres — '
+                                  'autant de fois que tu veux.',
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        color: theme.muted,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.chevron_right_rounded, color: theme.premium, size: 20),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               );
             }
@@ -632,7 +672,7 @@ class _GroupedBillList extends StatelessWidget {
     final rows = <_HistoryRow>[];
     var cardsSeen = 0;
 
-    Duration? entrance() => !entrancePlayed && cardsSeen < HistoryScreen._entranceCardCount
+    Duration? entrance() => !entrancePlayed && cardsSeen < 8
         ? Duration(milliseconds: (20 + 30 * cardsSeen).clamp(0, 300).toInt())
         : null;
 
@@ -885,7 +925,7 @@ class _DenseBillRow extends StatelessWidget {
           )
         : Text(
             amount,
-            style: fraunces(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
               color: theme.text,

@@ -29,8 +29,9 @@ void main() {
     tester,
   ) async {
     await _pump(tester, LetterScreen(bill: _bill(BillCategory.telecom_mobile)));
-    expect(find.textContaining('Prise d\'effet estimée'), findsOneWidget);
-    expect(find.textContaining('préavis 10 j'), findsOneWidget);
+    expect(find.text('Prise d’effet'), findsOneWidget);
+    expect(find.text('Préavis'), findsOneWidget);
+    expect(find.text('10 j.'), findsOneWidget);
     expect(find.text('Générer et partager le PDF'), findsOneWidget);
   });
 
@@ -43,7 +44,7 @@ void main() {
 
   testWidgets('assurance auto : préavis 30 jours (Loi Hamon)', (tester) async {
     await _pump(tester, LetterScreen(bill: _bill(BillCategory.assurance_auto)));
-    expect(find.textContaining('préavis 30 j'), findsOneWidget);
+    expect(find.text('30 j.'), findsOneWidget);
   });
 
   testWidgets('assurance Hamon : avertit qu\'il faut + d\'1 an de contrat', (
