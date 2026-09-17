@@ -34,7 +34,9 @@ class _LoginScreenState extends State<LoginScreen> {
       await _repo.sendCode(email);
       setState(() => _sent = true);
     } catch (e) {
-      setState(() => _error = "Échec de l'envoi. Réessayez.");
+      // Message précis pour diagnostiquer (réseau vs erreur serveur SMTP).
+      final msg = e.toString();
+      setState(() => _error = "Échec de l'envoi : $msg");
     } finally {
       if (mounted) setState(() => _sending = false);
     }
