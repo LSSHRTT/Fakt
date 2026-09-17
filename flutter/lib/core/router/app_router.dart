@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:fakt/core/theme/app_theme.dart' show AppMotion;
 import 'package:fakt/features/auth/data/auth_repository.dart';
 import 'package:fakt/features/auth/presentation/login_screen.dart';
 import 'package:fakt/features/auth/presentation/onboarding_screen.dart';
@@ -16,6 +17,10 @@ import 'package:fakt/features/shell/presentation/main_shell.dart';
 
 /// Routeur avec redirection selon l'état d'authentification ET la complétude
 /// du profil (code postal requis pour la comparaison marché).
+///
+/// Toutes les routes passent par `pageBuilder` + `CustomTransitionPage` :
+/// fade-through partagé pour la navigation dans l'app, slide-up modal
+/// (translateY 8% + fade) pour /login et /onboarding.
 ///
 /// Singleton : la même instance est utilisée par `MaterialApp.router` ET par la
 /// navigation déclenchée hors UI (ex. tap sur une notification → `appRouter`).
@@ -51,13 +56,20 @@ GoRouter _buildRouter() {
       return null;
     },
     routes: [
-      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      // Écrans d'ouverture : présentés comme une feuche modale (slide-up).
+      GoRoute(
+        path: '/login',
+        pageBuilder: (_, __) => _slideUpModal(const LoginScreen()),
+      ),
       GoRoute(
         path: '/onboarding',
-        builder: (_, __) => const OnboardingScreen(),
+        pageBuilder: (_, __) => _slideUpModal(const OnboardingScreen()),
       ),
-      // Coque à onglets : Accueil · Budget · Factures · Profil (MainShell, nav bar glass + Scan central).
-      GoRoute(path: '/', builder: (_, __) => const MainShell()),
+      // Coque à onglets : Accueil · Budget · Factures · Profil (MainShell).
+      GoRoute(
+        path: '/',
+        pageBuilder: (_, __) => _fadeThrough(const MainShell()),
+      ),
       GoRoute(
         path: '/scan',
         // Le choix de la source (caméra OU import PDF/photo enregistrée) se
@@ -93,27 +105,49 @@ GoRouter _buildRouter() {
   );
 }
 
-/// Transition « fade-through » (fondu + léger zoom/glissement) pour les écrans
-/// poussés — plus fluide et premium que la bascule par défaut.
+/// Transition « fade-through » partagée : l'écran sortant s'estompe en
+/// rétrécissant légèrement (scale 0.96), l'entrant monte en opacité + scale
+/// 1.0. Durée AppMotion.slow, courbe easeOutCubic. Sans effet gratuit :
+/// ni translation, ni blur, ni gradient.
 CustomTransitionPage<void> _fadeThrough(Widget child) {
   return CustomTransitionPage<void>(
     child: child,
-    transitionDuration: const Duration(milliseconds: 320),
-    reverseTransitionDuration: const Duration(milliseconds: 240),
-    transitionsBuilder: (context, animation, secondary, child) {
+    transitionDuration: AppMotion.slow,
+    reverseTransitionDuration: AppMotion.slow,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
+        curve: AppMotion.enter,
+        reverseCurve: AppMotion.exit,
       );
       return FadeTransition(
         opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.02),
-            end: Offset.zero,
-          ).animate(curved),
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.96, end: 1).animate(curved),
           child: child,
         ),
+      );
+    },
+  );
+}
+
+/// Présentation modale pour les écrans d'ouverture (/login, /onboarding) :
+/// slide-up translateY 8% + fondu, courbe easeOutCubic.
+CustomTransitionPage<void> _slideUpModal(Widget child) {
+  return CustomTransitionPage<void>(
+    child: child,
+    transitionDuration: AppMotion.slow,
+    reverseTransitionDuration: AppMotion.slow,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: AppMotion.enter,
+        reverseCurve: AppMotion.exit,
+      );
+      return SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
+            .animate(curved),
+        child: FadeTransition(opacity: curved, child: child),
       );
     },
   );

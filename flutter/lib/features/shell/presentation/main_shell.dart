@@ -318,161 +318,63 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 }
 
-/// Bouton Scan : dégradé émeraude de marque, halo doux, entrée en scène
-/// puis respiration lumineuse (désactivées si reduce-motion).
-class _ScanButton extends StatefulWidget {
+/// Bouton Scan : cercle plein primaire, icône scanner, ombre douce
+/// (alpha ≤ 0.08). Aucun glow, aucun gradient, aucune respiration.
+class _ScanButton extends StatelessWidget {
   const _ScanButton({required this.onPressed, required this.compact});
   final VoidCallback onPressed;
   final bool compact;
 
   @override
-  State<_ScanButton> createState() => _ScanButtonState();
-}
-
-class _ScanButtonState extends State<_ScanButton>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  bool _entered = false;
-  late final AnimationController _breath = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2200),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _entered = true);
-    });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // didChangeDependencies est aussi appelé quand la route change
-    // (ModalRoute.of établit une dépendance) : on pause la respiration
-    // dès que le shell est recouvert par une route poussée.
-    _syncBreath();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Pas de tick infini quand l'app est en arrière-plan.
-    if (state == AppLifecycleState.resumed) {
-      _syncBreath();
-    } else if (state != AppLifecycleState.detached) {
-      _breath.stop();
-    }
-  }
-
-  void _syncBreath() {
-    final route = ModalRoute.of(context);
-    final shouldAnimate =
-        !MediaQuery.disableAnimationsOf(context) &&
-        (route == null || route.isCurrent) &&
-        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
-    if (shouldAnimate) {
-      if (!_breath.isAnimating) _breath.repeat(reverse: true);
-    } else {
-      _breath.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _breath.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final enterDuration = reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 480);
     return Semantics(
       button: true,
       label: 'Scanner une facture',
-      child: RepaintBoundary(
-        child: AnimatedScale(
-          scale: _entered ? 1 : 0.9,
-          duration: enterDuration,
-          curve: AppMotion.enter,
-          child: AnimatedOpacity(
-            opacity: _entered ? 1 : 0,
-            duration: enterDuration,
-            curve: AppMotion.enter,
-            child: AnimatedBuilder(
-              animation: _breath,
-              builder: (context, _) {
-                final pulse = reduceMotion
-                    ? 0.0
-                    : Curves.easeInOut.transform(_breath.value);
-                return Transform.scale(
-                  scale: 1 + 0.02 * pulse,
-                  child: Container(
-                    width: widget.compact ? 96 : 112,
-                    height: 56,
-                    margin: const EdgeInsets.only(top: 4),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [Color(0xFF0A8754)]),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: const Color(0xFFFDFBF7).withValues(alpha: .35),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: theme.primary.withValues(
-                            alpha: .4 + .12 * pulse,
-                          ),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8),
-                        ),
-                        BoxShadow(
-                          color: theme.primary.withValues(alpha: .22),
-                          blurRadius: 44,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: widget.onPressed,
-                        borderRadius: BorderRadius.circular(999),
-                        splashColor: theme.onPrimary.withValues(alpha: .12),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.document_scanner_outlined,
-                                color: theme.onPrimary,
-                                size: 21,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Scan',
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(
-                                      color: theme.onPrimary,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 15,
-                                      letterSpacing: -.1,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+      child: Container(
+        width: compact ? 96 : 112,
+        height: 56,
+        margin: const EdgeInsets.only(top: 4),
+        decoration: BoxDecoration(
+          color: theme.primary,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: [
+            BoxShadow(
+              color: theme.primary.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(999),
+            splashColor: theme.onPrimary.withValues(alpha: .12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.document_scanner_outlined,
+                    color: theme.onPrimary,
+                    size: 21,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Scan',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: theme.onPrimary,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                      letterSpacing: -.1,
                     ),
                   ),
-                );
-              },
+                ],
+              ),
             ),
           ),
         ),
@@ -482,8 +384,11 @@ class _ScanButtonState extends State<_ScanButton>
 }
 
 /// Barre de navigation basse — dense, utilitaire, sans effet décoratif.
-/// Surface pleine + hairline supérieure ; l'état actif utilise l'icône
-/// remplie et la couleur primaire, l'inactif reste en outline discret.
+/// Surface pleine + hairline supérieure. Un « thumb » pill plein écran
+/// glisse sous le slot actif (sliding thumb), l'icône bascule
+/// outlined → filled via AnimatedSwitcher + AnimatedScale. Tout est
+/// désactivé quand MediaQuery.disableAnimations est actif : l'état reste
+/// alors porté par la couleur seule.
 class _FaktNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -500,6 +405,8 @@ class _FaktNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final animate = !MediaQuery.disableAnimationsOf(context);
+    final duration = animate ? AppMotion.slow : Duration.zero;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: cs.surface,
@@ -511,42 +418,92 @@ class _FaktNavBar extends StatelessWidget {
         top: false,
         child: SizedBox(
           height: 62,
-          child: Row(
-            children: [
-              for (var i = 0; i < _items.length; i++)
-                Expanded(
-                  child: InkResponse(
-                    onTap: () => onTap(i),
-                    radius: 36,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          i == currentIndex ? _items[i].$2 : _items[i].$1,
-                          size: 24,
-                          color: i == currentIndex
-                              ? cs.primary
-                              : cs.onSurfaceVariant,
+          // LayoutBuilder reçoit la taille INSET (après SafeArea) : le
+          // thumb se calcule sur c.maxWidth directement, sans compenser
+          // un padding déjà appliqué en amont.
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final slotWidth = c.maxWidth / _items.length;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // Sliding thumb : pill pleine largeur du slot actif.
+                  AnimatedPositioned(
+                    duration: duration,
+                    curve: AppMotion.enter,
+                    left: slotWidth * currentIndex,
+                    width: slotWidth,
+                    top: 0,
+                    height: c.maxHeight,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: cs.primary.withValues(alpha: 0.08),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          _items[i].$3,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                fontSize: 10.5,
-                                fontWeight: i == currentIndex
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: i == currentIndex
-                                    ? cs.primary
-                                    : cs.onSurfaceVariant,
-                              ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+                  Row(
+                    children: [
+                      for (var i = 0; i < _items.length; i++)
+                        Expanded(
+                          child: InkResponse(
+                            onTap: () => onTap(i),
+                            radius: 36,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AnimatedScale(
+                                  scale: i == currentIndex ? 1.0 : 0.92,
+                                  duration: duration,
+                                  curve: AppMotion.enter,
+                                  child: AnimatedSwitcher(
+                                    duration: duration,
+                                    switchInCurve: AppMotion.enter,
+                                    switchOutCurve: AppMotion.exit,
+                                    transitionBuilder: (child, animation) =>
+                                        FadeTransition(
+                                      opacity: animation,
+                                      child: ScaleTransition(
+                                        scale: animation,
+                                        child: child,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      key: ValueKey<bool>(i == currentIndex),
+                                      i == currentIndex
+                                          ? _items[i].$2
+                                          : _items[i].$1,
+                                      size: 24,
+                                      color: i == currentIndex
+                                          ? cs.primary
+                                          : cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  _items[i].$3,
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                    fontSize: 10.5,
+                                    fontWeight: i == currentIndex
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                    color: i == currentIndex
+                                        ? cs.primary
+                                        : cs.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

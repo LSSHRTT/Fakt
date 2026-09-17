@@ -145,7 +145,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 28),
 
-                  // Formulaire dans une carte sobre
+                  // Formulaire dans une carte sobre — transition douce
+                  // entre l'étape e-mail et l'étape code (glissement léger).
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: fakt.surface,
@@ -154,10 +155,25 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (_sent) ...[
+                      child: AnimatedSwitcher(
+                        duration: AppMotion.slow,
+                        switchInCurve: AppMotion.emphasized,
+                        switchOutCurve: AppMotion.exit,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, .04),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        child: Column(
+                          key: ValueKey<bool>(_sent),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_sent) ...[
                             // Champ code OTP
                             TextField(
                               controller: _code,
@@ -358,7 +374,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   : const Text('Recevoir mon code'),
                             ),
                           ],
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
