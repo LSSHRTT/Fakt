@@ -215,7 +215,7 @@ class _HeroSection extends StatelessWidget {
           'MyFakt Premium',
           style: TextStyle(
             color: theme.premium,
-            fontSize: 11,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
             letterSpacing: .7,
           ),
@@ -233,7 +233,7 @@ class _HeroSection extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           subtitle,
-          style: TextStyle(color: theme.muted, fontSize: 13, height: 1.45),
+          style: TextStyle(color: theme.muted, fontSize: 14, height: 1.45),
         ),
         const SizedBox(height: 14),
         Container(
@@ -317,7 +317,7 @@ class _ComparisonTable extends StatelessWidget {
       s,
       style: TextStyle(
         color: premium ? theme.text : theme.muted,
-        fontSize: 12.5,
+        fontSize: 14,
         fontWeight: premium ? FontWeight.w700 : FontWeight.w500,
       ),
     );
@@ -339,7 +339,7 @@ class _ComparisonTable extends StatelessWidget {
               Expanded(
                 child: Text(
                   text,
-                  style: TextStyle(color: theme.textSoft, fontSize: 12.5),
+                  style: TextStyle(color: theme.textSoft, fontSize: 14),
                 ),
               ),
               SizedBox(width: 64, child: Center(child: free)),
@@ -383,7 +383,7 @@ class _ComparisonTable extends StatelessWidget {
                         'Gratuit',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 11,
+                          fontSize: 14,
                           color: theme.muted,
                           letterSpacing: .4,
                         ),
@@ -398,7 +398,7 @@ class _ComparisonTable extends StatelessWidget {
                         style: TextStyle(
                           color: theme.premium,
                           fontWeight: FontWeight.w800,
-                          fontSize: 11,
+                          fontSize: 14,
                           letterSpacing: .4,
                         ),
                       ),
@@ -572,7 +572,7 @@ class _PlanCard extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: theme.onPremium,
-                        fontSize: 9.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w800,
                         letterSpacing: .7,
                       ),
@@ -590,14 +590,14 @@ class _PlanCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              Text(per, style: TextStyle(color: theme.muted, fontSize: 11)),
+              Text(per, style: TextStyle(color: theme.muted, fontSize: 14)),
               const SizedBox(height: 5),
               Text(
                 billed,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: isSelected ? theme.textSoft : theme.muted,
-                  fontSize: 10.5,
+                  fontSize: 11,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                 ),
               ),
@@ -629,11 +629,7 @@ class _RoiSection extends StatelessWidget {
           Expanded(
             child: RichText(
               text: TextSpan(
-                style: TextStyle(
-                  color: theme.text,
-                  fontSize: 12.5,
-                  height: 1.45,
-                ),
+                style: TextStyle(color: theme.text, fontSize: 14, height: 1.45),
                 children: [
                   const TextSpan(text: 'Premium se rembourse '),
                   TextSpan(
@@ -710,7 +706,7 @@ class _TrustBadges extends StatelessWidget {
       children: [
         Icon(i, color: theme.muted, size: 13),
         const SizedBox(width: 4),
-        Text(s, style: TextStyle(color: theme.muted, fontSize: 10.5)),
+        Text(s, style: TextStyle(color: theme.muted, fontSize: 11)),
       ],
     );
     return Wrap(

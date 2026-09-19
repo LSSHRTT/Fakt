@@ -118,69 +118,62 @@ class NotificationPriming {
       builder: (ctx) {
         final theme = ctx.faktTheme;
         return Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.xl,
-          AppSpace.sm,
-          AppSpace.xl,
-          AppSpace.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [theme.success, theme.primary],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.xl,
+            AppSpace.sm,
+            AppSpace.xl,
+            AppSpace.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [theme.success, theme.primary],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
-                borderRadius: BorderRadius.circular(AppRadius.lg),
+                child: Icon(
+                  Icons.notifications_active_rounded,
+                  color: theme.onPrimary,
+                  size: 36,
+                ),
               ),
-              child: Icon(
-                Icons.notifications_active_rounded,
-                color: theme.onPrimary,
-                size: 36,
+              const SizedBox(height: AppSpace.lg),
+              Text(
+                'Reste au bon prix, sans y penser',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: theme.text,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpace.lg),
-            Text(
-              'Reste au bon prix, sans y penser',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: theme.text,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+              const SizedBox(height: AppSpace.sm),
+              Text(
+                'Active les notifications pour recevoir une alerte dès qu\'un de '
+                'tes prix grimpe, et un rappel malin pour vérifier tes factures. '
+                'Tu peux les couper quand tu veux.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: theme.muted, fontSize: 14, height: 1.4),
               ),
-            ),
-            const SizedBox(height: AppSpace.sm),
-            Text(
-              'Active les notifications pour recevoir une alerte dès qu\'un de '
-              'tes prix grimpe, et un rappel malin pour vérifier tes factures. '
-              'Tu peux les couper quand tu veux.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: theme.muted,
-                fontSize: 14,
-                height: 1.4,
+              const SizedBox(height: AppSpace.xl),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Activer les notifications'),
               ),
-            ),
-            const SizedBox(height: AppSpace.xl),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Activer les notifications'),
-            ),
-            const SizedBox(height: AppSpace.sm),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(
-                'Plus tard',
-                style: TextStyle(color: theme.muted),
+              const SizedBox(height: AppSpace.sm),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text('Plus tard', style: TextStyle(color: theme.muted)),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         );
       },
     );

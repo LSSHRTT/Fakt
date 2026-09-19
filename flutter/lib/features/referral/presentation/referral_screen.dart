@@ -183,7 +183,7 @@ class _HeroBanner extends StatelessWidget {
             "Ton ami entre ton code à l'inscription : vous recevez tous les deux "
             '$kReferralRewardDays jours de Premium offerts.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: theme.muted, fontSize: 13),
+            style: TextStyle(color: theme.muted, fontSize: 14),
           ),
         ],
       ),
@@ -217,7 +217,7 @@ class _MyCodeCard extends StatelessWidget {
             'TON CODE',
             style: TextStyle(
               color: theme.muted,
-              fontSize: 11.5,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               letterSpacing: .4,
             ),
@@ -299,7 +299,7 @@ class _RedeemCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             "Entre le code d'un ami pour recevoir $kReferralRewardDays jours de Premium.",
-            style: TextStyle(color: theme.muted, fontSize: 12.5),
+            style: TextStyle(color: theme.muted, fontSize: 14),
           ),
           const SizedBox(height: 12),
           TextField(

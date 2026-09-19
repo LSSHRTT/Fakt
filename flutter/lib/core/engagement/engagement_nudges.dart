@@ -43,24 +43,24 @@ class EngagementNudges {
       builder: (ctx) {
         final theme = ctx.faktTheme;
         return AlertDialog(
-        icon: const Text('🏆', style: TextStyle(fontSize: 40)),
-        title: Text(
-          '$reached € d\'économies atteints !',
-          textAlign: TextAlign.center,
-        ),
-        content: Text(
-          'Grâce à MyFakt, tu as déjà repéré $reached € d\'économies par an. '
-          'Continue à scanner : chaque facture peut en cacher d\'autres.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: theme.muted, height: 1.4),
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Continuer'),
+          icon: const Text('🏆', style: TextStyle(fontSize: 40)),
+          title: Text(
+            '$reached € d\'économies atteints !',
+            textAlign: TextAlign.center,
           ),
-        ],
+          content: Text(
+            'Grâce à MyFakt, tu as déjà repéré $reached € d\'économies par an. '
+            'Continue à scanner : chaque facture peut en cacher d\'autres.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: theme.muted, height: 1.4),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Continuer'),
+            ),
+          ],
         );
       },
     );
@@ -96,24 +96,24 @@ class EngagementNudges {
       builder: (ctx) {
         final theme = ctx.faktTheme;
         return AlertDialog(
-        icon: const Text('🎉', style: TextStyle(fontSize: 40)),
-        title: const Text(
-          'Première économie repérée !',
-          textAlign: TextAlign.center,
-        ),
-        content: Text(
-          'MyFakt a trouvé jusqu\'à $savings € / an d\'économies sur cette facture. '
-          'Continue à scanner tes autres contrats pour empocher le maximum.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: theme.muted, height: 1.4),
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Génial !'),
+          icon: const Text('🎉', style: TextStyle(fontSize: 40)),
+          title: const Text(
+            'Première économie repérée !',
+            textAlign: TextAlign.center,
           ),
-        ],
+          content: Text(
+            'MyFakt a trouvé jusqu\'à $savings € / an d\'économies sur cette facture. '
+            'Continue à scanner tes autres contrats pour empocher le maximum.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: theme.muted, height: 1.4),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Génial !'),
+            ),
+          ],
         );
       },
     );
@@ -125,38 +125,34 @@ class EngagementNudges {
       builder: (ctx) {
         final theme = ctx.faktTheme;
         return AlertDialog(
-        icon: Icon(
-          Icons.workspace_premium,
-          color: theme.premium,
-          size: 40,
-        ),
-        title: const Text(
-          'Ne laisse pas filer ces économies',
-          textAlign: TextAlign.center,
-        ),
-        content: Text(
-          'Avec Premium, surveille tes contrats 24/7, reçois une alerte à chaque '
-          'hausse de prix et garde tes $savings € d\'économies année après année.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: theme.muted, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Plus tard', style: TextStyle(color: theme.muted)),
+          icon: Icon(Icons.workspace_premium, color: theme.premium, size: 40),
+          title: const Text(
+            'Ne laisse pas filer ces économies',
+            textAlign: TextAlign.center,
           ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              ctx.push('/premium');
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: theme.premium,
-              foregroundColor: theme.onPremium,
+          content: Text(
+            'Avec Premium, surveille tes contrats 24/7, reçois une alerte à chaque '
+            'hausse de prix et garde tes $savings € d\'économies année après année.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: theme.muted, height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text('Plus tard', style: TextStyle(color: theme.muted)),
             ),
-            child: const Text('Voir Premium'),
-          ),
-        ],
+            FilledButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                ctx.push('/premium');
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.premium,
+                foregroundColor: theme.onPremium,
+              ),
+              child: const Text('Voir Premium'),
+            ),
+          ],
         );
       },
     );

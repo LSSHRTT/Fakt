@@ -938,7 +938,7 @@ class _SearchField extends StatelessWidget {
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: 'Rechercher…',
-        hintStyle: TextStyle(color: theme.muted2, fontSize: 13),
+        hintStyle: TextStyle(color: theme.muted2, fontSize: 14),
         prefixIcon: Icon(Icons.search_rounded, color: theme.muted, size: 18),
         suffixIcon: controller.text.isEmpty
             ? null

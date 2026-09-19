@@ -64,7 +64,8 @@ class GlassPane extends StatelessWidget {
         border: Border.all(
           // Hairline blanche en sombre, encre en clair : sinon aucune
           // définition sur surface pâle (cartes « tout blanches »).
-          color: borderColor ??
+          color:
+              borderColor ??
               (dark
                   ? Colors.white.withValues(alpha: .16)
                   : Colors.black.withValues(alpha: .07)),
@@ -124,8 +125,9 @@ class GlassPane extends StatelessWidget {
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius:
-                        BorderRadius.vertical(top: Radius.circular(radius)),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(radius),
+                    ),
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,

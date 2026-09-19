@@ -161,7 +161,5 @@ class _GaugePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GaugePainter old) =>
-      old.frac != frac ||
-      old.trackColor != trackColor ||
-      old.accent != accent;
+      old.frac != frac || old.trackColor != trackColor || old.accent != accent;
 }

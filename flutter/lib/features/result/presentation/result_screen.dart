@@ -174,7 +174,7 @@ class _CategoryHeader extends StatelessWidget {
                 style: TextStyle(
                   color: style.color,
                   fontWeight: FontWeight.w700,
-                  fontSize: 12,
+                  fontSize: 14,
                 ),
               ),
             ],

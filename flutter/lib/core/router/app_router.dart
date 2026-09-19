@@ -139,9 +139,10 @@ CustomTransitionPage<void> _fadeThrough(Widget child) {
               end: const Offset(-0.10, 0),
             ).animate(secondaryCurved),
             child: FadeTransition(
-              opacity: Tween<double>(begin: 1, end: 0.4).animate(
-                secondaryCurved,
-              ),
+              opacity: Tween<double>(
+                begin: 1,
+                end: 0.4,
+              ).animate(secondaryCurved),
               child: child,
             ),
           ),
@@ -165,8 +166,10 @@ CustomTransitionPage<void> _slideUpModal(Widget child) {
         reverseCurve: AppMotion.exit,
       );
       return SlideTransition(
-        position: Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
-            .animate(curved),
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.08),
+          end: Offset.zero,
+        ).animate(curved),
         child: FadeTransition(opacity: curved, child: child),
       );
     },

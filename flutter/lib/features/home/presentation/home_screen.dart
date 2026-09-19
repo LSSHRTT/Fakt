@@ -256,7 +256,7 @@ class _FloatingHeader extends StatelessWidget {
                     label: Text(
                       '$alertCount',
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -294,7 +294,7 @@ class _StatusBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: FontWeight.w800,
           letterSpacing: .8,
           color: theme.brightnessOfText(color),

@@ -133,7 +133,7 @@ class _CorrectionScreenState extends State<CorrectionScreen> {
             const SizedBox(height: 12),
             Text(
               'Les corrections relancent automatiquement la comparaison.',
-              style: TextStyle(color: t.muted, fontSize: 12, height: 1.4),
+              style: TextStyle(color: t.muted, fontSize: 14, height: 1.4),
               textAlign: TextAlign.center,
             ),
           ],
@@ -191,7 +191,7 @@ class _NoticeBanner extends StatelessWidget {
                   title,
                   style: TextStyle(
                     color: t.text,
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -200,7 +200,7 @@ class _NoticeBanner extends StatelessWidget {
                   message,
                   style: TextStyle(
                     color: t.textSoft,
-                    fontSize: 12,
+                    fontSize: 14,
                     height: 1.35,
                   ),
                 ),
@@ -223,7 +223,7 @@ class _SectionLabel extends StatelessWidget {
       label.toUpperCase(),
       style: TextStyle(
         color: t.muted,
-        fontSize: 10.5,
+        fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: .8,
       ),
@@ -266,7 +266,7 @@ class _MoneyField extends StatelessWidget {
           label,
           style: TextStyle(
             color: t.muted,
-            fontSize: 11.5,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -336,7 +336,7 @@ class _MoneyField extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             error!,
-            style: const TextStyle(color: Color(0xFFEF4444), fontSize: 11.5),
+            style: const TextStyle(color: Color(0xFFEF4444), fontSize: 14),
           ),
         ],
       ],
@@ -366,7 +366,7 @@ class _TextField extends StatelessWidget {
           label,
           style: TextStyle(
             color: t.muted,
-            fontSize: 11.5,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -432,7 +432,7 @@ class _CategoryField extends StatelessWidget {
           'Catégorie',
           style: TextStyle(
             color: t.muted,
-            fontSize: 11.5,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
         ),

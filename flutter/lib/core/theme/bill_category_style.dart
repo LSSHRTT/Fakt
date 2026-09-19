@@ -25,10 +25,7 @@ class BillCategoryStyle {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          color.withValues(alpha: .25),
-          color.withValues(alpha: .04),
-        ],
+        colors: [color.withValues(alpha: .25), color.withValues(alpha: .04)],
       ),
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: color.withValues(alpha: .35)),
@@ -107,8 +104,8 @@ class BillCategoryStyle {
     ),
   };
 
-  static List<MapEntry<BillCategory, BillCategoryStyle>> get all =>
-      BillCategory.values
-          .map((c) => MapEntry(c, BillCategoryStyle.of(c)))
-          .toList();
+  static List<MapEntry<BillCategory, BillCategoryStyle>> get all => BillCategory
+      .values
+      .map((c) => MapEntry(c, BillCategoryStyle.of(c)))
+      .toList();
 }

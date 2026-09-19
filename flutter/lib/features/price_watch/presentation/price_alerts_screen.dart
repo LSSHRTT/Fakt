@@ -495,7 +495,7 @@ class _BudgetHero extends StatelessWidget {
             'Économies estimées'.toUpperCase(),
             style: TextStyle(
               color: theme.success,
-              fontSize: 10.5,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.4,
             ),
@@ -709,7 +709,7 @@ class _SubHeader extends StatelessWidget {
           label.toUpperCase(),
           style: TextStyle(
             color: theme.muted,
-            fontSize: 10.5,
+            fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.4,
           ),
@@ -766,7 +766,7 @@ class _FilterChip extends StatelessWidget {
               label,
               style: TextStyle(
                 color: color,
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -1063,7 +1063,7 @@ class _TinyFilledButton extends StatelessWidget {
         foregroundColor: theme.onPrimary,
         visualDensity: VisualDensity.compact,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
       ),
       child: Text(label),
     );
@@ -1501,12 +1501,12 @@ class _SavingsColumn extends StatelessWidget {
         if (!available)
           Text(
             'Source indisponible ou non déployée.',
-            style: TextStyle(color: theme.warning, fontSize: 12, height: 1.35),
+            style: TextStyle(color: theme.warning, fontSize: 14, height: 1.35),
           )
         else if (totals.isEmpty)
           Text(
             'Aucun montant enregistré.',
-            style: TextStyle(color: theme.muted, fontSize: 12, height: 1.35),
+            style: TextStyle(color: theme.muted, fontSize: 14, height: 1.35),
           )
         else
           for (final total in totals.entries)

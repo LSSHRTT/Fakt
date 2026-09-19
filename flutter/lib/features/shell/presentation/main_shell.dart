@@ -472,7 +472,7 @@ class _FaktNavBar extends StatelessWidget {
                               _items[i].$3,
                               style: Theme.of(context).textTheme.labelSmall
                                   ?.copyWith(
-                                    fontSize: 10.5,
+                                    fontSize: 11,
                                     fontWeight: i == currentIndex
                                         ? FontWeight.w600
                                         : FontWeight.w500,

@@ -1147,3 +1147,7 @@ Audit chiffré des ratios : muted clair 2.71:1, muted2 clair 2.51:1, muted2 somb
 - `app_theme.dart` mode clair : muted/muted2 → #6F6455 (5.49:1), primary → #087A4C (5.12:1), onPrimary → #FFFFFF (5.39:1).
 - `app_theme.dart` mode sombre : muted2 → #94886F (4.73:1).
 Analyze OK.
+
+## 24. Plancher typographique mobile (2026-09-19)
+
+- 11 fichiers : tous les fontSize < 14 relevés à 14 pt (texte courant), plancher 11 pt conservé uniquement pour badges décoratifs. dart analyze : No issues. flutter test : 156/156.

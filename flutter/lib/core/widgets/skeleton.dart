@@ -67,11 +67,7 @@ class _SkeletonState extends State<Skeleton>
             gradient: LinearGradient(
               begin: Alignment(-1 - 2 * (1 - t), 0),
               end: Alignment(1 - 2 * (1 - t), 0),
-              colors: [
-                theme.surfaceLow,
-                theme.surfaceHigh,
-                theme.surfaceLow,
-              ],
+              colors: [theme.surfaceLow, theme.surfaceHigh, theme.surfaceLow],
               stops: const [0.25, 0.5, 0.75],
             ),
           ),

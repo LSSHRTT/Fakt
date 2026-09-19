@@ -44,10 +44,7 @@ class FaktBackground extends StatelessWidget {
         theme.info.withValues(alpha: isDark ? .14 : 0),
         theme.info.withValues(alpha: 0),
       ],
-      FaktBackgroundTone.plain => [
-        Colors.transparent,
-        Colors.transparent,
-      ],
+      FaktBackgroundTone.plain => [Colors.transparent, Colors.transparent],
     };
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -152,9 +149,7 @@ class FaktStepIndicator extends StatelessWidget {
                           width: 12,
                           height: 12,
                           decoration: BoxDecoration(
-                            color: i <= active
-                                ? activeColor
-                                : theme.surfaceTop,
+                            color: i <= active ? activeColor : theme.surfaceTop,
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: i <= active
@@ -164,9 +159,7 @@ class FaktStepIndicator extends StatelessWidget {
                             boxShadow: i == active
                                 ? [
                                     BoxShadow(
-                                      color: activeColor.withValues(
-                                        alpha: .35,
-                                      ),
+                                      color: activeColor.withValues(alpha: .35),
                                       blurRadius: 10,
                                       spreadRadius: -2,
                                     ),
@@ -211,17 +204,12 @@ class FaktStepIndicator extends StatelessWidget {
                           curve: AppMotion.enter,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: i <= active
-                                ? activeColor
-                                : theme.surfaceTop,
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.pill),
+                            color: i <= active ? activeColor : theme.surfaceTop,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
                             boxShadow: i == active
                                 ? [
                                     BoxShadow(
-                                      color: activeColor.withValues(
-                                        alpha: .35,
-                                      ),
+                                      color: activeColor.withValues(alpha: .35),
                                       blurRadius: 10,
                                       spreadRadius: -2,
                                     ),
@@ -235,9 +223,7 @@ class FaktStepIndicator extends StatelessWidget {
                           maxLines: 2,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: i <= active
-                                ? theme.textSoft
-                                : theme.muted,
+                            color: i <= active ? theme.textSoft : theme.muted,
                             fontSize: 10.5,
                             height: 1.15,
                             fontWeight: i == active
@@ -327,11 +313,7 @@ class FaktCard extends StatelessWidget {
     final theme = context.faktTheme;
     final (tint, accent, borderColor) = switch (tone) {
       FaktCardTone.neutral => (null, null, null),
-      FaktCardTone.raised => (
-        theme.surfaceHigh,
-        null,
-        theme.borderStrong,
-      ),
+      FaktCardTone.raised => (theme.surfaceHigh, null, theme.borderStrong),
       FaktCardTone.brand => (
         null,
         theme.primary,
@@ -408,16 +390,10 @@ class FaktSectionHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpace.sm),
               ],
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
               if (subtitle != null) ...[
                 const SizedBox(height: AppSpace.xs),
-                Text(
-                  subtitle!,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
               ],
             ],
           ),
@@ -512,14 +488,8 @@ class FaktNotice extends StatelessWidget {
         theme.success,
         Icons.check_circle_outline_rounded,
       ),
-      FaktNoticeTone.warning => (
-        theme.warning,
-        Icons.warning_amber_rounded,
-      ),
-      FaktNoticeTone.danger => (
-        theme.danger,
-        Icons.error_outline_rounded,
-      ),
+      FaktNoticeTone.warning => (theme.warning, Icons.warning_amber_rounded),
+      FaktNoticeTone.danger => (theme.danger, Icons.error_outline_rounded),
     };
     return Container(
       padding: const EdgeInsets.all(AppSpace.lg),
@@ -527,10 +497,7 @@ class FaktNotice extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            color.withValues(alpha: .15),
-            color.withValues(alpha: .04),
-          ],
+          colors: [color.withValues(alpha: .15), color.withValues(alpha: .04)],
         ),
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: color.withValues(alpha: .35)),
@@ -555,17 +522,11 @@ class FaktNotice extends StatelessWidget {
                 if (title != null) ...[
                   Text(
                     title!,
-                    style: TextStyle(
-                      color: color,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: TextStyle(color: color, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: AppSpace.xs),
                 ],
-                Text(
-                  message,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
+                Text(message, style: Theme.of(context).textTheme.bodyMedium),
                 if (action != null) ...[
                   const SizedBox(height: AppSpace.sm),
                   action!,
@@ -671,15 +632,9 @@ class FaktButton extends StatelessWidget {
           child: child,
         );
       case FaktButtonTone.secondary:
-        return OutlinedButton(
-          onPressed: action,
-          child: child,
-        );
+        return OutlinedButton(onPressed: action, child: child);
       case FaktButtonTone.ghost:
-        return TextButton(
-          onPressed: action,
-          child: child,
-        );
+        return TextButton(onPressed: action, child: child);
     }
   }
 
@@ -693,40 +648,41 @@ class FaktButton extends StatelessWidget {
   }) {
     return FilledButton(
       onPressed: action,
-      style: FilledButton.styleFrom(
-        backgroundColor: background,
-        foregroundColor: foreground,
-        disabledBackgroundColor: theme.surfaceTop,
-        disabledForegroundColor: theme.muted,
-        minimumSize: expand ? const Size.fromHeight(52) : const Size(0, 52),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
-        elevation: 0,
-        shadowColor: glow,
-      ).copyWith(
-        // Halo subtil sous le bouton pour les actions clés.
-        backgroundBuilder: (context, states, child) => Container(
-          decoration: BoxDecoration(
-            color: states.contains(WidgetState.pressed)
-                ? background.withValues(alpha: .85)
-                : background,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            boxShadow: action == null
-                ? const <BoxShadow>[]
-                : [
-                    BoxShadow(
-                      color: glow.withValues(alpha: .35),
-                      blurRadius: 24,
-                      spreadRadius: -6,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+      style:
+          FilledButton.styleFrom(
+            backgroundColor: background,
+            foregroundColor: foreground,
+            disabledBackgroundColor: theme.surfaceTop,
+            disabledForegroundColor: theme.muted,
+            minimumSize: expand ? const Size.fromHeight(52) : const Size(0, 52),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            elevation: 0,
+            shadowColor: glow,
+          ).copyWith(
+            // Halo subtil sous le bouton pour les actions clés.
+            backgroundBuilder: (context, states, child) => Container(
+              decoration: BoxDecoration(
+                color: states.contains(WidgetState.pressed)
+                    ? background.withValues(alpha: .85)
+                    : background,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                boxShadow: action == null
+                    ? const <BoxShadow>[]
+                    : [
+                        BoxShadow(
+                          color: glow.withValues(alpha: .35),
+                          blurRadius: 24,
+                          spreadRadius: -6,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+              ),
+              child: child,
+            ),
           ),
-          child: child,
-        ),
-      ),
       child: child,
     );
   }
@@ -877,7 +833,9 @@ class FaktMoneyText extends StatelessWidget {
           if (suffix != null)
             TextSpan(
               text: ' $suffix',
-              style: (style ?? const TextStyle()).copyWith(color: color ?? theme.muted),
+              style: (style ?? const TextStyle()).copyWith(
+                color: color ?? theme.muted,
+              ),
             ),
         ],
       ),
@@ -901,12 +859,16 @@ class FaktHeroNumber extends StatelessWidget {
 
   /// Chaine principale : ex "247", "240".
   final String value;
+
   /// Unite a droite, plus petite : ex "€".
   final String unit;
+
   /// Suffixe le plus a droite (ex "/an"), en.meta-3.
   final String? suffix;
+
   /// Taille de base (le ratio gere l'echelle via un MediaQuery).
   final double size;
+
   /// Couleur du chiffre (par defaut primary / sage).
   final Color? color;
 
@@ -1096,9 +1058,7 @@ class PremiumUpsellBanner extends StatelessWidget {
                   ],
                 ),
                 borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: Border.all(
-                  color: theme.premium.withValues(alpha: .4),
-                ),
+                border: Border.all(color: theme.premium.withValues(alpha: .4)),
               ),
               child: Icon(icon, color: theme.premium, size: 18),
             ),

@@ -195,16 +195,13 @@ class _CompactContent extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: theme.muted,
-                  height: 1.35,
-                  fontSize: 13,
-                ),
+              color: theme.muted,
+              height: 1.35,
+              fontSize: 13,
+            ),
           ),
         ],
-        if (showPrice) ...[
-          const SizedBox(height: 8),
-          const _PriceAnchor(),
-        ],
+        if (showPrice) ...[const SizedBox(height: 8), const _PriceAnchor()],
       ],
     );
     final cta = FilledButton.icon(
@@ -263,21 +260,17 @@ class _BenefitRow extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: theme.premium.withValues(alpha: .4)),
           ),
-          child: Icon(
-            Icons.check_rounded,
-            size: 14,
-            color: theme.premium,
-          ),
+          child: Icon(Icons.check_rounded, size: 14, color: theme.premium),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
             label,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: theme.textSoft,
-                  fontWeight: FontWeight.w600,
-                  height: 1.3,
-                ),
+              color: theme.textSoft,
+              fontWeight: FontWeight.w600,
+              height: 1.3,
+            ),
           ),
         ),
       ],
@@ -332,9 +325,9 @@ class _PriceAnchor extends StatelessWidget {
         Text(
           '7 jours offerts · annulable en 1 clic',
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: theme.muted,
-                letterSpacing: .2,
-              ),
+            color: theme.muted,
+            letterSpacing: .2,
+          ),
         ),
       ],
     );

@@ -46,11 +46,7 @@ class FaktLogo extends StatelessWidget {
 class FaktWordmark extends StatelessWidget {
   final double fontSize;
   final bool alignRight;
-  const FaktWordmark({
-    super.key,
-    this.fontSize = 22,
-    this.alignRight = false,
-  });
+  const FaktWordmark({super.key, this.fontSize = 22, this.alignRight = false});
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
@@ -111,10 +107,7 @@ class FaktBrandHeader extends StatelessWidget {
             if (status != null) ...[
               const SizedBox(width: 10),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: theme.surfaceHigh,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -132,10 +125,7 @@ class FaktBrandHeader extends StatelessWidget {
               ),
             ],
             const Spacer(),
-            if (trailing != null) ...[
-              trailing!,
-              const SizedBox(width: 8),
-            ],
+            if (trailing != null) ...[trailing!, const SizedBox(width: 8)],
             if (onAction != null)
               Stack(
                 clipBehavior: Clip.none,
@@ -183,11 +173,7 @@ class FaktBrandHeader extends StatelessWidget {
 class FaktGlyphBadge extends StatelessWidget {
   final double size;
   final IconData? icon;
-  const FaktGlyphBadge({
-    super.key,
-    this.size = 36,
-    this.icon,
-  });
+  const FaktGlyphBadge({super.key, this.size = 36, this.icon});
 
   @override
   Widget build(BuildContext context) {
@@ -198,9 +184,7 @@ class FaktGlyphBadge extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(size * .28),
         color: theme.primary.withValues(alpha: .12),
-        border: Border.all(
-          color: theme.primary.withValues(alpha: .35),
-        ),
+        border: Border.all(color: theme.primary.withValues(alpha: .35)),
       ),
       alignment: Alignment.center,
       child: icon != null

@@ -186,8 +186,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             style: FilledButton.styleFrom(
                               backgroundColor: fakt.primary,
                               foregroundColor: fakt.onPrimary,
-                              disabledBackgroundColor:
-                                  fakt.primary.withValues(alpha: .4),
+                              disabledBackgroundColor: fakt.primary.withValues(
+                                alpha: .4,
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
@@ -220,18 +221,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.shield_outlined,
-                        size: 14,
-                        color: fakt.muted2,
-                      ),
+                      Icon(Icons.shield_outlined, size: 14, color: fakt.muted2),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           'Aucune adresse complète ni contact requis',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: fakt.muted2,
-                            fontSize: 12,
+                            fontSize: 14,
                           ),
                           textAlign: TextAlign.center,
                         ),

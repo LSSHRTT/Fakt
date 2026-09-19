@@ -207,7 +207,7 @@ class _LetterScreenState extends State<LetterScreen> {
               const SizedBox(height: 12),
               Text(
                 'MyFakt fournit un modèle. Vérifie ta situation contractuelle avant envoi — ceci n’est pas un conseil juridique.',
-                style: TextStyle(color: t.muted, fontSize: 11.5, height: 1.4),
+                style: TextStyle(color: t.muted, fontSize: 14, height: 1.4),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -318,7 +318,7 @@ class _MetaChip extends StatelessWidget {
                     label,
                     style: TextStyle(
                       color: t.muted,
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -327,7 +327,7 @@ class _MetaChip extends StatelessWidget {
                     value,
                     style: TextStyle(
                       color: t.text,
-                      fontSize: 12.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -384,7 +384,7 @@ class _NoticeBanner extends StatelessWidget {
                   title,
                   style: TextStyle(
                     color: t.text,
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -393,7 +393,7 @@ class _NoticeBanner extends StatelessWidget {
                   message,
                   style: TextStyle(
                     color: t.textSoft,
-                    fontSize: 12,
+                    fontSize: 14,
                     height: 1.35,
                   ),
                 ),
@@ -416,7 +416,7 @@ class _SectionLabel extends StatelessWidget {
       label.toUpperCase(),
       style: TextStyle(
         color: t.muted,
-        fontSize: 10.5,
+        fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: .8,
       ),
@@ -452,7 +452,7 @@ class _Field extends StatelessWidget {
           label,
           style: TextStyle(
             color: t.muted,
-            fontSize: 11.5,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
         ),

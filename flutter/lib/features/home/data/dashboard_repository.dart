@@ -50,7 +50,9 @@ class DashboardRepository {
     );
     var billsOk = true;
     try {
-      final billRows = await supabase.from('bills').select(
+      final billRows = await supabase
+          .from('bills')
+          .select(
             'category, total_amount_incl_tax, subscription_monthly, period_start, period_end',
           );
       bills = List<Map<String, dynamic>>.from(billRows as List);

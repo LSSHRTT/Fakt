@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/widgets/fakt_brand.dart';
@@ -131,12 +131,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await action();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(success)));
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Impossible de terminer cette action. Réessaie.')),
+          const SnackBar(
+            content: Text('Impossible de terminer cette action. Réessaie.'),
+          ),
         );
       }
     } finally {
@@ -154,113 +158,110 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final theme = context.faktTheme;
     final textTheme = Theme.of(context).textTheme;
 
-    final sections = staggered(
-      <Widget>[
-        _MembershipHeroCard(
-          email: widget.email,
-          isPremium: widget.isPremium,
-          onPremium: widget.onPremium,
-          scansLeft: widget.scansLeft,
-          streak: widget.streak,
-          loyaltyDays: widget.loyaltyDays,
+    final sections = staggered(<Widget>[
+      _MembershipHeroCard(
+        email: widget.email,
+        isPremium: widget.isPremium,
+        onPremium: widget.onPremium,
+        scansLeft: widget.scansLeft,
+        streak: widget.streak,
+        loyaltyDays: widget.loyaltyDays,
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: AppSpace.lg),
+        child: _SettingsGroup(
+          title: 'Données & Compte',
+          children: [
+            _SettingsTile(
+              icon: Icons.download_rounded,
+              color: AppColors.accent,
+              title: 'Exporter mes données',
+              subtitle: 'Télécharge une copie JSON de tes données.',
+              busy: _busy && _busyAction == _BusyAction.export,
+              onTap: _busy
+                  ? null
+                  : () => _run(
+                      widget.onExportData,
+                      success: 'Export prêt à partager.',
+                      busyAction: _BusyAction.export,
+                    ),
+            ),
+            _SettingsTile(
+              icon: Icons.logout_rounded,
+              color: AppColors.muted,
+              title: 'Se déconnecter',
+              busy: _busy && _busyAction == _BusyAction.signOut,
+              onTap: _busy
+                  ? null
+                  : () => _run(
+                      widget.onSignOut,
+                      success: 'Déconnecté.',
+                      busyAction: _BusyAction.signOut,
+                    ),
+            ),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpace.lg),
-          child: _SettingsGroup(
-            title: 'Données & Compte',
-            children: [
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: AppSpace.lg),
+        child: _SettingsGroup(
+          title: 'Préférences',
+          children: [
+            if (widget.onThemeModeChanged != null)
               _SettingsTile(
-                icon: Icons.download_rounded,
-                color: AppColors.accent,
-                title: 'Exporter mes données',
-                subtitle: 'Télécharge une copie JSON de tes données.',
-                busy: _busy && _busyAction == _BusyAction.export,
-                onTap: _busy
-                    ? null
-                    : () => _run(
-                          widget.onExportData,
-                          success: 'Export prêt à partager.',
-                          busyAction: _BusyAction.export,
-                        ),
-              ),
-              _SettingsTile(
-                icon: Icons.logout_rounded,
-                color: AppColors.muted,
-                title: 'Se déconnecter',
-                busy: _busy && _busyAction == _BusyAction.signOut,
-                onTap: _busy
-                    ? null
-                    : () => _run(
-                          widget.onSignOut,
-                          success: 'Déconnecté.',
-                          busyAction: _BusyAction.signOut,
-                        ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpace.lg),
-          child: _SettingsGroup(
-            title: 'Préférences',
-            children: [
-              if (widget.onThemeModeChanged != null)
-                _SettingsTile(
-                  icon: Icons.brightness_6_rounded,
-                  color: AppColors.warning,
-                  title: 'Apparence',
-                  subtitle: _themeLabel(_selectedTheme),
-                  onTap: () => _selectTheme(context),
-                ),
-              _SettingsTile(
-                icon: Icons.notifications_none_rounded,
+                icon: Icons.brightness_6_rounded,
                 color: AppColors.warning,
-                title: 'Notifications',
-                subtitle: 'Rappels quotidiens et alertes de prix.',
-                onTap: widget.onNotifications,
+                title: 'Apparence',
+                subtitle: _themeLabel(_selectedTheme),
+                onTap: () => _selectTheme(context),
               ),
-              _SettingsTile(
-                icon: Icons.card_giftcard_rounded,
-                color: AppColors.success,
-                title: 'Parrainer un ami',
-                subtitle: '30 jours offerts pour vous deux.',
-                onTap: widget.onReferral,
-              ),
-            ],
-          ),
+            _SettingsTile(
+              icon: Icons.notifications_none_rounded,
+              color: AppColors.warning,
+              title: 'Notifications',
+              subtitle: 'Rappels quotidiens et alertes de prix.',
+              onTap: widget.onNotifications,
+            ),
+            _SettingsTile(
+              icon: Icons.card_giftcard_rounded,
+              color: AppColors.success,
+              title: 'Parrainer un ami',
+              subtitle: '30 jours offerts pour vous deux.',
+              onTap: widget.onReferral,
+            ),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpace.xl),
-          child: _DangerZone(
-            busy: _busy && _busyAction == _BusyAction.delete,
-            onDeleteAccount: _busy ? null : _confirmDelete,
-          ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: AppSpace.xl),
+        child: _DangerZone(
+          busy: _busy && _busyAction == _BusyAction.delete,
+          onDeleteAccount: _busy ? null : _confirmDelete,
         ),
-      ],
-      step: const Duration(milliseconds: 40),
-    );
+      ),
+    ], step: const Duration(milliseconds: 40));
 
     final body = SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
       child: Column(
         children: [
-        ...sections,
-        const SizedBox(height: 24),
-        Text(
-          'Tes données restent privées, chiffrées et supprimables à tout moment.',
-          textAlign: TextAlign.center,
-          style: textTheme.labelMedium?.copyWith(color: theme.muted2),
-        ),
-        if (widget.appVersion.isNotEmpty) ...[
-          const SizedBox(height: 6),
+          ...sections,
+          const SizedBox(height: 24),
           Text(
-            widget.appVersion,
+            'Tes données restent privées, chiffrées et supprimables à tout moment.',
             textAlign: TextAlign.center,
-            style: textTheme.labelSmall?.copyWith(color: theme.muted2),
+            style: textTheme.labelMedium?.copyWith(color: theme.muted2),
           ),
+          if (widget.appVersion.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              widget.appVersion,
+              textAlign: TextAlign.center,
+              style: textTheme.labelSmall?.copyWith(color: theme.muted2),
+            ),
+          ],
+          const SizedBox(height: 24),
         ],
-        const SizedBox(height: 24),
-      ],
       ),
     );
 
@@ -321,10 +322,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   static String _themeLabel(ThemeMode mode) => switch (mode) {
-        ThemeMode.light => 'Clair',
-        ThemeMode.dark => 'Sombre',
-        ThemeMode.system => 'Système',
-      };
+    ThemeMode.light => 'Clair',
+    ThemeMode.dark => 'Sombre',
+    ThemeMode.system => 'Système',
+  };
 }
 
 /// Groupe de réglages : titre eyebrow + carte avec séparateurs fins.
@@ -435,7 +436,9 @@ class _MembershipHeroCard extends StatelessWidget {
                           email!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(color: theme.muted),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: theme.muted,
+                          ),
                         ),
                       ],
                     ],
@@ -566,7 +569,11 @@ class _MemberAvatar extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: theme.surface, width: 2),
               ),
-              child: Icon(Icons.workspace_premium_rounded, size: 12, color: theme.onPremium),
+              child: Icon(
+                Icons.workspace_premium_rounded,
+                size: 12,
+                color: theme.onPremium,
+              ),
             ),
           ),
       ],
@@ -594,9 +601,9 @@ class _PlanPill extends StatelessWidget {
       child: Text(
         'GRATUIT',
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: theme.muted,
-              letterSpacing: 1.1,
-            ),
+          color: theme.muted,
+          letterSpacing: 1.1,
+        ),
       ),
     );
   }
@@ -626,14 +633,22 @@ class _EngagementStatRow extends StatelessWidget {
           isPremium
               ? 'scans illimités'
               : scans < 0
-                  ? 'scans —'
-                  : '$scans scan${scans > 1 ? 's' : ''} restant${scans > 1 ? 's' : ''}',
+              ? 'scans —'
+              : '$scans scan${scans > 1 ? 's' : ''} restant${scans > 1 ? 's' : ''}',
           theme.premium,
         ),
       if (streak > 0)
-        (Icons.local_fire_department_rounded, '$streak jour${streak > 1 ? 's' : ''} de série', theme.warning),
+        (
+          Icons.local_fire_department_rounded,
+          '$streak jour${streak > 1 ? 's' : ''} de série',
+          theme.warning,
+        ),
       if (loyaltyDays > 0)
-        (Icons.calendar_month_outlined, 'membre depuis $loyaltyDays j', theme.primary),
+        (
+          Icons.calendar_month_outlined,
+          'membre depuis $loyaltyDays j',
+          theme.primary,
+        ),
     ];
 
     return Wrap(
@@ -656,10 +671,10 @@ class _EngagementStatRow extends StatelessWidget {
                 Text(
                   label,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: theme.textSoft,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0,
-                      ),
+                    color: theme.textSoft,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0,
+                  ),
                 ),
               ],
             ),
@@ -746,7 +761,10 @@ class _SettingsTile extends StatelessWidget {
                   ),
                 )
               else
-                Icon(Icons.chevron_right_rounded, color: disabled ? theme.muted2 : theme.muted),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: disabled ? theme.muted2 : theme.muted,
+                ),
             ],
           ),
         ),

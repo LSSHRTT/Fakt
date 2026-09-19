@@ -254,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   onPressed: _verifying ? null : _changeEmail,
                                   style: TextButton.styleFrom(
                                     foregroundColor: fakt.muted,
-                                    textStyle: const TextStyle(fontSize: 13),
+                                    textStyle: const TextStyle(fontSize: 14),
                                   ),
                                   child: const Text(
                                     'Modifier l’adresse e-mail',
@@ -368,7 +368,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               'Authentification sécurisée par e-mail',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: fakt.muted2,
-                                fontSize: 12,
+                                fontSize: 14,
                               ),
                               textAlign: TextAlign.center,
                             ),
