@@ -219,50 +219,57 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 12, 0),
-              child: Row(
-                children: [
-                  const Expanded(child: SizedBox.shrink()),
-                  IconButton(
-                    tooltip: 'Notifications',
-                    icon: const Icon(Icons.notifications_none_rounded),
-                    onPressed: () => context.push('/notifications'),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              child: _HeaderBlock(
-                sort: _sort,
-                onSortChanged: (s) => setState(() => _sort = s),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
-              child: _SearchField(
-                controller: _searchController,
-                onChanged: (v) => setState(() => _searchQuery = v),
-                onCleared: () {
-                  _searchController.clear();
-                  setState(() => _searchQuery = '');
-                },
-              ),
-            ),
-            Expanded(child: _buildList(euroFormat)),
-          ],
-        ),
-      ),
+      body: SafeArea(bottom: false, child: _buildList(euroFormat)),
     );
   }
 
   Widget _buildList(NumberFormat euroFormat) {
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+          sliver: SliverToBoxAdapter(
+            child: Row(
+              children: [
+                const Expanded(child: SizedBox.shrink()),
+                IconButton(
+                  tooltip: 'Notifications',
+                  icon: const Icon(Icons.notifications_none_rounded),
+                  onPressed: () => context.push('/notifications'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          sliver: SliverToBoxAdapter(
+            child: _HeaderBlock(
+              sort: _sort,
+              onSortChanged: (s) => setState(() => _sort = s),
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
+          sliver: SliverToBoxAdapter(
+            child: _SearchField(
+              controller: _searchController,
+              onChanged: (v) => setState(() => _searchQuery = v),
+              onCleared: () {
+                _searchController.clear();
+                setState(() => _searchQuery = '');
+              },
+            ),
+          ),
+        ),
+        SliverFillRemaining(hasScrollBody: true, child: _buildBody(euroFormat)),
+      ],
+    );
+  }
+
+  Widget _buildBody(NumberFormat euroFormat) {
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _billsFuture,
       builder: (context, snap) {

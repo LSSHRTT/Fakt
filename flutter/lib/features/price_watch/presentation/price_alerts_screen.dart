@@ -187,19 +187,28 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
     );
 
     if (widget.embedded) {
+      // Overlay : le header flotte au-dessus du contenu scrollable.
       return SafeArea(
         top: true,
         bottom: false,
-        child: Column(
+        child: Stack(
           children: [
-            FaktBrandHeader(
-              status: 'BUDGET',
-              onAction: () => context.push('/notifications'),
-              actionIcon: Icons.notifications_none_rounded,
-              actionTooltip: 'Notifications',
-              badge: widget.alertCount,
+            Positioned.fill(child: content),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                ignoring: false,
+                child: FaktBrandHeader(
+                  status: 'BUDGET',
+                  onAction: () => context.push('/notifications'),
+                  actionIcon: Icons.notifications_none_rounded,
+                  actionTooltip: 'Notifications',
+                  badge: widget.alertCount,
+                ),
+              ),
             ),
-            Expanded(child: content),
           ],
         ),
       );

@@ -1109,3 +1109,8 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 
 - `login_screen.dart` : fond aurora (FaktBackground brand), hero éditorial vertical (logo 64 + wordmark 30 + titre éditorial), formulaire en GlassPane. Analyze OK.
 - `scan_screen.dart` : hero éditorial vertical (scanner monumental 76px centré, titre 22 w800), fond déjà transparent. Analyze OK.
+
+## 16. Refonte composition Historique + Budget (2026-09-19)
+
+- `history_screen.dart` : plus de colonne fixe — CustomScrollView en slivers (header, tri et recherche défilent avec la liste, RefreshIndicator conservé, AnimatedSwitcher conservé). Analyze OK.
+- `price_alerts_screen.dart` (onglet Budget) : FaktBrandHeader passe en overlay flottant (Stack + Positioned.fill), le contenu scrolle dessous. Analyze OK.
