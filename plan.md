@@ -1100,3 +1100,7 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 ## 13. Fix visibilité glass — onglets (2026-09-18)
 
 - `history_screen.dart`, `scan_screen.dart` : fonds de Scaffold transparents — l'aurora du shell passe désormais sous les cartes verre de tous les onglets. Analyze OK.
+
+## 14. Restructuration composition accueil (2026-09-18)
+
+- `home_screen.dart` structure v2 : header flottant en overlay verre (BackdropFilter) au-dessus du contenu scrollable (plus de bande fixe), hero pleine largeur sous la barre. Analyze OK.

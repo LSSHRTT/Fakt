@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
@@ -61,8 +63,10 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    final header = _RegistryHeader(
+    // Structure v2 : le header flotte EN OVERLAY au-dessus du contenu qui
+    // défile dessous (plus de bande fixe qui coupe le scroll). Le hero
+    // commence sous la barre d'état, pleine largeur.
+    final header = _FloatingHeader(
       onAlerts: onAlerts,
       alertCount: alertCount,
       isPremium: isPremium,
@@ -70,24 +74,21 @@ class HomeScreen extends StatelessWidget {
     final body = _content(context);
 
     if (embedded) {
-      return SafeArea(
-        top: true,
-        bottom: false,
-        child: Column(
-          children: [
-            header,
-            Expanded(child: body),
-          ],
-        ),
+      return Stack(
+        children: [
+          Positioned.fill(child: body),
+          Positioned(top: 0, left: 0, right: 0, child: header),
+        ],
       );
     }
 
     return Scaffold(
+      backgroundColor: context.faktTheme.canvas,
+      extendBodyBehindAppBar: true,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(56),
         child: header,
       ),
-      backgroundColor: theme.canvas,
       body: body,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: _ScanFab(onPressed: onScan),
@@ -204,8 +205,8 @@ BillCategoryStyle _spendingStyle(String key) =>
 // Header compact — logo, wordmark, badge statut, cloche alertes
 // ============================================================================
 
-class _RegistryHeader extends StatelessWidget {
-  const _RegistryHeader({
+class _FloatingHeader extends StatelessWidget {
+  const _FloatingHeader({
     required this.onAlerts,
     required this.alertCount,
     required this.isPremium,
@@ -217,43 +218,59 @@ class _RegistryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return Container(
+    final dark = theme.canvas.computeLuminance() < .35;
+    final animate = !MediaQuery.disableAnimationsOf(context);
+    return SizedBox(
       height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-      decoration: BoxDecoration(
-        color: theme.canvas,
-        border: Border(bottom: BorderSide(color: theme.border)),
-      ),
-      child: Row(
-        children: [
-          const FaktLogo(size: 28),
-          const SizedBox(width: AppSpace.sm + 2),
-          const FaktWordmark(fontSize: 19),
-          if (isPremium) ...[
-            const SizedBox(width: AppSpace.sm),
-            _StatusBadge(label: 'PREMIUM', color: theme.premium),
-          ],
-          const Spacer(),
-          IconButton(
-            onPressed: onAlerts,
-            tooltip: 'Alertes',
-            icon: Badge(
-              isLabelVisible: alertCount > 0,
-              label: Text(
-                '$alertCount',
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                ),
+      child: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: FaktGlass.instance.blurSigma,
+            sigmaY: FaktGlass.instance.blurSigma,
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+            decoration: BoxDecoration(
+              color: theme.canvas.withValues(
+                alpha: animate ? (dark ? .60 : .70) : 1,
               ),
-              child: Icon(
-                Icons.notifications_none_rounded,
-                size: 22,
-                color: theme.textSoft,
+              border: Border(
+                bottom: BorderSide(color: theme.border.withValues(alpha: .5)),
               ),
             ),
+            child: Row(
+              children: [
+                const FaktLogo(size: 28),
+                const SizedBox(width: AppSpace.sm + 2),
+                const FaktWordmark(fontSize: 19),
+                if (isPremium) ...[
+                  const SizedBox(width: AppSpace.sm),
+                  _StatusBadge(label: 'PREMIUM', color: theme.premium),
+                ],
+                const Spacer(),
+                IconButton(
+                  onPressed: onAlerts,
+                  tooltip: 'Alertes',
+                  icon: Badge(
+                    isLabelVisible: alertCount > 0,
+                    label: Text(
+                      '$alertCount',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.notifications_none_rounded,
+                      size: 22,
+                      color: theme.textSoft,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
