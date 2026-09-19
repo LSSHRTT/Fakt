@@ -550,7 +550,6 @@ class _FintechColors {
   _FintechColors._();
 
   static const background = Color(0xFFF4F6F8);
-  static const surface = Color(0xFFFFFFFF);
   static const textPrimary = Color(0xFF1A2332);
   static const textMuted = Color(0xFF6B7A8D);
   static const accent = Color(0xFF0D9488); // teal-600
