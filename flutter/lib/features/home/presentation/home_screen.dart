@@ -500,12 +500,23 @@ class _SavingsHero extends StatelessWidget {
             ),
           ],
           const SizedBox(height: AppSpace.lg),
+          Text(
+            bills == 0
+                ? 'Analyse gratuite — résultat en moins d\'une minute.'
+                : 'Continue à scanner pour cumuler tes économies.',
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: theme.textSoft),
+          ),
+          const SizedBox(height: AppSpace.sm),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: onScan,
               icon: const Icon(Icons.document_scanner_outlined, size: 18),
-              label: const Text('Scanner'),
+              label: Text(
+                bills == 0 ? 'Scanner ma facture' : 'Scanner une facture',
+              ),
               style: FilledButton.styleFrom(
                 backgroundColor: theme.primary,
                 foregroundColor: theme.onPrimary,

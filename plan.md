@@ -1123,3 +1123,7 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 
 - `main_shell.dart` : suppression du bouton Scan flottant (doublon de l'onglet Scan dans la nav bar), plus de FAB superposé. Analyze OK.
 - `theme_controller.dart` : mode par défaut = clair (vert/blanc) au lieu de système/sombre. Le mode sombre reste disponible dans les réglages.
+
+## 19. CTA marketing accueil (2026-09-19)
+
+- `home_screen.dart` : hero enrichi — ligne d'incitation contextuelle + libellé dynamique (« Scanner ma facture » au premier scan, « Scanner une facture » ensuite). Analyze OK.
