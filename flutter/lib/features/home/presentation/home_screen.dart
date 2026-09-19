@@ -354,16 +354,16 @@ class _OdometerChar extends StatefulWidget {
 
 class _OdometerCharState extends State<_OdometerChar>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: AppMotion.slow,
-    value: 1,
-  );
-  late final CurvedAnimation _a = CurvedAnimation(
-    parent: _c,
-    curve: AppMotion.emphasized,
-  );
+  late final AnimationController _c;
+  late final CurvedAnimation _a;
   String? _previous;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(vsync: this, duration: AppMotion.slow, value: 1);
+    _a = CurvedAnimation(parent: _c, curve: AppMotion.emphasized);
+  }
 
   @override
   void didUpdateWidget(_OdometerChar oldWidget) {

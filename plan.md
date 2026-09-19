@@ -1135,3 +1135,8 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 ## 21. CTA scan dans l'empty state Historique (2026-09-19)
 
 - `history_screen.dart` : empty state enrichi — incitation « Analyse gratuite — résultat en moins d'une minute » + bouton plein largeur « Scanner ma facture » (48px). Analyze OK.
+
+## 22. Fix tests accueil après refonte (2026-09-19)
+
+- `home_screen.dart` : _OdometerChar — AnimationController déplacé dans initState (corrige l'exception TickerMode au tear-down des tests).
+- `home_screen_test.dart` : assertions mises à jour (CTA « Scanner ma facture », odometer chiffre par chiffre). flutter test : 156/156 pass.

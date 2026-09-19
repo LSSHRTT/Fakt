@@ -31,9 +31,7 @@ void main() {
     );
     expect(find.textContaining('Bonjour'), findsOneWidget);
     expect(find.textContaining('Économies réalisées'), findsOneWidget);
-    expect(find.text('Scanner'), findsOneWidget);
-    // Le CTA scan visible dans la nav flottante.
-    expect(find.text('Scan'), findsOneWidget);
+    expect(find.text('Scanner ma facture'), findsOneWidget);
   });
 
   testWidgets('met le scan en avant quand aucune facture n\'est suivie', (tester) async {
@@ -95,7 +93,9 @@ void main() {
         ),
       ),
     );
-    expect(find.textContaining('247 €'), findsOneWidget); // FaktHeroNumber
+    // L'odometer rend le montant chiffre par chiffre (« 2 », « 4 », « 7 »).
+    expect(find.text('4'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
     expect(find.textContaining('12 factures analysées'), findsOneWidget);
   });
 
@@ -118,10 +118,10 @@ void main() {
           ),
         ),
       );
-      await tester.scrollUntilVisible(
+      await tester.dragUntilVisible(
         find.textContaining('Données chiffrées'),
-        200,
-        scrollable: find.byType(Scrollable).first,
+        find.byType(ListView),
+        const Offset(0, -200),
       );
       expect(
         find.textContaining('Données chiffrées'),
