@@ -1092,3 +1092,7 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 - `referral_screen.dart` : hero, carte code et carte redeem en GlassPane (hero accent premium). Analyze OK.
 - `settings_screen.dart` : déjà en verre via FaktCard (GlassPane) — rien à convertir.
 - `notification_settings_screen.dart` : importe fakt_ui (FaktCard = GlassPane) — déjà conforme.
+
+## 12. Fix visibilité glass (2026-09-18)
+
+- `main_shell.dart` : corps du shell enrobé dans FaktBackground (tone brand) — l'aura radiale passe désormais SOUS les GlassPane, le flou du dock et des cartes devient perceptible. Analyze OK.

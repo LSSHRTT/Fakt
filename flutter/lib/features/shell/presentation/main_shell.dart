@@ -17,6 +17,7 @@ import 'package:fakt/core/notifications/push_token_service.dart';
 import 'package:fakt/core/premium/premium_service.dart';
 import 'package:fakt/core/share/share_messages.dart';
 import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/widgets/fakt_ui.dart';
 import 'package:fakt/core/theme/theme_controller.dart';
 import 'package:fakt/core/usage/usage_limits.dart' show kFreeScansPerMonth;
 import 'package:fakt/core/usage/usage_service.dart';
@@ -302,7 +303,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     return Scaffold(
       backgroundColor: theme.canvas,
       extendBody: true,
-      body: IndexedStack(index: _selectedIndex, children: _tabs()),
+      body: FaktBackground(
+        tone: FaktBackgroundTone.brand,
+        child: IndexedStack(index: _selectedIndex, children: _tabs()),
+      ),
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(top: 8),
         child: _ScanButton(
@@ -486,12 +490,12 @@ class _FaktNavBar extends StatelessWidget {
                                 switchOutCurve: AppMotion.exit,
                                 transitionBuilder: (child, animation) =>
                                     FadeTransition(
-                                  opacity: animation,
-                                  child: ScaleTransition(
-                                    scale: animation,
-                                    child: child,
-                                  ),
-                                ),
+                                      opacity: animation,
+                                      child: ScaleTransition(
+                                        scale: animation,
+                                        child: child,
+                                      ),
+                                    ),
                                 child: Icon(
                                   key: ValueKey<bool>(i == currentIndex),
                                   i == currentIndex
@@ -507,17 +511,16 @@ class _FaktNavBar extends StatelessWidget {
                             const SizedBox(height: 3),
                             Text(
                               _items[i].$3,
-                              style:
-                                  Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                fontSize: 10.5,
-                                fontWeight: i == currentIndex
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: i == currentIndex
-                                    ? cs.primary
-                                    : cs.onSurfaceVariant,
-                              ),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    fontSize: 10.5,
+                                    fontWeight: i == currentIndex
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                    color: i == currentIndex
+                                        ? cs.primary
+                                        : cs.onSurfaceVariant,
+                                  ),
                             ),
                           ],
                         ),
