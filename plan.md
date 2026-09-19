@@ -1127,3 +1127,7 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 ## 19. CTA marketing accueil (2026-09-19)
 
 - `home_screen.dart` : hero enrichi — ligne d'incitation contextuelle + libellé dynamique (« Scanner ma facture » au premier scan, « Scanner une facture » ensuite). Analyze OK.
+
+## 20. CTA scan dans le hero Budget (2026-09-19)
+
+- `price_alerts_screen.dart` : bouton « Scanner ma première facture » plein largeur dans le hero Budget quand aucune économie estimée (embedded only), route /scan. Analyze OK.

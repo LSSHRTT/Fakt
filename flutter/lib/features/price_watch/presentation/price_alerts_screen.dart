@@ -237,6 +237,7 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
       embedded: widget.embedded,
       unread: unreadCount,
       overview: data.overview,
+      onScan: widget.embedded ? () => context.push('/scan') : null,
     );
 
     final premiumTeaser = _buildPremiumTeaser();
@@ -447,11 +448,13 @@ class _BudgetHero extends StatelessWidget {
     required this.embedded,
     required this.unread,
     required this.overview,
+    this.onScan,
   });
 
   final bool embedded;
   final int unread;
   final FinancialOverview overview;
+  final VoidCallback? onScan;
 
   @override
   Widget build(BuildContext context) {
@@ -504,6 +507,29 @@ class _BudgetHero extends StatelessWidget {
             color: theme.success,
             suffix: '/ an',
           ),
+          if (embedded && onScan != null && estimated <= 0) ...[
+            const SizedBox(height: AppSpace.md),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: onScan,
+                icon: const Icon(Icons.document_scanner_outlined, size: 18),
+                label: const Text('Scanner ma première facture'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.primary,
+                  foregroundColor: theme.onPrimary,
+                  minimumSize: const Size.fromHeight(48),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpace.lg),
           Row(
             children: [
