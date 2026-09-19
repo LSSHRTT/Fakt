@@ -310,15 +310,15 @@ class _ScanScreenState extends State<ScanScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
-        // En-tête utilitaire : icône sobre + titre fonctionnel
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        // Hero éditorial vertical : scanner monumental + titre centré.
+        Column(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              width: 76,
+              height: 76,
               decoration: BoxDecoration(
                 color: _FintechColors.accent.withValues(alpha: .10),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(22),
                 border: Border.all(
                   color: _FintechColors.accent.withValues(alpha: .20),
                 ),
@@ -326,33 +326,33 @@ class _ScanScreenState extends State<ScanScreen> {
               child: const Icon(
                 Icons.document_scanner_rounded,
                 color: _FintechColors.accent,
-                size: 28,
+                size: 34,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(height: 14),
             const Text(
               'Ajouter une facture',
               style: TextStyle(
                 color: _FintechColors.textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
                 letterSpacing: -.3,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Chiffré · Vérifiable · Supprimable',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _FintechColors.textMuted,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                letterSpacing: .2,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        const Text(
-          'Chiffré · Vérifiable · Supprimable',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: _FintechColors.textMuted,
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            letterSpacing: .2,
-          ),
-        ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 28),
         _FintechActionCard(
           icon: Icons.document_scanner_outlined,
           title: 'Scanner maintenant',

@@ -1104,3 +1104,8 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 ## 14. Restructuration composition accueil (2026-09-18)
 
 - `home_screen.dart` structure v2 : header flottant en overlay verre (BackdropFilter) au-dessus du contenu scrollable (plus de bande fixe), hero pleine largeur sous la barre. Analyze OK.
+
+## 15. Restructuration composition Login + Scan (2026-09-18)
+
+- `login_screen.dart` : fond aurora (FaktBackground brand), hero éditorial vertical (logo 64 + wordmark 30 + titre éditorial), formulaire en GlassPane. Analyze OK.
+- `scan_screen.dart` : hero éditorial vertical (scanner monumental 76px centré, titre 22 w800), fond déjà transparent. Analyze OK.
