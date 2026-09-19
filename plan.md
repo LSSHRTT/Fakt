@@ -1131,3 +1131,7 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 ## 20. CTA scan dans le hero Budget (2026-09-19)
 
 - `price_alerts_screen.dart` : bouton « Scanner ma première facture » plein largeur dans le hero Budget quand aucune économie estimée (embedded only), route /scan. Analyze OK.
+
+## 21. CTA scan dans l'empty state Historique (2026-09-19)
+
+- `history_screen.dart` : empty state enrichi — incitation « Analyse gratuite — résultat en moins d'une minute » + bouton plein largeur « Scanner ma facture » (48px). Analyze OK.

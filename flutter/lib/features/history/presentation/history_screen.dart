@@ -528,13 +528,29 @@ class _EmptyState extends StatelessWidget {
             context,
           ).textTheme.bodyMedium?.copyWith(color: theme.muted),
         ),
+        const SizedBox(height: 8),
+        Text(
+          'Analyse gratuite — résultat en moins d\'une minute.',
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: theme.muted),
+        ),
         const SizedBox(height: 22),
-        Center(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
           child: SizedBox(
-            width: 232,
+            width: double.infinity,
             child: FilledButton.icon(
-              label: const Text('Scanner une facture'),
+              label: const Text('Scanner ma facture'),
               icon: const Icon(Icons.document_scanner_rounded),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               onPressed: () => context.push('/scan'),
             ),
           ),
