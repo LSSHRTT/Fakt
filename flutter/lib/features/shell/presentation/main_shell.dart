@@ -305,7 +305,42 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       extendBody: true,
       body: FaktBackground(
         tone: FaktBackgroundTone.brand,
-        child: IndexedStack(index: _selectedIndex, children: _tabs()),
+        child: AnimatedSwitcher(
+          duration: AppMotion.standard,
+          switchInCurve: AppMotion.enter,
+          switchOutCurve: AppMotion.exit,
+          transitionBuilder: (child, anim) {
+            final reduceMotion =
+                MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+            if (reduceMotion) {
+              return FadeTransition(opacity: anim, child: child);
+            }
+            final incoming = child.key is ValueKey<int>;
+            final drift = incoming ? 1.0 : -1.0;
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: Offset(0, .015 * drift),
+                end: Offset.zero,
+              ).animate(anim),
+              child: FadeTransition(
+                opacity: CurveTween(curve: AppMotion.enter).animate(anim),
+                child: child,
+              ),
+            );
+          },
+          // LayoutBuilder garde l'enfant sortant aligné sur le corps du shell.
+          layoutBuilder: (currentChild, previousChildren) => Stack(
+            fit: StackFit.expand,
+            children: [
+              for (final child in previousChildren) IgnorePointer(child: child),
+              if (currentChild != null) currentChild,
+            ],
+          ),
+          child: KeyedSubtree(
+            key: ValueKey<int>(_selectedIndex),
+            child: IndexedStack(index: _selectedIndex, children: _tabs()),
+          ),
+        ),
       ),
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(top: 8),

@@ -1114,3 +1114,7 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 
 - `history_screen.dart` : plus de colonne fixe — CustomScrollView en slivers (header, tri et recherche défilent avec la liste, RefreshIndicator conservé, AnimatedSwitcher conservé). Analyze OK.
 - `price_alerts_screen.dart` (onglet Budget) : FaktBrandHeader passe en overlay flottant (Stack + Positioned.fill), le contenu scrolle dessous. Analyze OK.
+
+## 17. Transition animée entre onglets (2026-09-19)
+
+- `main_shell.dart` : IndexedStack enrobé dans AnimatedSwitcher — chaque changement d'onglet glisse + fond en 220 ms (easeOutCubic), reduce-motion respecté (fondu seul). Analyze OK.
