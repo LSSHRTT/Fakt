@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/engagement/engagement_service.dart';
 import 'package:fakt/core/usage/usage_service.dart';
 import 'package:fakt/features/extraction/domain/bill.dart';
@@ -57,18 +58,18 @@ class _LetterScreenState extends State<LetterScreen> {
       _kind == LetterKind.mutuelleInfraAnnuelle;
 
   Map<String, String> get _vars => {
-        'customer_name': _name.text,
-        'customer_address': _address.text,
-        'postal_code': _postal.text,
-        'city': _city.text,
-        'provider_name':
-            widget.bill.provider?.name ?? widget.bill.provider?.rawName ?? '',
-        'provider_address': _providerAddress.text,
-        'contract_number': _contract.text,
-        'plan_name': widget.bill.contract?.planName ?? '',
-        'today': DateFormat('dd/MM/yyyy').format(DateTime.now()),
-        'effective_date': _effectiveDate,
-      };
+    'customer_name': _name.text,
+    'customer_address': _address.text,
+    'postal_code': _postal.text,
+    'city': _city.text,
+    'provider_name':
+        widget.bill.provider?.name ?? widget.bill.provider?.rawName ?? '',
+    'provider_address': _providerAddress.text,
+    'contract_number': _contract.text,
+    'plan_name': widget.bill.contract?.planName ?? '',
+    'today': DateFormat('dd/MM/yyyy').format(DateTime.now()),
+    'effective_date': _effectiveDate,
+  };
 
   Future<void> _generate() async {
     final can = await UsageService.instance.canGenerateLetter();
@@ -153,26 +154,36 @@ class _LetterScreenState extends State<LetterScreen> {
                   const SizedBox(height: 14),
                   _Field(controller: _address, label: 'Adresse'),
                   const SizedBox(height: 14),
-                  LayoutBuilder(builder: (context, constraints) {
-                    final stacked =
-                        constraints.maxWidth < 340 ||
-                        MediaQuery.textScalerOf(context).scale(1) > 1.2;
-                    final postal = _Field(controller: _postal, label: 'Code postal');
-                    final city = _Field(controller: _city, label: 'Ville');
-                    if (stacked) {
-                      return Column(children: [postal, const SizedBox(height: 14), city]);
-                    }
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 2, child: postal),
-                        const SizedBox(width: 12),
-                        Expanded(flex: 3, child: city),
-                      ],
-                    );
-                  }),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final stacked =
+                          constraints.maxWidth < 340 ||
+                          MediaQuery.textScalerOf(context).scale(1) > 1.2;
+                      final postal = _Field(
+                        controller: _postal,
+                        label: 'Code postal',
+                      );
+                      final city = _Field(controller: _city, label: 'Ville');
+                      if (stacked) {
+                        return Column(
+                          children: [postal, const SizedBox(height: 14), city],
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 2, child: postal),
+                          const SizedBox(width: 12),
+                          Expanded(flex: 3, child: city),
+                        ],
+                      );
+                    },
+                  ),
                   const SizedBox(height: 14),
-                  _Field(controller: _contract, label: 'N° de contrat / client'),
+                  _Field(
+                    controller: _contract,
+                    label: 'N° de contrat / client',
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -305,7 +316,11 @@ class _MetaChip extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: TextStyle(color: t.muted, fontSize: 10, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      color: t.muted,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
@@ -376,7 +391,11 @@ class _NoticeBanner extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   message,
-                  style: TextStyle(color: t.textSoft, fontSize: 12, height: 1.35),
+                  style: TextStyle(
+                    color: t.textSoft,
+                    fontSize: 12,
+                    height: 1.35,
+                  ),
                 ),
               ],
             ),
@@ -410,24 +429,16 @@ class _FintechCard extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) {
-    final t = context.faktTheme;
-    return Container(
+    return GlassPane(
+      radius: AppRadius.lg,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      decoration: BoxDecoration(
-        color: t.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: t.border, width: .7),
-      ),
       child: Column(children: children),
     );
   }
 }
 
 class _Field extends StatelessWidget {
-  const _Field({
-    required this.controller,
-    required this.label,
-  });
+  const _Field({required this.controller, required this.label});
   final TextEditingController controller;
   final String label;
 
@@ -437,9 +448,14 @@ class _Field extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label,
-            style: TextStyle(
-                color: t.muted, fontSize: 11.5, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: TextStyle(
+            color: t.muted,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
@@ -447,8 +463,10 @@ class _Field extends StatelessWidget {
           decoration: InputDecoration(
             filled: true,
             fillColor: t.surfaceLow,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(color: t.border),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/core/widgets/fakt_brand.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/core/widgets/reveal.dart';
 import 'package:fakt/core/widgets/skeleton.dart';
@@ -72,12 +73,20 @@ class HomeScreen extends StatelessWidget {
       return SafeArea(
         top: true,
         bottom: false,
-        child: Column(children: [header, Expanded(child: body)]),
+        child: Column(
+          children: [
+            header,
+            Expanded(child: body),
+          ],
+        ),
       );
     }
 
     return Scaffold(
-      appBar: PreferredSize(preferredSize: const Size.fromHeight(56), child: header),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(56),
+        child: header,
+      ),
       backgroundColor: theme.canvas,
       body: body,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
@@ -99,12 +108,21 @@ class HomeScreen extends StatelessWidget {
       backgroundColor: theme.surface,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, embedded ? 120 : AppSpace.xxl),
+        padding: EdgeInsets.fromLTRB(
+          AppSpace.lg,
+          AppSpace.md,
+          AppSpace.lg,
+          embedded ? 120 : AppSpace.xxl,
+        ),
         children: staggered([
           // ── KPI hero ───────────────────────────────────────────────────
           if (loading)
             loadFailed
-                ? _ErrorCard(onRetry: onRefresh, detail: loadError, version: appVersion)
+                ? _ErrorCard(
+                    onRetry: onRefresh,
+                    detail: loadError,
+                    version: appVersion,
+                  )
                 : _HeroSkeleton(version: appVersion)
           else
             _SavingsHero(
@@ -175,13 +193,12 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-BillCategoryStyle _spendingStyle(String key) => BillCategoryStyle.fromKey(
-      switch (key) {
-        'energie_electricite' => 'electricite',
-        'energie_gaz' => 'gaz',
-        _ => key,
-      },
-    );
+BillCategoryStyle _spendingStyle(String key) =>
+    BillCategoryStyle.fromKey(switch (key) {
+      'energie_electricite' => 'electricite',
+      'energie_gaz' => 'gaz',
+      _ => key,
+    });
 
 // ============================================================================
 // Header compact — logo, wordmark, badge statut, cloche alertes
@@ -224,7 +241,10 @@ class _RegistryHeader extends StatelessWidget {
               isLabelVisible: alertCount > 0,
               label: Text(
                 '$alertCount',
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               child: Icon(
                 Icons.notifications_none_rounded,
@@ -276,6 +296,116 @@ extension on FaktTheme {
 // KPI hero — économies annuelles, compteur odometer animé
 // ============================================================================
 
+/// Odomètre : chaque chiffre roule verticalement (roll digit) dans une
+/// colonne clipée ; largeurs stables via tabular figures. Désactivé en
+/// reduce-motion (affichage statique).
+class _Odometer extends StatelessWidget {
+  const _Odometer({required this.value, required this.style});
+  final int value;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final text = '$value €';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        for (var i = 0; i < text.length; i++)
+          _OdometerChar(char: text[i], style: style, animate: !reduceMotion),
+      ],
+    );
+  }
+}
+
+class _OdometerChar extends StatefulWidget {
+  const _OdometerChar({
+    required this.char,
+    required this.style,
+    this.animate = true,
+  });
+  final String char;
+  final TextStyle style;
+  final bool animate;
+
+  @override
+  State<_OdometerChar> createState() => _OdometerCharState();
+}
+
+class _OdometerCharState extends State<_OdometerChar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: AppMotion.slow,
+    value: 1,
+  );
+  late final CurvedAnimation _a = CurvedAnimation(
+    parent: _c,
+    curve: AppMotion.emphasized,
+  );
+  String? _previous;
+
+  @override
+  void didUpdateWidget(_OdometerChar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.char != widget.char) {
+      _previous = oldWidget.char;
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _a.dispose();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = widget.style;
+    final digit = int.tryParse(widget.char);
+    final previous = _previous;
+    if (digit == null || !widget.animate || previous == null) {
+      return Text(widget.char, style: style);
+    }
+    final previousDigit = int.tryParse(previous);
+    if (previousDigit == null) {
+      return Text(widget.char, style: style);
+    }
+    // Rouleau : l'ancien chiffre glisse vers le haut pendant que le
+    // nouveau monte depuis le bas, en fondu croisé.
+    final t = _a.value;
+    return ClipRect(
+      child: SizedBox(
+        height: style.fontSize != null ? style.fontSize! * 1.2 : null,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Transform.translate(
+              offset: Offset(0, -t * 36),
+              child: Opacity(
+                opacity: t,
+                child: Text(widget.char, style: style),
+              ),
+            ),
+            Transform.translate(
+              offset: Offset(0, (1 - t) * 36),
+              child: Opacity(
+                opacity: 1 - t,
+                child: Text(previous, style: style),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SavingsHero extends StatelessWidget {
   const _SavingsHero({
     required this.firstName,
@@ -295,14 +425,9 @@ class _SavingsHero extends StatelessWidget {
     final theme = context.faktTheme;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    return Container(
+    return GlassPane(
+      radius: AppRadius.xxl,
       padding: const EdgeInsets.all(AppSpace.xl),
-      decoration: BoxDecoration(
-        color: theme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: theme.border),
-        boxShadow: AppShadows.subtle,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -310,7 +435,8 @@ class _SavingsHero extends StatelessWidget {
             children: [
               Text(
                 'Bonjour $firstName',
-                style: theme.textTheme(context)
+                style: theme
+                    .textTheme(context)
                     .headlineSmall
                     ?.copyWith(color: theme.text),
               ),
@@ -319,10 +445,10 @@ class _SavingsHero extends StatelessWidget {
           const SizedBox(height: AppSpace.sm + 4),
           Text(
             'Économies réalisées',
-            style: Theme.of(context)
-                .textTheme
-                .labelMedium
-                ?.copyWith(color: theme.muted, letterSpacing: .6),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: theme.muted,
+              letterSpacing: .6,
+            ),
           ),
           const SizedBox(height: AppSpace.xxs),
           TweenAnimationBuilder<double>(
@@ -330,13 +456,12 @@ class _SavingsHero extends StatelessWidget {
             duration: reduceMotion ? Duration.zero : AppMotion.entrance,
             curve: AppMotion.emphasized,
             builder: (context, value, _) {
-              final shown = value.round();
-              return Text(
-                '$shown €',
-                style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                      color: theme.primary,
-                      fontSize: 48,
-                    ),
+              return _Odometer(
+                value: value.round(),
+                style: Theme.of(context).textTheme.displayLarge!.copyWith(
+                  color: theme.primary,
+                  fontSize: 48,
+                ),
               );
             },
           ),
@@ -344,18 +469,17 @@ class _SavingsHero extends StatelessWidget {
           Text(
             '$bills factures analysées',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: theme.textSoft,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+              color: theme.textSoft,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
           if (partial) ...[
             const SizedBox(height: AppSpace.md),
             Text(
               'Chiffres partiels — certaines sources n\'ont pas répondu.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: theme.warning),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: theme.warning),
             ),
           ],
           const SizedBox(height: AppSpace.lg),
@@ -371,7 +495,9 @@ class _SavingsHero extends StatelessWidget {
                 minimumSize: const Size.fromHeight(48),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                 textStyle: const TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w700),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
@@ -407,18 +533,17 @@ class _SectionHeader extends StatelessWidget {
         Text(
           title,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: theme.textSoft,
-                letterSpacing: .6,
-              ),
+            color: theme.textSoft,
+            letterSpacing: .6,
+          ),
         ),
         const Spacer(),
         if (hint != null)
           Text(
             hint!,
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(color: theme.muted),
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: theme.muted),
           ),
       ],
     );
@@ -448,13 +573,11 @@ class _SpendingRow extends StatelessWidget {
         ? '${(annual / 1000).toStringAsFixed(1)} k€'
         : '${annual.toStringAsFixed(0)} €';
 
-    return Container(
+    return GlassPane(
+      radius: AppRadius.lg,
       padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.md, vertical: AppSpace.md),
-      decoration: BoxDecoration(
-        color: theme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: theme.border),
+        horizontal: AppSpace.md,
+        vertical: AppSpace.md,
       ),
       child: Row(
         children: [
@@ -475,9 +598,9 @@ class _SpendingRow extends StatelessWidget {
                     Text(
                       annualText,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            color: theme.text,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
+                        color: theme.text,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                     const Text(' /an'),
                   ],
@@ -496,8 +619,9 @@ class _SpendingRow extends StatelessWidget {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: AnimatedFractionallySizedBox(
-                          duration:
-                              reduceMotion ? Duration.zero : AppMotion.slow,
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : AppMotion.slow,
                           curve: Curves.easeOutCubic,
                           widthFactor: ratio,
                           child: Container(
@@ -533,7 +657,9 @@ class _SpendingEmpty extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
         padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.lg, vertical: AppSpace.lg),
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.lg,
+        ),
         decoration: BoxDecoration(
           color: theme.primary.withValues(alpha: .08),
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -541,20 +667,22 @@ class _SpendingEmpty extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.document_scanner_rounded,
-                size: 18, color: theme.primary),
+            Icon(
+              Icons.document_scanner_rounded,
+              size: 18,
+              color: theme.primary,
+            ),
             const SizedBox(width: AppSpace.md),
             Expanded(
               child: Text(
                 'Scanne ta première facture pour commencer.',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: theme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  color: theme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            Icon(Icons.chevron_right_rounded,
-                size: 18, color: theme.primary),
+            Icon(Icons.chevron_right_rounded, size: 18, color: theme.primary),
           ],
         ),
       ),
@@ -576,13 +704,11 @@ class _PremiumTeaser extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.xl),
-      child: Container(
+      child: GlassPane(
+        radius: AppRadius.xl,
+        accent: theme.premium,
+        borderColor: theme.premium.withValues(alpha: .35),
         padding: const EdgeInsets.all(AppSpace.lg),
-        decoration: BoxDecoration(
-          color: theme.premium.withValues(alpha: .06),
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          border: Border.all(color: theme.premium.withValues(alpha: .35)),
-        ),
         child: Row(
           children: [
             Container(
@@ -592,8 +718,11 @@ class _PremiumTeaser extends StatelessWidget {
                 color: theme.premium.withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: Icon(Icons.workspace_premium_rounded,
-                  size: 20, color: theme.premium),
+              child: Icon(
+                Icons.workspace_premium_rounded,
+                size: 20,
+                color: theme.premium,
+              ),
             ),
             const SizedBox(width: AppSpace.md),
             Expanded(
@@ -602,24 +731,22 @@ class _PremiumTeaser extends StatelessWidget {
                 children: [
                   Text(
                     'Débloquer la surveillance continue',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(color: theme.text),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleMedium?.copyWith(color: theme.text),
                   ),
                   const SizedBox(height: AppSpace.xxs),
                   Text(
                     'Alertes prix illimitées · historique complet · export comptable',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: theme.textSoft, height: 1.35),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: theme.textSoft,
+                      height: 1.35,
+                    ),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded,
-                size: 20, color: theme.premium),
+            Icon(Icons.chevron_right_rounded, size: 20, color: theme.premium),
           ],
         ),
       ),
@@ -645,10 +772,9 @@ class _PrivacyFooter extends StatelessWidget {
           const SizedBox(width: AppSpace.xxs + 2),
           Text(
             'Données chiffrées · supprimables à tout moment',
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(color: theme.muted),
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: theme.muted),
           ),
         ],
       ),
@@ -689,10 +815,9 @@ class _HeroSkeleton extends StatelessWidget {
             Center(
               child: Text(
                 version,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(color: theme.muted),
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(color: theme.muted),
               ),
             ),
           ],
@@ -727,20 +852,18 @@ class _ErrorCard extends StatelessWidget {
               const SizedBox(width: AppSpace.sm),
               Text(
                 'Chargement impossible',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(color: theme.text),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(color: theme.text),
               ),
             ],
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
             'Vérifie ta connexion et réessaie.',
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: theme.textSoft),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: theme.textSoft),
           ),
           if (detail != null && detail!.isNotEmpty) ...[
             const SizedBox(height: AppSpace.xs + 2),
@@ -748,10 +871,9 @@ class _ErrorCard extends StatelessWidget {
               detail!.length > 120 ? '${detail!.substring(0, 120)}…' : detail!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelSmall
-                  ?.copyWith(color: theme.muted, height: 1.3),
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: theme.muted, height: 1.3),
             ),
           ],
           if (version.isNotEmpty) ...[
@@ -759,10 +881,9 @@ class _ErrorCard extends StatelessWidget {
             Center(
               child: Text(
                 version,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(color: theme.muted),
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(color: theme.muted),
               ),
             ),
           ],
@@ -810,15 +931,13 @@ class _MetricStrip extends StatelessWidget {
     final scanLabel = isPremium
         ? 'Illimités'
         : scansLeft < 0
-            ? '—'
-            : '$scansLeft restants';
-    return Container(
+        ? '—'
+        : '$scansLeft restants';
+    return GlassPane(
+      radius: AppRadius.md,
       padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.lg, vertical: AppSpace.md),
-      decoration: BoxDecoration(
-        color: theme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: theme.border),
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.md,
       ),
       child: Row(
         children: [
@@ -875,19 +994,19 @@ class _MetricItem extends StatelessWidget {
           Text(
             value,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: theme.text,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+              color: theme.text,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 2),
           Text(
             label,
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(color: theme.muted, letterSpacing: .4),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: theme.muted,
+              letterSpacing: .4,
+            ),
             maxLines: 1,
           ),
         ],

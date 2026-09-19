@@ -105,10 +105,11 @@ GoRouter _buildRouter() {
   );
 }
 
-/// Transition « fade-through » partagée : l'écran sortant s'estompe en
-/// rétrécissant légèrement (scale 0.96), l'entrant monte en opacité + scale
-/// 1.0. Durée AppMotion.slow, courbe easeOutCubic. Sans effet gratuit :
-/// ni translation, ni blur, ni gradient.
+/// Transition « push » partagée (shared-axis X, style Material 3 expressif) :
+/// l'écran ENTRANT glisse depuis la droite (24 % de largeur) en fondu, tandis
+/// que l'écran SORTANT (secondaryAnimation) recule en parallaxe douce
+/// (translation 10 % + fade 40 %) — profondeur sans effet décoratif.
+/// Durée AppMotion.slow, easeOutCubic / easeInCubic, respecte rien d'autre.
 CustomTransitionPage<void> _fadeThrough(Widget child) {
   return CustomTransitionPage<void>(
     child: child,
@@ -120,11 +121,30 @@ CustomTransitionPage<void> _fadeThrough(Widget child) {
         curve: AppMotion.enter,
         reverseCurve: AppMotion.exit,
       );
-      return FadeTransition(
-        opacity: curved,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.96, end: 1).animate(curved),
-          child: child,
+      final secondaryCurved = CurvedAnimation(
+        parent: secondaryAnimation,
+        curve: AppMotion.enter,
+        reverseCurve: AppMotion.exit,
+      );
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0.24, 0),
+          end: Offset.zero,
+        ).animate(curved),
+        child: FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: Offset.zero,
+              end: const Offset(-0.10, 0),
+            ).animate(secondaryCurved),
+            child: FadeTransition(
+              opacity: Tween<double>(begin: 1, end: 0.4).animate(
+                secondaryCurved,
+              ),
+              child: child,
+            ),
+          ),
         ),
       );
     },

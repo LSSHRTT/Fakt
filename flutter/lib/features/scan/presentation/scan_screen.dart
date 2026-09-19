@@ -13,6 +13,7 @@ import 'package:fakt/core/engagement/engagement_service.dart';
 import 'package:fakt/core/notifications/notification_service.dart';
 import 'package:fakt/core/notifications/notification_prefs.dart';
 import 'package:fakt/core/price_watch/price_increase.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/features/actions/presentation/letter_screen.dart';
 import 'package:fakt/features/extraction/domain/bill.dart';
@@ -158,19 +159,23 @@ class _ScanScreenState extends State<ScanScreen> {
       }
 
       setState(() => _status = 'Envoi de la facture…');
-      final docId = await _repo.uploadDocument(image).timeout(
-        const Duration(seconds: 45),
-        onTimeout: () => throw ScanException(
-          'Envoi trop long. Vérifie ta connexion et réessaie.',
-        ),
-      );
+      final docId = await _repo
+          .uploadDocument(image)
+          .timeout(
+            const Duration(seconds: 45),
+            onTimeout: () => throw ScanException(
+              'Envoi trop long. Vérifie ta connexion et réessaie.',
+            ),
+          );
       setState(() => _status = 'Analyse en cours…');
-      final result = await _repo.analyze(docId).timeout(
-        const Duration(seconds: 75),
-        onTimeout: () => throw ScanException(
-          'Analyse trop longue. Réessaie dans un instant.',
-        ),
-      );
+      final result = await _repo
+          .analyze(docId)
+          .timeout(
+            const Duration(seconds: 75),
+            onTimeout: () => throw ScanException(
+              'Analyse trop longue. Réessaie dans un instant.',
+            ),
+          );
 
       final outcome = parseAnalysis(result);
       final bill = outcome.bill;
@@ -210,9 +215,9 @@ class _ScanScreenState extends State<ScanScreen> {
 
       PriceIncrease? increase;
       try {
-        final history = await _priceWatch.historyForCategory(
-          bill.category.name,
-        ).timeout(const Duration(seconds: 20));
+        final history = await _priceWatch
+            .historyForCategory(bill.category.name)
+            .timeout(const Duration(seconds: 20));
         increase = detectIncrease(
           current: {
             'id': billId,
@@ -288,10 +293,8 @@ class _ScanScreenState extends State<ScanScreen> {
                 duration: reduceMotion ? Duration.zero : AppMotion.standard,
                 switchInCurve: AppMotion.enter,
                 switchOutCurve: AppMotion.exit,
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: child,
-                ),
+                transitionBuilder: (child, animation) =>
+                    FadeTransition(opacity: animation, child: child),
                 child: !_choiceMade ? _buildChoice() : _buildStatus(),
               ),
             ),
@@ -378,7 +381,10 @@ class _ScanScreenState extends State<ScanScreen> {
           children: [
             _TrustChip(icon: Icons.lock_outline_rounded, label: 'Chiffré'),
             SizedBox(width: 16),
-            _TrustChip(icon: Icons.delete_outline_rounded, label: 'Supprimable'),
+            _TrustChip(
+              icon: Icons.delete_outline_rounded,
+              label: 'Supprimable',
+            ),
             SizedBox(width: 16),
             _TrustChip(icon: Icons.tune_rounded, label: 'Corrigeable'),
           ],
@@ -396,14 +402,10 @@ class _ScanScreenState extends State<ScanScreen> {
 
   Widget _buildStatus() {
     final failed = !_busy && _status.isNotEmpty;
-    return Container(
+    return GlassPane(
       key: const ValueKey('scan-status'),
+      radius: AppRadius.lg,
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-      decoration: BoxDecoration(
-        color: _FintechColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _FintechColors.border),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -460,8 +462,11 @@ class _ScanScreenState extends State<ScanScreen> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.error_outline_rounded,
-                          color: _FintechColors.warningText, size: 18),
+                      Icon(
+                        Icons.error_outline_rounded,
+                        color: _FintechColors.warningText,
+                        size: 18,
+                      ),
                       SizedBox(width: 8),
                       Text(
                         'Échec du traitement',
@@ -581,28 +586,14 @@ class _FintechActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: GlassPane(
+        radius: AppRadius.lg,
+        accent: primary ? _FintechColors.accent : null,
+        borderColor: primary
+            ? _FintechColors.accent.withValues(alpha: .40)
+            : null,
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _FintechColors.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: primary
-                ? _FintechColors.accent.withValues(alpha: .40)
-                : _FintechColors.border,
-            width: primary ? 1.5 : 1,
-          ),
-          boxShadow: primary
-              ? [
-                  BoxShadow(
-                    color: _FintechColors.accent.withValues(alpha: .08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
         child: Row(
           children: [
             Container(
@@ -616,7 +607,9 @@ class _FintechActionCard extends StatelessWidget {
               ),
               child: Icon(
                 icon,
-                color: primary ? _FintechColors.accent : _FintechColors.textMuted,
+                color: primary
+                    ? _FintechColors.accent
+                    : _FintechColors.textMuted,
                 size: 20,
               ),
             ),
@@ -729,7 +722,9 @@ class _FintechStepper extends StatelessWidget {
                 child: Text(
                   '${i + 1}',
                   style: TextStyle(
-                    color: i <= current ? const Color(0xFFFDFBF7) : _FintechColors.textMuted,
+                    color: i <= current
+                        ? const Color(0xFFFDFBF7)
+                        : _FintechColors.textMuted,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),
@@ -829,7 +824,11 @@ class _ProcessingIndicatorState extends State<_ProcessingIndicator>
         width: 64,
         height: 64,
         child: Center(
-          child: Icon(Icons.euro_rounded, color: _FintechColors.accent, size: 32),
+          child: Icon(
+            Icons.euro_rounded,
+            color: _FintechColors.accent,
+            size: 32,
+          ),
         ),
       );
     }

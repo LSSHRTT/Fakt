@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 
 /// Écran Premium (paywall v10 — refonte « data-first »).
@@ -83,22 +84,22 @@ class _PaywallScreenState extends State<PaywallScreen>
   }
 
   CurvedAnimation _stage(double start, double end) => CurvedAnimation(
-        parent: _reveal,
-        curve: Interval(start, end, curve: AppMotion.enter),
-      );
+    parent: _reveal,
+    curve: Interval(start, end, curve: AppMotion.enter),
+  );
 
   Widget _rise(Animation<double> anim, Widget child) => RepaintBoundary(
-        child: FadeTransition(
-          opacity: anim,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, .04),
-              end: Offset.zero,
-            ).animate(anim),
-            child: child,
-          ),
-        ),
-      );
+    child: FadeTransition(
+      opacity: anim,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, .04),
+          end: Offset.zero,
+        ).animate(anim),
+        child: child,
+      ),
+    ),
+  );
 
   Future<void> _subscribe() async {
     if (widget.onSubscribe == null) return;
@@ -125,12 +126,12 @@ class _PaywallScreenState extends State<PaywallScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _rise(_heroStage, _HeroSection(hasSavings: hasSavings, savings: savings)),
-                const SizedBox(height: 24),
                 _rise(
-                  _compareStage,
-                  const _ComparisonSection(),
+                  _heroStage,
+                  _HeroSection(hasSavings: hasSavings, savings: savings),
                 ),
+                const SizedBox(height: 24),
+                _rise(_compareStage, const _ComparisonSection()),
                 const SizedBox(height: 24),
                 _rise(
                   _planStage,
@@ -174,11 +175,7 @@ class _PaywallScreenState extends State<PaywallScreen>
     if (widget.embedded) {
       return Column(
         children: [
-          const SafeArea(
-            top: true,
-            bottom: false,
-            child: SizedBox.shrink(),
-          ),
+          const SafeArea(top: true, bottom: false, child: SizedBox.shrink()),
           Expanded(child: body),
         ],
       );
@@ -236,11 +233,7 @@ class _HeroSection extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           subtitle,
-          style: TextStyle(
-            color: theme.muted,
-            fontSize: 13,
-            height: 1.45,
-          ),
+          style: TextStyle(color: theme.muted, fontSize: 13, height: 1.45),
         ),
         const SizedBox(height: 14),
         Container(
@@ -289,7 +282,6 @@ class _ComparisonSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.faktTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -298,15 +290,10 @@ class _ComparisonSection extends StatelessWidget {
           title: 'Gratuit pour commencer. Premium pour tout automatiser.',
         ),
         const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(
-            color: theme.surfaceLow.withValues(alpha: .6),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: const _ComparisonTable(),
-          ),
+        GlassPane(
+          radius: AppRadius.lg,
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: const _ComparisonTable(),
         ),
       ],
     );
@@ -327,13 +314,13 @@ class _ComparisonTable extends StatelessWidget {
     );
 
     Widget label(String s, {bool premium = false}) => Text(
-          s,
-          style: TextStyle(
-            color: premium ? theme.text : theme.muted,
-            fontSize: 12.5,
-            fontWeight: premium ? FontWeight.w700 : FontWeight.w500,
-          ),
-        );
+      s,
+      style: TextStyle(
+        color: premium ? theme.text : theme.muted,
+        fontSize: 12.5,
+        fontWeight: premium ? FontWeight.w700 : FontWeight.w500,
+      ),
+    );
 
     Widget row(String text, Widget free, Widget prem, {bool last = false}) =>
         Container(
@@ -341,7 +328,11 @@ class _ComparisonTable extends StatelessWidget {
           decoration: BoxDecoration(
             border: last
                 ? null
-                : Border(bottom: BorderSide(color: theme.border.withValues(alpha: .5))),
+                : Border(
+                    bottom: BorderSide(
+                      color: theme.border.withValues(alpha: .5),
+                    ),
+                  ),
           ),
           child: Row(
             children: [
@@ -416,8 +407,16 @@ class _ComparisonTable extends StatelessWidget {
                 ],
               ),
             ),
-            row('Scan & analyse', label('3 / mois'), label('illimité', premium: true)),
-            row('Lettres de résiliation', label('1 / mois'), label('illimité', premium: true)),
+            row(
+              'Scan & analyse',
+              label('3 / mois'),
+              label('illimité', premium: true),
+            ),
+            row(
+              'Lettres de résiliation',
+              label('1 / mois'),
+              label('illimité', premium: true),
+            ),
             row('Alertes hausse de prix', no, yes),
             row('Surveillance 24/7', no, yes),
             row('Suivi des dépenses', no, yes, last: true),
@@ -478,11 +477,7 @@ class _PlanSelectionSection extends StatelessWidget {
             if (stacked) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  month,
-                  const SizedBox(height: 12),
-                  year,
-                ],
+                children: [month, const SizedBox(height: 12), year],
               );
             }
             return Row(
@@ -530,31 +525,13 @@ class _PlanCard extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       scale: 0.97,
-      child: AnimatedContainer(
-        duration: reduceMotion ? Duration.zero : AppMotion.standard,
-        curve: AppMotion.enter,
+      child: GlassPane(
+        radius: AppRadius.lg,
+        accent: isSelected ? theme.premium : null,
+        borderColor: isSelected
+            ? theme.premium
+            : theme.border.withValues(alpha: .6),
         padding: const EdgeInsets.fromLTRB(10, 16, 10, 13),
-        decoration: BoxDecoration(
-          gradient: isSelected
-              ? LinearGradient(
-                  colors: [
-                    theme.premium.withValues(alpha: .14),
-                    theme.premium.withValues(alpha: .03),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: isSelected ? null : theme.surfaceLow.withValues(alpha: .6),
-          border: Border.all(
-            color: isSelected ? theme.premium : theme.border,
-            width: isSelected ? 1.5 : 1,
-          ),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          boxShadow: isSelected
-              ? AppShadows.glow(theme.premium, strength: .18)
-              : const [],
-        ),
         child: AnimatedScale(
           scale: isSelected ? 1.02 : 1,
           duration: reduceMotion ? Duration.zero : AppMotion.standard,
@@ -607,10 +584,10 @@ class _PlanCard extends StatelessWidget {
               Text(
                 price,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontSize: 23,
-                      height: 1,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  fontSize: 23,
+                  height: 1,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 3),
               Text(per, style: TextStyle(color: theme.muted, fontSize: 11)),
@@ -640,13 +617,11 @@ class _RoiSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return Container(
+    return GlassPane(
+      radius: AppRadius.lg,
+      accent: theme.primary,
+      borderColor: theme.primary.withValues(alpha: .35),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: theme.surfaceLow.withValues(alpha: .6),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: theme.primary.withValues(alpha: .35)),
-      ),
       child: Row(
         children: [
           Icon(Icons.verified_outlined, color: theme.primary, size: 20),
@@ -669,7 +644,8 @@ class _RoiSection extends StatelessWidget {
                     ),
                   ),
                   TextSpan(
-                    text: " : 19,99 €/an contre $savings € d'économies trouvées.",
+                    text:
+                        " : 19,99 €/an contre $savings € d'économies trouvées.",
                   ),
                 ],
               ),
@@ -714,9 +690,9 @@ class _CtaSection extends StatelessWidget {
               ? 'Puis 19,99 €/an. Annulable en 1 clic, à tout moment.'
               : 'Puis 4,99 €/mois. Annulable en 1 clic, à tout moment.',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: context.faktTheme.muted,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: context.faktTheme.muted),
         ),
       ],
     );
@@ -730,13 +706,13 @@ class _TrustBadges extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     Widget item(IconData i, String s) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(i, color: theme.muted, size: 13),
-            const SizedBox(width: 4),
-            Text(s, style: TextStyle(color: theme.muted, fontSize: 10.5)),
-          ],
-        );
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(i, color: theme.muted, size: 13),
+        const SizedBox(width: 4),
+        Text(s, style: TextStyle(color: theme.muted, fontSize: 10.5)),
+      ],
+    );
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: 14,
@@ -765,13 +741,29 @@ class _SectionHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (eyebrow != null)
-            Text(eyebrow!, style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.primary, fontWeight: FontWeight.w600)),
-          Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+            Text(
+              eyebrow!,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           if (subtitle != null)
-            Padding(padding: const EdgeInsets.only(top: 4),
-              child: Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant))),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                subtitle!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
         ],
       ),
     );

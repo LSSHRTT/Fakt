@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:fakt/core/config/supabase_client.dart';
 import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/features/extraction/domain/bill.dart';
 
@@ -40,12 +41,15 @@ class _CorrectionScreenState extends State<CorrectionScreen> {
       _error = null;
     });
     try {
-      await supabase.from('bills').update({
-        'total_amount_incl_tax': amount,
-        'provider_raw_name': _provider.text.trim(),
-        'category': _category.name,
-        'confidence_amount': 1.0,
-      }).eq('id', widget.billId);
+      await supabase
+          .from('bills')
+          .update({
+            'total_amount_incl_tax': amount,
+            'provider_raw_name': _provider.text.trim(),
+            'category': _category.name,
+            'confidence_amount': 1.0,
+          })
+          .eq('id', widget.billId);
 
       await supabase.functions.invoke(
         'compare-bill',
@@ -194,7 +198,11 @@ class _NoticeBanner extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   message,
-                  style: TextStyle(color: t.textSoft, fontSize: 12, height: 1.35),
+                  style: TextStyle(
+                    color: t.textSoft,
+                    fontSize: 12,
+                    height: 1.35,
+                  ),
                 ),
               ],
             ),
@@ -228,14 +236,9 @@ class _FintechCard extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) {
-    final t = context.faktTheme;
-    return Container(
+    return GlassPane(
+      radius: AppRadius.lg,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      decoration: BoxDecoration(
-        color: t.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: t.border, width: .7),
-      ),
       child: Column(children: children),
     );
   }
@@ -259,13 +262,22 @@ class _MoneyField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: t.muted, fontSize: 11.5, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: TextStyle(
+            color: t.muted,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
           enabled: enabled,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,\s]'))],
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[\d.,\s]')),
+          ],
           style: TextStyle(
             color: t.text,
             fontSize: 22,
@@ -274,22 +286,41 @@ class _MoneyField extends StatelessWidget {
           ),
           decoration: InputDecoration(
             hintText: '0,00',
-            hintStyle: TextStyle(color: t.muted2, fontSize: 22, fontWeight: FontWeight.w700),
+            hintStyle: TextStyle(
+              color: t.muted2,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+            ),
             prefixText: '€  ',
-            prefixStyle: TextStyle(color: t.muted, fontSize: 18, fontWeight: FontWeight.w600),
+            prefixStyle: TextStyle(
+              color: t.muted,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
             suffixIcon: error != null
-                ? const Icon(Icons.error_outline_rounded, size: 18, color: Color(0xFFEF4444))
+                ? const Icon(
+                    Icons.error_outline_rounded,
+                    size: 18,
+                    color: Color(0xFFEF4444),
+                  )
                 : null,
             filled: true,
             fillColor: t.surfaceLow,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: error != null ? const Color(0xFFEF4444) : t.border),
+              borderSide: BorderSide(
+                color: error != null ? const Color(0xFFEF4444) : t.border,
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: error != null ? const Color(0xFFEF4444) : t.border),
+              borderSide: BorderSide(
+                color: error != null ? const Color(0xFFEF4444) : t.border,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
@@ -303,7 +334,10 @@ class _MoneyField extends StatelessWidget {
         ),
         if (error != null) ...[
           const SizedBox(height: 4),
-          Text(error!, style: const TextStyle(color: Color(0xFFEF4444), fontSize: 11.5)),
+          Text(
+            error!,
+            style: const TextStyle(color: Color(0xFFEF4444), fontSize: 11.5),
+          ),
         ],
       ],
     );
@@ -328,18 +362,33 @@ class _TextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: t.muted, fontSize: 11.5, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: TextStyle(
+            color: t.muted,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
           enabled: enabled,
           style: TextStyle(color: t.text, fontSize: 14.5),
           decoration: InputDecoration(
-            prefixIcon: icon != null ? Icon(icon, size: 18, color: t.muted) : null,
-            prefixIconConstraints: const BoxConstraints(minWidth: 38, minHeight: 0),
+            prefixIcon: icon != null
+                ? Icon(icon, size: 18, color: t.muted)
+                : null,
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 38,
+              minHeight: 0,
+            ),
             filled: true,
             fillColor: t.surfaceLow,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(color: t.border),
@@ -379,8 +428,14 @@ class _CategoryField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Catégorie',
-            style: TextStyle(color: t.muted, fontSize: 11.5, fontWeight: FontWeight.w600)),
+        Text(
+          'Catégorie',
+          style: TextStyle(
+            color: t.muted,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 6),
         DropdownButtonFormField<BillCategory>(
           initialValue: value,
@@ -390,10 +445,16 @@ class _CategoryField extends StatelessWidget {
           style: TextStyle(color: t.text, fontSize: 14.5),
           decoration: InputDecoration(
             prefixIcon: Icon(Icons.category_outlined, size: 18, color: t.muted),
-            prefixIconConstraints: const BoxConstraints(minWidth: 38, minHeight: 0),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 38,
+              minHeight: 0,
+            ),
             filled: true,
             fillColor: t.surfaceLow,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(color: t.border),
@@ -419,7 +480,10 @@ class _CategoryField extends StatelessWidget {
                 children: [
                   Icon(style.icon, size: 16, color: style.color),
                   const SizedBox(width: 10),
-                  Text(style.label, style: TextStyle(color: t.text, fontSize: 14)),
+                  Text(
+                    style.label,
+                    style: TextStyle(color: t.text, fontSize: 14),
+                  ),
                 ],
               ),
             );

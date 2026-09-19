@@ -1068,3 +1068,27 @@ Refonte totale du design system et de tous les écrans Flutter + landing web, en
 | Boutons 52px + glow coloré | Boutons 44px + fond plat |
 | Paywall avec preuve sociale fake | Paywall avec comparatif honnête |
 | Landing Three.js + mascotte SVG | Landing HTML/CSS vanilla |
+
+## 9. Refonte design v3 — glass Apple + motion (2026-09-18)
+
+Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottant translucide, motion partagé. Zéro logique métier modifiée.
+
+- `core/router/app_router.dart` : transition push shared-axis X (entrant slide 24% + fade, sortant parallaxe 10% + fade 40%). Analyze OK.
+- `shell/main_shell.dart` : dock flottant verre (marges latérales, flou 12, hairline blanche, ombre douce, repli opaque en reduce-motion), pill inset glissante, haptique sélectionClick. Analyze OK.
+- `home/home_screen.dart` : hero, bande métrique, lignes dépense et teaser premium passés en GlassPane (teaser avec accent premium). Odomètre à rouleaux par chiffre sur le montant d'économies. Analyze OK.
+- Reste à convertir : result, budget, history, scan, settings, paywall, correction, letter, referral, notifications.
+
+## 10. Refonte glass — cycle 3 (2026-09-18, suite)
+
+- `price_alerts_screen.dart` (onglet Budget) : hero Budget en GlassPane avec accent success, carte alerte en GlassPane (accent sémantique si non lue). Analyze OK.
+- `history_screen.dart` : carte premium en verre teinté or (Pressable scale .98). Analyze OK.
+- `scan_screen.dart` : carte de statut + cartes d'action Scanner/Importer en GlassPane (accent teal sur la primaire). Analyze OK.
+- Reste : settings_screen, paywall_screen, correction_screen, letter_screen, referral_screen, notification_settings_screen.
+
+## 11. Refonte glass — cycle 4 (2026-09-18, fin)
+
+- `paywall_screen.dart` : tableau comparatif, carte ROI et cartes plan en GlassPane (accent premium si sélection). Analyze OK.
+- `correction_screen.dart` + `letter_screen.dart` : coques _FintechCard en GlassPane. Analyze OK.
+- `referral_screen.dart` : hero, carte code et carte redeem en GlassPane (hero accent premium). Analyze OK.
+- `settings_screen.dart` : déjà en verre via FaktCard (GlassPane) — rien à convertir.
+- `notification_settings_screen.dart` : importe fakt_ui (FaktCard = GlassPane) — déjà conforme.

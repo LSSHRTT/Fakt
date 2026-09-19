@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -186,6 +188,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   void _selectTab(int index) {
     if (index == _selectedIndex) return;
+    HapticFeedback.selectionClick();
     setState(() => _selectedIndex = index);
     if (index == 0) _load();
   }
@@ -405,107 +408,150 @@ class _FaktNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final theme = context.faktTheme;
     final animate = !MediaQuery.disableAnimationsOf(context);
     final duration = animate ? AppMotion.slow : Duration.zero;
-    return DecoratedBox(
+    final dark = theme.canvas.computeLuminance() < .35;
+
+    // Dock flottant en verre dépoli (iOS) : marge latérale, hauteur compacte,
+    // flou réel du contenu défilant sous la barre. Repli quasi opaque en
+    // reduce-motion (même hiérarchie, aucun coût GPU).
+    final glass = Container(
+      height: 62,
       decoration: BoxDecoration(
-        color: cs.surface,
-        border: Border(
-          top: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.6)),
+        color: theme.surface.withValues(
+          alpha: animate ? (dark ? .55 : .68) : (dark ? .92 : .95),
         ),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(
+          color: dark
+              ? Colors.white.withValues(alpha: .14)
+              : Colors.white.withValues(alpha: .55),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? .32 : .10),
+            blurRadius: 22,
+            spreadRadius: -6,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 62,
-          // LayoutBuilder reçoit la taille INSET (après SafeArea) : le
-          // thumb se calcule sur c.maxWidth directement, sans compenser
-          // un padding déjà appliqué en amont.
-          child: LayoutBuilder(
-            builder: (context, c) {
-              final slotWidth = c.maxWidth / _items.length;
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // Sliding thumb : pill pleine largeur du slot actif.
-                  AnimatedPositioned(
-                    duration: duration,
-                    curve: AppMotion.enter,
-                    left: slotWidth * currentIndex,
-                    width: slotWidth,
-                    top: 0,
-                    height: c.maxHeight,
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: cs.primary.withValues(alpha: 0.08),
-                        ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slotWidth = c.maxWidth / _items.length;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Sliding thumb : pill inset glissant sous le slot actif.
+              AnimatedPositioned(
+                duration: duration,
+                curve: AppMotion.emphasized,
+                left: slotWidth * currentIndex,
+                width: slotWidth,
+                top: 0,
+                height: c.maxHeight,
+                child: IgnorePointer(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: cs.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                     ),
                   ),
-                  Row(
-                    children: [
-                      for (var i = 0; i < _items.length; i++)
-                        Expanded(
-                          child: InkResponse(
-                            onTap: () => onTap(i),
-                            radius: 36,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AnimatedScale(
-                                  scale: i == currentIndex ? 1.0 : 0.92,
-                                  duration: duration,
-                                  curve: AppMotion.enter,
-                                  child: AnimatedSwitcher(
-                                    duration: duration,
-                                    switchInCurve: AppMotion.enter,
-                                    switchOutCurve: AppMotion.exit,
-                                    transitionBuilder: (child, animation) =>
-                                        FadeTransition(
-                                      opacity: animation,
-                                      child: ScaleTransition(
-                                        scale: animation,
-                                        child: child,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      key: ValueKey<bool>(i == currentIndex),
-                                      i == currentIndex
-                                          ? _items[i].$2
-                                          : _items[i].$1,
-                                      size: 24,
-                                      color: i == currentIndex
-                                          ? cs.primary
-                                          : cs.onSurfaceVariant,
-                                    ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < _items.length; i++)
+                    Expanded(
+                      child: InkResponse(
+                        onTap: () => onTap(i),
+                        radius: 36,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AnimatedScale(
+                              scale: i == currentIndex ? 1.0 : 0.92,
+                              duration: duration,
+                              curve: AppMotion.enter,
+                              child: AnimatedSwitcher(
+                                duration: duration,
+                                switchInCurve: AppMotion.enter,
+                                switchOutCurve: AppMotion.exit,
+                                transitionBuilder: (child, animation) =>
+                                    FadeTransition(
+                                  opacity: animation,
+                                  child: ScaleTransition(
+                                    scale: animation,
+                                    child: child,
                                   ),
                                 ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  _items[i].$3,
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                    fontSize: 10.5,
-                                    fontWeight: i == currentIndex
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
-                                    color: i == currentIndex
-                                        ? cs.primary
-                                        : cs.onSurfaceVariant,
-                                  ),
+                                child: Icon(
+                                  key: ValueKey<bool>(i == currentIndex),
+                                  i == currentIndex
+                                      ? _items[i].$2
+                                      : _items[i].$1,
+                                  size: 24,
+                                  color: i == currentIndex
+                                      ? cs.primary
+                                      : cs.onSurfaceVariant,
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 3),
+                            Text(
+                              _items[i].$3,
+                              style:
+                                  Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                fontSize: 10.5,
+                                fontWeight: i == currentIndex
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: i == currentIndex
+                                    ? cs.primary
+                                    : cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
+                    ),
                 ],
-              );
-            },
-          ),
-        ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.md,
+        0,
+        AppSpace.md,
+        AppSpace.md,
+      ),
+      child: SafeArea(
+        top: false,
+        child: animate
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: FaktGlass.instance.blurSigma,
+                    sigmaY: FaktGlass.instance.blurSigma,
+                  ),
+                  child: glass,
+                ),
+              )
+            : glass,
       ),
     );
   }

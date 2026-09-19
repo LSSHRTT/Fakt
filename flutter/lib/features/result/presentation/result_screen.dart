@@ -13,6 +13,7 @@ import 'package:fakt/core/format/money.dart';
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/core/widgets/fakt_brand.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/price_watch/price_increase.dart';
 import 'package:fakt/features/extraction/domain/bill.dart';
 import 'package:fakt/features/scan/domain/analysis_outcome.dart'
@@ -49,7 +50,9 @@ class ResultScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(bill.provider?.name ?? bill.provider?.rawName ?? 'Ta facture'),
+        title: Text(
+          bill.provider?.name ?? bill.provider?.rawName ?? 'Ta facture',
+        ),
       ),
       bottomNavigationBar: showActionDock
           ? _ResultActionDock(
@@ -67,10 +70,9 @@ class ResultScreen extends StatelessWidget {
           if (hasComparison)
             _SavingsHero.fromComparison(comparison, eur: _eur)
           else
-            _UnavailablePanel(message: _unavailableMessage(
-              comparison.reason,
-              bill.category,
-            )),
+            _UnavailablePanel(
+              message: _unavailableMessage(comparison.reason, bill.category),
+            ),
           if (hasComparison) ...[
             const SizedBox(height: AppSpace.xl),
             _ComparisonBarsCard(comparison: comparison, eur: _eur),
@@ -191,9 +193,9 @@ class _CategoryHeader extends StatelessWidget {
             Text(
               'Analyse terminée',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: theme.primary,
-                    letterSpacing: .5,
-                  ),
+                color: theme.primary,
+                letterSpacing: .5,
+              ),
             ),
           ],
         ),
@@ -339,59 +341,45 @@ class _ComparisonBarsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.faktTheme;
     final c = comparison;
     final best = (c.annualCostUser ?? 0) - (c.savingsVsBest ?? 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Repère marché',
-          style: Theme.of(context).textTheme.labelSmall,
-        ),
+        Text('Repère marché', style: Theme.of(context).textTheme.labelSmall),
         const SizedBox(height: AppSpace.sm),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: theme.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: theme.border),
-            boxShadow: AppShadows.subtle,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _ComparisonBars(
-                  user: c.annualCostUser,
-                  market: c.marketAvgAnnual,
-                  best: c.savingsVsBest == null ? null : best,
-                ),
-                const Divider(height: 24),
+        GlassPane(
+          radius: AppRadius.lg,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _ComparisonBars(
+                user: c.annualCostUser,
+                market: c.marketAvgAnnual,
+                best: c.savingsVsBest == null ? null : best,
+              ),
+              const Divider(height: 24),
+              _CompareRow(
+                label: 'Tu paies',
+                value: '${eur(c.annualCostUser)} / an',
+                strong: true,
+              ),
+              _CompareRow(
+                label: 'Moyenne du marché',
+                value: '${eur(c.marketAvgAnnual)} / an',
+              ),
+              if (c.savingsVsBest != null)
                 _CompareRow(
-                  label: 'Tu paies',
-                  value: '${eur(c.annualCostUser)} / an',
-                  strong: true,
+                  label: 'Meilleure offre',
+                  value: '− ${eur(c.savingsVsBest)} / an',
+                  positive: true,
                 ),
-                _CompareRow(
-                  label: 'Moyenne du marché',
-                  value: '${eur(c.marketAvgAnnual)} / an',
-                ),
-                if (c.savingsVsBest != null)
-                  _CompareRow(
-                    label: 'Meilleure offre',
-                    value: '− ${eur(c.savingsVsBest)} / an',
-                    positive: true,
-                  ),
-                if (c.basis != null) ...[
-                  const SizedBox(height: AppSpace.sm),
-                  Text(
-                    c.basis!,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
+              if (c.basis != null) ...[
+                const SizedBox(height: AppSpace.sm),
+                Text(c.basis!, style: Theme.of(context).textTheme.bodySmall),
               ],
-            ),
+            ],
           ),
         ),
       ],
@@ -418,9 +406,11 @@ class _ComparisonBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final values = [user, market, best]
-        .map((v) => (v ?? 0).toDouble())
-        .toList();
+    final values = [
+      user,
+      market,
+      best,
+    ].map((v) => (v ?? 0).toDouble()).toList();
     final maxValue = values.fold<double>(0, math.max);
 
     if (maxValue <= 0) {
@@ -431,10 +421,9 @@ class _ComparisonBars extends StatelessWidget {
           Expanded(
             child: Text(
               'Montants indisponibles pour cette facture.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: theme.muted),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: theme.muted),
             ),
           ),
         ],
@@ -564,37 +553,29 @@ class _ExtractedDataCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.faktTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Données extraites', style: Theme.of(context).textTheme.labelSmall),
+        Text(
+          'Données extraites',
+          style: Theme.of(context).textTheme.labelSmall,
+        ),
         const SizedBox(height: AppSpace.sm),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: theme.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: theme.border),
-            boxShadow: AppShadows.subtle,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 12,
-            ),
-            child: Column(
-              children: [
-                _FactRow('Montant', eur(bill.billing.totalAmountInclTax)),
-                if (bill.contract?.planName != null)
-                  _FactRow('Offre', bill.contract!.planName!),
-                if (bill.consumption?.energyKwh != null)
-                  _FactRow(
-                    'Consommation',
-                    '${bill.consumption!.energyKwh!.round()} kWh',
-                  ),
-                _FactRow('Période', _formatPeriod(bill.billing)),
-              ],
-            ),
+        GlassPane(
+          radius: AppRadius.lg,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(
+            children: [
+              _FactRow('Montant', eur(bill.billing.totalAmountInclTax)),
+              if (bill.contract?.planName != null)
+                _FactRow('Offre', bill.contract!.planName!),
+              if (bill.consumption?.energyKwh != null)
+                _FactRow(
+                  'Consommation',
+                  '${bill.consumption!.energyKwh!.round()} kWh',
+                ),
+              _FactRow('Période', _formatPeriod(bill.billing)),
+            ],
           ),
         ),
       ],
@@ -685,8 +666,9 @@ class _CompareRow extends StatelessWidget {
               textAlign: TextAlign.right,
               style: textTheme.bodyMedium?.copyWith(
                 color: positive ? theme.primary : theme.text,
-                fontWeight:
-                    strong || positive ? FontWeight.w800 : FontWeight.w600,
+                fontWeight: strong || positive
+                    ? FontWeight.w800
+                    : FontWeight.w600,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -719,10 +701,9 @@ class _LowConfidenceWarning extends StatelessWidget {
               child: Text(
                 'Lecture incertaine du montant. Vérifie-le pour une analyse '
                 'fiable.',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: theme.textSoft),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: theme.textSoft),
               ),
             ),
           ],
@@ -761,10 +742,7 @@ class _OffersSection extends StatelessWidget {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: AppSpace.xs),
-        Text(
-          _noteFor(framing),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        Text(_noteFor(framing), style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: AppSpace.md),
         ...offers.map(
           (o) => _OfferRow(offer: o, highlightColor: highlightColor),
@@ -823,10 +801,7 @@ class _OfferRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          FaktGlyphBadge(
-            size: 38,
-            icon: Icons.storefront_rounded,
-          ),
+          FaktGlyphBadge(size: 38, icon: Icons.storefront_rounded),
           const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
@@ -965,19 +940,14 @@ class _UnavailablePanel extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.info_outline_rounded,
-              size: 20,
-              color: theme.muted,
-            ),
+            Icon(Icons.info_outline_rounded, size: 20, color: theme.muted),
             const SizedBox(width: AppSpace.md),
             Expanded(
               child: Text(
                 message,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: theme.textSoft),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: theme.textSoft),
               ),
             ),
           ],
@@ -1028,20 +998,17 @@ class _PriceIncreaseBanner extends StatelessWidget {
                 children: [
                   Text(
                     'Hausse de prix détectée',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: theme.warning,
-                        ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleSmall?.copyWith(color: theme.warning),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     '+${_euros(increase.deltaMonthly)}/mois (+$pct %)$sinceStr, '
                     'soit ~${_euros(increase.deltaAnnual)}/an de plus.',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(fontFeatures: const [
-                          FontFeature.tabularFigures(),
-                        ]),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ],
               ),

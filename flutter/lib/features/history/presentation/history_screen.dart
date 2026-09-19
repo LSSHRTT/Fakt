@@ -10,6 +10,7 @@ import 'package:fakt/core/premium/premium_service.dart';
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/core/widgets/fakt_brand.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/core/widgets/reveal.dart';
 import 'package:fakt/core/widgets/skeleton.dart';
@@ -96,7 +97,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
       if (outcome == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Détail indisponible pour cette facture.')),
+          const SnackBar(
+            content: Text('Détail indisponible pour cette facture.'),
+          ),
         );
         return;
       }
@@ -110,18 +113,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
             offersFraming: outcome.offersFraming,
             onGenerateLetter: () => Navigator.of(resCtx).push(
               MaterialPageRoute(
-                builder: (_) => LetterScreen(
-                  bill: outcome.bill,
-                  billId: outcome.billId,
-                ),
+                builder: (_) =>
+                    LetterScreen(bill: outcome.bill, billId: outcome.billId),
               ),
             ),
             onChangeProvider: () => Navigator.of(resCtx).push(
               MaterialPageRoute(
-                builder: (_) => LetterScreen(
-                  bill: outcome.bill,
-                  billId: outcome.billId,
-                ),
+                builder: (_) =>
+                    LetterScreen(bill: outcome.bill, billId: outcome.billId),
               ),
             ),
           ),
@@ -130,7 +129,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Impossible d\'ouvrir cette facture. Réessaie.')),
+          const SnackBar(
+            content: Text('Impossible d\'ouvrir cette facture. Réessaie.'),
+          ),
         );
       }
     } finally {
@@ -162,7 +163,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 color: theme.premium.withValues(alpha: .16),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.workspace_premium, color: theme.premium, size: 30),
+              child: Icon(
+                Icons.workspace_premium,
+                color: theme.premium,
+                size: 30,
+              ),
             ),
             const SizedBox(height: 14),
             Text(
@@ -265,7 +270,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
           return const _SkeletonList();
         }
         if (snap.hasError) {
-          return _ErrorView(onRetry: () => setState(() => _billsFuture = _repo.list()));
+          return _ErrorView(
+            onRetry: () => setState(() => _billsFuture = _repo.list()),
+          );
         }
 
         final allBills = snap.data ?? [];
@@ -281,17 +288,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
           });
         }
 
-        final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+        final reduceMotion =
+            MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
         return RepaintBoundary(
           child: AnimatedSwitcher(
-            duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
             switchInCurve: AppMotion.enter,
             switchOutCurve: AppMotion.exit,
             layoutBuilder: (currentChild, previousChildren) => Stack(
               alignment: Alignment.center,
               children: [
-                for (final child in previousChildren) IgnorePointer(child: child),
+                for (final child in previousChildren)
+                  IgnorePointer(child: child),
                 if (currentChild != null) currentChild,
               ],
             ),
@@ -326,8 +337,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
 // ---------------------------------------------------------------------------
 
 class _HistoryRow {
-  const _HistoryRow.header(this.label, this.count, this.entranceDelay) : bill = null;
-  const _HistoryRow.bill(this.bill, this.entranceDelay) : label = null, count = 0;
+  const _HistoryRow.header(this.label, this.count, this.entranceDelay)
+    : bill = null;
+  const _HistoryRow.bill(this.bill, this.entranceDelay)
+    : label = null,
+      count = 0;
 
   final String? label;
   final int count;
@@ -353,14 +367,14 @@ class _SkeletonList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget monthLine() => const Skeleton(
-          width: 96,
-          height: 8,
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
-        );
+      width: 96,
+      height: 8,
+      borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
+    );
     Widget rowLine() => const Skeleton(
-          height: 44,
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
-        );
+      height: 44,
+      borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+    );
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -410,7 +424,9 @@ class _ErrorView extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 'Vérifie ta connexion puis relance le chargement.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: theme.muted),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: theme.muted),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -450,11 +466,16 @@ class _EmptyState extends StatelessWidget {
               children: [
                 Icon(Icons.search_off_rounded, color: theme.muted),
                 const SizedBox(height: 16),
-                Text('Aucun résultat', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  'Aucun résultat',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: 8),
                 Text(
                   'Essaie un autre mot-clé.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: theme.muted),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: theme.muted),
                 ),
               ],
             ),
@@ -496,7 +517,9 @@ class _EmptyState extends StatelessWidget {
         Text(
           'Scanne-la : je te dirai si tu paies trop cher.',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: theme.muted),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: theme.muted),
         ),
         const SizedBox(height: 22),
         Center(
@@ -553,51 +576,55 @@ class _GroupedBillList extends StatelessWidget {
             if (i == 0) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Material(
-                  color: theme.surfaceHigh,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(AppRadius.lg),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
+                child: GlassPane(
+                  radius: AppRadius.lg,
+                  accent: theme.premium,
+                  borderColor: theme.premium.withValues(alpha: .35),
+                  padding: const EdgeInsets.all(16),
+                  child: Pressable(
                     onTap: () => context.push('/premium'),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: theme.premium.withValues(alpha: .16),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(Icons.workspace_premium, color: theme.premium, size: 22),
+                    scale: .98,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: theme.premium.withValues(alpha: .16),
+                            shape: BoxShape.circle,
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Re-consulte chaque facture',
-                                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Analyse, comparaison à jour et meilleures offres — '
-                                  'autant de fois que tu veux.',
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                        color: theme.muted,
-                                      ),
-                                ),
-                              ],
-                            ),
+                          child: Icon(
+                            Icons.workspace_premium,
+                            color: theme.premium,
+                            size: 22,
                           ),
-                          Icon(Icons.chevron_right_rounded, color: theme.premium, size: 20),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Re-consulte chaque facture',
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Analyse, comparaison à jour et meilleures offres — '
+                                'autant de fois que tu veux.',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: theme.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: theme.premium,
+                          size: 20,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -610,7 +637,11 @@ class _GroupedBillList extends StatelessWidget {
           final Widget content;
 
           if (row.isHeader) {
-            content = _MonthHeader(label: row.label!, count: row.count, first: i == 0);
+            content = _MonthHeader(
+              label: row.label!,
+              count: row.count,
+              first: i == 0,
+            );
           } else {
             final b = row.bill!;
             final date = DateTime.tryParse('${b['created_at'] ?? ''}');
@@ -618,8 +649,9 @@ class _GroupedBillList extends StatelessWidget {
             final style = BillCategoryStyle.fromKey(b['category']);
             final provider = b['provider_raw_name'] ?? 'Fournisseur inconnu';
             final amountStr = amount == null ? '—' : euroFormat.format(amount);
-            final spokenDate =
-                date == null ? '' : ', ${DateFormat('dd/MM/yyyy').format(date)}';
+            final spokenDate = date == null
+                ? ''
+                : ', ${DateFormat('dd/MM/yyyy').format(date)}';
             final billKey =
                 '${b['id'] ?? b['created_at'] ?? ''}|${b['provider_raw_name'] ?? ''}';
 
@@ -663,7 +695,9 @@ class _GroupedBillList extends StatelessWidget {
       final date = DateTime.tryParse('${b['created_at'] ?? ''}');
       final key = date == null ? 'unknown' : '${date.year}-${date.month}';
       if (key != currentKey) {
-        groups.add(_MonthGroup(date == null ? 'Date inconnue' : monthFmt.format(date)));
+        groups.add(
+          _MonthGroup(date == null ? 'Date inconnue' : monthFmt.format(date)),
+        );
         currentKey = key;
       }
       groups.last.bills.add(b);
@@ -690,11 +724,11 @@ class _GroupedBillList extends StatelessWidget {
 
 extension _BillSortChipLabel on BillSort {
   String get shortLabel => switch (this) {
-        BillSort.dateDesc => 'récent',
-        BillSort.dateAsc => 'ancien',
-        BillSort.amountDesc => 'montant ↓',
-        BillSort.amountAsc => 'montant ↑',
-      };
+    BillSort.dateDesc => 'récent',
+    BillSort.dateAsc => 'ancien',
+    BillSort.amountDesc => 'montant ↓',
+    BillSort.amountAsc => 'montant ↑',
+  };
 }
 
 class _HeaderBlock extends StatelessWidget {
@@ -733,7 +767,9 @@ class _HeaderBlock extends StatelessWidget {
                     'Ton historique, en un coup d\'œil',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                    style: textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ],
               ),
@@ -746,15 +782,25 @@ class _HeaderBlock extends StatelessWidget {
           position: PopupMenuPosition.under,
           offset: const Offset(0, 6),
           onSelected: onSortChanged,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(theme.radii.md)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(theme.radii.md),
+          ),
           itemBuilder: (_) => BillSort.values
-              .map((s) => CheckedPopupMenuItem<BillSort>(value: s, checked: s == sort, child: Text(s.label)))
+              .map(
+                (s) => CheckedPopupMenuItem<BillSort>(
+                  value: s,
+                  checked: s == sort,
+                  child: Text(s.label),
+                ),
+              )
               .toList(),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
               color: theme.surfaceLow.withValues(alpha: .5),
-              borderRadius: const BorderRadius.all(Radius.circular(AppRadius.pill)),
+              borderRadius: const BorderRadius.all(
+                Radius.circular(AppRadius.pill),
+              ),
               border: Border.all(color: theme.border),
             ),
             child: Row(
@@ -782,7 +828,11 @@ class _HeaderBlock extends StatelessWidget {
 }
 
 class _MonthHeader extends StatelessWidget {
-  const _MonthHeader({required this.label, required this.count, required this.first});
+  const _MonthHeader({
+    required this.label,
+    required this.count,
+    required this.first,
+  });
 
   final String label;
   final int count;
@@ -792,11 +842,13 @@ class _MonthHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     final base = Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: theme.muted2,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.2,
-        );
-    final spoken = label.isNotEmpty ? '${label[0].toUpperCase()}${label.substring(1)}' : label;
+      color: theme.muted2,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 1.2,
+    );
+    final spoken = label.isNotEmpty
+        ? '${label[0].toUpperCase()}${label.substring(1)}'
+        : label;
 
     return Padding(
       padding: EdgeInsets.only(top: first ? 4 : 18, bottom: 6, left: 2),
@@ -828,7 +880,9 @@ class _MonthHeader extends StatelessWidget {
                 child: Container(
                   height: 1,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [theme.border, theme.border.withValues(alpha: 0)]),
+                    gradient: LinearGradient(
+                      colors: [theme.border, theme.border.withValues(alpha: 0)],
+                    ),
                   ),
                 ),
               ),
@@ -841,7 +895,11 @@ class _MonthHeader extends StatelessWidget {
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.controller, required this.onChanged, required this.onCleared});
+  const _SearchField({
+    required this.controller,
+    required this.onChanged,
+    required this.onCleared,
+  });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
@@ -861,10 +919,17 @@ class _SearchField extends StatelessWidget {
         prefixIcon: Icon(Icons.search_rounded, color: theme.muted, size: 18),
         suffixIcon: controller.text.isEmpty
             ? null
-            : IconButton(icon: const Icon(Icons.close_rounded, size: 16), tooltip: 'Effacer', onPressed: onCleared),
+            : IconButton(
+                icon: const Icon(Icons.close_rounded, size: 16),
+                tooltip: 'Effacer',
+                onPressed: onCleared,
+              ),
         filled: true,
         fillColor: theme.surfaceLow.withValues(alpha: .5),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 11,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
           borderSide: BorderSide(color: theme.border),
@@ -875,7 +940,10 @@ class _SearchField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
-          borderSide: BorderSide(color: theme.primary.withValues(alpha: .65), width: 1.5),
+          borderSide: BorderSide(
+            color: theme.primary.withValues(alpha: .65),
+            width: 1.5,
+          ),
         ),
       ),
     );
@@ -941,7 +1009,10 @@ class _DenseBillRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: theme.border.withValues(alpha: .5), width: .5),
+            bottom: BorderSide(
+              color: theme.border.withValues(alpha: .5),
+              width: .5,
+            ),
           ),
         ),
         child: Row(
@@ -957,25 +1028,43 @@ class _DenseBillRow extends StatelessWidget {
                     provider,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      Container(width: 6, height: 6, decoration: BoxDecoration(color: categoryColor, shape: BoxShape.circle)),
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: categoryColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
                           category,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(color: theme.muted, height: 1.2),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: theme.muted,
+                            height: 1.2,
+                          ),
                         ),
                       ),
                       if (date != null) ...[
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 5),
-                          child: Text('·', style: textTheme.bodySmall?.copyWith(color: theme.muted2)),
+                          child: Text(
+                            '·',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: theme.muted2,
+                            ),
+                          ),
                         ),
                         Text(
                           DateFormat('dd/MM').format(date!),
@@ -996,7 +1085,11 @@ class _DenseBillRow extends StatelessWidget {
             if (locked)
               Icon(Icons.lock_rounded, color: theme.premium, size: 14)
             else
-              Icon(Icons.arrow_forward_ios_rounded, color: theme.muted2, size: 12),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: theme.muted2,
+                size: 12,
+              ),
           ],
         ),
       ),

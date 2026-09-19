@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:fakt/core/referral/referral_code.dart';
 import 'package:fakt/core/theme/app_theme.dart';
+import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/features/referral/data/referral_repository.dart';
 
 /// Écran Parrainage : partage mon code (+30 j Premium pour mon ami et moi),
@@ -76,9 +77,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
     if (code == null || !mounted) return;
     HapticFeedback.selectionClick();
     Clipboard.setData(ClipboardData(text: code));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Code copié !')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Code copié !')));
   }
 
   Future<void> _redeem() async {
@@ -108,7 +109,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
 
   void _showSnack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -159,35 +162,31 @@ class _HeroBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return Container(
+    return GlassPane(
+      radius: 18,
+      accent: theme.premium,
+      borderColor: theme.premium.withValues(alpha: .4),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [
-          theme.premium.withValues(alpha: .18),
-          theme.primary.withValues(alpha: .06),
-        ]),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.premium.withValues(alpha: .4)),
+      child: Column(
+        children: [
+          const Text('🎁', style: TextStyle(fontSize: 40)),
+          const SizedBox(height: 8),
+          Text(
+            'Invite un ami, gagne $kReferralRewardDays jours de Premium chacun',
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            "Ton ami entre ton code à l'inscription : vous recevez tous les deux "
+            '$kReferralRewardDays jours de Premium offerts.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: theme.muted, fontSize: 13),
+          ),
+        ],
       ),
-      child: Column(children: [
-        const Text('🎁', style: TextStyle(fontSize: 40)),
-        const SizedBox(height: 8),
-        Text(
-          'Invite un ami, gagne $kReferralRewardDays jours de Premium chacun',
-          textAlign: TextAlign.center,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          "Ton ami entre ton code à l'inscription : vous recevez tous les deux "
-          '$kReferralRewardDays jours de Premium offerts.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: theme.muted, fontSize: 13),
-        ),
-      ]),
     );
   }
 }
@@ -208,64 +207,67 @@ class _MyCodeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return Container(
+    return GlassPane(
+      radius: 16,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: theme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.border),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(
-          'TON CODE',
-          style: TextStyle(
-            color: theme.muted,
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: .4,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(
-            child: Text(
-              code ?? '—',
-              style: const TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 3,
-              ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'TON CODE',
+            style: TextStyle(
+              color: theme.muted,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .4,
             ),
           ),
-          IconButton(
-            onPressed: code == null ? null : onCopy,
-            icon: const Icon(Icons.copy_rounded),
-            tooltip: 'Copier',
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  code ?? '—',
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 3,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: code == null ? null : onCopy,
+                icon: const Icon(Icons.copy_rounded),
+                tooltip: 'Copier',
+              ),
+            ],
           ),
-        ]),
-        const SizedBox(height: 6),
-        FilledButton.icon(
-          onPressed: code == null ? null : onShare,
-          icon: const Icon(Icons.ios_share),
-          label: const Text('Partager mon code'),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(50),
-            backgroundColor: theme.primary,
-            foregroundColor: theme.onPrimary,
+          const SizedBox(height: 6),
+          FilledButton.icon(
+            onPressed: code == null ? null : onShare,
+            icon: const Icon(Icons.ios_share),
+            label: const Text('Partager mon code'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              backgroundColor: theme.primary,
+              foregroundColor: theme.onPrimary,
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Row(children: [
-          Icon(Icons.groups_outlined, color: theme.success, size: 18),
-          const SizedBox(width: 8),
-          Text(
-            friends == 0
-                ? "Aucun filleul pour l'instant"
-                : '$friends ami${friends > 1 ? 's' : ''} parrainé${friends > 1 ? 's' : ''} 🎉',
-            style: const TextStyle(fontWeight: FontWeight.w600),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(Icons.groups_outlined, color: theme.success, size: 18),
+              const SizedBox(width: 8),
+              Text(
+                friends == 0
+                    ? "Aucun filleul pour l'instant"
+                    : '$friends ami${friends > 1 ? 's' : ''} parrainé${friends > 1 ? 's' : ''} 🎉',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
           ),
-        ]),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -284,46 +286,47 @@ class _RedeemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return Container(
+    return GlassPane(
+      radius: 16,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: theme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.border),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text(
-          'Tu as un code parrainage ?',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          "Entre le code d'un ami pour recevoir $kReferralRewardDays jours de Premium.",
-          style: TextStyle(color: theme.muted, fontSize: 12.5),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: controller,
-          textCapitalization: TextCapitalization.characters,
-          maxLength: 6,
-          decoration: const InputDecoration(
-            hintText: 'Ex. A1B2C3',
-            counterText: '',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Tu as un code parrainage ?',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
           ),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton(
-          onPressed: redeeming ? null : onRedeem,
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-          child: redeeming
-              ? const SizedBox(
-                  height: 22,
-                  width: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Valider le code'),
-        ),
-      ]),
+          const SizedBox(height: 4),
+          Text(
+            "Entre le code d'un ami pour recevoir $kReferralRewardDays jours de Premium.",
+            style: TextStyle(color: theme.muted, fontSize: 12.5),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            textCapitalization: TextCapitalization.characters,
+            maxLength: 6,
+            decoration: const InputDecoration(
+              hintText: 'Ex. A1B2C3',
+              counterText: '',
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: redeeming ? null : onRedeem,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+            ),
+            child: redeeming
+                ? const SizedBox(
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Valider le code'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -339,30 +342,35 @@ class _ErrorView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.link_off_rounded, size: 48, color: theme.warning),
-          const SizedBox(height: 16),
-          Text(
-            'Parrainage indisponible',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Impossible de récupérer ton code pour le moment. Réessaie dans quelques instants.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: theme.muted),
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: 180,
-            child: FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Réessayer'),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.link_off_rounded, size: 48, color: theme.warning),
+            const SizedBox(height: 16),
+            Text(
+              'Parrainage indisponible',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              textAlign: TextAlign.center,
             ),
-          ),
-        ]),
+            const SizedBox(height: 8),
+            Text(
+              'Impossible de récupérer ton code pour le moment. Réessaie dans quelques instants.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: theme.muted),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: 180,
+              child: FilledButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Réessayer'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
