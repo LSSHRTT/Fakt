@@ -39,13 +39,13 @@ abstract final class AppColors {
   static const ink3 = Color(0xFF2A2419);
 
   // ── Alias de compatibilité (écrans hérités) ─────────────────────────
-  static const canvas = paper;              // fond clair historique
-  static const accent2 = accent;            // ancien bleu clair → vert
+  static const canvas = paper; // fond clair historique
+  static const accent2 = accent; // ancien bleu clair → vert
   static const accentMuted = accentDeep;
   static const premium = gold;
   static const premiumDeep = goldDeep;
   static const onPremium = Color(0xFFFDFAF2);
-  static const muted = Color(0xFF8C8172);   // sépia neutre, pas de gris froid
+  static const muted = Color(0xFF8C8172); // sépia neutre, pas de gris froid
 }
 
 @immutable
@@ -116,7 +116,7 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     text: Color(0xFFF5F0E8),
     textSoft: Color(0xFFD6CCBB),
     muted: Color(0xFFA2957E),
-    muted2: Color(0xFF6E6350),
+    muted2: Color(0xFF94886F), // WCAG 4.73:1 sur surface sombre
     primary: Color(0xFF4CC38A),
     onPrimary: Color(0xFF0E2018),
     success: Color(0xFF4CC38A),
@@ -138,10 +138,10 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     borderStrong: Color(0xFFC9BFA9),
     text: Color(0xFF2C2418),
     textSoft: Color(0xFF6B5E4F),
-    muted: Color(0xFF8C9BA5),
-    muted2: Color(0xFFA99E8C),
-    primary: AppColors.accent,
-    onPrimary: Color(0xFFFDFBF7),
+    muted: Color(0xFF6F6455), // WCAG 5.49:1 sur papier
+    muted2: Color(0xFF6F6455),
+    primary: Color(0xFF087A4C), // WCAG 5.12:1 sur papier
+    onPrimary: Color(0xFFFFFFFF), // WCAG 5.39:1 sur primaire
     success: AppColors.accent,
     info: Color(0xFF54708A),
     warning: AppColors.warning,
@@ -329,29 +329,30 @@ ThemeData _buildTheme(Brightness brightness) {
       ? Colors.white.withValues(alpha: .04)
       : const Color(0xFF2C2418).withValues(alpha: .04);
 
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.accent,
-    brightness: brightness,
-  ).copyWith(
-    primary: primary,
-    onPrimary: onPrimary,
-    secondary: ref.premium,
-    onSecondary: ref.onPremium,
-    tertiary: ref.premium,
-    onTertiary: ref.onPremium,
-    error: ref.danger,
-    onError: Color(0xFFFDFBF7),
-    surface: surface,
-    onSurface: text,
-    onSurfaceVariant: textSoft,
-    surfaceContainerLowest: canvas,
-    surfaceContainerLow: surfaceLow,
-    surfaceContainer: surface,
-    surfaceContainerHigh: surfaceHigh,
-    surfaceContainerHighest: surfaceTop,
-    outline: borderStrong,
-    outlineVariant: border,
-  );
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: AppColors.accent,
+        brightness: brightness,
+      ).copyWith(
+        primary: primary,
+        onPrimary: onPrimary,
+        secondary: ref.premium,
+        onSecondary: ref.onPremium,
+        tertiary: ref.premium,
+        onTertiary: ref.onPremium,
+        error: ref.danger,
+        onError: Color(0xFFFDFBF7),
+        surface: surface,
+        onSurface: text,
+        onSurfaceVariant: textSoft,
+        surfaceContainerLowest: canvas,
+        surfaceContainerLow: surfaceLow,
+        surfaceContainer: surface,
+        surfaceContainerHigh: surfaceHigh,
+        surfaceContainerHighest: surfaceTop,
+        outline: borderStrong,
+        outlineVariant: border,
+      );
 
   final textTheme = _buildTextTheme(
     text: text,
@@ -499,7 +500,8 @@ ThemeData _buildTheme(Brightness brightness) {
         (states) => states.contains(WidgetState.selected) ? onPrimary : surface,
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected) ? primary : surfaceTop,
+        (states) =>
+            states.contains(WidgetState.selected) ? primary : surfaceTop,
       ),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),

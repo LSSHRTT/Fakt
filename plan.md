@@ -1140,3 +1140,10 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 
 - `home_screen.dart` : _OdometerChar — AnimationController déplacé dans initState (corrige l'exception TickerMode au tear-down des tests).
 - `home_screen_test.dart` : assertions mises à jour (CTA « Scanner ma facture », odometer chiffre par chiffre). flutter test : 156/156 pass.
+
+## 23. Corrections contraste WCAG (2026-09-19)
+
+Audit chiffré des ratios : muted clair 2.71:1, muted2 clair 2.51:1, muted2 sombre 2.80:1 — sous le seuil WCAG 4.5:1.
+- `app_theme.dart` mode clair : muted/muted2 → #6F6455 (5.49:1), primary → #087A4C (5.12:1), onPrimary → #FFFFFF (5.39:1).
+- `app_theme.dart` mode sombre : muted2 → #94886F (4.73:1).
+Analyze OK.
