@@ -277,11 +277,11 @@ class _ScanScreenState extends State<ScanScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Analyser une facture'),
-        backgroundColor: _FintechColors.surface,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 1,
       ),
-      backgroundColor: _FintechColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         top: false,
         child: Center(

@@ -1096,3 +1096,7 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 ## 12. Fix visibilité glass (2026-09-18)
 
 - `main_shell.dart` : corps du shell enrobé dans FaktBackground (tone brand) — l'aura radiale passe désormais SOUS les GlassPane, le flou du dock et des cartes devient perceptible. Analyze OK.
+
+## 13. Fix visibilité glass — onglets (2026-09-18)
+
+- `history_screen.dart`, `scan_screen.dart` : fonds de Scaffold transparents — l'aurora du shell passe désormais sous les cartes verre de tous les onglets. Analyze OK.

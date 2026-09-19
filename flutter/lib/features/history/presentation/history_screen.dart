@@ -218,7 +218,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
 
     return Scaffold(
-      backgroundColor: context.faktTheme.canvas,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
         child: Column(
