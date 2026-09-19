@@ -1151,3 +1151,7 @@ Analyze OK.
 ## 24. Plancher typographique mobile (2026-09-19)
 
 - 11 fichiers : tous les fontSize < 14 relevés à 14 pt (texte courant), plancher 11 pt conservé uniquement pour badges décoratifs. dart analyze : No issues. flutter test : 156/156.
+
+## 25. Guide système UI v3 (2026-09-19)
+
+- `UI_GUIDELINES.md` créé : audit chiffré, design tokens (couleurs WCAG, typo, grille 8pt, rayons, ombres, composants), règles par écran, textes ton Fakt.
