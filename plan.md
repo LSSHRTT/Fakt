@@ -1118,3 +1118,8 @@ Direction : matériau verre dépoli iOS (GlassPane/BackdropFilter), dock flottan
 ## 17. Transition animée entre onglets (2026-09-19)
 
 - `main_shell.dart` : IndexedStack enrobé dans AnimatedSwitcher — chaque changement d'onglet glisse + fond en 220 ms (easeOutCubic), reduce-motion respecté (fondu seul). Analyze OK.
+
+## 18. Thème clair vert/blanc par défaut + suppression doublon Scan (2026-09-19)
+
+- `main_shell.dart` : suppression du bouton Scan flottant (doublon de l'onglet Scan dans la nav bar), plus de FAB superposé. Analyze OK.
+- `theme_controller.dart` : mode par défaut = clair (vert/blanc) au lieu de système/sombre. Le mode sombre reste disponible dans les réglages.

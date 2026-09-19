@@ -21,7 +21,7 @@ class ThemeController extends ChangeNotifier {
     _mode = switch (value) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
+      _ => ThemeMode.light,
     };
   }
 
@@ -38,8 +38,8 @@ class ThemeController extends ChangeNotifier {
   }
 
   String get label => switch (_mode) {
-        ThemeMode.light => 'Clair',
-        ThemeMode.dark => 'Sombre',
-        ThemeMode.system => 'Système',
-      };
+    ThemeMode.light => 'Clair',
+    ThemeMode.dark => 'Sombre',
+    ThemeMode.system => 'Système',
+  };
 }

@@ -299,7 +299,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final compact = MediaQuery.sizeOf(context).width < 360;
     return Scaffold(
       backgroundColor: theme.canvas,
       extendBody: true,
@@ -342,84 +341,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
         ),
       ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: _ScanButton(
-          compact: compact,
-          onPressed: () {
-            _openScan();
-          },
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: _FaktNavBar(
         currentIndex: _selectedIndex,
         onTap: _selectTab,
-      ),
-    );
-  }
-}
-
-/// Bouton Scan : cercle plein primaire, icône scanner, ombre douce
-/// (alpha ≤ 0.08). Aucun glow, aucun gradient, aucune respiration.
-class _ScanButton extends StatelessWidget {
-  const _ScanButton({required this.onPressed, required this.compact});
-  final VoidCallback onPressed;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    return Semantics(
-      button: true,
-      label: 'Scanner une facture',
-      child: Container(
-        width: compact ? 96 : 112,
-        height: 56,
-        margin: const EdgeInsets.only(top: 4),
-        decoration: BoxDecoration(
-          color: theme.primary,
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: [
-            BoxShadow(
-              color: theme.primary.withValues(alpha: 0.08),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(999),
-            splashColor: theme.onPrimary.withValues(alpha: .12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.document_scanner_outlined,
-                    color: theme.onPrimary,
-                    size: 21,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Scan',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: theme.onPrimary,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
-                      letterSpacing: -.1,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
