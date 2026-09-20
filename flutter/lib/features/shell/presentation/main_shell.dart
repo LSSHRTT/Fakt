@@ -349,12 +349,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 }
 
-/// Barre de navigation basse — dense, utilitaire, sans effet décoratif.
-/// Surface pleine + hairline supérieure. Un « thumb » pill plein écran
-/// glisse sous le slot actif (sliding thumb), l'icône bascule
-/// outlined → filled via AnimatedSwitcher + AnimatedScale. Tout est
-/// désactivé quand MediaQuery.disableAnimations est actif : l'état reste
-/// alors porté par la couleur seule.
+/// Barre de navigation basse — dock flottant iOS avec transitions spring.
+///
+/// Animations fonctionnelles (pas de décoration) :
+/// - Sliding indicator : pill qui glisse sous l'onglet actif avec courbe spring
+/// - Icône active : micro-bounce (scale 1→1.15→1.0) au tap
+/// - Label : fade + slide vertical lors du changement d'état
+/// - Couleur : interpolation fluide primary ↔ muted
+///
+/// Unique BackdropFilter sur le dock entier (sigma=8), pas de blur par item.
+/// Reduce-motion : tout passe en instantané, état porté par couleur seule.
 class _FaktNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -373,30 +377,33 @@ class _FaktNavBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final theme = context.faktTheme;
     final animate = !MediaQuery.disableAnimationsOf(context);
-    final duration = animate ? AppMotion.slow : Duration.zero;
     final dark = theme.canvas.computeLuminance() < .35;
 
-    // Dock flottant en verre dépoli (iOS) : marge latérale, hauteur compacte,
-    // flou réel du contenu défilant sous la barre. Repli quasi opaque en
-    // reduce-motion (même hiérarchie, aucun coût GPU).
-    final glass = Container(
-      height: 62,
+    // Spring naturel pour le sliding indicator : overshoot léger, pas de slop.
+    final springDuration = animate ? const Duration(milliseconds: 450) : Duration.zero;
+    final springCurve = animate ? Curves.easeOutBack : Curves.linear;
+
+    // Transition rapide pour icône/label : snappy, pas théâtral.
+    final itemDuration = animate ? const Duration(milliseconds: 200) : Duration.zero;
+
+    final dock = Container(
+      height: 64,
       decoration: BoxDecoration(
         color: theme.surface.withValues(
-          alpha: animate ? (dark ? .55 : .68) : (dark ? .92 : .95),
+          alpha: animate ? (dark ? .58 : .72) : (dark ? .94 : .97),
         ),
         borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(
           color: dark
-              ? Colors.white.withValues(alpha: .14)
-              : Colors.white.withValues(alpha: .55),
+              ? Colors.white.withValues(alpha: .12)
+              : Colors.black.withValues(alpha: .06),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? .32 : .10),
-            blurRadius: 22,
-            spreadRadius: -6,
-            offset: const Offset(0, 10),
+            color: Colors.black.withValues(alpha: dark ? .24 : .08),
+            blurRadius: 16,
+            spreadRadius: -4,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -406,10 +413,10 @@ class _FaktNavBar extends StatelessWidget {
           return Stack(
             clipBehavior: Clip.none,
             children: [
-              // Sliding thumb : pill inset glissant sous le slot actif.
+              // ── Sliding indicator (spring) ──────────────────────────────
               AnimatedPositioned(
-                duration: duration,
-                curve: AppMotion.emphasized,
+                duration: springDuration,
+                curve: springCurve,
                 left: slotWidth * currentIndex,
                 width: slotWidth,
                 top: 0,
@@ -417,72 +424,35 @@ class _FaktNavBar extends StatelessWidget {
                 child: IgnorePointer(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+                      horizontal: 8,
+                      vertical: 8,
                     ),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: cs.primary.withValues(alpha: 0.12),
+                        color: cs.primary.withValues(alpha: dark ? .14 : .10),
                         borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                     ),
                   ),
                 ),
               ),
+
+              // ── Items ───────────────────────────────────────────────────
               Row(
                 children: [
                   for (var i = 0; i < _items.length; i++)
                     Expanded(
-                      child: InkResponse(
+                      child: _NavBarItem(
+                        index: i,
+                        isActive: i == currentIndex,
+                        outlinedIcon: _items[i].$1,
+                        filledIcon: _items[i].$2,
+                        label: _items[i].$3,
+                        activeColor: cs.primary,
+                        inactiveColor: cs.onSurfaceVariant,
+                        itemDuration: itemDuration,
+                        animate: animate,
                         onTap: () => onTap(i),
-                        radius: 36,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            AnimatedScale(
-                              scale: i == currentIndex ? 1.0 : 0.92,
-                              duration: duration,
-                              curve: AppMotion.enter,
-                              child: AnimatedSwitcher(
-                                duration: duration,
-                                switchInCurve: AppMotion.enter,
-                                switchOutCurve: AppMotion.exit,
-                                transitionBuilder: (child, animation) =>
-                                    FadeTransition(
-                                      opacity: animation,
-                                      child: ScaleTransition(
-                                        scale: animation,
-                                        child: child,
-                                      ),
-                                    ),
-                                child: Icon(
-                                  key: ValueKey<bool>(i == currentIndex),
-                                  i == currentIndex
-                                      ? _items[i].$2
-                                      : _items[i].$1,
-                                  size: 24,
-                                  color: i == currentIndex
-                                      ? cs.primary
-                                      : cs.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              _items[i].$3,
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    fontSize: 11,
-                                    fontWeight: i == currentIndex
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
-                                    color: i == currentIndex
-                                        ? cs.primary
-                                        : cs.onSurfaceVariant,
-                                  ),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                 ],
@@ -510,10 +480,155 @@ class _FaktNavBar extends StatelessWidget {
                     sigmaX: FaktGlass.instance.blurSigma,
                     sigmaY: FaktGlass.instance.blurSigma,
                   ),
-                  child: glass,
+                  child: dock,
                 ),
               )
-            : glass,
+            : dock,
+      ),
+    );
+  }
+}
+
+/// Item individuel de la navbar — icône avec micro-bounce au tap,
+/// label avec fade+slide, couleur interpolée.
+class _NavBarItem extends StatefulWidget {
+  const _NavBarItem({
+    required this.index,
+    required this.isActive,
+    required this.outlinedIcon,
+    required this.filledIcon,
+    required this.label,
+    required this.activeColor,
+    required this.inactiveColor,
+    required this.itemDuration,
+    required this.animate,
+    required this.onTap,
+  });
+
+  final int index;
+  final bool isActive;
+  final IconData outlinedIcon;
+  final IconData filledIcon;
+  final String label;
+  final Color activeColor;
+  final Color inactiveColor;
+  final Duration itemDuration;
+  final bool animate;
+  final VoidCallback onTap;
+
+  @override
+  State<_NavBarItem> createState() => _NavBarItemState();
+}
+
+class _NavBarItemState extends State<_NavBarItem>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _bounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _bounce = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+  }
+
+  @override
+  void didUpdateWidget(_NavBarItem old) {
+    super.didUpdateWidget(old);
+    // Micro-bounce uniquement quand l'item DEVIENT actif (pas au rebuild).
+    if (!old.isActive && widget.isActive && widget.animate) {
+      _bounce.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _bounce.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = widget.isActive ? widget.activeColor : widget.inactiveColor;
+
+    // Bounce curve : 1.0 → 1.18 → 1.0 (overshoot naturel, pas cartoon).
+    final bounceScale = widget.animate
+        ? TweenSequence<double>([
+            TweenSequenceItem(
+              tween: Tween(begin: 1.0, end: 1.18),
+              weight: 40,
+            ),
+            TweenSequenceItem(
+              tween: Tween(begin: 1.18, end: 1.0),
+              weight: 60,
+            ),
+          ]).animate(
+            CurvedAnimation(parent: _bounce, curve: Curves.easeOutCubic),
+          )
+        : const AlwaysStoppedAnimation(1.0);
+
+    return InkResponse(
+      onTap: widget.onTap,
+      radius: 36,
+      highlightColor: widget.activeColor.withValues(alpha: .06),
+      splashColor: widget.activeColor.withValues(alpha: .08),
+      child: SizedBox(
+        height: double.infinity,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // ── Icône avec bounce + swap outlined/filled ──────────────
+            AnimatedBuilder(
+              animation: bounceScale,
+              builder: (context, child) => Transform.scale(
+                scale: bounceScale.value,
+                child: child,
+              ),
+              child: AnimatedSwitcher(
+                duration: widget.itemDuration,
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: ScaleTransition(scale: anim, child: child),
+                ),
+                child: Icon(
+                  key: ValueKey<bool>(widget.isActive),
+                  widget.isActive ? widget.filledIcon : widget.outlinedIcon,
+                  size: 24,
+                  color: color,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 4),
+
+            // ── Label avec fade + micro-slide ─────────────────────────
+            AnimatedSwitcher(
+              duration: widget.itemDuration,
+              switchInCurve: Curves.easeOut,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, anim) => SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.3),
+                  end: Offset.zero,
+                ).animate(anim),
+                child: FadeTransition(opacity: anim, child: child),
+              ),
+              child: Text(
+                key: ValueKey<bool>(widget.isActive),
+                widget.label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w500,
+                  color: color,
+                  letterSpacing: .1,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
