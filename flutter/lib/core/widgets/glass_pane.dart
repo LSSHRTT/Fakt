@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -53,32 +51,31 @@ class GlassPane extends StatelessWidget {
       child: child,
     );
 
+    // Plus de BackdropFilter sur les cartes : le blur était cumulé avec celui
+    // du shell (header + navbar) et rendait le texte illisible sur device.
+    // La translucidité seule (surfaceAlpha) porte l'effet verre sans coût GPU
+    // ni artefact visuel. L'ombre douce reste pour la profondeur.
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: rr,
         boxShadow: [
           BoxShadow(
-            color: theme.canvas.withValues(alpha: dark ? .25 : .08),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: theme.canvas.withValues(alpha: dark ? .18 : .06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
           if (accent != null)
             BoxShadow(
-              color: accent!.withValues(alpha: .15),
-              blurRadius: 24,
+              color: accent!.withValues(alpha: .10),
+              blurRadius: 16,
               spreadRadius: -4,
-              offset: const Offset(0, 4),
+              offset: const Offset(0, 2),
             ),
         ],
       ),
       child: ClipRRect(
         borderRadius: rr,
-        child: reduceMotion
-            ? pane
-            : BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: pane,
-              ),
+        child: pane,
       ),
     );
   }

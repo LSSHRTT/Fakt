@@ -225,7 +225,7 @@ class FaktGlass {
   });
 
   static const FaktGlass instance = FaktGlass();
-  static const double _defaultBlurSigma = 16.0;
+  static const double _defaultBlurSigma = 8.0;
   static const double _defaultDarkSurfaceAlpha = 0.60;
   static const double _defaultLightSurfaceAlpha = 0.75;
   static const double _defaultHairlineAlpha = 0.08;
