@@ -387,24 +387,31 @@ class _FaktNavBar extends StatelessWidget {
     final itemDuration = animate ? const Duration(milliseconds: 200) : Duration.zero;
 
     final dock = Container(
-      height: 64,
+      height: 72,
       decoration: BoxDecoration(
         color: theme.surface.withValues(
-          alpha: animate ? (dark ? .58 : .72) : (dark ? .94 : .97),
+          alpha: animate ? (dark ? .62 : .78) : (dark ? .94 : .97),
         ),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
         border: Border.all(
           color: dark
-              ? Colors.white.withValues(alpha: .12)
-              : Colors.black.withValues(alpha: .06),
+              ? Colors.white.withValues(alpha: .16)
+              : Colors.black.withValues(alpha: .07),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? .24 : .08),
-            blurRadius: 16,
-            spreadRadius: -4,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: dark ? .28 : .10),
+            blurRadius: 20,
+            spreadRadius: -5,
+            offset: const Offset(0, 10),
           ),
+          if (dark)
+            BoxShadow(
+              color: cs.primary.withValues(alpha: .06),
+              blurRadius: 24,
+              spreadRadius: -8,
+              offset: const Offset(0, 4),
+            ),
         ],
       ),
       child: LayoutBuilder(
@@ -424,8 +431,8 @@ class _FaktNavBar extends StatelessWidget {
                 child: IgnorePointer(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 8,
+                      horizontal: 10,
+                      vertical: 10,
                     ),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -596,13 +603,13 @@ class _NavBarItemState extends State<_NavBarItem>
                 child: Icon(
                   key: ValueKey<bool>(widget.isActive),
                   widget.isActive ? widget.filledIcon : widget.outlinedIcon,
-                  size: 24,
+                  size: 26,
                   color: color,
                 ),
               ),
             ),
 
-            const SizedBox(height: 4),
+            const SizedBox(height: 5),
 
             // ── Label avec fade + micro-slide ─────────────────────────
             AnimatedSwitcher(
@@ -620,7 +627,7 @@ class _NavBarItemState extends State<_NavBarItem>
                 key: ValueKey<bool>(widget.isActive),
                 widget.label,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w500,
                   color: color,
                   letterSpacing: .1,
