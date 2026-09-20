@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
@@ -27,10 +28,9 @@ import 'package:fakt/features/scan/domain/scan_quality.dart';
 /// Parcours scan : capture OU import (PDF/photo déjà enregistrée) -> upload ->
 /// analyse -> résultat. Vise les TAP 1/2 du parcours < 3 clics.
 ///
-/// Style « fintech utilitaire » : hiérarchie dense, typographie fonctionnelle,
-/// palette teal/slate, pas de glassmorphism décoratif, feedback opérationnel
-/// explicite. L'accent est mis sur la lisibilité et la confiance plutôt que
-/// sur l'ornement.
+/// Design « moderne blanc/vert » (2026-09-20) : entièrement token-driven
+/// (`context.faktTheme`), un seul accent émeraude, surfaces verre sobres,
+/// aucun glow décoratif. L'accent est mis sur la lisibilité et la confiance.
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key, this.autoStart = false});
 
@@ -99,8 +99,7 @@ class _ScanScreenState extends State<ScanScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _status =
-            'Ce fichier ne peut pas être lu. Essaie une autre photo ou un PDF moins volumineux.';
+        _status = 'Ce fichier ne peut pas être lu. Essaie une autre photo ou un PDF moins volumineux.';
       });
     }
   }
@@ -264,8 +263,7 @@ class _ScanScreenState extends State<ScanScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _status =
-            'L’analyse n’a pas abouti. Vérifie ta connexion ou réessaie avec une image plus nette.';
+        _status = 'L’analyse n’a pas abouti. Vérifie ta connexion ou réessaie avec une image plus nette.';
       });
     }
   }
@@ -305,6 +303,7 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Widget _buildChoice() {
+    final theme = context.faktTheme;
     return Column(
       key: const ValueKey('scan-choice'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -317,35 +316,33 @@ class _ScanScreenState extends State<ScanScreen> {
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: _FintechColors.accent.withValues(alpha: .10),
+                color: theme.primary.withValues(alpha: .10),
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: _FintechColors.accent.withValues(alpha: .20),
-                ),
+                border: Border.all(color: theme.primary.withValues(alpha: .22)),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.document_scanner_rounded,
-                color: _FintechColors.accent,
+                color: theme.primary,
                 size: 34,
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Ajouter une facture',
               style: TextStyle(
-                color: _FintechColors.textPrimary,
+                color: theme.text,
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -.3,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Chiffré · Vérifiable · Supprimable',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: _FintechColors.textMuted,
-                fontSize: 12,
+                color: theme.muted,
+                fontSize: 14,
                 fontWeight: FontWeight.w500,
                 letterSpacing: .2,
               ),
@@ -401,6 +398,7 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Widget _buildStatus() {
+    final theme = context.faktTheme;
     final failed = !_busy && _status.isNotEmpty;
     return GlassPane(
       key: const ValueKey('scan-status'),
@@ -417,11 +415,11 @@ class _ScanScreenState extends State<ScanScreen> {
             const SizedBox(height: 28),
             const Center(child: _ProcessingIndicator()),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Traitement en cours',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: _FintechColors.textPrimary,
+                color: theme.text,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
@@ -430,22 +428,17 @@ class _ScanScreenState extends State<ScanScreen> {
             Text(
               _status,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: _FintechColors.accent,
-                fontSize: 13,
+              style: TextStyle(
+                color: theme.primary,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
-                fontFamily: 'monospace',
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Montant, contrat, consommation et repère marché sont vérifiés dans cet ordre.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: _FintechColors.textMuted,
-                fontSize: 11,
-                height: 1.4,
-              ),
+              style: TextStyle(color: theme.muted, fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 18),
           ],
@@ -453,26 +446,26 @@ class _ScanScreenState extends State<ScanScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: _FintechColors.warningBg,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: _FintechColors.warningBorder),
+                color: theme.warning.withValues(alpha: .10),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                border: Border.all(color: theme.warning.withValues(alpha: .35)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
                       Icon(
                         Icons.error_outline_rounded,
-                        color: _FintechColors.warningText,
+                        color: theme.warning,
                         size: 18,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
                         'Échec du traitement',
                         style: TextStyle(
-                          color: _FintechColors.warningText,
-                          fontSize: 13,
+                          color: theme.warning,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -481,9 +474,9 @@ class _ScanScreenState extends State<ScanScreen> {
                   const SizedBox(height: 6),
                   Text(
                     _status,
-                    style: const TextStyle(
-                      color: _FintechColors.warningText,
-                      fontSize: 12,
+                    style: TextStyle(
+                      color: theme.warning,
+                      fontSize: 14,
                       height: 1.4,
                     ),
                   ),
@@ -503,36 +496,24 @@ class _ScanScreenState extends State<ScanScreen> {
               child: Text(
                 _status,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: _FintechColors.accent,
-                  fontSize: 13,
+                style: TextStyle(
+                  color: theme.primary,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  fontFamily: 'monospace',
                 ),
               ),
             ),
           if (failed) ...[
             const SizedBox(height: 18),
             SizedBox(
-              height: 44,
-              child: ElevatedButton.icon(
+              height: 48,
+              child: FilledButton.icon(
                 onPressed: () => setState(() {
                   _choiceMade = false;
                   _status = '';
                 }),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: const Text('Réessayer autrement'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _FintechColors.accent,
-                  foregroundColor: const Color(0xFFFDFBF7),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
               ),
             ),
           ],
@@ -543,25 +524,7 @@ class _ScanScreenState extends State<ScanScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// Palette fintech utilitaire — teal/slate, pas de violet/indigo générique.
-// ---------------------------------------------------------------------------
-
-class _FintechColors {
-  _FintechColors._();
-
-  static const background = Color(0xFFF4F6F8);
-  static const textPrimary = Color(0xFF1A2332);
-  static const textMuted = Color(0xFF6B7A8D);
-  static const accent = Color(0xFF0D9488); // teal-600
-  static const accentSoft = Color(0xFFCCFBF1); // teal-100
-  static const border = Color(0xFFE2E8F0);
-  static const warningBg = Color(0xFFFFF7ED);
-  static const warningBorder = Color(0xFFFED7AA);
-  static const warningText = Color(0xFF9A3412);
-}
-
-// ---------------------------------------------------------------------------
-// Carte d'action style fintech : fond blanc, bordure fine, badge discret.
+// Carte d'action : verre sobre, accent émeraude sur l'action recommandée.
 // ---------------------------------------------------------------------------
 
 class _FintechActionCard extends StatelessWidget {
@@ -583,15 +546,16 @@ class _FintechActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Pressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: GlassPane(
         radius: AppRadius.lg,
-        accent: primary ? _FintechColors.accent : null,
+        accent: primary ? theme.primary : null,
         borderColor: primary
-            ? _FintechColors.accent.withValues(alpha: .40)
-            : null,
+            ? theme.primary.withValues(alpha: .40)
+            : theme.border,
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
@@ -600,15 +564,13 @@ class _FintechActionCard extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 color: primary
-                    ? _FintechColors.accentSoft
-                    : _FintechColors.background,
-                borderRadius: BorderRadius.circular(8),
+                    ? theme.primary.withValues(alpha: .12)
+                    : theme.surfaceHigh,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Icon(
                 icon,
-                color: primary
-                    ? _FintechColors.accent
-                    : _FintechColors.textMuted,
+                color: primary ? theme.primary : theme.textSoft,
                 size: 20,
               ),
             ),
@@ -622,9 +584,9 @@ class _FintechActionCard extends StatelessWidget {
                       Flexible(
                         child: Text(
                           title,
-                          style: const TextStyle(
-                            color: _FintechColors.textPrimary,
-                            fontSize: 14,
+                          style: TextStyle(
+                            color: theme.text,
+                            fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -633,18 +595,18 @@ class _FintechActionCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
+                            horizontal: 8,
+                            vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: _FintechColors.accentSoft,
-                            borderRadius: BorderRadius.circular(4),
+                            color: theme.primary.withValues(alpha: .12),
+                            borderRadius: BorderRadius.circular(AppRadius.xs),
                           ),
                           child: Text(
                             badge!,
-                            style: const TextStyle(
-                              color: _FintechColors.accent,
-                              fontSize: 10,
+                            style: TextStyle(
+                              color: theme.primary,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: .2,
                             ),
@@ -656,19 +618,12 @@ class _FintechActionCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: _FintechColors.textMuted,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: theme.muted, fontSize: 14),
                   ),
                 ],
               ),
             ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: _FintechColors.textMuted,
-              size: 18,
-            ),
+            Icon(Icons.chevron_right_rounded, color: theme.muted, size: 18),
           ],
         ),
       ),
@@ -688,6 +643,7 @@ class _FintechStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Row(
       children: [
         for (var i = 0; i < labels.length; i++) ...[
@@ -695,9 +651,7 @@ class _FintechStepper extends StatelessWidget {
             Expanded(
               child: Container(
                 height: 1,
-                color: i <= current
-                    ? _FintechColors.accent
-                    : _FintechColors.border,
+                color: i <= current ? theme.primary : theme.border,
               ),
             ),
           Column(
@@ -708,23 +662,17 @@ class _FintechStepper extends StatelessWidget {
                 height: 22,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: i <= current
-                      ? _FintechColors.accent
-                      : _FintechColors.background,
+                  color: i <= current ? theme.primary : theme.surfaceHigh,
                   border: Border.all(
-                    color: i <= current
-                        ? _FintechColors.accent
-                        : _FintechColors.border,
+                    color: i <= current ? theme.primary : theme.border,
                   ),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   '${i + 1}',
                   style: TextStyle(
-                    color: i <= current
-                        ? const Color(0xFFFDFBF7)
-                        : _FintechColors.textMuted,
-                    fontSize: 10,
+                    color: i <= current ? theme.onPrimary : theme.muted,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -733,10 +681,8 @@ class _FintechStepper extends StatelessWidget {
               Text(
                 labels[i],
                 style: TextStyle(
-                  color: i <= current
-                      ? _FintechColors.textPrimary
-                      : _FintechColors.textMuted,
-                  fontSize: 10,
+                  color: i <= current ? theme.text : theme.muted,
+                  fontSize: 12,
                   fontWeight: i <= current ? FontWeight.w600 : FontWeight.w400,
                 ),
               ),
@@ -760,16 +706,17 @@ class _TrustChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: _FintechColors.textMuted, size: 13),
+        Icon(icon, color: theme.muted, size: 14),
         const SizedBox(width: 4),
         Text(
           label,
-          style: const TextStyle(
-            color: _FintechColors.textMuted,
-            fontSize: 11,
+          style: TextStyle(
+            color: theme.muted,
+            fontSize: 12,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -816,18 +763,15 @@ class _ProcessingIndicatorState extends State<_ProcessingIndicator>
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     if (reduceMotion) {
-      return const SizedBox(
+      return SizedBox(
         width: 64,
         height: 64,
         child: Center(
-          child: Icon(
-            Icons.euro_rounded,
-            color: _FintechColors.accent,
-            size: 32,
-          ),
+          child: Icon(Icons.euro_rounded, color: theme.primary, size: 32),
         ),
       );
     }
@@ -848,7 +792,7 @@ class _ProcessingIndicatorState extends State<_ProcessingIndicator>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: _FintechColors.accent.withValues(alpha: .15),
+                    color: theme.primary.withValues(alpha: .15),
                     width: 2,
                   ),
                 ),
@@ -864,7 +808,7 @@ class _ProcessingIndicatorState extends State<_ProcessingIndicator>
                   value: .25,
                   strokeWidth: 2.5,
                   strokeCap: StrokeCap.round,
-                  color: _FintechColors.accent,
+                  color: theme.primary,
                   backgroundColor: Colors.transparent,
                 ),
               ),
@@ -875,13 +819,13 @@ class _ProcessingIndicatorState extends State<_ProcessingIndicator>
               height: 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _FintechColors.accent.withValues(alpha: .08),
+                color: theme.primary.withValues(alpha: .08),
               ),
               alignment: Alignment.center,
-              child: const Text(
+              child: Text(
                 '€',
                 style: TextStyle(
-                  color: _FintechColors.accent,
+                  color: theme.primary,
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   height: 1,

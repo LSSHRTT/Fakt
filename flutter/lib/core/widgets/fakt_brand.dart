@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:fakt/core/theme/app_theme.dart';
 
 /// Marque Fakt : wordmark typographique + badge glyph « € ».
-/// La mascotte, les effets de glow et les confettis ont été retirés pour une
-/// identité sobre et scalable.
+/// Direction « moderne blanc/vert » (2026-09-20) : aplats francs, un seul
+/// accent émeraude, aucune décoration gratuite. La mascotte, les effets de glow
+/// et les confettis ont été retirés pour une identité sobre et scalable.
 
-/// Logo Fakt : glyph « € » dans un carré arrondi aux couleurs du thème.
-/// Remplace l'ancienne mascotte CustomPaint.
+/// Logo Fakt : glyph « € » dans un carré arrondi émeraude.
+/// En `filled`, la marque s'affiche en aplat (vert de marque + glyph clair) :
+/// une signature franche, lisible à toutes les tailles. Sinon, la tuile reste
+/// sobre (surface + hairline) pour les usages en liste.
 class FaktLogo extends StatelessWidget {
   final double size;
   final bool filled;
@@ -15,17 +18,15 @@ class FaktLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final fg = filled ? theme.primary : theme.text;
-    final bg = filled
-        ? theme.primary.withValues(alpha: .12)
-        : theme.surfaceHigh;
+    final fg = filled ? theme.onPrimary : theme.text;
+    final bg = filled ? theme.primary : theme.surfaceHigh;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(size * .28),
-        border: Border.all(color: theme.primary.withValues(alpha: .35)),
+        border: filled ? null : Border.all(color: theme.border),
       ),
       alignment: Alignment.center,
       child: Text(
@@ -42,7 +43,7 @@ class FaktLogo extends StatelessWidget {
   }
 }
 
-/// Mot-symbole « Fakt » avec un point menthe.
+/// Mot-symbole « Fakt » avec un point émeraude.
 class FaktWordmark extends StatelessWidget {
   final double fontSize;
   final bool alignRight;
@@ -152,9 +153,9 @@ class FaktBrandHeader extends StatelessWidget {
                         child: Text(
                           badge > 9 ? '9+' : '$badge',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: const Color(0xFFFDFBF7),
-                            fontSize: 9,
+                          style: const TextStyle(
+                            color: AppColors.white,
+                            fontSize: 11,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -184,7 +185,7 @@ class FaktGlyphBadge extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(size * .28),
         color: theme.primary.withValues(alpha: .12),
-        border: Border.all(color: theme.primary.withValues(alpha: .35)),
+        border: Border.all(color: theme.border),
       ),
       alignment: Alignment.center,
       child: icon != null

@@ -192,10 +192,8 @@ class _CategoryHeader extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               'Analyse terminée',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: theme.primary,
-                letterSpacing: .5,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: theme.primary, letterSpacing: .5),
             ),
           ],
         ),
@@ -421,9 +419,8 @@ class _ComparisonBars extends StatelessWidget {
           Expanded(
             child: Text(
               'Montants indisponibles pour cette facture.',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: theme.muted),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: theme.muted),
             ),
           ),
         ],
@@ -701,9 +698,8 @@ class _LowConfidenceWarning extends StatelessWidget {
               child: Text(
                 'Lecture incertaine du montant. Vérifie-le pour une analyse '
                 'fiable.',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: theme.textSoft),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: theme.textSoft),
               ),
             ),
           ],
@@ -885,7 +881,7 @@ class _ResultActionDock extends StatelessWidget {
         border: Border(top: BorderSide(color: theme.border)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2C2418).withValues(alpha: .06),
+            color: AppColors.black.withValues(alpha: .06),
             blurRadius: 14,
             offset: const Offset(0, -4),
           ),
@@ -945,9 +941,8 @@ class _UnavailablePanel extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: theme.textSoft),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: theme.textSoft),
               ),
             ),
           ],
@@ -998,9 +993,8 @@ class _PriceIncreaseBanner extends StatelessWidget {
                 children: [
                   Text(
                     'Hausse de prix détectée',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleSmall?.copyWith(color: theme.warning),
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(color: theme.warning),
                   ),
                   const SizedBox(height: 3),
                   Text(

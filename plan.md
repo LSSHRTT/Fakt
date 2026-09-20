@@ -1155,3 +1155,40 @@ Analyze OK.
 ## 25. Guide système UI v3 (2026-09-19)
 
 - `UI_GUIDELINES.md` créé : audit chiffré, design tokens (couleurs WCAG, typo, grille 8pt, rayons, ombres, composants), règles par écran, textes ton Fakt.
+
+## 26. Finalisation refonte « blanc/vert » moderne (2026-09-20)
+
+Reprise et clôture de la refonte blanc/vert entamée sur `app_theme.dart`/`tokens.dart`/`glass_pane.dart` (modifications présentes mais non vérifiées). Aucun changement de parcours métier ni d'API publique de composants.
+
+### Vérification de l'état réel
+- Inventaire `git status` : `app_theme.dart`, `tokens.dart`, `glass_pane.dart` modifiés (non commités) — **conservés**.
+- **Aucun fichier parasite `0)`** dans le dépôt (recherche `find` + `git status`) : rien à supprimer.
+- `flutter pub get` a modifié incidemment `analysis_options.yaml` et `pubspec.lock` (version locale du SDK) → **revertés** pour garder un changeset ciblé.
+
+### `fakt_brand.dart` (réellement modifié)
+- `FaktLogo` : en `filled`, aplat émeraude plein (`theme.primary` + glyph `onPrimary`) au lieu d'une tuile translucide ; variante non remplie sur `surfaceHigh` + hairline `theme.border`. Signature franche, lisible à toutes les tailles.
+- Badge de notification du header : suppression de l'ivoire codé en dur `#FDFBF7` → `AppColors.white` ; taille 9 → 11 pt (plancher badge).
+- `FaktGlyphBadge` : bordure `theme.border` au lieu d'un halo alpha primaire.
+
+### `fakt_ui.dart` (adaptation au thème blanc/vert)
+- `FaktButton` : fin des halos colorés (`glow`) — ombre neutre `AppColors.black` alpha .08 (conforme « ombres ≤ .08, pas de glow ») ; ivoire codé en dur → `AppColors.white`.
+- `FaktIconBadge`, `FaktNotice`, `FaktEmptyState` : gradients décoratifs supprimés → surfaces teintées plates (`color.withValues(alpha: .10–.12)`) + hairlines contextuelles.
+- `FaktStepIndicator` : glow des puces/segments actifs retiré (aplat `theme.primary`).
+- `FaktBackground`, `FaktCard` (verre `GlassPane`) : API et structure inchangées.
+
+### `scan_screen.dart` (harmonisation — principal écran à l'ancien style)
+- Suppression complète de la palette locale `_FintechColors` (teal/slate codés en dur, 44 usages) et de ses tons `warningBg/warningBorder/warningText`.
+- Toute la présentation passe par `context.faktTheme` : hero, cartes d'action (`_FintechActionCard`), stepper, trust chips, indicateur de traitement, bloc d'erreur (tons `theme.warning`) et bouton « Réessayer autrement » (désormais `FilledButton` Material, plus d'`ElevatedButton` custom).
+- Zones de tap ≥ 48 pt, textes courants relevés (14 pt) là où c'était nécessaire.
+
+### `result_screen.dart`
+- Ombre du CTA collant : beige codé en dur `#2C2418` → `AppColors.black` alpha .06.
+
+### Validation (SDK Flutter présent localement)
+- `dart format` : 7 fichiers ciblés (5 reformatés).
+- Code généré régénéré (`dart run build_runner build`).
+- `flutter analyze` : **1 seul avertissement préexistant** (asset `.env` absent, non lié au refactor).
+- `flutter test` : **156/156 ✅**.
+- Contrôle visuel non exécutable ici : l'app dépend de plugins natifs iOS (scanner, achats, notifications), sans cible desktop/web configurée — validation visuelle à faire sur build Codemagic/TestFlight.
+- `.env` local factice créé (gitignoré) — requis comme asset pour lancer tests/analyse.
+- `UI_GUIDELINES.md` §2 (tokens couleurs) réaligné sur la palette effectivement implémentée (blanc `#FFFFFF` / émeraude `#10B981`), l'ancien ivoire `#FAF9F6`/vert `#087A4C` ayant été remplacé par `app_theme.dart`.

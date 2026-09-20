@@ -156,15 +156,6 @@ class FaktStepIndicator extends StatelessWidget {
                                   ? activeColor
                                   : theme.borderStrong,
                             ),
-                            boxShadow: i == active
-                                ? [
-                                    BoxShadow(
-                                      color: activeColor.withValues(alpha: .35),
-                                      blurRadius: 10,
-                                      spreadRadius: -2,
-                                    ),
-                                  ]
-                                : const [],
                           ),
                         ),
                         const SizedBox(width: AppSpace.md),
@@ -206,15 +197,6 @@ class FaktStepIndicator extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: i <= active ? activeColor : theme.surfaceTop,
                             borderRadius: BorderRadius.circular(AppRadius.pill),
-                            boxShadow: i == active
-                                ? [
-                                    BoxShadow(
-                                      color: activeColor.withValues(alpha: .35),
-                                      blurRadius: 10,
-                                      spreadRadius: -2,
-                                    ),
-                                  ]
-                                : const [],
                           ),
                         ),
                         const SizedBox(height: AppSpace.sm),
@@ -266,16 +248,9 @@ class FaktIconBadge extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            badgeColor.withValues(alpha: .22),
-            badgeColor.withValues(alpha: .04),
-          ],
-        ),
+        color: badgeColor.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(size * .3),
-        border: Border.all(color: badgeColor.withValues(alpha: .35)),
+        border: Border.all(color: badgeColor.withValues(alpha: .28)),
       ),
       child: Icon(icon, color: badgeColor, size: size * .48),
     );
@@ -494,13 +469,9 @@ class FaktNotice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: .15), color.withValues(alpha: .04)],
-        ),
+        color: color.withValues(alpha: .10),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: color.withValues(alpha: .35)),
+        border: Border.all(color: color.withValues(alpha: .30)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -569,7 +540,7 @@ class FaktButton extends StatelessWidget {
     final spinnerColor = switch (tone) {
       FaktButtonTone.primary => theme.onPrimary,
       FaktButtonTone.premium => theme.onPremium,
-      FaktButtonTone.danger => const Color(0xFFFDFBF7),
+      FaktButtonTone.danger => AppColors.white,
       FaktButtonTone.secondary => theme.text,
       FaktButtonTone.ghost => theme.primary,
     };
@@ -627,7 +598,7 @@ class FaktButton extends StatelessWidget {
           theme: theme,
           action: action,
           background: theme.danger,
-          foreground: const Color(0xFFFDFBF7),
+          foreground: AppColors.white,
           glow: theme.danger,
           child: child,
         );
@@ -662,7 +633,8 @@ class FaktButton extends StatelessWidget {
             elevation: 0,
             shadowColor: glow,
           ).copyWith(
-            // Halo subtil sous le bouton pour les actions clés.
+            // Ombre douce (≤ 0.08, jamais de glow) : le bouton reste ancré
+            // sans introduire de couleur décorative.
             backgroundBuilder: (context, states, child) => Container(
               decoration: BoxDecoration(
                 color: states.contains(WidgetState.pressed)
@@ -673,10 +645,9 @@ class FaktButton extends StatelessWidget {
                     ? const <BoxShadow>[]
                     : [
                         BoxShadow(
-                          color: glow.withValues(alpha: .35),
-                          blurRadius: 24,
-                          spreadRadius: -6,
-                          offset: const Offset(0, 8),
+                          color: AppColors.black.withValues(alpha: .08),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
                         ),
                       ],
               ),
@@ -719,16 +690,9 @@ class FaktEmptyState extends StatelessWidget {
               width: 84,
               height: 84,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    main.withValues(alpha: .3),
-                    main.withValues(alpha: .04),
-                  ],
-                ),
+                color: main.withValues(alpha: .10),
                 borderRadius: BorderRadius.circular(AppRadius.xl),
-                border: Border.all(color: main.withValues(alpha: .35)),
+                border: Border.all(color: main.withValues(alpha: .25)),
               ),
               child: Icon(icon, color: main, size: 36),
             ),

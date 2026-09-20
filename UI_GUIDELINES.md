@@ -11,14 +11,16 @@
 ## 2. Design tokens (implémentés)
 
 ### Couleurs — mode clair (par défaut)
-- `canvas` #FAF9F6 · `surfaceLow` #F5F0E8 · `surface` #FEFDFB · `border` #E5DFD1
-- `text` #2C2418 (14.53:1) · `textSoft` #6B5E4F · `muted`/`muted2` #6F6455 (5.49:1)
-- `primary` #087A4C (5.12:1, CTA/scan/tab active) · `onPrimary` #FFFFFF (5.39:1)
-- `success` #0A8754 · `warning` #D97706 · `danger` #DC2626 · `premium` #B08D57 (or, accent unique secondaire)
+> Palette réimplémentée le 2026-09-20 (`app_theme.dart`) : blanc pur + émeraude.
+- `canvas`/`surface` #FFFFFF · `surfaceLow` #F9FAFB · `surfaceHigh` #F3F4F6 · `border` #E5E7EB · `borderStrong` #D1D5DB
+- `text` #171717 (18.1:1) · `textSoft` #525252 (7.8:1) · `muted`/`muted2` #737373 (4.7:1)
+- `primary`/`success` #10B981 (émeraude) · `onPrimary` #FFFFFF · `premium` #F59E0B · `warning` #F59E0B · `danger` #EF4444 · `info` #3B82F6
+- ⚠️ **Contraste à trancher** : #10B981 en texte/CTA sur blanc = **2.56:1** (sous 4.5:1) ; texte blanc sur bouton émeraude = 2.56:1. Pour respecter la cible WCAG, utiliser une variante assombrie (#047857 ≈ 5.5:1) pour le texte et/ou un libellé sombre sur le bouton.
 
 ### Couleurs — mode sombre
-- `canvas` #16130E · `surface` #241E15 · `text` #F5F0E8 (16.33:1) · `muted2` #94886F (4.73:1)
-- `primary` #4CC38A (7.46:1) · `onPrimary` #0E2018
+- `canvas` #0A0A0A · `surfaceLow`/`surface` #171717 · `surfaceHigh` #262626 · `border` #404040 · `borderStrong` #525252
+- `text` #F9FAFB (18.8:1) · `textSoft`/`muted`/`muted2` #A3A3A3
+- `primary`/`success` #34D399 (10.3:1) · `onPrimary` #0A0A0A · `premium` #FCD34D · `warning` #FBBF24 · `danger` #F87171 · `info` #60A5FA
 
 ### Typographie
 - Titre écran : 22–28 pt w800 · Heading carte : 16–17 pt w700 · **Corps : ≥14 pt** · Métadonnées : 14 pt muted · Badges : 11 pt w800 uppercase, letterSpacing 0.8–1.2

@@ -2,12 +2,11 @@ import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
 
-/// Tokens de design Fakt — style fintech utilitaire (Linear / Revolut).
+/// Tokens de design Fakt — moderne, blanc/vert, marketing-driven (2026-09-20).
 ///
-/// Philosophie : précision, densité maîtrisée, hiérarchie visuelle par le
-/// contraste et l'espacement plutôt que par la décoration. Les valeurs sont
-/// optimisées pour des interfaces financières denses (tableaux, listes de
-/// transactions, formulaires) tout en restant lisibles sur mobile.
+/// Philosophie : clarté absolue, espaces généreux, hiérarchie par le contraste.
+/// Design moderne inspiré de Vercel/Linear mais avec une identité verte distinctive.
+/// Zéro effet décoratif gratuit — chaque pixel sert l'utilisateur.
 ///
 /// Accès en instance via `ThemeExtension<FaktTheme>` : `theme.space.md`.
 /// Les constructeurs restent `const` pour un usage hors contexte thème.
@@ -16,11 +15,7 @@ import 'package:flutter/foundation.dart';
 // Spacing
 // ---------------------------------------------------------------------------
 
-/// Échelle d'espacement 4 dp, resserrée pour la densité fintech.
-///
-/// Progression : 2, 4, 8, 12, 16, 20, 24, 32.
-/// Les contrôles et listes utilisent majoritairement `sm`/`md` ; `lg` et au-delà
-/// servent les séparateurs de sections et le padding de page.
+/// Échelle d'espacement généreuse — interfaces aérées et respirantes.
 @immutable
 class FaktSpacing {
   const FaktSpacing({
@@ -38,22 +33,20 @@ class FaktSpacing {
     this.controlHeightLg = _defaultControlHeightLg,
   });
 
-  static const double _defaultXxs = 2;
-  static const double _defaultXs = 4;
-  static const double _defaultSm = 8;
-  static const double _defaultMd = 12;
-  static const double _defaultLg = 16;
-  static const double _defaultXl = 20;
-  static const double _defaultXxl = 24;
-  static const double _defaultXxxl = 32;
+  static const double _defaultXxs = 4;
+  static const double _defaultXs = 8;
+  static const double _defaultSm = 12;
+  static const double _defaultMd = 16;
+  static const double _defaultLg = 24;
+  static const double _defaultXl = 32;
+  static const double _defaultXxl = 48;
+  static const double _defaultXxxl = 64;
 
-  /// Padding horizontal standard d'une page.
-  static const double _defaultPageGutter = _defaultLg;
+  static const double _defaultPageGutter = 20;
 
-  /// Hauteurs de contrôle compactes (boutons, chips, inputs).
-  static const double _defaultControlHeightSm = 32;
-  static const double _defaultControlHeightMd = 40;
-  static const double _defaultControlHeightLg = 48;
+  static const double _defaultControlHeightSm = 36;
+  static const double _defaultControlHeightMd = 44;
+  static const double _defaultControlHeightLg = 52;
 
   final double xxs;
   final double xs;
@@ -73,11 +66,6 @@ class FaktSpacing {
 // Radii
 // ---------------------------------------------------------------------------
 
-/// Rayons sobres — priorité aux bordures faiblement arrondies (Linear-style).
-///
-/// Les surfaces fintech privilégient 6–10 dp ; le pill reste réservé aux chips
-/// et tags compacts. Les rayons élevés (22+) sont supprimés pour éviter le look
-/// "consumer app" générique.
 @immutable
 class FaktRadii {
   const FaktRadii({
@@ -93,24 +81,16 @@ class FaktRadii {
     this.fabNotchCompact = _defaultFabNotchCompact,
   });
 
-  static const double _defaultXs = 4;
-  static const double _defaultSm = 6;
-  static const double _defaultMd = 8;
-  static const double _defaultLg = 10;
-  static const double _defaultXl = 14;
-
-  /// Pill complet pour chips / badges compacts uniquement.
+  static const double _defaultXs = 6;
+  static const double _defaultSm = 8;
+  static const double _defaultMd = 12;
+  static const double _defaultLg = 16;
+  static const double _defaultXl = 20;
   static const double _defaultPill = 999;
-
-  /// Hauteur BottomAppBar / barre flottante.
-  static const double _defaultShellHeight = 56;
-
-  /// Hauteur FAB central (Scan).
-  static const double _defaultFabHeight = 48;
-
-  /// Largeur du notch central pour le FAB.
-  static const double _defaultFabNotchWide = 96;
-  static const double _defaultFabNotchCompact = 80;
+  static const double _defaultShellHeight = 64;
+  static const double _defaultFabHeight = 56;
+  static const double _defaultFabNotchWide = 104;
+  static const double _defaultFabNotchCompact = 88;
 
   final double xs;
   final double sm;
@@ -128,10 +108,6 @@ class FaktRadii {
 // Motion
 // ---------------------------------------------------------------------------
 
-/// Durées d'animation rapides et discrètes — pas d'effet théâtral.
-///
-/// Les transitions fintech doivent être instantanées en perception : on favorise
-/// 120–200 ms pour les micro-interactions, 280 ms max pour les sheets/modales.
 @immutable
 class FaktMotion {
   const FaktMotion({
@@ -141,10 +117,10 @@ class FaktMotion {
     this.sheet = _defaultSheet,
   });
 
-  static const Duration _defaultFast = Duration(milliseconds: 120);
-  static const Duration _defaultMedium = Duration(milliseconds: 200);
-  static const Duration _defaultSlow = Duration(milliseconds: 280);
-  static const Duration _defaultSheet = Duration(milliseconds: 280);
+  static const Duration _defaultFast = Duration(milliseconds: 150);
+  static const Duration _defaultMedium = Duration(milliseconds: 250);
+  static const Duration _defaultSlow = Duration(milliseconds: 350);
+  static const Duration _defaultSheet = Duration(milliseconds: 350);
 
   final Duration fast;
   final Duration medium;
@@ -156,11 +132,6 @@ class FaktMotion {
 // Elevation
 // ---------------------------------------------------------------------------
 
-/// Profondeur minimale — les surfaces fintech reposent sur les bordures et le
-/// fond, pas sur les ombres portées marquées.
-///
-/// `raised` et `floating` utilisent des flous courts et des offsets faibles
-/// pour éviter l'effet "Material lourd". `peak` est réservé au FAB Scan.
 @immutable
 class FaktElevation {
   const FaktElevation({
@@ -174,20 +145,13 @@ class FaktElevation {
     this.peakOffset = _defaultPeakOffset,
   });
 
-  /// Surface plate — hairline 1 dp, aucune ombre.
   static const double _defaultFlatBlur = 0;
   static const Offset _defaultFlatOffset = Offset.zero;
-
-  /// Carte standard / panneau élevé — ombre subtile.
-  static const double _defaultRaisedBlur = 3;
-  static const Offset _defaultRaisedOffset = Offset(0, 1);
-
-  /// Bottom bar / feuille modale — ombre diffuse légère.
-  static const double _defaultFloatingBlur = 12;
+  static const double _defaultRaisedBlur = 8;
+  static const Offset _defaultRaisedOffset = Offset(0, 2);
+  static const double _defaultFloatingBlur = 16;
   static const Offset _defaultFloatingOffset = Offset(0, 4);
-
-  /// FAB Scan central — ombre légèrement plus marquée.
-  static const double _defaultPeakBlur = 16;
+  static const double _defaultPeakBlur = 20;
   static const Offset _defaultPeakOffset = Offset(0, 6);
 
   final double flatBlur;
@@ -204,11 +168,6 @@ class FaktElevation {
 // Type scale
 // ---------------------------------------------------------------------------
 
-/// Typographie dense et fonctionnelle — tailles réduites pour maximiser
-/// l'espace utile sans sacrifier la lisibilité.
-///
-/// Display réservé aux montants / KPIs hero. Body/caption couvrent 95 % des
-/// écrans (listes de transactions, formulaires, tableaux).
 @immutable
 class FaktTypeScale {
   const FaktTypeScale({
@@ -225,20 +184,17 @@ class FaktTypeScale {
     this.micro = _defaultMicro,
   });
 
-  static const double _defaultDisplayLg = 64;
-  static const double _defaultDisplayMd = 48;
+  static const double _defaultDisplayLg = 56;
+  static const double _defaultDisplayMd = 44;
   static const double _defaultDisplaySm = 36;
-
-  static const double _defaultTitleLg = 24;
-  static const double _defaultTitleMd = 18;
+  static const double _defaultTitleLg = 22;
+  static const double _defaultTitleMd = 17;
   static const double _defaultTitleSm = 15;
-
-  static const double _defaultBodyLg = 14;
-  static const double _defaultBodyMd = 13;
-  static const double _defaultBodySm = 12;
-
-  static const double _defaultCaption = 11;
-  static const double _defaultMicro = 10;
+  static const double _defaultBodyLg = 16;
+  static const double _defaultBodyMd = 15;
+  static const double _defaultBodySm = 14;
+  static const double _defaultCaption = 13;
+  static const double _defaultMicro = 12;
 
   final double displayLg;
   final double displayMd;
@@ -257,11 +213,6 @@ class FaktTypeScale {
 // Glass
 // ---------------------------------------------------------------------------
 
-/// Tokens glassmorphism — nav bar flottante et surfaces givrées.
-///
-/// Style fintech : alphas plus faibles et flou modéré pour garder le contenu
-/// sous-jacent lisible (transactions, graphiques). Le verre est un support
-/// discret, pas un effet décoratif.
 @immutable
 class FaktGlass {
   const FaktGlass({
@@ -273,26 +224,13 @@ class FaktGlass {
     this.height = _defaultHeight,
   });
 
-  /// Instance par défaut, const.
   static const FaktGlass instance = FaktGlass();
-
-  /// Intensité du flou d'arrière-plan (BackdropFilter).
-  static const double _defaultBlurSigma = 12.0;
-
-  /// Alpha surface verre en mode sombre.
-  static const double _defaultDarkSurfaceAlpha = 0.45;
-
-  /// Alpha surface verre en mode clair.
-  static const double _defaultLightSurfaceAlpha = 0.55;
-
-  /// Alpha du hairline (bordure 1 dp).
-  static const double _defaultHairlineAlpha = 0.12;
-
-  /// Rayon pill pour la nav bar flottante.
+  static const double _defaultBlurSigma = 16.0;
+  static const double _defaultDarkSurfaceAlpha = 0.60;
+  static const double _defaultLightSurfaceAlpha = 0.75;
+  static const double _defaultHairlineAlpha = 0.08;
   static const double _defaultRadius = 999.0;
-
-  /// Hauteur cible de la nav bar flottante.
-  static const double _defaultHeight = 56.0;
+  static const double _defaultHeight = 64.0;
 
   final double blurSigma;
   final double darkSurfaceAlpha;
