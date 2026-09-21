@@ -437,8 +437,8 @@ class _FaktNavBar extends StatelessWidget {
                 child: IgnorePointer(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 10,
+                      horizontal: 6,
+                      vertical: 8,
                     ),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -563,11 +563,8 @@ class _NavBarItemState extends State<_NavBarItem>
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    // Icône active en primary, mais label actif en text (pas primary) pour
-    // éviter le contraste texte vert sur fond d'indicateur vert.
-    final iconColor = widget.isActive ? widget.activeColor : widget.inactiveColor;
-    final labelColor = widget.isActive ? theme.text : widget.inactiveColor;
+    // Label actif en vert (primary) comme demandé ; fond agrandi pour lisibilité.
+    final color = widget.isActive ? widget.activeColor : widget.inactiveColor;
 
     // Bounce curve : 1.0 → 1.18 → 1.0 (overshoot naturel, pas cartoon).
     final bounceScale = widget.animate
@@ -611,11 +608,11 @@ class _NavBarItemState extends State<_NavBarItem>
                   child: ScaleTransition(scale: anim, child: child),
                 ),
                 child: Icon(
-                  key: ValueKey<bool>(widget.isActive),
-                  widget.isActive ? widget.filledIcon : widget.outlinedIcon,
-                  size: 26,
-                  color: iconColor,
-                ),
+                                key: ValueKey<bool>(widget.isActive),
+                                widget.isActive ? widget.filledIcon : widget.outlinedIcon,
+                                size: 26,
+                                color: color,
+                              ),
               ),
             ),
 
@@ -634,15 +631,15 @@ class _NavBarItemState extends State<_NavBarItem>
                 child: FadeTransition(opacity: anim, child: child),
               ),
               child: Text(
-                key: ValueKey<bool>(widget.isActive),
-                widget.label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w500,
-                  color: labelColor,
-                  letterSpacing: .1,
-                ),
-              ),
+                                key: ValueKey<bool>(widget.isActive),
+                                widget.label,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w500,
+                                  color: color,
+                                  letterSpacing: .1,
+                                ),
+                              ),
             ),
           ],
         ),
