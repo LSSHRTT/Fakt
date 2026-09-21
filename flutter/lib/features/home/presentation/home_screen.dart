@@ -87,16 +87,16 @@ class HomeScreen extends StatelessWidget {
     final firstName = summary?.firstName ?? 'toi';
     final spending = summary?.spending.byCategory ?? const [];
 
-    return RefreshIndicator(
-      onRefresh: onRefresh ?? () async {},
-      color: theme.primary,
-      backgroundColor: theme.surface,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final horizontal = constraints.maxWidth < 390
-              ? AppSpace.md
-              : AppSpace.lg;
-          return CustomScrollView(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final horizontal = constraints.maxWidth < 390
+            ? AppSpace.md
+            : AppSpace.lg;
+        return RefreshIndicator(
+          onRefresh: onRefresh ?? () async {},
+          color: theme.primary,
+          backgroundColor: theme.surface,
+          child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               // ── Header inline (premier sliver) ──────────────────────────
@@ -123,67 +123,68 @@ class HomeScreen extends StatelessWidget {
                 sliver: SliverList(
                   delegate: SliverChildListDelegate(
                     staggered([
-                  // ── KPI hero ─────────────────────────────────────────
-                  if (loading)
-                    loadFailed
-                        ? _ErrorCard(
-                            onRetry: onRefresh,
-                            detail: loadError,
-                            version: appVersion,
-                          )
-                        : _HeroSkeleton(version: appVersion)
-                  else
-                    _SavingsHero(
-                      firstName: firstName,
-                      savings: savings,
-                      bills: bills,
-                      onScan: onScan,
-                      partial: summary?.partial ?? false,
-                    ),
+                      // ── KPI hero ─────────────────────────────────────────
+                      if (loading)
+                        loadFailed
+                            ? _ErrorCard(
+                                onRetry: onRefresh,
+                                detail: loadError,
+                                version: appVersion,
+                              )
+                            : _HeroSkeleton(version: appVersion)
+                      else
+                        _SavingsHero(
+                          firstName: firstName,
+                          savings: savings,
+                          bills: bills,
+                          onScan: onScan,
+                          partial: summary?.partial ?? false,
+                        ),
 
-                  // ── Bande métrique compacte ─────────────────────────
-                  if (!loading && !loadFailed) ...[
-                    const SizedBox(height: AppSpace.md),
-                    _MetricStrip(
-                      bills: bills,
-                      streak: streak,
-                      scansLeft: scansLeft,
-                      isPremium: isPremium,
-                    ),
-                  ],
+                      // ── Bande métrique compacte ─────────────────────────
+                      if (!loading && !loadFailed) ...[
+                        const SizedBox(height: AppSpace.md),
+                        _MetricStrip(
+                          bills: bills,
+                          streak: streak,
+                          scansLeft: scansLeft,
+                          isPremium: isPremium,
+                        ),
+                      ],
 
-                  // ── Dépenses annualisées ─────────────────────────────
-                  if (!loading && !loadFailed) ...[
-                    const SizedBox(height: AppSpace.xl),
-                    _SectionHeader(
-                      'Dépenses annualisées',
-                      hint: spending.isEmpty ? 'En attente de scans' : null,
-                    ),
-                    const SizedBox(height: AppSpace.md),
-                    if (spending.isEmpty)
-                      _SpendingEmpty(onScan: onScan)
-                    else
-                      ..._spendingRows(spending),
-                  ],
+                      // ── Dépenses annualisées ─────────────────────────────
+                      if (!loading && !loadFailed) ...[
+                        const SizedBox(height: AppSpace.xl),
+                        _SectionHeader(
+                          'Dépenses annualisées',
+                          hint: spending.isEmpty ? 'En attente de scans' : null,
+                        ),
+                        const SizedBox(height: AppSpace.md),
+                        if (spending.isEmpty)
+                          _SpendingEmpty(onScan: onScan)
+                        else
+                          ..._spendingRows(spending),
+                      ],
 
-                  // ── Teaser premium ───────────────────────────────────
-                  if (!isPremium) ...[
-                    const SizedBox(height: AppSpace.xl),
-                    _PremiumTeaser(onTap: onGoPremium),
-                  ],
+                      // ── Teaser premium ───────────────────────────────────
+                      if (!isPremium) ...[
+                        const SizedBox(height: AppSpace.xl),
+                        _PremiumTeaser(onTap: onGoPremium),
+                      ],
 
-                  // ── Footer confidentialité ───────────────────────────
-                  const SizedBox(height: AppSpace.lg),
-                  const _PrivacyFooter(),
-                ]),
+                      // ── Footer confidentialité ───────────────────────────
+                      const SizedBox(height: AppSpace.lg),
+                      const _PrivacyFooter(),
+                    ]),
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
-    ),
-  );
-}
+    );
+  }
 
   List<Widget> _spendingRows(List<CategorySpending> spending) {
     final max = spending.fold<double>(
