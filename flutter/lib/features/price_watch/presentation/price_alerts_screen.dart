@@ -496,65 +496,59 @@ class _BudgetHero extends StatelessWidget {
     final estimated = _eurTotal(overview.savings.estimatedByCurrency);
     final confirmed = _eurTotal(overview.savings.confirmedByCurrency);
 
+    // Hero compact : titre + montant sur une ligne, chips réduits.
     return GlassPane(
       radius: AppRadius.xl,
       accent: theme.success,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
               FaktGlyphBadge(
-                size: 36,
+                size: 28,
                 icon: embedded
                     ? Icons.account_balance_wallet_outlined
                     : Icons.notifications_active_outlined,
               ),
-              const SizedBox(width: AppSpace.md),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   embedded
-                      ? 'Ton budget, en un coup d’œil'
-                      : 'Alertes et repères financiers',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      ? 'Ton budget'
+                      : 'Alertes et repères',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
+              ),
+              const SizedBox(width: AppSpace.sm),
+              _CountUpHero(
+                value: estimated.round(),
+                size: 32,
+                color: theme.success,
+                suffix: '/an',
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.lg),
-          Text(
-            'Économies estimées'.toUpperCase(),
-            style: TextStyle(
-              color: theme.success,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.4,
-            ),
-          ),
-          const SizedBox(height: AppSpace.xs),
-          _CountUpHero(
-            value: estimated.round(),
-            size: 64,
-            color: theme.success,
-            suffix: '/ an',
-          ),
           if (embedded && onScan != null && estimated <= 0) ...[
-            const SizedBox(height: AppSpace.md),
+            const SizedBox(height: AppSpace.sm),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: onScan,
-                icon: const Icon(Icons.document_scanner_outlined, size: 18),
+                icon: const Icon(Icons.document_scanner_outlined, size: 16),
                 label: const Text('Scanner ma première facture'),
                 style: FilledButton.styleFrom(
                   backgroundColor: theme.primary,
                   foregroundColor: theme.onPrimary,
-                  minimumSize: const Size.fromHeight(48),
+                  minimumSize: const Size.fromHeight(40),
                   textStyle: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
                   shape: RoundedRectangleBorder(
@@ -563,29 +557,30 @@ class _BudgetHero extends StatelessWidget {
                 ),
               ),
             ),
+          ] else ...[
+            const SizedBox(height: AppSpace.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: _HeroChipCompact(
+                    icon: Icons.notifications_active_outlined,
+                    value: '$unread',
+                    label: 'à traiter',
+                    color: unread > 0 ? theme.warning : theme.success,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _HeroChipCompact(
+                    icon: Icons.verified_outlined,
+                    value: eurosSmart(confirmed),
+                    label: 'confirmées',
+                    color: theme.primary,
+                  ),
+                ),
+              ],
+            ),
           ],
-          const SizedBox(height: AppSpace.lg),
-          Row(
-            children: [
-              Expanded(
-                child: _HeroChip(
-                  icon: Icons.notifications_active_outlined,
-                  value: '$unread',
-                  label: 'à traiter',
-                  color: unread > 0 ? theme.warning : theme.success,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _HeroChip(
-                  icon: Icons.verified_outlined,
-                  value: eurosSmart(confirmed),
-                  label: 'confirmées',
-                  color: theme.primary,
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -706,6 +701,65 @@ class _HeroChip extends StatelessWidget {
                   style: Theme.of(
                     context,
                   ).textTheme.labelSmall?.copyWith(color: theme.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Version compacte du chip hero pour l'allègement visuel du Budget.
+class _HeroChipCompact extends StatelessWidget {
+  const _HeroChipCompact({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: color.withValues(alpha: .32)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: theme.text,
+                  ),
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelSmall
+                      ?.copyWith(fontSize: 10, color: theme.muted),
                 ),
               ],
             ),
@@ -1108,47 +1162,81 @@ class _TinyFilledButton extends StatelessWidget {
 // Sections financières
 // ============================================================================
 
-class _FinancialSections extends StatelessWidget {
+class _FinancialSections extends StatefulWidget {
   const _FinancialSections({required this.overview});
 
   final FinancialOverview overview;
 
   @override
+  State<_FinancialSections> createState() => _FinancialSectionsState();
+}
+
+class _FinancialSectionsState extends State<_FinancialSections> {
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionHeader(
-          eyebrow: 'Vue d’ensemble',
-          title: 'Repères financiers',
-          subtitle: 'Des constats datés, sans extrapolation.',
+        InkWell(
+          onTap: () => setState(() => _expanded = !_expanded),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _SectionHeader(
+                    eyebrow: 'Vue d’ensemble',
+                    title: 'Repères financiers',
+                    subtitle: _expanded
+                        ? 'Des constats datés, sans extrapolation.'
+                        : 'Afficher les échéances, économies et tendances.',
+                  ),
+                ),
+                const SizedBox(width: AppSpace.sm),
+                AnimatedRotation(
+                  turns: _expanded ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: theme.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        if (overview.isPartiallyUnavailable) ...[
-          const SizedBox(height: AppSpace.md),
-          _InfoNotice(
-            title: 'Données partielles',
-            message:
-                'Une source est indisponible ou pas encore déployée. '
-                'Seules les données récupérées sont affichées.',
+        if (_expanded) ...[
+          if (widget.overview.isPartiallyUnavailable) ...[
+            const SizedBox(height: AppSpace.md),
+            _InfoNotice(
+              title: 'Données partielles',
+              message:
+                  'Une source est indisponible ou pas encore déployée. '
+                  'Seules les données récupérées sont affichées.',
+            ),
+          ],
+          const SizedBox(height: AppSpace.xl),
+          _DeadlinesSection(
+            deadlines: widget.overview.deadlines,
+            available: widget.overview.billsAvailable,
+          ),
+          const SizedBox(height: AppSpace.xxl),
+          _SavingsSection(
+            summary: widget.overview.savings,
+            estimatesAvailable: widget.overview.savingsActionsAvailable,
+            confirmedAvailable: widget.overview.confirmedSavingsAvailable,
+          ),
+          const SizedBox(height: AppSpace.xxl),
+          _PriceTrendsSection(
+            trends: widget.overview.priceTrends,
+            billsAvailable: widget.overview.billsAvailable,
+            marketAvailable: widget.overview.marketHistoryAvailable,
           ),
         ],
-        const SizedBox(height: AppSpace.xl),
-        _DeadlinesSection(
-          deadlines: overview.deadlines,
-          available: overview.billsAvailable,
-        ),
-        const SizedBox(height: AppSpace.xxl),
-        _SavingsSection(
-          summary: overview.savings,
-          estimatesAvailable: overview.savingsActionsAvailable,
-          confirmedAvailable: overview.confirmedSavingsAvailable,
-        ),
-        const SizedBox(height: AppSpace.xxl),
-        _PriceTrendsSection(
-          trends: overview.priceTrends,
-          billsAvailable: overview.billsAvailable,
-          marketAvailable: overview.marketHistoryAvailable,
-        ),
       ],
     );
   }
