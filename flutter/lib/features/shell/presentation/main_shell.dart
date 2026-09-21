@@ -421,6 +421,11 @@ class _FaktNavBar extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               // ── Sliding indicator (spring) ──────────────────────────────
+              // Couleur verte dédiée pour l'onglet Budget (index 1).
+              final budgetGreen = const Color(0xFF50B080);
+              final indicatorColor = currentIndex == 1
+                  ? budgetGreen.withValues(alpha: dark ? .22 : .16)
+                  : cs.primary.withValues(alpha: dark ? .14 : .10);
               AnimatedPositioned(
                 duration: springDuration,
                 curve: springCurve,
@@ -436,7 +441,7 @@ class _FaktNavBar extends StatelessWidget {
                     ),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: cs.primary.withValues(alpha: dark ? .14 : .10),
+                        color: indicatorColor,
                         borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                     ),
@@ -455,7 +460,7 @@ class _FaktNavBar extends StatelessWidget {
                         outlinedIcon: _items[i].$1,
                         filledIcon: _items[i].$2,
                         label: _items[i].$3,
-                        activeColor: cs.primary,
+                        activeColor: i == 1 ? const Color(0xFF50B080) : cs.primary,
                         inactiveColor: cs.onSurfaceVariant,
                         itemDuration: itemDuration,
                         animate: animate,
@@ -481,7 +486,7 @@ class _FaktNavBar extends StatelessWidget {
         top: false,
         child: animate
             ? ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.xl),
+                borderRadius: BorderRadius.circular(AppRadius.xxl),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(
                     sigmaX: FaktGlass.instance.blurSigma,
@@ -557,7 +562,11 @@ class _NavBarItemState extends State<_NavBarItem>
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.isActive ? widget.activeColor : widget.inactiveColor;
+    final theme = context.faktTheme;
+    // Icône active en primary, mais label actif en text (pas primary) pour
+    // éviter le contraste texte vert sur fond d'indicateur vert.
+    final iconColor = widget.isActive ? widget.activeColor : widget.inactiveColor;
+    final labelColor = widget.isActive ? theme.text : widget.inactiveColor;
 
     // Bounce curve : 1.0 → 1.18 → 1.0 (overshoot naturel, pas cartoon).
     final bounceScale = widget.animate
@@ -604,7 +613,7 @@ class _NavBarItemState extends State<_NavBarItem>
                   key: ValueKey<bool>(widget.isActive),
                   widget.isActive ? widget.filledIcon : widget.outlinedIcon,
                   size: 26,
-                  color: color,
+                  color: iconColor,
                 ),
               ),
             ),
@@ -629,7 +638,7 @@ class _NavBarItemState extends State<_NavBarItem>
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w500,
-                  color: color,
+                  color: labelColor,
                   letterSpacing: .1,
                 ),
               ),
