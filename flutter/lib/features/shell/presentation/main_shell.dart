@@ -437,8 +437,8 @@ class _FaktNavBar extends StatelessWidget {
                 child: IgnorePointer(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 8,
+                    horizontal: 2,
+                    vertical: 6,
                     ),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
