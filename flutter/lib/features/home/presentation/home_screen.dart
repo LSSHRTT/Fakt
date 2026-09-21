@@ -87,102 +87,95 @@ class HomeScreen extends StatelessWidget {
     final firstName = summary?.firstName ?? 'toi';
     final spending = summary?.spending.byCategory ?? const [];
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final horizontal = constraints.maxWidth < 390
-            ? AppSpace.md
-            : AppSpace.lg;
-        return RefreshIndicator(
-          onRefresh: onRefresh ?? () async {},
-          color: theme.primary,
-          backgroundColor: theme.surface,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              // ── Header inline (premier sliver) ──────────────────────────
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  horizontal,
-                  embedded ? MediaQuery.paddingOf(context).top + 10 : AppSpace.md,
-                  horizontal,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: _InlineHeader(isPremium: isPremium),
-                ),
-              ),
-
-              // ── Contenu principal ───────────────────────────────────────
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  horizontal,
-                  AppSpace.md,
-                  horizontal,
-                  embedded ? 120 : AppSpace.xxl,
-                ),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate(
-                    staggered([
-                      // ── KPI hero ─────────────────────────────────────────
-                      if (loading)
-                        loadFailed
-                            ? _ErrorCard(
-                                onRetry: onRefresh,
-                                detail: loadError,
-                                version: appVersion,
-                              )
-                            : _HeroSkeleton(version: appVersion)
-                      else
-                        _SavingsHero(
-                          firstName: firstName,
-                          savings: savings,
-                          bills: bills,
-                          onScan: onScan,
-                          partial: summary?.partial ?? false,
-                        ),
-
-                      // ── Bande métrique compacte ─────────────────────────
-                      if (!loading && !loadFailed) ...[
-                        const SizedBox(height: AppSpace.md),
-                        _MetricStrip(
-                          bills: bills,
-                          streak: streak,
-                          scansLeft: scansLeft,
-                          isPremium: isPremium,
-                        ),
-                      ],
-
-                      // ── Dépenses annualisées ─────────────────────────────
-                      if (!loading && !loadFailed) ...[
-                        const SizedBox(height: AppSpace.xl),
-                        _SectionHeader(
-                          'Dépenses annualisées',
-                          hint: spending.isEmpty ? 'En attente de scans' : null,
-                        ),
-                        const SizedBox(height: AppSpace.md),
-                        if (spending.isEmpty)
-                          _SpendingEmpty(onScan: onScan)
-                        else
-                          ..._spendingRows(spending),
-                      ],
-
-                      // ── Teaser premium ───────────────────────────────────
-                      if (!isPremium) ...[
-                        const SizedBox(height: AppSpace.xl),
-                        _PremiumTeaser(onTap: onGoPremium),
-                      ],
-
-                      // ── Footer confidentialité ───────────────────────────
-                      const SizedBox(height: AppSpace.lg),
-                      const _PrivacyFooter(),
-                    ]),
-                  ),
-                ),
-              ),
-            ],
+    return RefreshIndicator(
+      onRefresh: onRefresh ?? () async {},
+      color: theme.primary,
+      backgroundColor: theme.surface,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          // ── Header inline (premier sliver) ──────────────────────────
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              embedded && MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
+              embedded ? MediaQuery.paddingOf(context).top + 10 : AppSpace.md,
+              embedded && MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
+              0,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: _InlineHeader(isPremium: isPremium),
+            ),
           ),
-        );
-      },
+
+          // ── Contenu principal ───────────────────────────────────────
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpace.lg,
+              AppSpace.md,
+              AppSpace.lg,
+              embedded ? 120 : AppSpace.xxl,
+            ),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate(
+                staggered([
+                  // ── KPI hero ─────────────────────────────────────────
+                  if (loading)
+                    loadFailed
+                        ? _ErrorCard(
+                            onRetry: onRefresh,
+                            detail: loadError,
+                            version: appVersion,
+                          )
+                        : _HeroSkeleton(version: appVersion)
+                  else
+                    _SavingsHero(
+                      firstName: firstName,
+                      savings: savings,
+                      bills: bills,
+                      onScan: onScan,
+                      partial: summary?.partial ?? false,
+                    ),
+
+                  // ── Bande métrique compacte ─────────────────────────
+                  if (!loading && !loadFailed) ...[
+                    const SizedBox(height: AppSpace.md),
+                    _MetricStrip(
+                      bills: bills,
+                      streak: streak,
+                      scansLeft: scansLeft,
+                      isPremium: isPremium,
+                    ),
+                  ],
+
+                  // ── Dépenses annualisées ─────────────────────────────
+                  if (!loading && !loadFailed) ...[
+                    const SizedBox(height: AppSpace.xl),
+                    _SectionHeader(
+                      'Dépenses annualisées',
+                      hint: spending.isEmpty ? 'En attente de scans' : null,
+                    ),
+                    const SizedBox(height: AppSpace.md),
+                    if (spending.isEmpty)
+                      _SpendingEmpty(onScan: onScan)
+                    else
+                      ..._spendingRows(spending),
+                  ],
+
+                  // ── Teaser premium ───────────────────────────────────
+                  if (!isPremium) ...[
+                    const SizedBox(height: AppSpace.xl),
+                    _PremiumTeaser(onTap: onGoPremium),
+                  ],
+
+                  // ── Footer confidentialité ───────────────────────────
+                  const SizedBox(height: AppSpace.lg),
+                  const _PrivacyFooter(),
+                ]),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
