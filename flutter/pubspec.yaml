@@ -34,6 +34,8 @@ dependencies:
   timezone: ^0.9.4 # base de fuseaux requise par zonedSchedule (planification)
   google_fonts: ^6.2.1 # typo premium (Fraunces display + Inter UI) — design system v2
   package_info_plus: ^9.0.1 # affiche version+build num. (aide au diagnostic version installée)
+  mobile_scanner: ^6.0.2 # scan codes-barres produits (stock/inventaire)
+  uuid: ^4.5.1 # identifiants uniques pour les produits stock
 
 dev_dependencies:
   flutter_test:

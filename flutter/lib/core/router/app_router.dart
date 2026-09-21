@@ -14,6 +14,7 @@ import 'package:fakt/features/price_watch/presentation/price_alerts_screen.dart'
 import 'package:fakt/features/referral/presentation/referral_screen.dart';
 import 'package:fakt/features/scan/presentation/scan_screen.dart';
 import 'package:fakt/features/shell/presentation/main_shell.dart';
+import 'package:fakt/features/stock/presentation/stock_scan_screen.dart';
 
 /// Routeur avec redirection selon l'état d'authentification ET la complétude
 /// du profil (code postal requis pour la comparaison marché).
@@ -75,6 +76,10 @@ GoRouter _buildRouter() {
         // Le choix de la source (caméra OU import PDF/photo enregistrée) se
         // présente D'ABORD — la caméra ne s'ouvre qu'au choix « Scanner ».
         pageBuilder: (_, __) => _fadeThrough(const ScanScreen()),
+      ),
+      GoRoute(
+        path: '/stock-scan',
+        pageBuilder: (_, __) => _fadeThrough(const StockScanScreen()),
       ),
       GoRoute(
         path: '/parrainage',

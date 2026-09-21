@@ -1,12 +1,9 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
-
 import 'package:fakt/core/billing/billing_service.dart';
 import 'package:fakt/core/engagement/engagement_nudges.dart';
 import 'package:fakt/core/engagement/engagement_service.dart';
@@ -17,7 +14,6 @@ import 'package:fakt/core/notifications/push_token_service.dart';
 import 'package:fakt/core/premium/premium_service.dart';
 import 'package:fakt/core/share/share_messages.dart';
 import 'package:fakt/core/theme/app_theme.dart';
-import 'package:fakt/core/widgets/fakt_ui.dart';
 import 'package:fakt/core/theme/theme_controller.dart';
 import 'package:fakt/core/usage/usage_limits.dart' show kFreeScansPerMonth;
 import 'package:fakt/core/usage/usage_service.dart';
@@ -31,8 +27,7 @@ import 'package:fakt/features/premium/presentation/paywall_screen.dart';
 import 'package:fakt/features/price_watch/data/price_alerts_repository.dart';
 import 'package:fakt/features/price_watch/presentation/budget_screen.dart';
 
-/// Coque principale : destinations en bas, action Scan au centre.
-/// Tab bar en verre fumé sur canvas sombre, action scan en FAB menthe glow.
+/// Coque principale avec navigation bottom moderne blanc/vert.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -63,6 +58,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _initBilling();
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         if (!mounted) return;
@@ -72,9 +68,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             () => _appVersion = 'v${info.version} (${info.buildNumber})',
           );
         }
-      } catch (_) {
-        // Non bloquant : libellé de version optionnel.
-      }
+      } catch (_) {}
+
       try {
         if (!mounted) return;
         await NotificationPriming.maybePrime(context);
@@ -88,6 +83,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         _openingFlowDone = true;
       }
     });
+
     unawaited(_syncNotificationContext());
     _load();
   }
@@ -145,8 +141,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         });
       }
     } catch (e) {
-      // Ne laisse plus l'accueil sur un squelette infini : flag d'erreur
-      // explicite + motif conservé pour la carte Réessayer.
       if (mounted) {
         setState(() {
           _summaryFailed = true;
@@ -154,6 +148,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         });
       }
     }
+
     try {
       final premium = await PremiumService.instance.isPremium();
       final scans = await UsageService.instance.remainingScans();
@@ -167,15 +162,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           _streak = streak;
         });
       }
-    } catch (_) {
-      // Non bloquant : les valeurs par défaut restent visibles.
-    }
+    } catch (_) {}
+
     try {
       final unseen = await _alerts.unseenCount();
       if (mounted) setState(() => _alertCount = unseen);
-    } catch (_) {
-      // Le badge n'empêche jamais d'utiliser Fakt.
-    }
+    } catch (_) {}
+
     if (mounted && _openingFlowDone && _summary != null) {
       await EngagementNudges.maybeCelebrateMilestone(
         context,
@@ -203,9 +196,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final savings = _summary?.totalSavings.round() ?? 0;
     try {
       await Share.share(savingsShareMessage(savings));
-    } catch (_) {
-      // Le partage est optionnel.
-    }
+    } catch (_) {}
   }
 
   Future<void> _openScan() async {
@@ -268,6 +259,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       onScan: () {
         _openScan();
       },
+      onStockScan: () {
+        context.push('/stock-scan');
+      },
       onGoPremium: () {
         _openPremium();
       },
@@ -299,49 +293,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
+
     return Scaffold(
       backgroundColor: theme.canvas,
-      extendBody: true,
-      body: FaktBackground(
-        tone: FaktBackgroundTone.brand,
-        child: AnimatedSwitcher(
-          duration: AppMotion.standard,
-          switchInCurve: AppMotion.enter,
-          switchOutCurve: AppMotion.exit,
-          transitionBuilder: (child, anim) {
-            final reduceMotion =
-                MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-            if (reduceMotion) {
-              return FadeTransition(opacity: anim, child: child);
-            }
-            final incoming = child.key is ValueKey<int>;
-            final drift = incoming ? 1.0 : -1.0;
-            return SlideTransition(
-              position: Tween<Offset>(
-                begin: Offset(0, .015 * drift),
-                end: Offset.zero,
-              ).animate(anim),
-              child: FadeTransition(
-                opacity: CurveTween(curve: AppMotion.enter).animate(anim),
-                child: child,
-              ),
-            );
-          },
-          // LayoutBuilder garde l'enfant sortant aligné sur le corps du shell.
-          layoutBuilder: (currentChild, previousChildren) => Stack(
-            fit: StackFit.expand,
-            children: [
-              for (final child in previousChildren) IgnorePointer(child: child),
-              if (currentChild != null) currentChild,
-            ],
-          ),
-          child: KeyedSubtree(
-            key: ValueKey<int>(_selectedIndex),
-            child: IndexedStack(index: _selectedIndex, children: _tabs()),
-          ),
-        ),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _tabs(),
       ),
-      bottomNavigationBar: _FaktNavBar(
+      bottomNavigationBar: _ModernNavBar(
         currentIndex: _selectedIndex,
         onTap: _selectTab,
       ),
@@ -349,20 +308,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 }
 
-/// Barre de navigation basse — dock flottant iOS avec transitions spring.
-///
-/// Animations fonctionnelles (pas de décoration) :
-/// - Sliding indicator : pill qui glisse sous l'onglet actif avec courbe spring
-/// - Icône active : micro-bounce (scale 1→1.15→1.0) au tap
-/// - Label : fade + slide vertical lors du changement d'état
-/// - Couleur : interpolation fluide primary ↔ muted
-///
-/// Unique BackdropFilter sur le dock entier (sigma=8), pas de blur par item.
-/// Reduce-motion : tout passe en instantané, état porté par couleur seule.
-class _FaktNavBar extends StatelessWidget {
+/// Barre de navigation moderne blanc/vert.
+class _ModernNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
-  const _FaktNavBar({required this.currentIndex, required this.onTap});
+
+  const _ModernNavBar({required this.currentIndex, required this.onTap});
 
   static const _items = [
     (Icons.home_outlined, Icons.home_rounded, 'Accueil'),
@@ -374,273 +325,86 @@ class _FaktNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final theme = context.faktTheme;
-    final animate = !MediaQuery.disableAnimationsOf(context);
-    final dark = theme.canvas.computeLuminance() < .35;
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final duration = reduceMotion ? Duration.zero : AppMotion.slow;
 
-    // Spring naturel pour le sliding indicator : overshoot léger, pas de slop.
-    final springDuration = animate ? const Duration(milliseconds: 450) : Duration.zero;
-    final springCurve = animate ? Curves.easeOutBack : Curves.linear;
-
-    // Transition rapide pour icône/label : snappy, pas théâtral.
-    final itemDuration = animate ? const Duration(milliseconds: 200) : Duration.zero;
-
-    final dock = Container(
+    return Container(
       height: 72,
-      decoration: BoxDecoration(
-        color: theme.surface.withValues(
-          alpha: animate ? (dark ? .62 : .78) : (dark ? .94 : .97),
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.xxl),
-        border: Border.all(
-          color: dark
-              ? Colors.white.withValues(alpha: .16)
-              : Colors.black.withValues(alpha: .07),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? .28 : .10),
-            blurRadius: 20,
-            spreadRadius: -5,
-            offset: const Offset(0, 10),
-          ),
-          if (dark)
-            BoxShadow(
-              color: cs.primary.withValues(alpha: .06),
-              blurRadius: 24,
-              spreadRadius: -8,
-              offset: const Offset(0, 4),
-            ),
-        ],
-      ),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final slotWidth = c.maxWidth / _items.length;
-          // ── Sliding indicator (spring) ──────────────────────────────
-          // Couleur verte dédiée pour l'onglet Budget (index 1).
-          // Opacité renforcée pour assurer le contraste avec le label texte.
-          final budgetGreen = AppColors.emerald;
-          final indicatorColor = currentIndex == 1
-              ? budgetGreen.withValues(alpha: dark ? .32 : .22)
-              : cs.primary.withValues(alpha: dark ? .24 : .18);
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              AnimatedPositioned(
-                duration: springDuration,
-                curve: springCurve,
-                left: slotWidth * currentIndex,
-                width: slotWidth,
-                top: 0,
-                height: c.maxHeight,
-                child: IgnorePointer(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                    horizontal: 2,
-                    vertical: 6,
-                    ),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: indicatorColor,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              // ── Items ───────────────────────────────────────────────────
-              Row(
-                children: [
-                  for (var i = 0; i < _items.length; i++)
-                    Expanded(
-                      child: _NavBarItem(
-                        index: i,
-                        isActive: i == currentIndex,
-                        outlinedIcon: _items[i].$1,
-                        filledIcon: _items[i].$2,
-                        label: _items[i].$3,
-                        activeColor: i == 1 ? AppColors.emerald : cs.primary,
-                        inactiveColor: cs.onSurfaceVariant,
-                        itemDuration: itemDuration,
-                        animate: animate,
-                        onTap: () => onTap(i),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
-    );
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      margin: EdgeInsets.fromLTRB(
         AppSpace.md,
         0,
         AppSpace.md,
         AppSpace.md,
       ),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: theme.border),
+        boxShadow: AppShadows.soft,
+      ),
       child: SafeArea(
         top: false,
-        child: animate
-            ? ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.xxl),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(
-                    sigmaX: FaktGlass.instance.blurSigma,
-                    sigmaY: FaktGlass.instance.blurSigma,
-                  ),
-                  child: dock,
-                ),
-              )
-            : dock,
-      ),
-    );
-  }
-}
-
-/// Item individuel de la navbar — icône avec micro-bounce au tap,
-/// label avec fade+slide, couleur interpolée.
-class _NavBarItem extends StatefulWidget {
-  const _NavBarItem({
-    required this.index,
-    required this.isActive,
-    required this.outlinedIcon,
-    required this.filledIcon,
-    required this.label,
-    required this.activeColor,
-    required this.inactiveColor,
-    required this.itemDuration,
-    required this.animate,
-    required this.onTap,
-  });
-
-  final int index;
-  final bool isActive;
-  final IconData outlinedIcon;
-  final IconData filledIcon;
-  final String label;
-  final Color activeColor;
-  final Color inactiveColor;
-  final Duration itemDuration;
-  final bool animate;
-  final VoidCallback onTap;
-
-  @override
-  State<_NavBarItem> createState() => _NavBarItemState();
-}
-
-class _NavBarItemState extends State<_NavBarItem>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _bounce;
-
-  @override
-  void initState() {
-    super.initState();
-    _bounce = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-  }
-
-  @override
-  void didUpdateWidget(_NavBarItem old) {
-    super.didUpdateWidget(old);
-    // Micro-bounce uniquement quand l'item DEVIENT actif (pas au rebuild).
-    if (!old.isActive && widget.isActive && widget.animate) {
-      _bounce.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _bounce.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // Label actif en vert (primary) comme demandé ; fond agrandi pour lisibilité.
-    final color = widget.isActive ? widget.activeColor : widget.inactiveColor;
-
-    // Bounce curve : 1.0 → 1.18 → 1.0 (overshoot naturel, pas cartoon).
-    final bounceScale = widget.animate
-        ? TweenSequence<double>([
-            TweenSequenceItem(
-              tween: Tween(begin: 1.0, end: 1.18),
-              weight: 40,
-            ),
-            TweenSequenceItem(
-              tween: Tween(begin: 1.18, end: 1.0),
-              weight: 60,
-            ),
-          ]).animate(
-            CurvedAnimation(parent: _bounce, curve: Curves.easeOutCubic),
-          )
-        : const AlwaysStoppedAnimation(1.0);
-
-    return InkResponse(
-      onTap: widget.onTap,
-      radius: 36,
-      highlightColor: widget.activeColor.withValues(alpha: .06),
-      splashColor: widget.activeColor.withValues(alpha: .08),
-      child: SizedBox(
-        height: double.infinity,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Row(
           children: [
-            // ── Icône avec bounce + swap outlined/filled ──────────────
-            AnimatedBuilder(
-              animation: bounceScale,
-              builder: (context, child) => Transform.scale(
-                scale: bounceScale.value,
-                child: child,
-              ),
-              child: AnimatedSwitcher(
-                duration: widget.itemDuration,
-                switchInCurve: Curves.easeOut,
-                switchOutCurve: Curves.easeIn,
-                transitionBuilder: (child, anim) => FadeTransition(
-                  opacity: anim,
-                  child: ScaleTransition(scale: anim, child: child),
+            for (var i = 0; i < _items.length; i++)
+              Expanded(
+                child: InkWell(
+                  onTap: () => onTap(i),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedContainer(
+                        duration: duration,
+                        curve: AppMotion.emphasized,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: i == currentIndex ? 16 : 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: i == currentIndex
+                              ? theme.primary.withValues(alpha: .12)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: AnimatedSwitcher(
+                          duration: duration,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                            opacity: animation,
+                            child: ScaleTransition(
+                              scale: animation,
+                              child: child,
+                            ),
+                          ),
+                          child: Icon(
+                            key: ValueKey<bool>(i == currentIndex),
+                            i == currentIndex ? _items[i].$2 : _items[i].$1,
+                            size: 24,
+                            color: i == currentIndex
+                                ? theme.primary
+                                : theme.textSoft,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _items[i].$3,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontSize: 11,
+                              fontWeight: i == currentIndex
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: i == currentIndex
+                                  ? theme.primary
+                                  : theme.textSoft,
+                            ),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Icon(
-                                key: ValueKey<bool>(widget.isActive),
-                                widget.isActive ? widget.filledIcon : widget.outlinedIcon,
-                                size: 26,
-                                color: color,
-                              ),
               ),
-            ),
-
-            const SizedBox(height: 5),
-
-            // ── Label avec fade + micro-slide ─────────────────────────
-            AnimatedSwitcher(
-              duration: widget.itemDuration,
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
-              transitionBuilder: (child, anim) => SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.3),
-                  end: Offset.zero,
-                ).animate(anim),
-                child: FadeTransition(opacity: anim, child: child),
-              ),
-              child: Text(
-                                key: ValueKey<bool>(widget.isActive),
-                                widget.label,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w500,
-                                  color: color,
-                                  letterSpacing: .1,
-                                ),
-                              ),
-            ),
           ],
         ),
       ),

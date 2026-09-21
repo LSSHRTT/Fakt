@@ -1192,3 +1192,15 @@ Reprise et clôture de la refonte blanc/vert entamée sur `app_theme.dart`/`toke
 - Contrôle visuel non exécutable ici : l'app dépend de plugins natifs iOS (scanner, achats, notifications), sans cible desktop/web configurée — validation visuelle à faire sur build Codemagic/TestFlight.
 - `.env` local factice créé (gitignoré) — requis comme asset pour lancer tests/analyse.
 - `UI_GUIDELINES.md` §2 (tokens couleurs) réaligné sur la palette effectivement implémentée (blanc `#FFFFFF` / émeraude `#10B981`), l'ancien ivoire `#FAF9F6`/vert `#087A4C` ayant été remplacé par `app_theme.dart`.
+
+## 27. Refonte lisibilité onglet Budget (2026-09-21)
+
+- `price_alerts_screen.dart` : suppression du cumul de BackdropFilter qui rendait l'onglet illisible. GlassPane retiré des listes (`_AlertCard`, `_SavingsJourneyCard`, `_SavingsTotalsCard`) → surfaces opaques `Card`/`Container` avec bordure fine. Seul le `_BudgetHero` conserve le verre (conforme à la règle mémoire : blur réservé au shell/navbar/hero, sigma ≤ 8). Hiérarchie visuelle restaurée, lisibilité retrouvée sur device. Analyze OK.
+
+## 28. Scanner codes-barres stock / inventaire (2026-09-22)
+
+- Feature `stock` complète : modèle `Product` (freezed), `StockRepository` (CRUD + upload photo bucket `stock`), écran `StockScanScreen` (caméra custom `mobile_scanner` + overlay visée + torche), formulaire `ProductFormScreen` (nouveau produit : nom + photo + quantité + catégorie ; produit existant : pré-rempli, ajustement quantité uniquement avec boutons +/-).
+- Route `/stock-scan` ajoutée au routeur + bouton « Scanner un produit (Stock) » dans le hero de l'accueil.
+- Migration `0008_stock_products.sql` : table `products` (RLS user_id, unique user_id+barcode), bucket `stock` privé avec policies foldername=uid.
+- Dépendances ajoutées : `mobile_scanner: ^6.0.2`, `uuid: ^4.5.1`.
+- ⚠️ Migration SQL à appliquer manuellement en prod Supabase avant utilisation.

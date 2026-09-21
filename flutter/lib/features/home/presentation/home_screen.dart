@@ -1,33 +1,29 @@
 import 'package:flutter/material.dart';
-
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/core/widgets/fakt_brand.dart';
-import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/widgets/pressable.dart';
-import 'package:fakt/core/widgets/reveal.dart';
 import 'package:fakt/core/widgets/skeleton.dart';
 import 'package:fakt/features/home/data/dashboard_repository.dart';
 import 'package:fakt/features/home/domain/spending_summary.dart';
 
-/// Accueil Fakt — registre financier, refonte 2026.
+/// Accueil Fakt — design moderne blanc/vert.
 ///
-/// Hiérarchie :
-/// 1. Header compact : logo + wordmark + badge statut + cloche alertes.
-/// 2. KPI hero : économies annuelles en displayLarge tabulaire, compteur
-///    animé (odometer) désactivable via `disableAnimations`.
-/// 3. Dépenses annualisées par catégorie : barres horizontales
-///    proportionnelles animées (AnimatedContainer, easeOutCubic).
-/// 4. Teaser premium sobre (si non-premium).
-/// 5. Footer confidentialité.
+/// Hiérarchie claire :
+/// 1. Header épuré avec logo et notifications
+/// 2. Hero card avec économies annuelles (vert émeraude)
+/// 3. Métriques rapides (factures, série, scans)
+/// 4. Dépenses par catégorie avec barres de progression
+/// 5. Teaser premium si non-premium
+/// 6. FAB scan flottant
 ///
-/// Aucun effet gratuit : pas de glassmorphism, pas de glow, pas de
-/// gradient. Ombres ≤ 0.08, hairlines, tokens AppSpace/AppRadius.
+/// Design minimaliste, espacement généreux, vert émeraude comme accent principal.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.onScan,
     required this.onGoPremium,
+    required this.onStockScan,
     this.embedded = false,
     this.summary,
     this.isPremium = false,
@@ -46,6 +42,7 @@ class HomeScreen extends StatelessWidget {
   final DashboardSummary? summary;
   final VoidCallback onScan;
   final VoidCallback onGoPremium;
+  final VoidCallback? onStockScan;
   final bool embedded;
   final bool isPremium;
   final int scansLeft;
@@ -61,126 +58,84 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Structure alignée sur l'onglet Factures (référence) :
-    // CustomScrollView + slivers, header inline dans le scroll (pas d'overlay).
-    // Le header fait partie du flux de défilement → jamais hors champ.
-    if (embedded) {
-      return Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(bottom: false, child: _buildScrollable(context)),
-      );
-    }
+    final theme = context.faktTheme;
 
     return Scaffold(
-      backgroundColor: context.faktTheme.canvas,
-      body: _buildScrollable(context),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: _ScanFab(onPressed: onScan),
-    );
-  }
-
-  Widget _buildScrollable(BuildContext context) {
-    final theme = context.faktTheme;
-    final loading = summary == null;
-    final savings = (summary?.totalSavings ?? 0).round();
-    final bills = summary?.billCount ?? 0;
-    final firstName = summary?.firstName ?? 'toi';
-    final spending = summary?.spending.byCategory ?? const [];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final horizontal = constraints.maxWidth < 390
-            ? AppSpace.md
-            : AppSpace.lg;
-        return RefreshIndicator(
-          onRefresh: onRefresh ?? () async {},
-          color: theme.primary,
-          backgroundColor: theme.surface,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              // ── Header inline (premier sliver) ──────────────────────────
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  horizontal,
-                  embedded ? MediaQuery.paddingOf(context).top + 10 : AppSpace.md,
-                  horizontal,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: _InlineHeader(isPremium: isPremium),
-                ),
+      backgroundColor: theme.canvas,
+      body: RefreshIndicator(
+        onRefresh: onRefresh ?? () async {},
+        color: theme.primary,
+        backgroundColor: theme.surface,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.lg,
+                embedded ? 12 : 24,
+                AppSpace.lg,
+                embedded ? 120 : AppSpace.xxl,
               ),
-
-              // ── Contenu principal ───────────────────────────────────────
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  horizontal,
-                  AppSpace.md,
-                  horizontal,
-                  embedded ? 120 : AppSpace.xxl,
-                ),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate(
-                staggered([
-                  // ── KPI hero ─────────────────────────────────────────
-                  if (loading)
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  _Header(
+                    onAlerts: onAlerts,
+                    alertCount: alertCount,
+                    isPremium: isPremium,
+                  ),
+                  const SizedBox(height: AppSpace.xl),
+                  if (summary == null)
                     loadFailed
                         ? _ErrorCard(
                             onRetry: onRefresh,
                             detail: loadError,
                             version: appVersion,
                           )
-                        : _HeroSkeleton(version: appVersion)
+                        : const _HeroSkeleton()
                   else
                     _SavingsHero(
-                      firstName: firstName,
-                      savings: savings,
-                      bills: bills,
+                      firstName: summary?.firstName ?? 'toi',
+                      savings: (summary?.totalSavings ?? 0).round(),
+                      bills: summary?.billCount ?? 0,
                       onScan: onScan,
+                      onStockScan: onStockScan,
                       partial: summary?.partial ?? false,
                     ),
-
-                  // ── Bande métrique compacte ─────────────────────────
-                  if (!loading && !loadFailed) ...[
+                  if (summary != null && !loadFailed) ...[
                     const SizedBox(height: AppSpace.md),
                     _MetricStrip(
-                      bills: bills,
+                      bills: summary?.billCount ?? 0,
                       streak: streak,
                       scansLeft: scansLeft,
                       isPremium: isPremium,
                     ),
-                  ],
-
-                  // ── Dépenses annualisées ─────────────────────────────
-                  if (!loading && !loadFailed) ...[
                     const SizedBox(height: AppSpace.xl),
                     _SectionHeader(
                       'Dépenses annualisées',
-                      hint: spending.isEmpty ? 'En attente de scans' : null,
+                      hint: (summary?.spending.byCategory ?? const []).isEmpty
+                          ? 'En attente de scans'
+                          : null,
                     ),
                     const SizedBox(height: AppSpace.md),
-                    if (spending.isEmpty)
+                    if ((summary?.spending.byCategory ?? const []).isEmpty)
                       _SpendingEmpty(onScan: onScan)
                     else
-                      ..._spendingRows(spending),
+                      ..._spendingRows(summary!.spending.byCategory),
+                    if (!isPremium) ...[
+                      const SizedBox(height: AppSpace.xl),
+                      _PremiumTeaser(onTap: onGoPremium),
+                    ],
+                    const SizedBox(height: AppSpace.lg),
+                    const _PrivacyFooter(),
                   ],
-
-                  // ── Teaser premium ───────────────────────────────────
-                  if (!isPremium) ...[
-                    const SizedBox(height: AppSpace.xl),
-                    _PremiumTeaser(onTap: onGoPremium),
-                  ],
-
-                  // ── Footer confidentialité ───────────────────────────
-                  const SizedBox(height: AppSpace.lg),
-                  const _PrivacyFooter(),
                 ]),
               ),
             ),
           ],
-        );
-      },
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: _ScanFab(onPressed: onScan),
     );
   }
 
@@ -203,50 +158,67 @@ class HomeScreen extends StatelessWidget {
       );
     }).toList();
   }
+
+  BillCategoryStyle _spendingStyle(String key) =>
+      BillCategoryStyle.fromKey(switch (key) {
+        'energie_electricite' => 'electricite',
+        'energie_gaz' => 'gaz',
+        _ => key,
+      });
 }
 
-BillCategoryStyle _spendingStyle(String key) =>
-    BillCategoryStyle.fromKey(switch (key) {
-      'energie_electricite' => 'electricite',
-      'energie_gaz' => 'gaz',
-      _ => key,
-    });
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.onAlerts,
+    required this.alertCount,
+    required this.isPremium,
+  });
 
-// ============================================================================
-// Header compact — logo, wordmark, badge statut, cloche alertes
-// ============================================================================
-
-/// Header inline (dans le flux de scroll) — aligné sur le pattern Factures.
-/// Plus de BackdropFilter ni d'overlay : le header fait partie du sliver
-/// et défile avec le contenu, jamais hors champ.
-/// Header inline — logo + wordmark + badge premium uniquement.
-/// Notifications gérées nativement par iOS : pas de bouton in-app.
-class _InlineHeader extends StatelessWidget {
-  const _InlineHeader({required this.isPremium});
+  final VoidCallback? onAlerts;
+  final int alertCount;
   final bool isPremium;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return SizedBox(
-      height: 56,
-      child: Row(
-        children: [
-          const FaktLogo(size: 28),
-          const SizedBox(width: AppSpace.sm + 2),
-          const FaktWordmark(fontSize: 19),
-          if (isPremium) ...[
-            const SizedBox(width: AppSpace.sm),
-            _StatusBadge(label: 'PREMIUM', color: theme.premium),
-          ],
+
+    return Row(
+      children: [
+        const FaktLogo(size: 32),
+        const SizedBox(width: AppSpace.sm),
+        const FaktWordmark(fontSize: 20),
+        if (isPremium) ...[
+          const SizedBox(width: AppSpace.sm),
+          _StatusBadge(label: 'PREMIUM', color: theme.premium),
         ],
-      ),
+        const Spacer(),
+        IconButton(
+          onPressed: onAlerts,
+          tooltip: 'Alertes',
+          icon: Badge(
+            isLabelVisible: alertCount > 0,
+            label: Text(
+              '$alertCount',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: Icon(
+              Icons.notifications_none_rounded,
+              size: 24,
+              color: theme.textSoft,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
 class _StatusBadge extends StatelessWidget {
   const _StatusBadge({required this.label, required this.color});
+
   final String label;
   final Color color;
 
@@ -254,7 +226,7 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(AppRadius.xs),
@@ -266,126 +238,8 @@ class _StatusBadge extends StatelessWidget {
           fontSize: 11,
           fontWeight: FontWeight.w800,
           letterSpacing: .8,
-          color: theme.brightnessOfText(color),
+          color: color,
           fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-      ),
-    );
-  }
-}
-
-extension on FaktTheme {
-  Color brightnessOfText(Color badgeColor) => badgeColor;
-}
-
-// ============================================================================
-// KPI hero — économies annuelles, compteur odometer animé
-// ============================================================================
-
-/// Odomètre : chaque chiffre roule verticalement (roll digit) dans une
-/// colonne clipée ; largeurs stables via tabular figures. Désactivé en
-/// reduce-motion (affichage statique).
-class _Odometer extends StatelessWidget {
-  const _Odometer({required this.value, required this.style});
-  final int value;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final text = '$value €';
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        for (var i = 0; i < text.length; i++)
-          _OdometerChar(char: text[i], style: style, animate: !reduceMotion),
-      ],
-    );
-  }
-}
-
-class _OdometerChar extends StatefulWidget {
-  const _OdometerChar({
-    required this.char,
-    required this.style,
-    this.animate = true,
-  });
-  final String char;
-  final TextStyle style;
-  final bool animate;
-
-  @override
-  State<_OdometerChar> createState() => _OdometerCharState();
-}
-
-class _OdometerCharState extends State<_OdometerChar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c;
-  late final CurvedAnimation _a;
-  String? _previous;
-
-  @override
-  void initState() {
-    super.initState();
-    _c = AnimationController(vsync: this, duration: AppMotion.slow, value: 1);
-    _a = CurvedAnimation(parent: _c, curve: AppMotion.emphasized);
-  }
-
-  @override
-  void didUpdateWidget(_OdometerChar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.char != widget.char) {
-      _previous = oldWidget.char;
-      _c.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _a.dispose();
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final style = widget.style;
-    final digit = int.tryParse(widget.char);
-    final previous = _previous;
-    if (digit == null || !widget.animate || previous == null) {
-      return Text(widget.char, style: style);
-    }
-    final previousDigit = int.tryParse(previous);
-    if (previousDigit == null) {
-      return Text(widget.char, style: style);
-    }
-    // Rouleau : l'ancien chiffre glisse vers le haut pendant que le
-    // nouveau monte depuis le bas, en fondu croisé.
-    final t = _a.value;
-    return ClipRect(
-      child: SizedBox(
-        height: style.fontSize != null ? style.fontSize! * 1.2 : null,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Transform.translate(
-              offset: Offset(0, -t * 36),
-              child: Opacity(
-                opacity: t,
-                child: Text(widget.char, style: style),
-              ),
-            ),
-            Transform.translate(
-              offset: Offset(0, (1 - t) * 36),
-              child: Opacity(
-                opacity: 1 - t,
-                child: Text(previous, style: style),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -398,74 +252,93 @@ class _SavingsHero extends StatelessWidget {
     required this.savings,
     required this.bills,
     required this.onScan,
+    required this.onStockScan,
     this.partial = false,
   });
+
   final String firstName;
   final int savings;
   final int bills;
   final VoidCallback onScan;
+  final VoidCallback onStockScan;
   final bool partial;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    return GlassPane(
-      radius: AppRadius.xxl,
+
+    return Container(
       padding: const EdgeInsets.all(AppSpace.xl),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            theme.primary.withValues(alpha: .08),
+            theme.primary.withValues(alpha: .02),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
+        border: Border.all(color: theme.primary.withValues(alpha: .20)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                'Bonjour $firstName',
-                style: theme
-                    .textTheme(context)
-                    .headlineSmall
-                    ?.copyWith(color: theme.text),
-              ),
-            ],
+          Text(
+            'Bonjour $firstName',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: theme.text,
+                  fontWeight: FontWeight.w700,
+                ),
           ),
-          const SizedBox(height: AppSpace.sm + 4),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'Économies réalisées',
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: theme.muted,
-              letterSpacing: .6,
-            ),
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: theme.muted,
+                  letterSpacing: .6,
+                ),
           ),
           const SizedBox(height: AppSpace.xxs),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: savings.toDouble()),
-            duration: reduceMotion ? Duration.zero : AppMotion.entrance,
-            curve: AppMotion.emphasized,
-            builder: (context, value, _) {
-              return _Odometer(
-                value: value.round(),
-                style: Theme.of(context).textTheme.displayLarge!.copyWith(
+          Text(
+            '$savings €',
+            style: Theme.of(context).textTheme.displayLarge?.copyWith(
                   color: theme.primary,
-                  fontSize: 48,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-              );
-            },
           ),
-          const SizedBox(height: AppSpace.xxs + 2),
+          const SizedBox(height: AppSpace.xxs),
           Text(
             '$bills factures analysées',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: theme.textSoft,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: theme.textSoft,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
           ),
           if (partial) ...[
             const SizedBox(height: AppSpace.md),
-            Text(
-              'Chiffres partiels — certaines sources n\'ont pas répondu.',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: theme.warning),
+            Container(
+              padding: const EdgeInsets.all(AppSpace.sm),
+              decoration: BoxDecoration(
+                color: theme.warning.withValues(alpha: .10),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                border: Border.all(color: theme.warning.withValues(alpha: .30)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline_rounded, size: 16, color: theme.warning),
+                  const SizedBox(width: AppSpace.sm),
+                  Expanded(
+                    child: Text(
+                      'Chiffres partiels — certaines sources n\'ont pas répondu.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: theme.warning,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: AppSpace.lg),
@@ -473,30 +346,52 @@ class _SavingsHero extends StatelessWidget {
             bills == 0
                 ? 'Analyse gratuite — résultat en moins d\'une minute.'
                 : 'Continue à scanner pour cumuler tes économies.',
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: theme.textSoft),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: theme.textSoft,
+                ),
           ),
-          const SizedBox(height: AppSpace.sm),
+          const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: onScan,
-              icon: const Icon(Icons.document_scanner_outlined, size: 18),
+              icon: const Icon(Icons.document_scanner_outlined, size: 20),
               label: Text(
                 bills == 0 ? 'Scanner ma facture' : 'Scanner une facture',
               ),
               style: FilledButton.styleFrom(
                 backgroundColor: theme.primary,
                 foregroundColor: theme.onPrimary,
+                minimumSize: const Size.fromHeight(52),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+                textStyle: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onStockScan,
+              icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
+              label: const Text('Scanner un produit (Stock)'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: theme.primary,
+                side: BorderSide(color: theme.primary.withValues(alpha: .40)),
                 minimumSize: const Size.fromHeight(48),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                 textStyle: const TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
               ),
             ),
@@ -507,49 +402,39 @@ class _SavingsHero extends StatelessWidget {
   }
 }
 
-extension on FaktTheme {
-  TextTheme textTheme(BuildContext context) => Theme.of(context).textTheme;
-}
-
-// ============================================================================
-// En-tête de section
-// ============================================================================
-
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader(this.title, {this.hint});
+
   final String title;
   final String? hint;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
         Text(
           title,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: theme.textSoft,
-            letterSpacing: .6,
-          ),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: theme.text,
+                fontWeight: FontWeight.w700,
+              ),
         ),
         const Spacer(),
         if (hint != null)
           Text(
             hint!,
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(color: theme.muted),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: theme.muted,
+                ),
           ),
       ],
     );
   }
 }
-
-// ============================================================================
-// Ligne de dépense — barre horizontale proportionnelle animée
-// ============================================================================
 
 class _SpendingRow extends StatelessWidget {
   const _SpendingRow({
@@ -557,6 +442,7 @@ class _SpendingRow extends StatelessWidget {
     required this.annual,
     required this.ratio,
   });
+
   final BillCategoryStyle style;
   final double annual;
   final double ratio;
@@ -564,21 +450,20 @@ class _SpendingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final annualText = annual >= 1000
         ? '${(annual / 1000).toStringAsFixed(1)} k€'
         : '${annual.toStringAsFixed(0)} €';
 
-    return GlassPane(
-      radius: AppRadius.lg,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.md,
-        vertical: AppSpace.md,
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.md),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: theme.border),
       ),
       child: Row(
         children: [
-          style.avatar(size: 32),
+          style.avatar(size: 36),
           const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
@@ -589,49 +474,45 @@ class _SpendingRow extends StatelessWidget {
                     Expanded(
                       child: Text(
                         style.label,
-                        style: Theme.of(context).textTheme.titleSmall,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: theme.text,
+                              fontWeight: FontWeight.w600,
+                            ),
                       ),
                     ),
                     Text(
                       annualText,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: theme.text,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                            color: theme.text,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                     ),
-                    const Text(' /an'),
+                    Text(
+                      ' /an',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: theme.muted,
+                          ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: AppSpace.sm),
-                Stack(
-                  children: [
-                    Container(
-                      height: 6,
+                Container(
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: theme.surfaceHigh,
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
+                  ),
+                  child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: ratio,
+                    child: Container(
                       decoration: BoxDecoration(
-                        color: theme.surfaceTop,
+                        color: style.color,
                         borderRadius: BorderRadius.circular(AppRadius.xs),
                       ),
                     ),
-                    Positioned.fill(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: AnimatedFractionallySizedBox(
-                          duration: reduceMotion
-                              ? Duration.zero
-                              : AppMotion.slow,
-                          curve: Curves.easeOutCubic,
-                          widthFactor: ratio,
-                          child: Container(
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: style.color,
-                              borderRadius: BorderRadius.circular(AppRadius.xs),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -644,19 +525,18 @@ class _SpendingRow extends StatelessWidget {
 
 class _SpendingEmpty extends StatelessWidget {
   const _SpendingEmpty({required this.onScan});
+
   final VoidCallback onScan;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
+
     return Pressable(
       onTap: onScan,
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.lg,
-          vertical: AppSpace.lg,
-        ),
+        padding: const EdgeInsets.all(AppSpace.lg),
         decoration: BoxDecoration(
           color: theme.primary.withValues(alpha: .08),
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -664,22 +544,29 @@ class _SpendingEmpty extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.document_scanner_rounded,
-              size: 18,
-              color: theme.primary,
+            Container(
+              padding: const EdgeInsets.all(AppSpace.sm),
+              decoration: BoxDecoration(
+                color: theme.primary.withValues(alpha: .15),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Icon(
+                Icons.document_scanner_rounded,
+                size: 20,
+                color: theme.primary,
+              ),
             ),
             const SizedBox(width: AppSpace.md),
             Expanded(
               child: Text(
-                'Scanne ta première facture pour commencer.',
+                'Scan ta première facture pour commencer.',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: theme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+                      color: theme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 18, color: theme.primary),
+            Icon(Icons.chevron_right_rounded, size: 20, color: theme.primary),
           ],
         ),
       ),
@@ -687,37 +574,44 @@ class _SpendingEmpty extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// Teaser premium — sobre, hairline dorée
-// ============================================================================
-
 class _PremiumTeaser extends StatelessWidget {
   const _PremiumTeaser({required this.onTap});
+
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
+
     return Pressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.xl),
-      child: GlassPane(
-        radius: AppRadius.xl,
-        accent: theme.premium,
-        borderColor: theme.premium.withValues(alpha: .35),
+      child: Container(
         padding: const EdgeInsets.all(AppSpace.lg),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              theme.premium.withValues(alpha: .12),
+              theme.premium.withValues(alpha: .04),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(color: theme.premium.withValues(alpha: .35)),
+        ),
         child: Row(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                color: theme.premium.withValues(alpha: .12),
+                color: theme.premium.withValues(alpha: .15),
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Icon(
                 Icons.workspace_premium_rounded,
-                size: 20,
+                size: 24,
                 color: theme.premium,
               ),
             ),
@@ -728,22 +622,23 @@ class _PremiumTeaser extends StatelessWidget {
                 children: [
                   Text(
                     'Débloquer la surveillance continue',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleMedium?.copyWith(color: theme.text),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: theme.text,
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
                   const SizedBox(height: AppSpace.xxs),
                   Text(
                     'Alertes prix illimitées · historique complet · export comptable',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: theme.textSoft,
-                      height: 1.35,
-                    ),
+                          color: theme.textSoft,
+                          height: 1.35,
+                        ),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 20, color: theme.premium),
+            Icon(Icons.chevron_right_rounded, size: 24, color: theme.premium),
           ],
         ),
       ),
@@ -751,27 +646,24 @@ class _PremiumTeaser extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// Footer confidentialité
-// ============================================================================
-
 class _PrivacyFooter extends StatelessWidget {
   const _PrivacyFooter();
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
+
     return Center(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.lock_outline_rounded, size: 12, color: theme.muted),
-          const SizedBox(width: AppSpace.xxs + 2),
+          Icon(Icons.lock_outline_rounded, size: 14, color: theme.muted),
+          const SizedBox(width: AppSpace.xs),
           Text(
             'Données chiffrées · supprimables à tout moment',
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(color: theme.muted),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: theme.muted,
+                ),
           ),
         ],
       ),
@@ -779,45 +671,30 @@ class _PrivacyFooter extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// États skeleton / erreur
-// ============================================================================
-
 class _HeroSkeleton extends StatelessWidget {
-  const _HeroSkeleton({this.version = ''});
-  final String version;
+  const _HeroSkeleton();
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
+
     return Container(
       padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
         color: theme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
         border: Border.all(color: theme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Skeleton(width: 120, height: 14),
+          const Skeleton(width: 120, height: 16),
           const SizedBox(height: AppSpace.lg),
-          const Skeleton(width: 180, height: 48),
+          const Skeleton(width: 180, height: 56),
           const SizedBox(height: AppSpace.md),
-          const Skeleton(width: 200, height: 12),
+          const Skeleton(width: 200, height: 14),
           const SizedBox(height: AppSpace.lg),
-          const Skeleton(height: 48),
-          if (version.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.md),
-            Center(
-              child: Text(
-                version,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall?.copyWith(color: theme.muted),
-              ),
-            ),
-          ],
+          const Skeleton(height: 52),
         ],
       ),
     );
@@ -826,6 +703,7 @@ class _HeroSkeleton extends StatelessWidget {
 
 class _ErrorCard extends StatelessWidget {
   const _ErrorCard({required this.onRetry, this.detail, this.version = ''});
+
   final Future<void> Function()? onRetry;
   final String? detail;
   final String version;
@@ -833,6 +711,7 @@ class _ErrorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
+
     return Container(
       padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
@@ -845,42 +724,51 @@ class _ErrorCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.cloud_off_rounded, size: 20, color: theme.warning),
+              Container(
+                padding: const EdgeInsets.all(AppSpace.sm),
+                decoration: BoxDecoration(
+                  color: theme.warning.withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Icon(Icons.cloud_off_rounded, size: 20, color: theme.warning),
+              ),
               const SizedBox(width: AppSpace.sm),
               Text(
                 'Chargement impossible',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(color: theme.text),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: theme.text,
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.sm),
+          const SizedBox(height: AppSpace.md),
           Text(
             'Vérifie ta connexion et réessaie.',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: theme.textSoft),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: theme.textSoft,
+                ),
           ),
           if (detail != null && detail!.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.xs + 2),
+            const SizedBox(height: AppSpace.sm),
             Text(
               detail!.length > 120 ? '${detail!.substring(0, 120)}…' : detail!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: theme.muted, height: 1.3),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: theme.muted,
+                    height: 1.3,
+                  ),
             ),
           ],
           if (version.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.xs + 2),
+            const SizedBox(height: AppSpace.sm),
             Center(
               child: Text(
                 version,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall?.copyWith(color: theme.muted),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: theme.muted,
+                    ),
               ),
             ),
           ],
@@ -889,13 +777,14 @@ class _ErrorCard extends StatelessWidget {
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: onRetry == null ? null : () => onRetry!(),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const Icon(Icons.refresh_rounded, size: 20),
               label: const Text('Réessayer'),
               style: FilledButton.styleFrom(
                 backgroundColor: theme.primary,
                 foregroundColor: theme.onPrimary,
+                minimumSize: const SizeFromHeight(52),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
               ),
             ),
@@ -906,10 +795,6 @@ class _ErrorCard extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// Bande métrique compacte — factures, série, scans
-// ============================================================================
-
 class _MetricStrip extends StatelessWidget {
   const _MetricStrip({
     required this.bills,
@@ -917,6 +802,7 @@ class _MetricStrip extends StatelessWidget {
     required this.scansLeft,
     required this.isPremium,
   });
+
   final int bills;
   final int streak;
   final int scansLeft;
@@ -928,13 +814,18 @@ class _MetricStrip extends StatelessWidget {
     final scanLabel = isPremium
         ? 'Illimités'
         : scansLeft < 0
-        ? '—'
-        : '$scansLeft restants';
-    return GlassPane(
-      radius: AppRadius.md,
+            ? '—'
+            : '$scansLeft restants';
+
+    return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.lg,
         vertical: AppSpace.md,
+      ),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: theme.border),
       ),
       child: Row(
         children: [
@@ -945,7 +836,7 @@ class _MetricStrip extends StatelessWidget {
               icon: Icons.receipt_long_rounded,
             ),
           ),
-          VerticalDivider(width: 1, thickness: 1, color: theme.border),
+          Container(width: 1, height: 32, color: theme.border),
           Expanded(
             child: _MetricItem(
               label: streak > 0 ? 'Série' : 'Objectif',
@@ -955,7 +846,7 @@ class _MetricStrip extends StatelessWidget {
                   : Icons.trending_up_rounded,
             ),
           ),
-          VerticalDivider(width: 1, thickness: 1, color: theme.border),
+          Container(width: 1, height: 32, color: theme.border),
           Expanded(
             child: _MetricItem(
               label: 'Scans',
@@ -975,6 +866,7 @@ class _MetricItem extends StatelessWidget {
     required this.value,
     required this.icon,
   });
+
   final String label;
   final String value;
   final IconData icon;
@@ -982,65 +874,65 @@ class _MetricItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
-      child: Column(
-        children: [
-          Icon(icon, size: 16, color: theme.textSoft),
-          const SizedBox(height: AppSpace.xs + 2),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: theme.text,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: theme.muted,
-              letterSpacing: .4,
-            ),
-            maxLines: 1,
-          ),
-        ],
-      ),
+
+    return Column(
+      children: [
+        Icon(icon, size: 18, color: theme.primary),
+        const SizedBox(height: AppSpace.xs),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: theme.text,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: theme.muted,
+                letterSpacing: .4,
+              ),
+          maxLines: 1,
+        ),
+      ],
     );
   }
 }
 
-// ============================================================================
-// FAB scan (mode standalone)
-// ============================================================================
-
 class _ScanFab extends StatelessWidget {
   const _ScanFab({required this.onPressed});
+
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
+
     return Semantics(
       button: true,
       label: 'Scanner une facture',
       child: FilledButton.icon(
         onPressed: onPressed,
-        icon: const Icon(Icons.document_scanner_outlined, size: 20),
+        icon: const Icon(Icons.document_scanner_outlined, size: 22),
         label: const Text('Scan'),
         style: FilledButton.styleFrom(
           backgroundColor: theme.primary,
           foregroundColor: theme.onPrimary,
-          minimumSize: const Size(100, 52),
+          minimumSize: const Size(110, 56),
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+          textStyle: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+          ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           elevation: 0,
-          shadowColor: theme.text.withValues(alpha: .08),
+          shadowColor: theme.primary.withValues(alpha: .30),
         ),
       ),
     );

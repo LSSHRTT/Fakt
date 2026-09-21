@@ -892,41 +892,42 @@ class _AlertCard extends StatelessWidget {
       child: Pressable(
         onTap: onOpen,
         borderRadius: BorderRadius.circular(theme.radii.lg),
-        child: GlassPane(
-          radius: theme.radii.lg,
-          accent: alert.isUnread ? color : null,
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FaktGlyphBadge(icon: _alertIcon(alert.type), size: 40),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _AlertTitleRow(
-                      title: alert.displayTitle,
-                      isUnread: alert.isUnread,
-                      theme: theme,
-                    ),
-                    if (showDelta)
-                      _AlertDeltaRow(alert: alert, theme: theme)
-                    else if (alert.displayBody.isNotEmpty)
-                      _AlertBodyText(body: alert.displayBody, theme: theme),
-                    const SizedBox(height: 10),
-                    _AlertMetaRow(type: alert.type, date: date, color: color),
-                    const SizedBox(height: 8),
-                    _AlertActionsRow(
-                      onOpen: onOpen,
-                      onRead: onRead,
-                      onDismiss: onDismiss,
-                      deepLink: alert.deepLink,
-                    ),
-                  ],
+        child: Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FaktGlyphBadge(icon: _alertIcon(alert.type), size: 40),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _AlertTitleRow(
+                        title: alert.displayTitle,
+                        isUnread: alert.isUnread,
+                        theme: theme,
+                      ),
+                      if (showDelta)
+                        _AlertDeltaRow(alert: alert, theme: theme)
+                      else if (alert.displayBody.isNotEmpty)
+                        _AlertBodyText(body: alert.displayBody, theme: theme),
+                      const SizedBox(height: 10),
+                      _AlertMetaRow(type: alert.type, date: date, color: color),
+                      const SizedBox(height: 8),
+                      _AlertActionsRow(
+                        onOpen: onOpen,
+                        onRead: onRead,
+                        onDismiss: onDismiss,
+                        deepLink: alert.deepLink,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1450,23 +1451,27 @@ class _SavingsJourneyCard extends StatelessWidget {
       ),
     ];
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Suivi des actions',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Chaque opportunité passe par un suivi jusqu’à sa confirmation.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: theme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Suivi des actions',
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Chaque opportunité passe par un suivi jusqu’à sa confirmation.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -1544,38 +1549,41 @@ class _SavingsTotalsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _SavingsColumn(
-                  icon: Icons.lightbulb_outline_rounded,
-                  title: 'Estimées',
-                  color: theme.success,
-                  totals: summary.estimatedByCurrency,
-                  count: summary.estimatedCount,
-                  available: estimatesAvailable,
-                ),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: theme.border),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _SavingsColumn(
+                icon: Icons.lightbulb_outline_rounded,
+                title: 'Estimées',
+                color: theme.success,
+                totals: summary.estimatedByCurrency,
+                count: summary.estimatedCount,
+                available: estimatesAvailable,
               ),
-              const SizedBox(width: AppSpace.md),
-              Container(width: 1, color: theme.border),
-              const SizedBox(width: AppSpace.md),
-              Expanded(
-                child: _SavingsColumn(
-                  icon: Icons.verified_outlined,
-                  title: 'Confirmées',
-                  color: theme.primary,
-                  totals: summary.confirmedByCurrency,
-                  count: summary.confirmedCount,
-                  available: confirmedAvailable,
-                ),
+            ),
+            const SizedBox(width: AppSpace.md),
+            Container(width: 1, color: theme.border),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: _SavingsColumn(
+                icon: Icons.verified_outlined,
+                title: 'Confirmées',
+                color: theme.primary,
+                totals: summary.confirmedByCurrency,
+                count: summary.confirmedCount,
+                available: confirmedAvailable,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
