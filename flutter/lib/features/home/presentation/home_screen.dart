@@ -103,6 +103,12 @@ class HomeScreen extends StatelessWidget {
     final firstName = summary?.firstName ?? 'toi';
     final spending = summary?.spending.byCategory ?? const [];
 
+    // En mode embedded, le header flotte en overlay : il faut réserver
+    // sa hauteur (56 px) + la safe area top pour que le contenu ne passe
+    // pas dessous et que le scroll ne le fasse pas « sortir » de l'écran.
+    final topPadding = embedded
+        ? MediaQuery.paddingOf(context).top + 56 + AppSpace.sm
+        : AppSpace.md;
     return RefreshIndicator(
       onRefresh: onRefresh ?? () async {},
       color: theme.primary,
@@ -111,7 +117,7 @@ class HomeScreen extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           AppSpace.lg,
-          AppSpace.md,
+          topPadding,
           AppSpace.lg,
           embedded ? 120 : AppSpace.xxl,
         ),
