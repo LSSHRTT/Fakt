@@ -187,29 +187,68 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
     );
 
     if (widget.embedded) {
-      // Overlay : le header flotte au-dessus du contenu scrollable.
-      return SafeArea(
-        top: true,
-        bottom: false,
-        child: Stack(
-          children: [
-            Positioned.fill(child: content),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                ignoring: false,
-                child: FaktBrandHeader(
-                  status: 'BUDGET',
-                  onAction: () => context.push('/notifications'),
-                  actionIcon: Icons.notifications_none_rounded,
-                  actionTooltip: 'Notifications',
-                  badge: widget.alertCount,
-                ),
-              ),
+      // Structure alignée sur l'onglet Factures (référence) :
+      // CustomScrollView + slivers, header inline dans le scroll (pas d'overlay).
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            onRefresh: _refresh,
+            color: theme.primary,
+            backgroundColor: theme.surfaceHigh,
+            child: FutureBuilder<_HubData>(
+              future: _future,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const _LoadingView();
+                }
+                final data = snapshot.data ?? const _HubData();
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    final horizontal = constraints.maxWidth < 390
+                        ? AppSpace.md
+                        : AppSpace.lg;
+                    return CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            horizontal,
+                            MediaQuery.paddingOf(context).top + 10,
+                            horizontal,
+                            0,
+                          ),
+                          sliver: SliverToBoxAdapter(
+                            child: FaktBrandHeader(
+                              status: 'BUDGET',
+                              onAction: () => context.push('/notifications'),
+                              actionIcon: Icons.notifications_none_rounded,
+                              actionTooltip: 'Notifications',
+                              badge: widget.alertCount,
+                            ),
+                          ),
+                        ),
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            horizontal,
+                            AppSpace.sm,
+                            horizontal,
+                            AppSpace.xxxl,
+                          ),
+                          sliver: SliverList(
+                            delegate: SliverChildListDelegate(
+                              _buildContentChildren(context, data),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
             ),
-          ],
+          ),
         ),
       );
     }

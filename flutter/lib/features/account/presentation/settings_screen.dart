@@ -266,20 +266,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
 
     if (widget.embedded) {
-      return Column(
-        children: [
-          SafeArea(
-            top: true,
-            bottom: false,
-            child: FaktBrandHeader(
-              status: 'PROFIL',
-              onAction: widget.onNotificationsAction ?? widget.onNotifications,
-              actionIcon: Icons.notifications_none_rounded,
-              actionTooltip: 'Notifications',
-            ),
+      // Structure alignée sur l'onglet Factures (référence) :
+      // CustomScrollView + slivers, header inline dans le scroll (pas d'overlay).
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          bottom: false,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  MediaQuery.paddingOf(context).top + 10,
+                  20,
+                  0,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: FaktBrandHeader(
+                    status: 'PROFIL',
+                    onAction: widget.onNotificationsAction ?? widget.onNotifications,
+                    actionIcon: Icons.notifications_none_rounded,
+                    actionTooltip: 'Notifications',
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    ...sections,
+                    const SizedBox(height: 24),
+                    Text(
+                      'Tes données restent privées, chiffrées et supprimables à tout moment.',
+                      textAlign: TextAlign.center,
+                      style: textTheme.labelMedium?.copyWith(color: theme.muted2),
+                    ),
+                    if (widget.appVersion.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        widget.appVersion,
+                        textAlign: TextAlign.center,
+                        style: textTheme.labelSmall?.copyWith(color: theme.muted2),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                  ]),
+                ),
+              ),
+            ],
           ),
-          Expanded(child: Container(child: body)),
-        ],
+        ),
       );
     }
 

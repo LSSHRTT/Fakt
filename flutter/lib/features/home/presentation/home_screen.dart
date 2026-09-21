@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
@@ -63,39 +61,25 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Structure v2 : le header flotte EN OVERLAY au-dessus du contenu qui
-    // défile dessous (plus de bande fixe qui coupe le scroll). Le hero
-    // commence sous la barre d'état, pleine largeur.
-    final header = _FloatingHeader(
-      onAlerts: onAlerts,
-      alertCount: alertCount,
-      isPremium: isPremium,
-    );
-    final body = _content(context);
-
+    // Structure alignée sur l'onglet Factures (référence) :
+    // CustomScrollView + slivers, header inline dans le scroll (pas d'overlay).
+    // Le header fait partie du flux de défilement → jamais hors champ.
     if (embedded) {
-      return Stack(
-        children: [
-          Positioned.fill(child: body),
-          Positioned(top: 0, left: 0, right: 0, child: header),
-        ],
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(bottom: false, child: _buildScrollable(context)),
       );
     }
 
     return Scaffold(
       backgroundColor: context.faktTheme.canvas,
-      extendBodyBehindAppBar: true,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
-        child: header,
-      ),
-      body: body,
+      body: _buildScrollable(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: _ScanFab(onPressed: onScan),
     );
   }
 
-  Widget _content(BuildContext context) {
+  Widget _buildScrollable(BuildContext context) {
     final theme = context.faktTheme;
     final loading = summary == null;
     final savings = (summary?.totalSavings ?? 0).round();
@@ -103,78 +87,98 @@ class HomeScreen extends StatelessWidget {
     final firstName = summary?.firstName ?? 'toi';
     final spending = summary?.spending.byCategory ?? const [];
 
-    // En mode embedded, le header flotte en overlay : il faut réserver
-    // sa hauteur (56 px) + la safe area top pour que le contenu ne passe
-    // pas dessous et que le scroll ne le fasse pas « sortir » de l'écran.
-    final topPadding = embedded
-        ? MediaQuery.paddingOf(context).top + 56 + AppSpace.sm
-        : AppSpace.md;
     return RefreshIndicator(
       onRefresh: onRefresh ?? () async {},
       color: theme.primary,
       backgroundColor: theme.surface,
-      child: ListView(
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          AppSpace.lg,
-          topPadding,
-          AppSpace.lg,
-          embedded ? 120 : AppSpace.xxl,
-        ),
-        children: staggered([
-          // ── KPI hero ───────────────────────────────────────────────────
-          if (loading)
-            loadFailed
-                ? _ErrorCard(
-                    onRetry: onRefresh,
-                    detail: loadError,
-                    version: appVersion,
-                  )
-                : _HeroSkeleton(version: appVersion)
-          else
-            _SavingsHero(
-              firstName: firstName,
-              savings: savings,
-              bills: bills,
-              onScan: onScan,
-              partial: summary?.partial ?? false,
+        slivers: [
+          // ── Header inline (premier sliver) ──────────────────────────
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpace.lg,
+              embedded ? MediaQuery.paddingOf(context).top + 10 : AppSpace.md,
+              AppSpace.lg,
+              0,
             ),
-
-          // ── Bande métrique compacte ───────────────────────────────────
-          if (!loading && !loadFailed) ...[
-            const SizedBox(height: AppSpace.md),
-            _MetricStrip(
-              bills: bills,
-              streak: streak,
-              scansLeft: scansLeft,
-              isPremium: isPremium,
+            sliver: SliverToBoxAdapter(
+              child: _InlineHeader(
+                onAlerts: onAlerts,
+                alertCount: alertCount,
+                isPremium: isPremium,
+              ),
             ),
-          ],
+          ),
 
-          // ── Dépenses annualisées ───────────────────────────────────────
-          if (!loading && !loadFailed) ...[
-            const SizedBox(height: AppSpace.xl),
-            _SectionHeader(
-              'Dépenses annualisées',
-              hint: spending.isEmpty ? 'En attente de scans' : null,
+          // ── Contenu principal ───────────────────────────────────────
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpace.lg,
+              AppSpace.md,
+              AppSpace.lg,
+              embedded ? 120 : AppSpace.xxl,
             ),
-            const SizedBox(height: AppSpace.md),
-            if (spending.isEmpty)
-              _SpendingEmpty(onScan: onScan)
-            else
-              ..._spendingRows(spending),
-          ],
+            sliver: SliverList(
+              delegate: SliverChildListDelegate(
+                staggered([
+                  // ── KPI hero ─────────────────────────────────────────
+                  if (loading)
+                    loadFailed
+                        ? _ErrorCard(
+                            onRetry: onRefresh,
+                            detail: loadError,
+                            version: appVersion,
+                          )
+                        : _HeroSkeleton(version: appVersion)
+                  else
+                    _SavingsHero(
+                      firstName: firstName,
+                      savings: savings,
+                      bills: bills,
+                      onScan: onScan,
+                      partial: summary?.partial ?? false,
+                    ),
 
-          // ── Teaser premium ─────────────────────────────────────────────
-          if (!isPremium) ...[
-            const SizedBox(height: AppSpace.xl),
-            _PremiumTeaser(onTap: onGoPremium),
-          ],
+                  // ── Bande métrique compacte ─────────────────────────
+                  if (!loading && !loadFailed) ...[
+                    const SizedBox(height: AppSpace.md),
+                    _MetricStrip(
+                      bills: bills,
+                      streak: streak,
+                      scansLeft: scansLeft,
+                      isPremium: isPremium,
+                    ),
+                  ],
 
-          // ── Footer confidentialité ─────────────────────────────────────
-          const SizedBox(height: AppSpace.lg),
-          const _PrivacyFooter(),
-        ]),
+                  // ── Dépenses annualisées ─────────────────────────────
+                  if (!loading && !loadFailed) ...[
+                    const SizedBox(height: AppSpace.xl),
+                    _SectionHeader(
+                      'Dépenses annualisées',
+                      hint: spending.isEmpty ? 'En attente de scans' : null,
+                    ),
+                    const SizedBox(height: AppSpace.md),
+                    if (spending.isEmpty)
+                      _SpendingEmpty(onScan: onScan)
+                    else
+                      ..._spendingRows(spending),
+                  ],
+
+                  // ── Teaser premium ───────────────────────────────────
+                  if (!isPremium) ...[
+                    const SizedBox(height: AppSpace.xl),
+                    _PremiumTeaser(onTap: onGoPremium),
+                  ],
+
+                  // ── Footer confidentialité ───────────────────────────
+                  const SizedBox(height: AppSpace.lg),
+                  const _PrivacyFooter(),
+                ]),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -211,8 +215,11 @@ BillCategoryStyle _spendingStyle(String key) =>
 // Header compact — logo, wordmark, badge statut, cloche alertes
 // ============================================================================
 
-class _FloatingHeader extends StatelessWidget {
-  const _FloatingHeader({
+/// Header inline (dans le flux de scroll) — aligné sur le pattern Factures.
+/// Plus de BackdropFilter ni d'overlay : le header fait partie du sliver
+/// et défile avec le contenu, jamais hors champ.
+class _InlineHeader extends StatelessWidget {
+  const _InlineHeader({
     required this.onAlerts,
     required this.alertCount,
     required this.isPremium,
@@ -224,59 +231,38 @@ class _FloatingHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final dark = theme.canvas.computeLuminance() < .35;
-    final animate = !MediaQuery.disableAnimationsOf(context);
     return SizedBox(
       height: 56,
-      child: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: FaktGlass.instance.blurSigma,
-            sigmaY: FaktGlass.instance.blurSigma,
-          ),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-            decoration: BoxDecoration(
-              color: theme.canvas.withValues(
-                alpha: animate ? (dark ? .60 : .70) : 1,
-              ),
-              border: Border(
-                bottom: BorderSide(color: theme.border.withValues(alpha: .5)),
-              ),
-            ),
-            child: Row(
-              children: [
-                const FaktLogo(size: 28),
-                const SizedBox(width: AppSpace.sm + 2),
-                const FaktWordmark(fontSize: 19),
-                if (isPremium) ...[
-                  const SizedBox(width: AppSpace.sm),
-                  _StatusBadge(label: 'PREMIUM', color: theme.premium),
-                ],
-                const Spacer(),
-                IconButton(
-                  onPressed: onAlerts,
-                  tooltip: 'Alertes',
-                  icon: Badge(
-                    isLabelVisible: alertCount > 0,
-                    label: Text(
-                      '$alertCount',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.notifications_none_rounded,
-                      size: 22,
-                      color: theme.textSoft,
-                    ),
-                  ),
+      child: Row(
+        children: [
+          const FaktLogo(size: 28),
+          const SizedBox(width: AppSpace.sm + 2),
+          const FaktWordmark(fontSize: 19),
+          if (isPremium) ...[
+            const SizedBox(width: AppSpace.sm),
+            _StatusBadge(label: 'PREMIUM', color: theme.premium),
+          ],
+          const Spacer(),
+          IconButton(
+            onPressed: onAlerts,
+            tooltip: 'Alertes',
+            icon: Badge(
+              isLabelVisible: alertCount > 0,
+              label: Text(
+                '$alertCount',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
                 ),
-              ],
+              ),
+              child: Icon(
+                Icons.notifications_none_rounded,
+                size: 22,
+                color: theme.textSoft,
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
