@@ -422,10 +422,11 @@ class _FaktNavBar extends StatelessWidget {
             children: [
               // ── Sliding indicator (spring) ──────────────────────────────
               // Couleur verte dédiée pour l'onglet Budget (index 1).
+              // Opacité renforcée pour assurer le contraste avec le label texte.
               final budgetGreen = const Color(0xFF50B080);
               final indicatorColor = currentIndex == 1
-                  ? budgetGreen.withValues(alpha: dark ? .22 : .16)
-                  : cs.primary.withValues(alpha: dark ? .14 : .10);
+                  ? budgetGreen.withValues(alpha: dark ? .32 : .22)
+                  : cs.primary.withValues(alpha: dark ? .24 : .18);
               AnimatedPositioned(
                 duration: springDuration,
                 curve: springCurve,
