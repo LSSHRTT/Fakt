@@ -19,17 +19,16 @@ abstract final class AppColors {
   static const borderLight = Color(0xFFE5E7EB);
   static const borderLightStrong = Color(0xFFD1D5DB);
 
-  // ── Accents ──────────────────────────────────────────────────────────────
+  // ── Accents (vert uniquement) ────────────────────────────────────────────
   static const emerald = Color(0xFF10B981);
   static const emeraldDeep = Color(0xFF059669);
   static const emeraldSoft = Color(0xFFD1FAE5);
-  static const gold = Color(0xFFF59E0B);
-  static const goldDeep = Color(0xFFD97706);
+  static const emeraldMuted = Color(0xFF6EE7B7);
 
-  // ── Sémantique ───────────────────────────────────────────────────────────
+  // ── Sémantique (tout en vert) ────────────────────────────────────────────
   static const success = Color(0xFF10B981);
-  static const warning = Color(0xFFF59E0B);
-  static const danger = Color(0xFFEF4444);
+  static const warning = Color(0xFF059669);
+  static const danger = Color(0xFF047857);
 
   // ── Sombre (moderne) ─────────────────────────────────────────────────────
   static const black = Color(0xFF0A0A0A);
@@ -48,8 +47,8 @@ abstract final class AppColors {
   static const canvas = white;
   static const accent = emerald;
   static const accentDeep = emeraldDeep;
-  static const premium = gold;
-  static const premiumDeep = goldDeep;
+  static const premium = emerald;
+  static const premiumDeep = emeraldDeep;
   static const muted = Color(0xFF737373);
 }
 
@@ -125,10 +124,10 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     primary: Color(0xFF34D399),
     onPrimary: AppColors.black,
     success: Color(0xFF34D399),
-    info: Color(0xFF60A5FA),
-    warning: Color(0xFFFBBF24),
-    danger: Color(0xFFF87171),
-    premium: Color(0xFFFCD34D),
+    info: Color(0xFF34D399),
+    warning: Color(0xFF6EE7B7),
+    danger: Color(0xFF059669),
+    premium: Color(0xFF34D399),
     onPremium: AppColors.black,
   );
 
@@ -148,10 +147,10 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     primary: AppColors.emerald,
     onPrimary: AppColors.white,
     success: AppColors.emerald,
-    info: Color(0xFF3B82F6),
+    info: AppColors.emerald,
     warning: AppColors.warning,
     danger: AppColors.danger,
-    premium: AppColors.gold,
+    premium: AppColors.emerald,
     onPremium: AppColors.white,
   );
 

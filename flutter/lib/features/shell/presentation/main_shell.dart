@@ -420,7 +420,7 @@ class _FaktNavBar extends StatelessWidget {
           // ── Sliding indicator (spring) ──────────────────────────────
           // Couleur verte dédiée pour l'onglet Budget (index 1).
           // Opacité renforcée pour assurer le contraste avec le label texte.
-          final budgetGreen = const Color(0xFF50B080);
+          final budgetGreen = AppColors.emerald;
           final indicatorColor = currentIndex == 1
               ? budgetGreen.withValues(alpha: dark ? .32 : .22)
               : cs.primary.withValues(alpha: dark ? .24 : .18);
@@ -461,7 +461,7 @@ class _FaktNavBar extends StatelessWidget {
                         outlinedIcon: _items[i].$1,
                         filledIcon: _items[i].$2,
                         label: _items[i].$3,
-                        activeColor: i == 1 ? const Color(0xFF50B080) : cs.primary,
+                        activeColor: i == 1 ? AppColors.emerald : cs.primary,
                         inactiveColor: cs.onSurfaceVariant,
                         itemDuration: itemDuration,
                         animate: animate,

@@ -46,61 +46,63 @@ class BillCategoryStyle {
     child: child,
   );
 
+  // Palette blanc/vert uniquement — nuances de vert pour différencier les catégories
+  // sans introduire de couleurs étrangères au thème.
   static const _byKey = <String, BillCategoryStyle>{
     'electricite': BillCategoryStyle(
       'Électricité',
       Icons.bolt_rounded,
-      Color(0xFFFBBF24),
+      Color(0xFF10B981), // emerald
     ),
     'gaz': BillCategoryStyle(
       'Gaz',
       Icons.local_fire_department_rounded,
-      Color(0xFFFB923C),
+      Color(0xFF059669), // emeraldDeep
     ),
     'energie_duale': BillCategoryStyle(
       'Énergie',
       Icons.energy_savings_leaf_rounded,
-      Color(0xFF4ADE80),
+      Color(0xFF34D399), // emerald light
     ),
     'telecom_mobile': BillCategoryStyle(
       'Mobile',
       Icons.smartphone_rounded,
-      Color(0xFF60A5FA),
+      Color(0xFF6EE7B7), // emeraldMuted
     ),
     'telecom_internet': BillCategoryStyle(
       'Internet',
       Icons.wifi_rounded,
-      Color(0xFF38BDF8),
+      Color(0xFFA7F3D0), // emerald-200
     ),
     'assurance_auto': BillCategoryStyle(
       'Assurance auto',
       Icons.directions_car_rounded,
-      Color(0xFFA78BFA),
+      Color(0xFF047857), // emerald-700
     ),
     'assurance_habitation': BillCategoryStyle(
       'Assurance habitation',
       Icons.home_rounded,
-      Color(0xFF34D399),
+      Color(0xFF10B981), // emerald
     ),
     'assurance_sante': BillCategoryStyle(
       'Mutuelle',
       Icons.favorite_rounded,
-      Color(0xFFEC4899),
+      Color(0xFF059669), // emeraldDeep
     ),
     'banque': BillCategoryStyle(
       'Banque',
       Icons.account_balance_rounded,
-      Color(0xFFF472B6),
+      Color(0xFF34D399), // emerald light
     ),
     'eau': BillCategoryStyle(
       'Eau',
       Icons.water_drop_rounded,
-      Color(0xFF22D3EE),
+      Color(0xFF6EE7B7), // emeraldMuted
     ),
     'autre': BillCategoryStyle(
       'Autre',
       Icons.receipt_long_rounded,
-      Color(0xFF8C8172),
+      Color(0xFF9CA3AF), // gris neutre (pas de couleur)
     ),
   };
 

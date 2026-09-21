@@ -301,7 +301,7 @@ class _MoneyField extends StatelessWidget {
                 ? const Icon(
                     Icons.error_outline_rounded,
                     size: 18,
-                    color: Color(0xFFEF4444),
+                    color: t.danger,
                   )
                 : null,
             filled: true,
@@ -313,13 +313,13 @@ class _MoneyField extends StatelessWidget {
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(
-                color: error != null ? const Color(0xFFEF4444) : t.border,
+                color: error != null ? t.danger : t.border,
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(
-                color: error != null ? const Color(0xFFEF4444) : t.border,
+                color: error != null ? t.danger : t.border,
               ),
             ),
             focusedBorder: OutlineInputBorder(
@@ -336,7 +336,7 @@ class _MoneyField extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             error!,
-            style: const TextStyle(color: Color(0xFFEF4444), fontSize: 14),
+            style: const TextStyle(color: t.danger, fontSize: 14),
           ),
         ],
       ],
