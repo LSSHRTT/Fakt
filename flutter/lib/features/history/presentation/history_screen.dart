@@ -224,20 +224,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _buildList(NumberFormat euroFormat) {
-    return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        // Header aligné sur le pattern Budget (référence) :
-        // padding horizontal dynamique + safe area top + 10.
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(
-            MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
-            MediaQuery.paddingOf(context).top + 10,
-            MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
-            0,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: _HeaderBlock(
+  return LayoutBuilder(
+  builder: (context, constraints) {
+  final horizontal = constraints.maxWidth < 390 ? AppSpace.md : AppSpace.lg;
+  return CustomScrollView(
+  physics: const AlwaysScrollableScrollPhysics(),
+  slivers: [
+  // Header aligné sur le pattern Budget (référence) :
+  // padding horizontal dynamique + safe area top + 10.
+  SliverPadding(
+  padding: EdgeInsets.fromLTRB(
+  horizontal,
+  MediaQuery.paddingOf(context).top + 10,
+  horizontal,
+  0,
+  ),
+  sliver: SliverToBoxAdapter(
+  child: _HeaderBlock(
               sort: _sort,
               onSortChanged: (s) => setState(() => _sort = s),
             ),

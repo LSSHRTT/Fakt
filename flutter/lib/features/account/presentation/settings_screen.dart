@@ -266,30 +266,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
 
     if (widget.embedded) {
-      // Structure alignée sur l'onglet Factures (référence) :
-      // CustomScrollView + slivers, header inline dans le scroll (pas d'overlay).
-      return Scaffold(
-        backgroundColor: theme.surface,
-        body: SafeArea(
-          bottom: false,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
-                  MediaQuery.paddingOf(context).top + 10,
-                  MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  // Notifications gérées nativement par iOS : pas de bouton in-app.
-                  child: const FaktBrandHeader(status: 'PROFIL'),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-                sliver: SliverList(
+    // Structure alignée sur l'onglet Budget (référence) :
+    // LayoutBuilder + CustomScrollView + slivers, header inline.
+    return Scaffold(
+    backgroundColor: theme.surface,
+    body: SafeArea(
+    bottom: false,
+    child: LayoutBuilder(
+    builder: (context, constraints) {
+    final horizontal = constraints.maxWidth < 390
+    ? AppSpace.md
+    : AppSpace.lg;
+    return CustomScrollView(
+    physics: const AlwaysScrollableScrollPhysics(),
+    slivers: [
+    SliverPadding(
+    padding: EdgeInsets.fromLTRB(
+    horizontal,
+    MediaQuery.paddingOf(context).top + 10,
+    horizontal,
+    0,
+    ),
+    sliver: SliverToBoxAdapter(
+    // Notifications gérées nativement par iOS : pas de bouton in-app.
+    child: const FaktBrandHeader(status: 'PROFIL'),
+    ),
+    ),
+    SliverPadding(
+    padding: EdgeInsets.fromLTRB(
+    horizontal,
+    AppSpace.sm,
+    horizontal,
+    120,
+    ),
+    sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     ...sections,
                     const SizedBox(height: 24),

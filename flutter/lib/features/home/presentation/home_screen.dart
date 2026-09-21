@@ -91,33 +91,38 @@ class HomeScreen extends StatelessWidget {
       onRefresh: onRefresh ?? () async {},
       color: theme.primary,
       backgroundColor: theme.surface,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          // ── Header inline (premier sliver) ──────────────────────────
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              embedded && MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
-              embedded ? MediaQuery.paddingOf(context).top + 10 : AppSpace.md,
-              embedded && MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
-              0,
-            ),
-            sliver: SliverToBoxAdapter(
-              child: _InlineHeader(isPremium: isPremium),
-            ),
-          ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final horizontal = constraints.maxWidth < 390
+              ? AppSpace.md
+              : AppSpace.lg;
+          return CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // ── Header inline (premier sliver) ──────────────────────────
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontal,
+                  embedded ? MediaQuery.paddingOf(context).top + 10 : AppSpace.md,
+                  horizontal,
+                  0,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: _InlineHeader(isPremium: isPremium),
+                ),
+              ),
 
-          // ── Contenu principal ───────────────────────────────────────
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpace.lg,
-              AppSpace.md,
-              AppSpace.lg,
-              embedded ? 120 : AppSpace.xxl,
-            ),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate(
-                staggered([
+              // ── Contenu principal ───────────────────────────────────────
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontal,
+                  AppSpace.md,
+                  horizontal,
+                  embedded ? 120 : AppSpace.xxl,
+                ),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate(
+                    staggered([
                   // ── KPI hero ─────────────────────────────────────────
                   if (loading)
                     loadFailed
