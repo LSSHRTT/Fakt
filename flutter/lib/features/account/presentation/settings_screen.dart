@@ -277,9 +277,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             slivers: [
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
-                  AppSpace.lg,
+                  MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
                   MediaQuery.paddingOf(context).top + 10,
-                  AppSpace.lg,
+                  MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
                   0,
                 ),
                 sliver: SliverToBoxAdapter(

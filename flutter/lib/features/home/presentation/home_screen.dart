@@ -97,9 +97,9 @@ class HomeScreen extends StatelessWidget {
           // ── Header inline (premier sliver) ──────────────────────────
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
-              AppSpace.lg,
+              embedded && MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
               embedded ? MediaQuery.paddingOf(context).top + 10 : AppSpace.md,
-              AppSpace.lg,
+              embedded && MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
               0,
             ),
             sliver: SliverToBoxAdapter(

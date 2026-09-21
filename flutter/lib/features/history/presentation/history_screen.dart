@@ -227,9 +227,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        // Notifications gérées nativement par iOS : plus de bouton in-app.
+        // Header aligné sur le pattern Budget (référence) :
+        // padding horizontal dynamique + safe area top + 10.
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+          padding: EdgeInsets.fromLTRB(
+            MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
+            MediaQuery.paddingOf(context).top + 10,
+            MediaQuery.sizeOf(context).width < 380 ? AppSpace.md : AppSpace.lg,
+            0,
+          ),
           sliver: SliverToBoxAdapter(
             child: _HeaderBlock(
               sort: _sort,
