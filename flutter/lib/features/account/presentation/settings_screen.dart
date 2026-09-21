@@ -269,7 +269,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // Structure alignée sur l'onglet Factures (référence) :
       // CustomScrollView + slivers, header inline dans le scroll (pas d'overlay).
       return Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: theme.surface,
         body: SafeArea(
           bottom: false,
           child: CustomScrollView(
