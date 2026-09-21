@@ -179,9 +179,9 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      );
-    },
+        );
+      },
+    ),
   );
 }
 
