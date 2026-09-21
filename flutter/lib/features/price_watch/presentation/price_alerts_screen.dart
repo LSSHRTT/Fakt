@@ -220,13 +220,8 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                             0,
                           ),
                           sliver: SliverToBoxAdapter(
-                            child: FaktBrandHeader(
-                              status: 'BUDGET',
-                              onAction: () => context.push('/notifications'),
-                              actionIcon: Icons.notifications_none_rounded,
-                              actionTooltip: 'Notifications',
-                              badge: widget.alertCount,
-                            ),
+                            // Notifications gérées nativement par iOS : pas de bouton in-app.
+                            child: const FaktBrandHeader(status: 'BUDGET'),
                           ),
                         ),
                         SliverPadding(

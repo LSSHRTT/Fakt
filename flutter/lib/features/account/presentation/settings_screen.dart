@@ -283,12 +283,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   0,
                 ),
                 sliver: SliverToBoxAdapter(
-                  child: FaktBrandHeader(
-                    status: 'PROFIL',
-                    onAction: widget.onNotificationsAction ?? widget.onNotifications,
-                    actionIcon: Icons.notifications_none_rounded,
-                    actionTooltip: 'Notifications',
-                  ),
+                  // Notifications gérées nativement par iOS : pas de bouton in-app.
+                  child: const FaktBrandHeader(status: 'PROFIL'),
                 ),
               ),
               SliverPadding(

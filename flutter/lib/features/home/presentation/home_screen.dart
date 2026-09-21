@@ -103,11 +103,7 @@ class HomeScreen extends StatelessWidget {
               0,
             ),
             sliver: SliverToBoxAdapter(
-              child: _InlineHeader(
-                onAlerts: onAlerts,
-                alertCount: alertCount,
-                isPremium: isPremium,
-              ),
+              child: _InlineHeader(isPremium: isPremium),
             ),
           ),
 
@@ -218,14 +214,10 @@ BillCategoryStyle _spendingStyle(String key) =>
 /// Header inline (dans le flux de scroll) — aligné sur le pattern Factures.
 /// Plus de BackdropFilter ni d'overlay : le header fait partie du sliver
 /// et défile avec le contenu, jamais hors champ.
+/// Header inline — logo + wordmark + badge premium uniquement.
+/// Notifications gérées nativement par iOS : pas de bouton in-app.
 class _InlineHeader extends StatelessWidget {
-  const _InlineHeader({
-    required this.onAlerts,
-    required this.alertCount,
-    required this.isPremium,
-  });
-  final VoidCallback? onAlerts;
-  final int alertCount;
+  const _InlineHeader({required this.isPremium});
   final bool isPremium;
 
   @override
@@ -242,26 +234,6 @@ class _InlineHeader extends StatelessWidget {
             const SizedBox(width: AppSpace.sm),
             _StatusBadge(label: 'PREMIUM', color: theme.premium),
           ],
-          const Spacer(),
-          IconButton(
-            onPressed: onAlerts,
-            tooltip: 'Alertes',
-            icon: Badge(
-              isLabelVisible: alertCount > 0,
-              label: Text(
-                '$alertCount',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              child: Icon(
-                Icons.notifications_none_rounded,
-                size: 22,
-                color: theme.textSoft,
-              ),
-            ),
-          ),
         ],
       ),
     );

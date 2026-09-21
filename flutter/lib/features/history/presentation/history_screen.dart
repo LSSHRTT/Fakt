@@ -227,23 +227,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
+        // Notifications gérées nativement par iOS : plus de bouton in-app.
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-          sliver: SliverToBoxAdapter(
-            child: Row(
-              children: [
-                const Expanded(child: SizedBox.shrink()),
-                IconButton(
-                  tooltip: 'Notifications',
-                  icon: const Icon(Icons.notifications_none_rounded),
-                  onPressed: () => context.push('/notifications'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           sliver: SliverToBoxAdapter(
             child: _HeaderBlock(
               sort: _sort,
