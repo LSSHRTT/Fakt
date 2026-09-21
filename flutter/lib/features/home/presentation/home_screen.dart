@@ -178,11 +178,12 @@ class HomeScreen extends StatelessWidget {
                 ]),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+      );
+    },
+  );
+}
 
   List<Widget> _spendingRows(List<CategorySpending> spending) {
     final max = spending.fold<double>(

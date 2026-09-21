@@ -262,9 +262,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
         SliverFillRemaining(hasScrollBody: true, child: _buildBody(euroFormat)),
       ],
     );
-  }
+  },
+);
+}
 
-  Widget _buildBody(NumberFormat euroFormat) {
+Widget _buildBody(NumberFormat euroFormat) {
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _billsFuture,
       builder: (context, snap) {
