@@ -810,8 +810,8 @@ class _HeaderBlock extends StatelessWidget {
 
     return FaktScreenHeader(
       eyebrow: 'Factures',
-      title: 'Bordereau des',
-      emphasis: 'factures',
+      title: 'Ton',
+      emphasis: 'historique',
       subtitle: 'Toutes tes factures analysées, classées par mois.',
       trailing: sortMenu,
     );

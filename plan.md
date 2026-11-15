@@ -1431,3 +1431,39 @@ logos des entreprises »*.
   l'ouvre.
 - Aucun changement dans `flutter/` : toujours en v5 « Bordereau », en attente du
   choix Nuit / Brume.
+
+
+## 35. Portage v6.4 dans l'app Flutter — les deux variantes (2026-09-22)
+
+L'aperçu est validé. Décision : **Nuit et Brume cohabitent**, bascule dans
+Réglages → Apparence, **Nuit par défaut**.
+
+- `ThemeController` parle désormais les noms du produit (`nuit` / `brume`, avec
+  compatibilité `dark` / `light` déjà enregistrés), et `ThemeMode.system` reste
+  offert. Le libellé du réglage et de la feuille de choix suivent.
+- `core/theme/*` et `core/widgets/*` étaient déjà passés en v6 (commit 872a2cc) :
+  tokens doux, `FaktTheme.dark` / `.light`, sept teintes, `FaktMoney`,
+  `FaktMoneyHero` (rouleau de chiffres), dock flottant.
+- **Accueil réécrit** (`home_screen.dart`) : en-tête avatar + Bonjour + prénom,
+  chiffre monumental en rouleau, trois repères (`FaktRepTile`), carte de dépenses
+  à marque fournisseur et mesure de teinte, ancre Premium en ambre. Plus de sceau,
+  plus de section numérotée, plus de capitales monospace. Rien d'inventé : aucune
+  tendance ni comparaison marché sans donnée réelle.
+- **Logos fournisseurs** : `logos/*.png` copiés dans `flutter/assets/logos/` et
+  déclarés dans `pubspec.yaml` ; `ProviderLogo` résout la marque par sous-chaîne
+  du nom normalisé (« BNP Paribas » → `bnpparibas`), pose la tuile blanche et une
+  pastille de catégorie, et retombe sur l'icône de catégorie si le fournisseur est
+  inconnu. `bills.provider_id` → `providers.name` est joint côté dépôt
+  (`DashboardRepository._withProviderNames`), et l'agrégation retient le
+  fournisseur le plus fréquent par catégorie (`CategorySpending.providerName`).
+- En-têtes des trois autres onglets alignés sur la voix v6 (« Ton historique »,
+  « Ce que tu peux économiser », « Ton compte »).
+- Tests : `home_screen_test` réécrit (chiffre monumental, repères, marque
+  fournisseur, états vide/erreur, libellé VoiceOver), `fakt_nav_bar_test` vise la
+  pastille (plus de libellé « Scanner une facture » dans le dock),
+  `settings_screen_test` cherche « Passer à Premium », `spending_summary_test`
+  couvre le fournisseur retenu.
+- Réserve : les écrans Budget / Factures gardent leur structure interne ; ils
+  héritent des surfaces, des montants composés et du thème, mais leur mise en page
+  n'a pas été redessinée dans cette passe. Logos à remplacer par les SVG officiels
+  avant publication (cf. §34).

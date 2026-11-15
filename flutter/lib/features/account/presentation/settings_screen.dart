@@ -294,9 +294,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     sliver: SliverToBoxAdapter(
                       // Notifications gérées nativement par iOS : pas de bouton in-app.
                       child: const FaktScreenHeader(
-                        eyebrow: 'Compte',
-                        title: 'Compte &',
-                        emphasis: 'conditions',
+                        eyebrow: 'Réglages',
+                        title: 'Ton',
+                        emphasis: 'compte',
                         subtitle: 'Abonnement, données et préférences.',
                       ),
                     ),
@@ -356,13 +356,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const ListTile(
-                title: Text('Choisir l’apparence'),
-                subtitle: Text('Le changement est appliqué immédiatement.'),
+                title: Text('Apparence'),
+                subtitle: Text(
+                  'Nuit : fond encre, surfaces en verre. '
+                  'Brume : fond papier, surfaces pleines. '
+                  'Le changement est appliqué immédiatement.',
+                ),
               ),
               for (final mode in ThemeMode.values)
                 RadioListTile<ThemeMode>(
                   value: mode,
                   title: Text(_themeLabel(mode)),
+                  subtitle: Text(_themeHint(mode)),
                 ),
               const SizedBox(height: 8),
             ],
@@ -376,10 +381,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// Les deux directions de la v6, sous leurs noms de produit (cf. docs/13).
   static String _themeLabel(ThemeMode mode) => switch (mode) {
-    ThemeMode.light => 'Clair',
-    ThemeMode.dark => 'Sombre',
+    ThemeMode.light => 'Brume',
+    ThemeMode.dark => 'Nuit',
     ThemeMode.system => 'Système',
+  };
+
+  static String _themeHint(ThemeMode mode) => switch (mode) {
+    ThemeMode.light => 'Fond papier, lumière du jour',
+    ThemeMode.dark => 'Fond encre, nappes colorées',
+    ThemeMode.system => 'Suit le réglage de l’appareil',
   };
 }
 

@@ -53,9 +53,11 @@ class DashboardRepository {
       final billRows = await supabase
           .from('bills')
           .select(
-            'category, total_amount_incl_tax, subscription_monthly, period_start, period_end',
+            'category, total_amount_incl_tax, subscription_monthly, '
+            'period_start, period_end, provider_id',
           );
       bills = List<Map<String, dynamic>>.from(billRows as List);
+      bills = await _withProviderNames(bills);
       spending = buildSpendingSummary(bills);
     } catch (_) {
       billsOk = false;
@@ -87,5 +89,42 @@ class DashboardRepository {
       firstName: firstName,
       partial: !(savingsOk && billsOk),
     );
+  }
+
+  /// Coller le **nom** du fournisseur sur chaque facture, depuis son `id`.
+  ///
+  /// Sert uniquement à l'affichage (logo de la marque sur l'accueil) : si la
+  /// lecture de `providers` échoue, les lignes gardent leur icône de catégorie
+  /// et rien d'autre ne casse.
+  Future<List<Map<String, dynamic>>> _withProviderNames(
+    List<Map<String, dynamic>> bills,
+  ) async {
+    final ids = <String>{
+      for (final b in bills)
+        if (b['provider_id'] != null) '${b['provider_id']}',
+    };
+    if (ids.isEmpty) return bills;
+
+    final names = <String, String>{};
+    try {
+      final rows = await supabase
+          .from('providers')
+          .select('id, name')
+          .inFilter('id', ids.toList());
+      for (final row in (rows as List)) {
+        final id = row['id'];
+        final name = row['name'];
+        if (id != null && name is String && name.trim().isNotEmpty) {
+          names['$id'] = name.trim();
+        }
+      }
+    } catch (_) {
+      return bills;
+    }
+
+    return [
+      for (final b in bills)
+        {...b, 'provider_name': names['${b['provider_id']}']},
+    ];
   }
 }

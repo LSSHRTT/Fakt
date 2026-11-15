@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
+
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/core/widgets/fakt_ui.dart';
-import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/widgets/pressable.dart';
+import 'package:fakt/core/widgets/provider_logo.dart';
 import 'package:fakt/core/widgets/skeleton.dart';
 import 'package:fakt/features/home/data/dashboard_repository.dart';
 import 'package:fakt/features/home/domain/spending_summary.dart';
 
-/// Accueil Fakt — « Bordereau ».
+/// Accueil Fakt — direction v6 « Nuit / Brume ».
 ///
-/// La page se lit comme un relevé : en-tête de document, sections numérotées,
-/// chiffre imprimé à l'encre avec sceau, lignes à conducteurs pointillés,
-/// total annuel au filet. Aucune carte flottante, aucune ombre douce.
+/// La page raconte une seule chose, dans cet ordre : **combien tu as économisé**
+/// (rouleau de chiffres, seul élément monumental de l'écran), ce que tu as
+/// scanné (trois repères), où part ton argent (lignes de dépense à marque
+/// fournisseur et mesure de teinte), puis l'ancre Premium.
 ///
-/// L'action de scan n'est pas ici : elle vit dans le bandeau du pied de page
-/// (`FaktNavBar`), à sa place définitive et toujours atteignable.
+/// Trois règles tenues ici :
+/// - **rien n'est inventé** : chaque montant vient de `savings_actions` ou des
+///   factures ; pas de tendance ni de « vs marché » sans donnée réelle ;
+/// - **une teinte = une famille** : la couleur d'une ligne est celle de sa
+///   catégorie, jamais décorative ;
+/// - le scan ne vit pas ici : il est dans la pastille du dock (`FaktNavBar`).
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
@@ -58,249 +64,329 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     final data = summary;
-    final savings = (data?.totalSavings ?? 0).round();
+    final savings = (data?.totalSavings ?? 0).toDouble();
     final failed = data == null && loadFailed;
 
     return Scaffold(
       backgroundColor: theme.canvas,
-      body: RefreshIndicator(
-        onRefresh: onRefresh ?? () async {},
-        color: theme.primary,
-        backgroundColor: theme.surface,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final horizontal = constraints.maxWidth < 390
-                ? AppSpace.md
-                : AppSpace.lg;
-            final topInset = MediaQuery.paddingOf(context).top + 14;
+      body: FaktBackground(
+        child: RefreshIndicator(
+          onRefresh: onRefresh ?? () async {},
+          color: theme.primary,
+          backgroundColor: theme.surface,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final horizontal = constraints.maxWidth < 390
+                  ? AppSpace.md
+                  : AppSpace.lg;
+              final topInset = MediaQuery.paddingOf(context).top + 12;
 
-            return CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontal,
-                    topInset,
-                    horizontal,
-                    0,
+              return CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontal,
+                      topInset,
+                      horizontal,
+                      0,
+                    ),
+                    sliver: SliverToBoxAdapter(child: _header(context, data)),
                   ),
-                  sliver: SliverToBoxAdapter(
-                    child: FaktScreenHeader(
-                      title: 'Relevé de tes',
-                      emphasis: 'économies',
-                      eyebrow: 'Ton bordereau',
-                      subtitle: _subtitle(data),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (savings > 0 && onShare != null)
-                            IconButton(
-                              onPressed: onShare,
-                              tooltip: 'Partager mes économies',
-                              icon: Icon(
-                                Icons.ios_share_rounded,
-                                size: 20,
-                                color: theme.textSoft,
-                              ),
-                            ),
-                          IconButton(
-                            onPressed: onAlerts,
-                            tooltip: 'Alertes',
-                            icon: Badge(
-                              isLabelVisible: alertCount > 0,
-                              backgroundColor: theme.danger,
-                              textColor: AppColors.white,
-                              label: Text(
-                                '$alertCount',
-                                style: const TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              child: Icon(
-                                Icons.notifications_none_rounded,
-                                size: 21,
-                                color: theme.textSoft,
-                              ),
-                            ),
-                          ),
-                        ],
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontal,
+                      AppSpace.lg,
+                      horizontal,
+                      embedded ? 164 : AppSpace.xxl,
+                    ),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate(
+                        _content(context, data, failed, savings),
                       ),
                     ),
                   ),
-                ),
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontal,
-                    AppSpace.lg,
-                    horizontal,
-                    embedded ? 132 : AppSpace.xxl,
-                  ),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      if (data == null)
-                        failed
-                            ? _ErrorBlock(
-                                onRetry: onRefresh,
-                                detail: loadError,
-                              )
-                            : const _SkeletonBlock()
-                      else ...[
-                        FaktSectionHeader(
-                          index: '01',
-                          title: 'Total des économies',
-                          trailing: Text(
-                            '12 mois',
-                            style: context.mono(
-                              size: 9,
-                              caps: true,
-                              color: theme.muted,
-                            ),
-                          ),
-                        ),
-                        _Figure(
-                          savings: savings,
-                          partial: data.partial,
-                        ),
-                        const SizedBox(height: AppSpace.xs),
-                        _Reps(
-                          bills: data.billCount,
-                          streak: streak,
-                          scansLeft: scansLeft,
-                          isPremium: isPremium,
-                        ),
-                        const SizedBox(height: AppSpace.xl),
-                        FaktSectionHeader(
-                          index: '02',
-                          title: 'Dépenses annualisées',
-                          trailing: data.spending.byCategory.isEmpty
-                              ? null
-                              : FaktCountUpText(
-                                  value: data.spending.totalAnnualized,
-                                  suffix: ' €',
-                                  style: context.mono(
-                                    size: 12,
-                                    weight: FontWeight.w700,
-                                  ),
-                                ),
-                        ),
-                        const SizedBox(height: AppSpace.xs),
-                        if (data.spending.byCategory.isEmpty)
-                          _SpendingEmpty(onScan: onScan)
-                        else ...[
-                          ..._spendingRows(context, data.spending.byCategory),
-                          _TotalLine(
-                            total: data.spending.totalAnnualized,
-                            count: data.spending.byCategory.length,
-                          ),
-                        ],
-                        if (!isPremium) ...[
-                          const SizedBox(height: AppSpace.xl),
-                          FaktSectionHeader(
-                            index: '03',
-                            title: 'Surveillance',
-                            trailing: Text(
-                              'Premium',
-                              style: context.mono(
-                                size: 9,
-                                caps: true,
-                                color: theme.premium,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpace.sm),
-                          _PremiumBlock(onTap: onGoPremium),
-                        ],
-                        if (onStockScan != null) ...[
-                          const SizedBox(height: AppSpace.md),
-                          Pressable(
-                            onTap: onStockScan,
-                            borderRadius: BorderRadius.circular(AppRadius.xs),
-                            semanticLabel: 'Scanner un produit',
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    'SCANNER UN PRODUIT (STOCK)',
-                                    style: context.mono(
-                                      size: 9.5,
-                                      weight: FontWeight.w700,
-                                      caps: true,
-                                      color: theme.textSoft,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 14,
-                                    color: theme.textSoft,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: AppSpace.xl),
-                        _FootNote(appVersion: appVersion),
-                      ],
-                    ]),
-                  ),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 
-  String _subtitle(DashboardSummary? data) {
+  // -------------------------------------------------------------------------
+  // En-tête
+  // -------------------------------------------------------------------------
+
+  Widget _header(BuildContext context, DashboardSummary? data) {
+    final theme = context.faktTheme;
     final name = (data?.firstName ?? '').trim();
     final bills = data?.billCount ?? 0;
-    final head = name.isEmpty ? 'Ton compte' : name;
-    return '$head · $bills facture${bills > 1 ? 's' : ''}';
+
+    return FaktScreenHeader(
+      eyebrow: 'Bonjour',
+      title: name.isEmpty ? 'Ton compte' : name,
+      subtitle: bills == 0
+          ? 'Aucune facture pour le moment'
+          : '$bills facture${bills > 1 ? 's' : ''} analysée${bills > 1 ? 's' : ''}',
+      leading: _Avatar(initial: name.isEmpty ? '€' : name.substring(0, 1)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if ((data?.totalSavings ?? 0) > 0 && onShare != null)
+            IconButton(
+              onPressed: onShare,
+              tooltip: 'Partager mes économies',
+              icon: Icon(
+                Icons.ios_share_rounded,
+                size: 20,
+                color: theme.textSoft,
+              ),
+            ),
+          IconButton(
+            onPressed: onAlerts,
+            tooltip: 'Alertes',
+            icon: Badge(
+              isLabelVisible: alertCount > 0,
+              backgroundColor: theme.danger,
+              textColor: AppColors.white,
+              label: Text(
+                '$alertCount',
+                style: const TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              child: Icon(
+                Icons.notifications_none_rounded,
+                size: 21,
+                color: theme.textSoft,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-  List<Widget> _spendingRows(BuildContext context, List<CategorySpending> list) {
+  // -------------------------------------------------------------------------
+  // Contenu
+  // -------------------------------------------------------------------------
+
+  List<Widget> _content(
+    BuildContext context,
+    DashboardSummary? data,
+    bool failed,
+    double savings,
+  ) {
+    final theme = context.faktTheme;
+
+    if (data == null) {
+      return [
+        const SizedBox(height: AppSpace.lg),
+        if (failed)
+          _ErrorBlock(onRetry: onRefresh, detail: loadError)
+        else
+          const _SkeletonBlock(),
+      ];
+    }
+
+    final spending = data.spending;
+    final emptySpending = spending.byCategory.isEmpty;
+
+    return [
+      _Hero(
+        savings: savings,
+        bills: data.billCount,
+        streak: streak,
+        partial: data.partial,
+      ),
+      const SizedBox(height: AppSpace.lg),
+      Row(
+        children: [
+          Expanded(
+            child: FaktRepTile(
+              value: '${data.billCount}',
+              label: 'factures analysées',
+            ),
+          ),
+          const SizedBox(width: AppSpace.xs),
+          Expanded(
+            child: FaktRepTile(
+              value: streak > 0 ? '$streak j' : '—',
+              label: 'série',
+              tone: streak > 0 ? theme.amber : null,
+            ),
+          ),
+          const SizedBox(width: AppSpace.xs),
+          Expanded(
+            child: FaktRepTile(
+              value: isPremium ? '∞' : (scansLeft < 0 ? '—' : '$scansLeft'),
+              label: 'scans restants',
+              tone: !isPremium && scansLeft == 0 ? theme.coral : null,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpace.lg),
+      FaktCard(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.md,
+          AppSpace.md,
+          AppSpace.md,
+          AppSpace.xs,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FaktSectionHeader(
+              title: 'Tes dépenses',
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FaktMoney(spending.totalAnnualized, size: 15, cents: false),
+                  const SizedBox(width: 4),
+                  Text(
+                    '/ an',
+                    style: context.mono(size: 11.5, color: theme.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpace.xs),
+            if (emptySpending)
+              _EmptySpending(onScan: onScan)
+            else ...[
+              ..._spendingRows(context, spending.byCategory),
+              _TotalLine(total: spending.totalAnnualized),
+            ],
+          ],
+        ),
+      ),
+      if (!isPremium) ...[
+        const SizedBox(height: AppSpace.lg),
+        _PremiumAnchor(onTap: onGoPremium),
+      ],
+      if (onStockScan != null) ...[
+        const SizedBox(height: AppSpace.sm),
+        Pressable(
+          onTap: onStockScan,
+          borderRadius: BorderRadius.circular(AppRadius.xs),
+          semanticLabel: 'Scanner un produit du stock',
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.qr_code_scanner_rounded,
+                  size: 16,
+                  color: theme.muted,
+                ),
+                const SizedBox(width: 9),
+                Text(
+                  'Scanner un produit du stock',
+                  style: context.mono(size: 12.5, color: theme.textSoft),
+                ),
+                const Spacer(),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 14,
+                  color: theme.textSoft,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+      const SizedBox(height: AppSpace.xxl),
+      _FootNote(appVersion: appVersion),
+    ];
+  }
+
+  List<Widget> _spendingRows(
+    BuildContext context,
+    List<CategorySpending> list,
+  ) {
+    final theme = context.faktTheme;
     final max = list.fold<double>(
       0,
       (a, b) => a > b.annualizedEstimate ? a : b.annualizedEstimate,
     );
+
     return list.take(5).map((e) {
+      final style = BillCategoryStyle.fromKey(e.category);
+      final hue = style.hueColor(theme);
       final ratio = max > 0
-          ? (e.annualizedEstimate / max).clamp(0.04, 1.0).toDouble()
-          : 0.04;
+          ? (e.annualizedEstimate / max).clamp(0.06, 1.0).toDouble()
+          : 0.06;
+      final parts = e.count > 1 ? 'factures' : 'facture';
+
       return FaktLine(
-        label: _label(e.category),
-        value: e.annualizedEstimate >= 1000
-            ? (e.annualizedEstimate / 1000).toStringAsFixed(1).replaceAll('.', ',')
-            : e.annualizedEstimate.toStringAsFixed(0),
-        unit: e.annualizedEstimate >= 1000 ? 'k€' : '€',
-        note: '${e.count} pièce${e.count > 1 ? 's' : ''} · annualisé',
-        detail: _Measure(ratio: ratio),
+        leading: ProviderLogo(
+          providerName: e.providerName,
+          size: 38,
+          categoryIcon: style.icon,
+          categoryHue: hue,
+        ),
+        label: style.label,
+        note: e.providerName == null
+            ? '${e.count} $parts · annualisé'
+            : '${e.providerName} · ${e.count} $parts',
+        amount: e.annualizedEstimate,
+        cents: false,
+        detail: _Measure(ratio: ratio, color: hue),
       );
     }).toList();
   }
-
-  String _label(String key) => BillCategoryStyle.fromKey(switch (key) {
-    'energie_electricite' => 'electricite',
-    'energie_gaz' => 'gaz',
-    _ => key,
-  }).label;
 }
 
 // ---------------------------------------------------------------------------
-// En-tête, chiffre, repères
+// Pièces de l'Accueil
 // ---------------------------------------------------------------------------
 
-class _Figure extends StatelessWidget {
-  const _Figure({
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.initial});
+
+  final String initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: theme.primary.withValues(alpha: theme.isDark ? .16 : .12),
+        border: Border.all(color: theme.primary.withValues(alpha: .28)),
+      ),
+      child: Text(
+        initial.toUpperCase(),
+        style: context.mono(
+          size: 14,
+          weight: FontWeight.w800,
+          color: theme.primary,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
+/// Le chiffre monumental et ce qui le qualifie — rien de plus.
+class _Hero extends StatelessWidget {
+  const _Hero({
     required this.savings,
+    required this.bills,
+    required this.streak,
     required this.partial,
   });
 
-  final int savings;
+  final double savings;
+  final int bills;
+  final int streak;
   final bool partial;
 
   @override
@@ -308,166 +394,55 @@ class _Figure extends StatelessWidget {
     final theme = context.faktTheme;
     final perMonth = savings > 0 ? (savings / 12).round() : 0;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 18),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FaktHeroNumber.count(countTo: savings, size: 76),
-                const SizedBox(height: 14),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: savings > 0
-                            ? 'soit ${FaktCountUpText.formatNumber(perMonth)} € / mois'
-                            : 'aucune économie enregistrée',
-                        style: context.mono(
-                          size: 9.5,
-                          weight: FontWeight.w700,
-                          caps: true,
-                          color: theme.primary,
-                        ),
-                      ),
-                      TextSpan(
-                        text: savings > 0
-                            ? '  ·  constaté sur tes factures'
-                            : '  ·  scanne ta première facture',
-                        style: context.mono(
-                          size: 9.5,
-                          caps: true,
-                          color: theme.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (partial) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'CHIFFRES PARTIELS — CERTAINES SOURCES N’ONT PAS RÉPONDU',
-                    style: context.mono(
-                      size: 9,
-                      weight: FontWeight.w700,
-                      caps: true,
-                      color: theme.warning,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (savings > 0) const FaktStamp(size: 66),
-        ],
-      ),
-    );
-  }
-}
-
-class _Reps extends StatelessWidget {
-  const _Reps({
-    required this.bills,
-    required this.streak,
-    required this.scansLeft,
-    required this.isPremium,
-  });
-
-  final int bills;
-  final int streak;
-  final int scansLeft;
-  final bool isPremium;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    final scans = isPremium ? '∞' : (scansLeft < 0 ? '—' : '$scansLeft');
-
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: theme.border),
-          bottom: BorderSide(color: theme.border),
-        ),
-      ),
-      child: Row(
-        children: [
-          _Rep(value: '$bills', label: 'factures analysées'),
-          _RepDivider(),
-          _Rep(value: streak > 0 ? '$streak j' : '—', label: 'série'),
-          _RepDivider(),
-          _Rep(value: scans, label: 'scans restants', last: true),
-        ],
-      ),
-    );
-  }
-}
-
-class _Rep extends StatelessWidget {
-  const _Rep({required this.value, required this.label, this.last = false});
-
-  final String value;
-  final String label;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          last ? 12 : 0,
-          11,
-          0,
-          11,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
+            Icon(Icons.savings_outlined, size: 14, color: theme.primary),
+            const SizedBox(width: 6),
             Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.mono(size: 16, weight: FontWeight.w500),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              label.toUpperCase(),
-              maxLines: 2,
-              style: context.mono(
-                size: 8.5,
-                caps: true,
-                color: theme.muted,
-                height: 1.25,
-              ),
+              'Économies réalisées',
+              style: context.mono(size: 12.5, color: theme.muted),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 8),
+        FaktMoneyHero(amount: savings, size: 86),
+        const SizedBox(height: AppSpace.sm),
+        Wrap(
+          spacing: AppSpace.xs,
+          runSpacing: AppSpace.xs,
+          children: [
+            if (savings > 0)
+              FaktChip(
+                label: 'soit ${FaktMoney.group(perMonth)} € par mois',
+                tone: FaktChipTone.trend,
+                icon: Icons.arrow_upward_rounded,
+              ),
+            if (bills > 0)
+              FaktChip(
+                label:
+                    '$bills facture${bills > 1 ? 's' : ''} suivie${bills > 1 ? 's' : ''}',
+                dot: theme.teal,
+              ),
+            if (streak > 0)
+              FaktChip(label: '$streak jours de suite', dot: theme.amber),
+            if (partial)
+              FaktChip(label: 'chiffres partiels', dot: theme.coral),
+          ],
+        ),
+      ],
     );
   }
 }
 
-class _RepDivider extends StatelessWidget {
-  const _RepDivider();
-
-  @override
-  Widget build(BuildContext context) =>
-      Container(width: 1, height: 34, color: context.faktTheme.border);
-}
-
-// ---------------------------------------------------------------------------
-// Mesure, total
-// ---------------------------------------------------------------------------
-
-/// Mesure imprimée : un segment vert sur une règle, pas une barre arrondie.
+/// Mesure d'une ligne de dépense : une barre arrondie, dégradée dans sa teinte.
 class _Measure extends StatelessWidget {
-  const _Measure({required this.ratio});
+  const _Measure({required this.ratio, required this.color});
 
   final double ratio;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -475,30 +450,47 @@ class _Measure extends StatelessWidget {
     final reduce = context.faktReduceMotion;
 
     return Padding(
-      padding: const EdgeInsets.only(top: 3, bottom: 9),
-      child: SizedBox(
-        height: 3,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween<double>(begin: 0, end: ratio),
-          duration: reduce ? Duration.zero : AppMotion.entrance,
-          curve: AppMotion.enter,
-          builder: (context, v, _) {
-            final filled = (v.clamp(0.0, 1.0) * 100).round();
-            return Row(
-              children: [
-                if (filled > 0)
-                  Expanded(
-                    flex: filled,
-                    child: ColoredBox(color: theme.primary),
-                  ),
-                if (filled < 100)
-                  Expanded(
-                    flex: 100 - filled,
-                    child: ColoredBox(color: theme.border),
-                  ),
-              ],
-            );
-          },
+      padding: const EdgeInsets.only(bottom: 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(9),
+        child: SizedBox(
+          height: 5,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: ratio),
+            duration: reduce ? Duration.zero : AppMotion.entrance,
+            curve: AppMotion.enter,
+            builder: (context, v, _) {
+              final filled = (v.clamp(0.0, 1.0) * 100).round();
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (filled > 0)
+                    Expanded(
+                      flex: filled,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              color,
+                              Color.lerp(color, AppColors.black, .22)!,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (filled < 100)
+                    Expanded(
+                      flex: 100 - filled,
+                      child: ColoredBox(
+                        color: theme.isDark
+                            ? Colors.white.withValues(alpha: .07)
+                            : theme.border.withValues(alpha: .7),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -506,44 +498,34 @@ class _Measure extends StatelessWidget {
 }
 
 class _TotalLine extends StatelessWidget {
-  const _TotalLine({required this.total, required this.count});
+  const _TotalLine({required this.total});
 
   final double total;
-  final int count;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
+    return Container(
+      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: theme.border)),
+      ),
       child: Row(
         children: [
           Text(
-            'TOTAL ANNUEL · $count POSTE${count > 1 ? 'S' : ''}',
-            style: context.mono(
-              size: 9.5,
-              weight: FontWeight.w700,
-              caps: true,
-              color: theme.textSoft,
-            ),
+            'Total annualisé',
+            style: context.mono(size: 12.5, color: theme.textSoft),
           ),
           const Spacer(),
-          Text(
-            '${FaktCountUpText.formatNumber(total)} €',
-            style: context.mono(size: 14, weight: FontWeight.w700),
-          ),
+          FaktMoney(total, size: 15, cents: false),
         ],
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// Blocs
-// ---------------------------------------------------------------------------
-
-class _SpendingEmpty extends StatelessWidget {
-  const _SpendingEmpty({required this.onScan});
+class _EmptySpending extends StatelessWidget {
+  const _EmptySpending({required this.onScan});
 
   final VoidCallback onScan;
 
@@ -552,29 +534,31 @@ class _SpendingEmpty extends StatelessWidget {
     final theme = context.faktTheme;
     return Pressable(
       onTap: onScan,
-      borderRadius: BorderRadius.circular(AppRadius.xs),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       semanticLabel: 'Scanner ma première facture',
       child: Container(
-        margin: const EdgeInsets.only(top: 12),
+        margin: const EdgeInsets.symmetric(vertical: AppSpace.sm),
         padding: const EdgeInsets.all(AppSpace.md),
-        decoration: BoxDecoration(border: Border.all(color: theme.border)),
+        decoration: BoxDecoration(
+          color: theme.primary.withValues(alpha: theme.isDark ? .08 : .06),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          border: Border.all(color: theme.primary.withValues(alpha: .22)),
+        ),
         child: Row(
           children: [
-            Icon(Icons.add_rounded, size: 16, color: theme.primary),
+            Icon(Icons.add_rounded, size: 18, color: theme.primary),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'SCAN TA PREMIÈRE FACTURE POUR VOIR OÙ PART TON ARGENT',
+                'Scanne ta première facture pour voir où part ton argent.',
                 style: context.mono(
-                  size: 9.5,
-                  weight: FontWeight.w700,
-                  caps: true,
+                  size: 12.5,
                   color: theme.textSoft,
                   height: 1.4,
                 ),
               ),
             ),
-            Icon(Icons.arrow_forward_rounded, size: 14, color: theme.primary),
+            Icon(Icons.arrow_forward_rounded, size: 15, color: theme.primary),
           ],
         ),
       ),
@@ -582,44 +566,85 @@ class _SpendingEmpty extends StatelessWidget {
   }
 }
 
-class _PremiumBlock extends StatelessWidget {
-  const _PremiumBlock({required this.onTap});
+/// Ancre Premium : l'ambre n'apparaît nulle part ailleurs sur cet écran.
+class _PremiumAnchor extends StatelessWidget {
+  const _PremiumAnchor({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    return GlassPane(
-      accent: theme.premium,
+
+    return FaktCard(
+      tone: FaktCardTone.premium,
       padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'HORS ABONNEMENT · 29 € / AN',
-            style: context.mono(
-              size: 9,
-              weight: FontWeight.w700,
-              caps: true,
-              color: theme.premium,
-            ),
+          Row(
+            children: [
+              const PremiumBadge(),
+              const Spacer(),
+              FaktMoney(29, size: 13, cents: false, color: theme.premium),
+              const SizedBox(width: 4),
+              Text(
+                'par an',
+                style: context.mono(size: 11, color: theme.muted),
+              ),
+            ],
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: AppSpace.sm),
+          Text('Surveillance continue', style: context.faktTitle(size: 19)),
+          const SizedBox(height: 5),
           Text(
-            'Chaque hausse de prix est détectée et vérifiée pour toi. '
-            'Historique complet, export comptable, lettres illimitées.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: theme.textSoft,
-            ),
+            'Chaque hausse de prix est détectée et vérifiée pour toi.',
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.sm),
+          const _Benefit('Détection et vérification de chaque hausse'),
+          const _Benefit('Historique complet et export comptable'),
+          const _Benefit('Lettres de résiliation illimitées'),
+          const SizedBox(height: AppSpace.md),
           FaktButton(
             label: 'Activer la surveillance',
             tone: FaktButtonTone.premium,
+            icon: Icons.shield_outlined,
             onPressed: onTap,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Benefit extends StatelessWidget {
+  const _Benefit(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.check_rounded, size: 14, color: theme.premium),
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              label,
+              style: context.mono(
+                size: 12.5,
+                color: theme.textSoft,
+                height: 1.4,
+              ),
+            ),
           ),
         ],
       ),
@@ -638,21 +663,13 @@ class _FootNote extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'DONNÉES CHIFFRÉES · SUPPRIMABLES À TOUT MOMENT',
+          'Tes données sont chiffrées et supprimables à tout moment.',
           textAlign: TextAlign.center,
-          style: context.mono(
-            size: 8.5,
-            caps: true,
-            color: theme.muted2,
-            height: 1.6,
-          ),
+          style: context.mono(size: 11.5, color: theme.muted, height: 1.5),
         ),
         if (appVersion.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            appVersion,
-            style: context.mono(size: 8.5, caps: true, color: theme.muted2),
-          ),
+          const SizedBox(height: 6),
+          Text(appVersion, style: context.mono(size: 10, color: theme.muted2)),
         ],
       ],
     );
@@ -668,20 +685,20 @@ class _SkeletonBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpace.lg),
+    return const Padding(
+      padding: EdgeInsets.only(top: AppSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
-          Skeleton(width: 130, height: 9),
+        children: [
+          Skeleton(width: 118, height: 11),
           SizedBox(height: AppSpace.md),
-          Skeleton(width: 210, height: 58),
+          Skeleton(width: 214, height: 64),
           SizedBox(height: AppSpace.md),
-          Skeleton(width: 240, height: 9),
-          SizedBox(height: AppSpace.xl),
-          Skeleton(height: 34),
-          SizedBox(height: AppSpace.md),
-          Skeleton(height: 34),
+          Skeleton(width: 240, height: 26),
+          SizedBox(height: AppSpace.lg),
+          Skeleton(height: 84),
+          SizedBox(height: AppSpace.xs),
+          Skeleton(height: 44),
         ],
       ),
     );
@@ -714,7 +731,7 @@ class _ErrorBlock extends StatelessWidget {
                   shown,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: context.mono(size: 9, color: theme.muted2),
+                  style: context.mono(size: 10, color: theme.muted2),
                 ),
         ),
         const SizedBox(height: AppSpace.md),

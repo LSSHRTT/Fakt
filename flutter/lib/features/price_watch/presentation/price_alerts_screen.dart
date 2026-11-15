@@ -226,8 +226,8 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                             // avec les autres onglets (FaktScreenHeader).
                             child: const FaktScreenHeader(
                               eyebrow: 'Budget',
-                              title: 'Relevé de',
-                              emphasis: 'surveillance',
+                              title: 'Ce que tu peux',
+                              emphasis: 'économiser',
                               subtitle:
                                   'Économies estimées, échéances et hausses de prix.',
                             ),

@@ -30,9 +30,9 @@ Fakt/
 │       ├── compare-bill/        Calcul d'économie
 │       └── delete-account/      Suppression compte + données (RGPD/Apple)
 ├── flutter/                     # App mobile iOS/Android (Flutter 3.44)
-│   ├── lib/core/                theme v5 « Bordereau » · router · widgets
-│   │                            (sceau, masthead, section numérotée, FaktLine,
-│   │                            pied de page bandeau + 4 onglets)
+│   ├── lib/core/                theme v6 « Nuit / Brume » · router · widgets
+│   │                            (montant composé, rouleau de chiffres, dock
+│   │                            flottant, logos fournisseurs) · assets/logos/
 │   ├── lib/features/            boot (lancement) · auth · scan · extraction · result ·
 │   │                            actions · home · budget · history · account · premium
 │   ├── test/                    tests widget & logique · flutter analyze 0 issue

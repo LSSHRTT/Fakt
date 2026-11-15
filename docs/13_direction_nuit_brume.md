@@ -3,7 +3,8 @@
 > Décidée le 2026-09-22 après ce retour : *« on dirait une application
 > écolière »* sur la v5 « Bordereau ». Maquette de référence : `index.html`
 > (deux variantes commutables).
-> Statut : **direction proposée**, à trancher avant le portage Flutter.
+> Statut : **direction validée et portée dans l'app** (les deux variantes,
+> bascule dans Réglages → Apparence ; Nuit par défaut).
 
 ## 1. Pourquoi la v5 faisait « écolier »
 
@@ -139,19 +140,29 @@ teinte partout (tuile, barre, donut, puce de facture). Trois nappes floutées
 - **Scan** : pastille flottante avec anneau pulsé, feuille à angle 32 et titre
   en serif italique.
 
-## 5. Décision attendue
+## 5. Décision prise et portage
 
-Choisir **Nuit** ou **Brume**, puis porter la direction dans l'app :
+**Les deux variantes sont retenues** : Nuit et Brume cohabitent, la bascule est
+dans Réglages → Apparence (`ThemeController`), Nuit est la direction par défaut.
+Le choix est persisté ; le mode « Système » reste offert.
 
-1. `core/theme/app_theme.dart` — palette, rayons 22, ombres douces, `context.serif`
-   conservé pour le chiffre, `context.mono` retiré des composants d'UI.
-2. `core/widgets/fakt_ui.dart` ��� suppression de `FaktStamp`, `FaktLine` et des
-   sections numérotées ; `FaktCard` redevient une surface douce ; boutons pilule.
-3. `core/widgets/fakt_nav_bar.dart` — dock flottant + pastille de scan.
-4. Les quatre onglets et le lancement, dans la même passe (pas de moitié v5).
+Porté dans `flutter/` (voir plan.md §35) :
 
-Tant que la direction n'est pas tranchée, l'app reste en v5 : elle fonctionne et
-la CI la valide.
+1. `core/theme/tokens.dart` — rayons 14/20/26, mouvements 160–380 ms, échelle
+   typographique mono-famille.
+2. `core/theme/app_theme.dart` — `FaktTheme.dark` / `FaktTheme.light`, les sept
+   teintes, `context.mono` en chiffres tabulaires, `context.serif` en Manrope 200.
+3. `core/widgets/fakt_ui.dart` — `FaktMoney`, `FaktMoneyHero` (rouleau de
+   chiffres), `FaktChip`, `FaktRepTile`, `FaktCard` en verre ; plus de sceau ni de
+   section numérotée.
+4. `core/widgets/fakt_nav_bar.dart` — dock flottant + pastille de scan.
+5. `core/widgets/provider_logo.dart` — marques fournisseurs (`assets/logos/`).
+6. L'Accueil, les en-têtes des trois autres onglets et le lancement, dans la
+   même passe.
+
+La v5 « Bordereau » n'existe plus dans l'app : elle reste documentée dans
+`docs/12_direction_bordereau.md` comme direction écartée.
+
 
 
 ## 4 ter. v6.4 — comment un montant se lit

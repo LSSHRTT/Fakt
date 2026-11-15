@@ -58,5 +58,21 @@ void main() {
       ]);
       expect(s.totalScanned, 80);
     });
+
+    test('retient le fournisseur le plus fréquent de la catégorie', () {
+      final s = buildSpendingSummary([
+        {'category': 'electricite', 'subscription_monthly': 60, 'provider_name': 'EDF'},
+        {'category': 'electricite', 'subscription_monthly': 55, 'provider_name': 'EDF'},
+        {'category': 'electricite', 'subscription_monthly': 40, 'provider_name': 'Engie'},
+      ]);
+      expect(s.byCategory.single.providerName, 'EDF');
+    });
+
+    test('aucun fournisseur connu -> nom nul (rien d\'inventé)', () {
+      final s = buildSpendingSummary([
+        {'category': 'eau', 'total_amount_incl_tax': 60},
+      ]);
+      expect(s.byCategory.single.providerName, isNull);
+    });
   });
 }

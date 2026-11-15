@@ -89,8 +89,8 @@ void main() {
     var premium = false;
     await _pump(tester, SettingsScreen(onPremium: () => premium = true));
 
-    // Le bouton est imprimé en capitales monospace (direction « Bordereau »).
-    await tester.tap(find.text('PASSER À PREMIUM'));
+    // Le bouton est en pilule, libellé en 600 (direction v6 « Nuit / Brume »).
+    await tester.tap(find.text('Passer à Premium'));
     await tester.pumpAndSettle();
 
     expect(premium, isTrue);

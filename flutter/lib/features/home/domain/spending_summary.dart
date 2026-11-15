@@ -11,11 +11,18 @@ class CategorySpending {
   final double scannedTotal;
   final double annualizedEstimate;
   final int count;
+
+  /// Fournisseur le plus représenté de la catégorie (`providers.name`), quand la
+  /// facture en porte un : c'est lui qui donne le logo de la ligne d'accueil.
+  /// `null` quand la source est inconnue — jamais un nom inventé.
+  final String? providerName;
+
   const CategorySpending({
     required this.category,
     required this.scannedTotal,
     required this.annualizedEstimate,
     required this.count,
+    this.providerName,
   });
 }
 
@@ -37,6 +44,16 @@ double _asDouble(Object? v) {
   if (v is num) return v.toDouble();
   if (v is String) return double.tryParse(v) ?? 0;
   return 0;
+}
+
+/// Fournisseur le plus fréquent d'une catégorie (à égalité : le premier vu).
+String? _topProvider(Map<String, int>? counts) {
+  if (counts == null || counts.isEmpty) return null;
+  var best = counts.keys.first;
+  for (final entry in counts.entries) {
+    if (entry.value > counts[best]!) best = entry.key;
+  }
+  return best;
 }
 
 /// Nombre de jours de la période (défaut 30 si inconnue/incohérente).
@@ -68,12 +85,18 @@ SpendingSummary buildSpendingSummary(List<Map<String, dynamic>> bills) {
   final scanned = <String, double>{};
   final annual = <String, double>{};
   final counts = <String, int>{};
+  final providers = <String, Map<String, int>>{};
 
   for (final b in bills) {
     final cat = (b['category'] ?? 'autre').toString();
     scanned[cat] = (scanned[cat] ?? 0) + _asDouble(b['total_amount_incl_tax']);
     annual[cat] = (annual[cat] ?? 0) + annualizeBill(b);
     counts[cat] = (counts[cat] ?? 0) + 1;
+    final name = (b['provider_name'] as String?)?.trim();
+    if (name != null && name.isNotEmpty) {
+      final byProvider = providers.putIfAbsent(cat, () => <String, int>{});
+      byProvider[name] = (byProvider[name] ?? 0) + 1;
+    }
   }
 
   final list =
@@ -84,6 +107,7 @@ SpendingSummary buildSpendingSummary(List<Map<String, dynamic>> bills) {
               scannedTotal: scanned[c] ?? 0,
               annualizedEstimate: annual[c] ?? 0,
               count: counts[c] ?? 0,
+              providerName: _topProvider(providers[c]),
             ),
           )
           .toList()

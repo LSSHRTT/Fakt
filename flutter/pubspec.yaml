@@ -51,6 +51,7 @@ flutter:
   assets:
     - .env
     - assets/icon/
+    - assets/logos/ # marques fournisseurs (maquette : favicons 16-128 px, cf. plan §34)
 
 # Icône de l'app (mascotte MyFakt, sans texte). Générer avec :
 #   dart run flutter_launcher_icons

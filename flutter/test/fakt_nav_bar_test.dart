@@ -1,4 +1,4 @@
-// Tests du pied de page : bandeau d'action + quatre onglets numérotés.
+// Tests du dock flottant : quatre destinations + pastille de scan.
 // Exécuter : flutter test
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,11 +49,13 @@ void main() {
     expect(tapped, 3);
   });
 
-  testWidgets('le bandeau central lance le scan', (tester) async {
+  testWidgets('la pastille de scan lance le scan', (tester) async {
     var scans = 0;
     await _pump(tester, onTap: (_) {}, onScan: () => scans++);
 
-    await tester.tap(find.text('SCANNER UNE FACTURE'));
+    // La pastille est une action, pas un onglet : aucune entrée « Scan » dans
+    // le dock, seulement une icône flottante au-dessus.
+    await tester.tap(find.byIcon(Icons.document_scanner_rounded));
     await tester.pumpAndSettle();
     expect(scans, 1);
   });
