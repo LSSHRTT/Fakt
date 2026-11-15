@@ -3,18 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
-import 'package:fakt/core/widgets/fakt_ui.dart';
+import 'package:fakt/core/widgets/fakt_brand.dart';
 
-/// Écran de lancement de Fakt.
+/// Écran de lancement de Fakt — v6 « Nuit ».
 ///
 /// Rôle : couvrir le tout premier frame de l'app (le temps que Supabase, les
-/// notifications et le thème se posent) et installer l'identité : un
-/// **bordereau imprimé en négatif**. En-tête monospace, sceau, mot-symbole en
-/// capitales espacées, filet tracé, pied de page.
+/// notifications et le thème se posent) et installer l'identité : le fond encre,
+/// trois nappes de couleur, la tuile de marque, le mot-symbole et une barre de
+/// progression lumineuse.
 ///
-/// Toujours à l'encre, quel que soit le thème : la transition avec l'écran
-/// natif (`LaunchScreen`, `launch_background`) est continue, et le papier de
-/// l'app apparaît comme une page qu'on tourne.
+/// Toujours en Nuit, quel que soit le thème choisi : la transition avec l'écran
+/// natif (`LaunchScreen`, `launch_background`) est continue, et les deux
+/// directions démarrent depuis la même obscurité.
 class FaktSplash extends StatefulWidget {
   const FaktSplash({super.key});
 
@@ -26,27 +26,27 @@ class _FaktSplashState extends State<FaktSplash>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1050),
+    duration: const Duration(milliseconds: 1250),
   );
-  late final Animation<double> _meta = CurvedAnimation(
+  late final Animation<double> _orbs = CurvedAnimation(
     parent: _c,
-    curve: const Interval(0, .3, curve: AppMotion.enter),
+    curve: const Interval(0, .55, curve: AppMotion.enter),
   );
-  late final Animation<double> _seal = CurvedAnimation(
+  late final Animation<double> _tile = CurvedAnimation(
     parent: _c,
-    curve: const Interval(.08, .5, curve: AppMotion.enter),
+    curve: const Interval(.06, .46, curve: Curves.easeOutBack),
   );
   late final Animation<double> _word = CurvedAnimation(
     parent: _c,
-    curve: const Interval(.22, .66, curve: AppMotion.enter),
-  );
-  late final Animation<double> _rule = CurvedAnimation(
-    parent: _c,
-    curve: const Interval(.34, .84, curve: AppMotion.emphasized),
+    curve: const Interval(.20, .58, curve: AppMotion.enter),
   );
   late final Animation<double> _tag = CurvedAnimation(
     parent: _c,
-    curve: const Interval(.48, .9, curve: AppMotion.enter),
+    curve: const Interval(.32, .68, curve: AppMotion.enter),
+  );
+  late final Animation<double> _bar = CurvedAnimation(
+    parent: _c,
+    curve: const Interval(.24, .92, curve: AppMotion.reel),
   );
 
   bool _started = false;
@@ -75,122 +75,153 @@ class _FaktSplashState extends State<FaktSplash>
 
     return ColoredBox(
       color: ink.canvas,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 26),
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (context, _) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 26),
-                  Opacity(
-                    opacity: _meta.value,
-                    child: Row(
-                      children: [
-                        Text(
-                          'BORDEREAU',
-                          style: context.mono(
-                            size: 9,
-                            weight: FontWeight.w700,
-                            caps: true,
-                            color: ink.muted,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          'FAKT',
-                          style: context.mono(
-                            size: 9,
-                            weight: FontWeight.w700,
-                            caps: true,
-                            color: ink.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  Opacity(
-                    opacity: _seal.value,
-                    child: Transform.scale(
-                      scale: .9 + .1 * _seal.value,
-                      alignment: Alignment.centerLeft,
-                      child: FaktStamp(size: 58, color: ink.primary),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  Opacity(
-                    opacity: _word.value,
-                    child: Text.rich(
-                      TextSpan(
-                        style: context.mono(
-                          size: 38,
-                          weight: FontWeight.w700,
-                          letterSpacing: 38 * .17,
-                          color: ink.text,
-                          height: 1,
-                        ),
-                        children: [
-                          const TextSpan(text: 'FAKT'),
-                          TextSpan(
-                            text: '.',
-                            style: TextStyle(color: ink.primary),
-                          ),
-                        ],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AnimatedBuilder(
+            animation: _orbs,
+            builder: (context, _) =>
+                Opacity(opacity: _orbs.value, child: const _SplashOrbs()),
+          ),
+          Center(
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Tuile de marque : elle arrive en rebond, puis se pose.
+                    Opacity(
+                      opacity: _tile.value.clamp(0.0, 1.0),
+                      child: Transform.scale(
+                        scale: .84 + .16 * _tile.value,
+                        child: const FaktMark(size: 86),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Filet tracé : l'imprimé se construit sous les yeux.
-                  Container(
-                    height: 1,
-                    width: 240 * _rule.value,
-                    color: ink.text.withValues(alpha: .9),
-                  ),
-                  const SizedBox(height: 13),
-                  Opacity(
-                    opacity: _tag.value,
-                    child: Text(
-                      'SCAN · ANALYSE · ÉCONOMIE',
-                      style: context.mono(
-                        size: 9,
-                        weight: FontWeight.w500,
-                        caps: true,
-                        color: ink.muted,
+                    const SizedBox(height: 22),
+                    Opacity(
+                      opacity: _word.value,
+                      child: Transform.translate(
+                        offset: Offset(0, 10 * (1 - _word.value)),
+                        child: const FaktWordmark(fontSize: 30),
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  Opacity(
-                    opacity: _meta.value,
-                    child: Row(
-                      children: [
-                        Text(
-                          'Bordereau de factures',
-                          style: context.mono(
-                            size: 8.5,
-                            caps: true,
-                            color: ink.muted2,
-                          ),
+                    const SizedBox(height: 14),
+                    Opacity(
+                      opacity: _tag.value,
+                      child: Text(
+                        'SCAN · ANALYSE · ÉCONOMIE',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 2.2,
+                          color: ink.muted,
                         ),
-                        const Spacer(),
-                        Text(
-                          'v4.0',
-                          style: context.mono(
-                            size: 8.5,
-                            caps: true,
-                            color: ink.muted2,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 30),
-                ],
-              );
-            },
+                    const SizedBox(height: 34),
+                    Opacity(
+                      opacity: _tag.value,
+                      child: SizedBox(
+                        width: 92,
+                        height: 2,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: ColoredBox(
+                                  color: Colors.white.withValues(alpha: .12),
+                                ),
+                              ),
+                              FractionallySizedBox(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: _bar.value.clamp(0.0, 1.0),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: AppGradients.action(ink),
+                                    boxShadow: AppShadows.glow(ink.primary),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Trois nappes de couleur du lancement : menthe, teal, amande.
+class _SplashOrbs extends StatelessWidget {
+  const _SplashOrbs();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Stack(
+      children: [
+        _SplashOrb(
+          color: AppColors.mint,
+          size: 260,
+          alignment: Alignment(-1.0, -1.0),
+          opacity: .20,
+        ),
+        _SplashOrb(
+          color: AppColors.teal,
+          size: 240,
+          alignment: Alignment(1.0, 1.0),
+          opacity: .16,
+        ),
+        _SplashOrb(
+          color: AppColors.plum,
+          size: 200,
+          alignment: Alignment(1.1, -.7),
+          opacity: .10,
+        ),
+      ],
+    );
+  }
+}
+
+class _SplashOrb extends StatelessWidget {
+  const _SplashOrb({
+    required this.color,
+    required this.size,
+    required this.alignment,
+    required this.opacity,
+  });
+
+  final Color color;
+  final double size;
+  final Alignment alignment;
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: alignment,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [
+                color.withValues(alpha: opacity),
+                color.withValues(alpha: opacity * .3),
+                color.withValues(alpha: 0),
+              ],
+              stops: const [0, .5, 1],
+            ),
           ),
         ),
       ),

@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
 
-/// Marque Fakt — v5 « Bordereau ».
+/// Marque Fakt — v6 « Nuit / Brume ».
 ///
-/// La marque n'est plus une tuile d'app : c'est un **sceau** — un cercle en
-/// pointillés, un « € » gravé. Il apparaît au lancement, sur le relevé et dans
-/// les états vides : c'est le tampon du document, pas le logo d'un dashboard.
+/// La marque est une **tuile** : un « € » dans un carré arrondi, dégradé menthe
+/// → teal, halo coloré dessous. Elle apparaît au lancement, en tête de compte et
+/// dans les états vides. Le mot-symbole est en Manrope 700, serré, le point en
+/// dégradé.
 
-/// Sceau Fakt. `size` = diamètre. `tone` force une couleur (bronze Premium).
+/// Tuile Fakt. `size` = côté. `tone` force une couleur (ambre Premium).
 class FaktMark extends StatelessWidget {
   const FaktMark({super.key, this.size = 36, this.tone});
 
@@ -18,34 +19,46 @@ class FaktMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final base = tone ?? theme.primary;
+    final forced = tone;
+    final gradient = forced == null
+        ? AppGradients.brand()
+        : LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color.lerp(forced, Colors.white, .32)!, forced],
+          );
+    final glow = forced ?? theme.mint;
+
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: base.withValues(alpha: .75),
-          width: size > 48 ? 1.4 : 1.1,
-        ),
-        color: base.withValues(alpha: theme.isDark ? .12 : .07),
+        borderRadius: BorderRadius.circular(size * .32),
+        gradient: gradient,
+        boxShadow: [
+          BoxShadow(
+            color: glow.withValues(alpha: theme.isDark ? .45 : .30),
+            blurRadius: size * .55,
+            offset: Offset(0, size * .2),
+          ),
+        ],
       ),
       alignment: Alignment.center,
       child: Text(
         '€',
-        style: TextStyle(
-          color: base,
-          fontSize: size * .44,
-          fontWeight: FontWeight.w700,
+        style: context.mono(
+          size: size * .46,
+          weight: FontWeight.w700,
+          color: const Color(0xFF04140E),
           height: 1,
-          fontFeatures: const [FontFeature.tabularFigures()],
+          letterSpacing: -size * .02,
         ),
       ),
     );
   }
 }
 
-/// Logo Fakt : le sceau, ou sa variante sobre pour les listes.
+/// Logo Fakt : la tuile, ou sa variante sobre pour les listes.
 class FaktLogo extends StatelessWidget {
   const FaktLogo({super.key, this.size = 40, this.filled = true});
 
@@ -60,16 +73,16 @@ class FaktLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(size * .32),
         border: Border.all(color: theme.border),
       ),
       alignment: Alignment.center,
       child: Text(
         '€',
-        style: TextStyle(
+        style: context.mono(
+          size: size * .42,
+          weight: FontWeight.w600,
           color: theme.muted,
-          fontSize: size * .42,
-          fontWeight: FontWeight.w600,
           height: 1,
         ),
       ),
@@ -77,8 +90,7 @@ class FaktLogo extends StatelessWidget {
   }
 }
 
-/// Mot-symbole « FAKT. » — capitales monospace très espacées, point vert.
-/// C'est l'écriture de l'en-tête imprimé, pas un logo d'application.
+/// Mot-symbole « Fakt. » — Manrope 700, serré, point en dégradé.
 class FaktWordmark extends StatelessWidget {
   const FaktWordmark({super.key, this.fontSize = 18, this.alignRight = false});
 
@@ -93,12 +105,12 @@ class FaktWordmark extends StatelessWidget {
         style: context.mono(
           size: fontSize,
           weight: FontWeight.w700,
-          letterSpacing: fontSize * .17,
+          letterSpacing: fontSize * -.05,
           color: theme.text,
           height: 1,
         ),
         children: [
-          const TextSpan(text: 'FAKT'),
+          const TextSpan(text: 'Fakt'),
           TextSpan(
             text: '.',
             style: TextStyle(color: theme.primary),
@@ -131,19 +143,19 @@ class FaktGlyphBadge extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.xs),
-        border: Border.all(color: tint.withValues(alpha: .38)),
-        color: tint.withValues(alpha: theme.isDark ? .10 : .05),
+        borderRadius: BorderRadius.circular(size * .35),
+        border: Border.all(color: tint.withValues(alpha: .30)),
+        color: tint.withValues(alpha: theme.isDark ? .12 : .08),
       ),
       alignment: Alignment.center,
       child: icon != null
           ? Icon(icon, size: size * .5, color: tint)
           : Text(
               '€',
-              style: TextStyle(
+              style: context.mono(
+                size: size * .46,
+                weight: FontWeight.w700,
                 color: tint,
-                fontSize: size * .46,
-                fontWeight: FontWeight.w700,
                 height: 1,
               ),
             ),

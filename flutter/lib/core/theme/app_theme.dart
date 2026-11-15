@@ -3,45 +3,57 @@ import 'tokens.dart';
 export 'tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Fakt — design system v4 « Grand livre » (refonte visuelle du 2026-09-22).
+/// Fakt — design system v6 « Nuit / Brume » (2026-09-22).
 ///
-/// Direction : un grand livre financier contemporain. Papier clair, encre
-/// profonde, un seul vert de signature, un bronze strictement réservé à
-/// Premium. Les montants sont écrits en Fraunces (display éditorial), l'UI en
-/// Inter. Aucune couleur hors du périmètre sémantique.
+/// Deux directions, une seule structure. **Nuit** : fond encre, trois nappes
+/// colorées floutées, surfaces en verre, accent menthe. **Brume** : fond papier
+/// froid, surfaces pleines, accent émeraude profond. Même géométrie, même
+/// typographie : seule la lumière change.
 ///
-/// Contraste : toutes les paires texte/fond atteignent au moins 4.5:1 (WCAG AA)
-/// — le vert de marque clair a été assombri par rapport à `#10B981` qui
-/// plafonnait à 2.56:1 sur blanc (dette relevée dans `UI_GUIDELINES.md`).
+/// Une seule famille, **Manrope** (200 → 800). Le contraste ne vient pas d'un
+/// changement de police mais de la graisse et de l'interlettrage négatif : le
+/// chiffre monumental est en 200, les titres en 600, le corps en 400–500.
+///
+/// Sept teintes sémantiques — une teinte = une famille de données. L'accent
+/// (menthe la nuit, émeraude le jour) est réservé à l'argent qui bouge et aux
+/// actions ; le corail aux hausses, l'ambre à Premium et aux échéances.
 abstract final class AppColors {
   // ── Neutres ─────────────────────────────────────────────────────────
   static const white = Color(0xFFFFFFFF);
   static const black = Color(0xFF000000);
 
-  // ── Alias de marque ─────────────────────────────────────────────────
-  /// Vert de signature en mode clair (5.3:1 sur blanc).
-  static const accent = Color(0xFF0B7A56);
-  static const accentDeep = Color(0xFF075C41);
-  static const accentSoft = Color(0xFFE3F3EC);
-  static const canvas = Color(0xFFF7F9F8);
-  static const muted = Color(0xFF5B6A64);
+  // ── Alias de marque (direction Brume, valeurs lisibles sur blanc) ────
+  static const accent = Color(0xFF0C7A5A);
+  static const accentDeep = Color(0xFF08563F);
+  static const accentSoft = Color(0xFFE1F1EA);
+  static const canvas = Color(0xFFF4F7F4);
+  static const muted = Color(0xFF7F918A);
 
-  /// Bronze Premium — jamais employé hors monétisation.
-  static const premium = Color(0xFF8A6A2F);
-  static const premiumDeep = Color(0xFF6B5123);
+  /// Ambre Premium — jamais employé hors monétisation.
+  static const premium = Color(0xFFA9762A);
+  static const premiumDeep = Color(0xFF7E5620);
   static const onPremium = Color(0xFFFFFFFF);
 
   // ── Sémantique ──────────────────────────────────────────────────────
-  static const success = Color(0xFF0B7A56);
-  static const warning = Color(0xFFA15C05);
-  static const danger = Color(0xFFB42318);
-  static const info = Color(0xFF1B6FA8);
+  static const success = Color(0xFF0B7A57);
+  static const warning = Color(0xFFA9762A);
+  static const danger = Color(0xFFB4462F);
+  static const info = Color(0xFF2A6E9E);
+
+  // ── Sept teintes (direction Nuit, lumineuses) ────────────────────────
+  static const mint = Color(0xFF3BE8A8);
+  static const teal = Color(0xFF17B9A8);
+  static const lime = Color(0xFFC2E86B);
+  static const sky = Color(0xFF79C4F2);
+  static const plum = Color(0xFFC6A8F0);
+  static const amber = Color(0xFFF3C983);
+  static const coral = Color(0xFFFF8B72);
 }
 
-/// Dégradés canoniques — réservés aux surfaces d'action (bouton Scan, hero).
-/// Jamais derrière un chiffre.
+/// Dégradés canoniques — réservés aux surfaces d'action (bouton Scan, tuile de
+/// marque). Jamais derrière un chiffre.
 abstract final class AppGradients {
-  /// Voile d'économie : très discret, du vert vers le papier.
+  /// Voile d'économie : très discret, de l'accent vers le fond.
   static LinearGradient economy(FaktTheme t) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -53,14 +65,23 @@ abstract final class AppGradients {
     stops: const [0, .58, 1],
   );
 
-  /// Action principale (bouton Scan, CTA hero).
+  /// Action principale : menthe → teal la nuit, émeraude → teal le jour.
+  /// C'est le seul dégradé coloré de l'interface.
   static LinearGradient action(FaktTheme t) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [t.primary, Color.lerp(t.primary, t.isDark ? Colors.black : t.primary, .18)!],
+    colors: [t.primary, Color.lerp(t.primary, t.teal, .55)!],
   );
 
-  /// Premium : bronze feutré.
+  /// Marque : la tuile du lancement (identité, pas interface).
+  static LinearGradient brand() => const LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF8CF3CE), Color(0xFF22B98A), Color(0xFF12A08A)],
+    stops: [0, .7, 1],
+  );
+
+  /// Premium : l'ambre, en deux temps.
   static LinearGradient premium(FaktTheme t) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -93,6 +114,13 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     required this.danger,
     required this.premium,
     required this.onPremium,
+    required this.mint,
+    required this.teal,
+    required this.lime,
+    required this.sky,
+    required this.plum,
+    required this.amber,
+    required this.coral,
     this.space = const FaktSpacing(),
     this.radii = const FaktRadii(),
     this.motion = const FaktMotion(),
@@ -119,6 +147,16 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   final Color danger;
   final Color premium;
   final Color onPremium;
+
+  /// Les sept teintes de données. Une teinte = une famille de factures.
+  final Color mint;
+  final Color teal;
+  final Color lime;
+  final Color sky;
+  final Color plum;
+  final Color amber;
+  final Color coral;
+
   final FaktSpacing space;
   final FaktRadii radii;
   final FaktMotion motion;
@@ -130,50 +168,72 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   /// `Theme.brightness`, qui peut diverger d'un `ThemeExtension`.
   bool get isDark => canvas.computeLuminance() < .35;
 
-  /// Mode sombre — encre verte profonde, accents lumineux.
+  /// Les sept teintes dans l'ordre du spectre — pratique pour un donut ou une
+  /// pastille de catégorie.
+  List<Color> get hues => [mint, teal, lime, sky, plum, amber, coral];
+
+  /// Fond de verre : la surface translucide des docks et des panneaux.
+  Color get glass =>
+      isDark ? surface.withValues(alpha: .72) : surface.withValues(alpha: .88);
+
+  /// Direction **Nuit** (proposée par défaut).
   static const dark = FaktTheme(
-    canvas: Color(0xFF06110D),
-    surfaceLow: Color(0xFF0B1B16),
-    surface: Color(0xFF10241D),
-    surfaceHigh: Color(0xFF16302A),
-    surfaceTop: Color(0xFF1E3C33),
-    border: Color(0xFF23443A),
-    borderStrong: Color(0xFF34584B),
-    text: Color(0xFFE9F3EE),
-    textSoft: Color(0xFFC0D2C9),
-    muted: Color(0xFF93A79E),
-    muted2: Color(0xFF7C8F86),
-    primary: Color(0xFF34D399),
-    onPrimary: Color(0xFF05211A),
-    success: Color(0xFF34D399),
-    info: Color(0xFF6BB6E8),
-    warning: Color(0xFFE5A93C),
-    danger: Color(0xFFF27262),
-    premium: Color(0xFFE3BE6E),
-    onPremium: Color(0xFF251B08),
+    canvas: Color(0xFF060A09),
+    surfaceLow: Color(0xFF08100E),
+    surface: Color(0xFF0B1512),
+    surfaceHigh: Color(0xFF101C18),
+    surfaceTop: Color(0xFF16241F),
+    border: Color(0x17FFFFFF),
+    borderStrong: Color(0x26FFFFFF),
+    text: Color(0xFFF3F8F5),
+    textSoft: Color(0xFFAEC0B8),
+    muted: Color(0xFF71847C),
+    muted2: Color(0xFF5E7069),
+    primary: Color(0xFF3BE8A8),
+    onPrimary: Color(0xFF04140E),
+    success: Color(0xFF3BE8A8),
+    info: Color(0xFF79C4F2),
+    warning: Color(0xFFF3C983),
+    danger: Color(0xFFFF8B72),
+    premium: Color(0xFFF3C983),
+    onPremium: Color(0xFF1A1204),
+    mint: Color(0xFF3BE8A8),
+    teal: Color(0xFF17B9A8),
+    lime: Color(0xFFC2E86B),
+    sky: Color(0xFF79C4F2),
+    plum: Color(0xFFC6A8F0),
+    amber: Color(0xFFF3C983),
+    coral: Color(0xFFFF8B72),
   );
 
-  /// Mode clair — papier vert très pâle, blocs blancs imprimés.
+  /// Direction **Brume**.
   static const light = FaktTheme(
-    canvas: Color(0xFFF7F9F8),
-    surfaceLow: Color(0xFFF1F5F3),
+    canvas: Color(0xFFF4F7F4),
+    surfaceLow: Color(0xFFF1F5F2),
     surface: Color(0xFFFFFFFF),
-    surfaceHigh: Color(0xFFEAF0ED),
-    surfaceTop: Color(0xFFDDE6E1),
-    border: Color(0xFFD8E1DC),
-    borderStrong: Color(0xFFBFCCC6),
-    text: Color(0xFF0C1714),
-    textSoft: Color(0xFF3C4B45),
-    muted: Color(0xFF5B6A64),
-    muted2: Color(0xFF6E7D77),
-    primary: Color(0xFF0B7A56),
+    surfaceHigh: Color(0xFFEAF0EC),
+    surfaceTop: Color(0xFFDDE5E1),
+    border: Color(0xFFE1E8E4),
+    borderStrong: Color(0xFFCFDAD4),
+    text: Color(0xFF0A1410),
+    textSoft: Color(0xFF4A5C55),
+    muted: Color(0xFF7F918A),
+    muted2: Color(0xFF93A39C),
+    primary: Color(0xFF0C7A5A),
     onPrimary: Color(0xFFFFFFFF),
-    success: Color(0xFF0B7A56),
-    info: Color(0xFF1B6FA8),
-    warning: Color(0xFFA15C05),
-    danger: Color(0xFFB42318),
-    premium: Color(0xFF8A6A2F),
+    success: Color(0xFF0B7A57),
+    info: Color(0xFF2A6E9E),
+    warning: Color(0xFFA9762A),
+    danger: Color(0xFFB4462F),
+    premium: Color(0xFFA9762A),
     onPremium: Color(0xFFFFFFFF),
+    mint: Color(0xFF0B7A57),
+    teal: Color(0xFF0E8C7A),
+    lime: Color(0xFF62803A),
+    sky: Color(0xFF2A6E9E),
+    plum: Color(0xFF6A4E9E),
+    amber: Color(0xFFA9762A),
+    coral: Color(0xFFB4462F),
   );
 
   @override
@@ -197,6 +257,13 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     Color? danger,
     Color? premium,
     Color? onPremium,
+    Color? mint,
+    Color? teal,
+    Color? lime,
+    Color? sky,
+    Color? plum,
+    Color? amber,
+    Color? coral,
     FaktSpacing? space,
     FaktRadii? radii,
     FaktMotion? motion,
@@ -222,6 +289,13 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
     danger: danger ?? this.danger,
     premium: premium ?? this.premium,
     onPremium: onPremium ?? this.onPremium,
+    mint: mint ?? this.mint,
+    teal: teal ?? this.teal,
+    lime: lime ?? this.lime,
+    sky: sky ?? this.sky,
+    plum: plum ?? this.plum,
+    amber: amber ?? this.amber,
+    coral: coral ?? this.coral,
     space: space ?? this.space,
     radii: radii ?? this.radii,
     motion: motion ?? this.motion,
@@ -252,6 +326,13 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
       danger: Color.lerp(danger, other.danger, t)!,
       premium: Color.lerp(premium, other.premium, t)!,
       onPremium: Color.lerp(onPremium, other.onPremium, t)!,
+      mint: Color.lerp(mint, other.mint, t)!,
+      teal: Color.lerp(teal, other.teal, t)!,
+      lime: Color.lerp(lime, other.lime, t)!,
+      sky: Color.lerp(sky, other.sky, t)!,
+      plum: Color.lerp(plum, other.plum, t)!,
+      amber: Color.lerp(amber, other.amber, t)!,
+      coral: Color.lerp(coral, other.coral, t)!,
       space: other.space,
       radii: other.radii,
       motion: other.motion,
@@ -269,56 +350,79 @@ extension FaktThemeContext on BuildContext {
   bool get faktReduceMotion =>
       MediaQuery.maybeOf(this)?.disableAnimations ?? false;
 
-  /// Monospace du bordereau : montants, références, micro-libellés.
-  /// C'est la seconde écriture de la marque — sans elle, l'app redevient
-  /// un dashboard générique.
+  bool get faktIsDark => faktTheme.isDark;
+
+  /// Voix « donnée » : chiffres tabulaires, graisses moyennes. C'est ce que
+  /// portaient les montants et micro-libellés en monospace avant la v6 — le
+  /// monospace a disparu, les chiffres tabulaires sont restés.
   TextStyle mono({
     double size = 12,
     FontWeight weight = FontWeight.w500,
     Color? color,
-    double letterSpacing = .04,
+    double letterSpacing = 0,
     double height = 1.25,
     bool caps = false,
   }) {
     final t = faktTheme;
-    return GoogleFonts.jetBrainsMono(
+    return GoogleFonts.manrope(
       fontSize: size,
       fontWeight: weight,
       color: color ?? t.text,
-      letterSpacing: caps ? .14 : letterSpacing,
+      letterSpacing: caps ? size * .09 : letterSpacing,
       height: height,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
 
-  /// Serif éditorial : titres de document et chiffre monumental.
+  /// Voix « display » : la même famille, très légère, très serrée. Un seul
+  /// élément par écran a le droit de s'écrire comme ça.
   TextStyle serif({
     double size = 27,
-    FontWeight weight = FontWeight.w400,
+    FontWeight weight = FontWeight.w200,
     Color? color,
-    double letterSpacing = -.02,
+    double letterSpacing = -.04,
     double? height,
     bool italic = false,
   }) {
     final t = faktTheme;
-    return GoogleFonts.fraunces(
+    return GoogleFonts.manrope(
       fontSize: size,
       fontWeight: weight,
       color: color ?? t.text,
       letterSpacing: letterSpacing * size,
       height: height,
       fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
+
+  /// Titre de bloc : 600, interlettrage serré. Le ton de voix par défaut.
+  TextStyle faktTitle({double size = 17, Color? color}) => GoogleFonts.manrope(
+    fontSize: size,
+    fontWeight: FontWeight.w600,
+    color: color ?? faktTheme.text,
+    letterSpacing: size * -.025,
+    height: 1.3,
+  );
+
+  /// Micro-libellé : petites capitales espacées, 600. Jamais un paragraphe.
+  TextStyle faktLabel({double size = 10.5, Color? color}) => mono(
+    size: size,
+    weight: FontWeight.w600,
+    caps: true,
+    color: color ?? faktTheme.muted,
+  );
 }
 
+/// Rayons v6. `xs` = une ligne, `md` = un bloc, `lg` = une carte,
+/// `pill` = une action.
 abstract final class AppRadius {
-  static const double xs = 2;
-  static const double sm = 3;
-  static const double md = 4;
-  static const double lg = 6;
-  static const double xl = 8;
-  static const double xxl = 10;
+  static const double xs = 14;
+  static const double sm = 16;
+  static const double md = 20;
+  static const double lg = 26;
+  static const double xl = 32;
+  static const double xxl = 40;
   static const double pill = 999;
 }
 
@@ -341,7 +445,13 @@ abstract final class AppMotion {
   static const standard = Duration(milliseconds: 240);
   static const slow = Duration(milliseconds: 380);
   static const entrance = Duration(milliseconds: 520);
+
+  /// Le rouleau de chiffres : longue durée, arrivée très douce.
+  static const reelDuration = Duration(milliseconds: 1100);
   static const enter = Curves.easeOutCubic;
+
+  /// Le rouleau de chiffres : départ franc, arrivée très douce.
+  static const reel = Cubic(.16, .84, .24, 1);
   static const emphasized = Cubic(0.2, 0, 0, 1);
   static const exit = Curves.easeInCubic;
 }
@@ -365,12 +475,22 @@ abstract final class AppShadows {
 
   static List<BoxShadow> get card => subtle;
 
-  /// Ombre « contact » : un liseré sombre très fin qui ancre la surface.
+  /// Ombre portée d'un bloc : large, très basse opacité. En Nuit elle est
+  /// presque noire et plus profonde, parce que la surface est déjà sombre.
   static List<BoxShadow> layered(FaktTheme t) => [
     BoxShadow(
-      color: AppColors.black.withValues(alpha: t.isDark ? .34 : .05),
-      blurRadius: t.isDark ? 24 : 18,
-      offset: Offset(0, t.isDark ? 10 : 8),
+      color: AppColors.black.withValues(alpha: t.isDark ? .38 : .06),
+      blurRadius: t.isDark ? 34 : 24,
+      offset: Offset(0, t.isDark ? 16 : 10),
+    ),
+  ];
+
+  /// Halo coloré sous une action (le seul endroit où l'ombre est teintée).
+  static List<BoxShadow> glow(Color color) => [
+    BoxShadow(
+      color: color.withValues(alpha: .34),
+      blurRadius: 26,
+      offset: const Offset(0, 12),
     ),
   ];
 }
@@ -470,8 +590,8 @@ ThemeData _buildTheme(Brightness brightness) {
       titleTextStyle: TextStyle(
         color: text,
         fontSize: 17,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -.2,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -.4,
       ),
       iconTheme: IconThemeData(color: text, size: 20),
     ),
@@ -486,9 +606,9 @@ ThemeData _buildTheme(Brightness brightness) {
         textStyle: const TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,
-          letterSpacing: -.1,
+          letterSpacing: -.2,
         ),
-        shape: rounded(AppRadius.md),
+        shape: rounded(AppRadius.pill),
         elevation: 0,
       ),
     ),
@@ -499,7 +619,7 @@ ThemeData _buildTheme(Brightness brightness) {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         side: BorderSide(color: borderStrong, width: 1),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-        shape: rounded(AppRadius.md),
+        shape: rounded(AppRadius.pill),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -514,7 +634,7 @@ ThemeData _buildTheme(Brightness brightness) {
       style: IconButton.styleFrom(
         foregroundColor: textSoft,
         minimumSize: const Size(44, 44),
-        shape: rounded(AppRadius.sm),
+        shape: const CircleBorder(),
       ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
@@ -524,31 +644,31 @@ ThemeData _buildTheme(Brightness brightness) {
       labelStyle: TextStyle(color: muted, fontSize: 14),
       floatingLabelStyle: TextStyle(
         color: primary,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         fontSize: 12,
       ),
       prefixIconColor: muted,
       suffixIconColor: muted,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       isDense: true,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         borderSide: BorderSide(color: border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         borderSide: BorderSide(color: border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         borderSide: BorderSide(color: primary, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         borderSide: BorderSide(color: ref.danger),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         borderSide: BorderSide(color: ref.danger, width: 1.5),
       ),
     ),
@@ -568,7 +688,7 @@ ThemeData _buildTheme(Brightness brightness) {
       iconColor: muted,
       textColor: text,
       subtitleTextStyle: TextStyle(color: muted, fontSize: 13, height: 1.35),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       minVerticalPadding: 8,
       dense: true,
     ),
@@ -629,7 +749,7 @@ ThemeData _buildTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
     ),
     timePickerTheme: TimePickerThemeData(
       backgroundColor: surface,
@@ -648,97 +768,103 @@ TextTheme _buildTextTheme({
   required Color muted,
   required Color muted2,
 }) {
-  final inter = GoogleFonts.interTextTheme();
-  final fraunces = GoogleFonts.frauncesTextTheme();
+  final manrope = GoogleFonts.manropeTextTheme();
   return TextTheme(
-    displayLarge: fraunces.displayLarge?.copyWith(
+    // Le chiffre monumental : 200, très serré, tabulaire.
+    displayLarge: manrope.displayLarge?.copyWith(
       color: text,
-      fontSize: 56,
-      height: 1.0,
-      fontWeight: FontWeight.w500,
-      letterSpacing: -2,
+      fontSize: 92,
+      height: .92,
+      fontWeight: FontWeight.w200,
+      letterSpacing: -5,
       fontFeatures: const [FontFeature.tabularFigures()],
     ),
-    displayMedium: fraunces.displayMedium?.copyWith(
+    displayMedium: manrope.displayMedium?.copyWith(
+      color: text,
+      fontSize: 56,
+      height: 1,
+      fontWeight: FontWeight.w200,
+      letterSpacing: -2.6,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    ),
+    displaySmall: manrope.displaySmall?.copyWith(
       color: text,
       fontSize: 40,
       height: 1.05,
-      fontWeight: FontWeight.w500,
-      letterSpacing: -1.2,
+      fontWeight: FontWeight.w200,
+      letterSpacing: -1.6,
       fontFeatures: const [FontFeature.tabularFigures()],
     ),
-    displaySmall: fraunces.displaySmall?.copyWith(
+    // Les titres : 600, serrés. C'est la voix de l'app.
+    headlineMedium: manrope.headlineMedium?.copyWith(
       color: text,
-      fontSize: 32,
-      height: 1.1,
-      fontWeight: FontWeight.w500,
-      letterSpacing: -.8,
-      fontFeatures: const [FontFeature.tabularFigures()],
+      fontSize: 26,
+      height: 1.18,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -.9,
     ),
-    headlineMedium: inter.headlineMedium?.copyWith(
+    headlineSmall: manrope.headlineSmall?.copyWith(
       color: text,
-      fontSize: 24,
-      height: 1.2,
-      fontWeight: FontWeight.w700,
+      fontSize: 21,
+      height: 1.22,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -.6,
+    ),
+    titleLarge: manrope.titleLarge?.copyWith(
+      color: text,
+      fontSize: 18.5,
+      height: 1.28,
+      fontWeight: FontWeight.w600,
       letterSpacing: -.5,
     ),
-    headlineSmall: inter.headlineSmall?.copyWith(
+    titleMedium: manrope.titleMedium?.copyWith(
       color: text,
-      fontSize: 20,
-      height: 1.25,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -.3,
-    ),
-    titleLarge: inter.titleLarge?.copyWith(
-      color: text,
-      fontSize: 18,
-      height: 1.3,
-      fontWeight: FontWeight.w700,
+      fontSize: 15.5,
+      height: 1.32,
+      fontWeight: FontWeight.w600,
       letterSpacing: -.2,
     ),
-    titleMedium: inter.titleMedium?.copyWith(
-      color: text,
-      fontSize: 15,
-      height: 1.35,
-      fontWeight: FontWeight.w700,
-    ),
-    titleSmall: inter.titleSmall?.copyWith(
+    titleSmall: manrope.titleSmall?.copyWith(
       color: textSoft,
       fontSize: 14,
       height: 1.35,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
     ),
-    bodyLarge: inter.bodyLarge?.copyWith(
+    bodyLarge: manrope.bodyLarge?.copyWith(
       color: textSoft,
       fontSize: 16,
       height: 1.5,
+      fontWeight: FontWeight.w400,
     ),
-    bodyMedium: inter.bodyMedium?.copyWith(
+    bodyMedium: manrope.bodyMedium?.copyWith(
       color: textSoft,
       fontSize: 14.5,
       height: 1.45,
+      fontWeight: FontWeight.w400,
     ),
-    bodySmall: inter.bodySmall?.copyWith(
+    bodySmall: manrope.bodySmall?.copyWith(
       color: muted,
       fontSize: 13,
       height: 1.4,
+      fontWeight: FontWeight.w400,
     ),
-    labelLarge: inter.labelLarge?.copyWith(
+    labelLarge: manrope.labelLarge?.copyWith(
       color: text,
-      fontSize: 14,
-      fontWeight: FontWeight.w700,
+      fontSize: 14.5,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -.1,
     ),
-    labelMedium: inter.labelMedium?.copyWith(
+    labelMedium: manrope.labelMedium?.copyWith(
       color: muted,
       fontSize: 11.5,
-      fontWeight: FontWeight.w700,
-      letterSpacing: .4,
+      fontWeight: FontWeight.w600,
+      letterSpacing: .3,
     ),
-    labelSmall: inter.labelSmall?.copyWith(
+    labelSmall: manrope.labelSmall?.copyWith(
       color: muted2,
       fontSize: 10.5,
-      fontWeight: FontWeight.w700,
-      letterSpacing: .6,
+      fontWeight: FontWeight.w600,
+      letterSpacing: .4,
     ),
   );
 }

@@ -1,27 +1,30 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Bloc imprimé de Fakt — plus une « carte ».
+/// Bloc de verre de Fakt — la surface de base de la v6.
 ///
-/// Un bordereau n'a pas de cartes flottantes : il a des blocs posés sur le
-/// papier, délimités par un filet de 1 px, sans ombre ni dégradé. C'est ce qui
-/// distingue l'app d'un dashboard fintech générique.
+/// Nuit : un voile blanc à 5 % sur l'encre, un hairline, une ombre profonde.
+/// Brume : une surface blanche pleine, un hairline, une ombre large et pâle.
+/// Dans les deux cas, un reflet en arc (du coin haut-gauche) trace le bord
+/// supérieur : c'est ce détail qui fait « verre » plutôt que « carte ».
 ///
-/// `accent` renforce le filet et ajoute un fond très légèrement teinté (bronze
-/// pour Premium, vert pour une économie, rouge pour une hausse).
-/// `shadow: true` réserve l'ombre dure (offset 3 px, sans flou) aux rares blocs
-/// qui doivent littéralement se décoller de la page.
+/// `accent` teinte la surface (ambre pour Premium, menthe pour une économie,
+/// corail pour une hausse). `shadow` pose l'ombre portée ; `blur` floute ce qui
+/// passe derrière (réservé au dock, coûteux sinon).
 class GlassPane extends StatelessWidget {
   const GlassPane({
     super.key,
     required this.child,
-    this.radius = AppRadius.lg,
+    this.radius = AppRadius.md,
     this.tint,
     this.accent,
     this.borderColor,
     this.padding = EdgeInsets.zero,
     this.shadow = false,
+    this.blur = false,
   });
 
   final Widget child;
@@ -31,8 +34,11 @@ class GlassPane extends StatelessWidget {
   final Color? borderColor;
   final EdgeInsetsGeometry padding;
 
-  /// Ombre dure « tampon » — à utiliser avec parcimonie.
+  /// Ombre portée large et basse.
   final bool shadow;
+
+  /// Floute l'arrière-plan (dock, feuilles). Coûteux : à n'utiliser que là.
+  final bool blur;
 
   @override
   Widget build(BuildContext context) {
@@ -40,34 +46,56 @@ class GlassPane extends StatelessWidget {
     final rr = BorderRadius.circular(radius);
     final edge =
         borderColor ??
-        (accent != null
-            ? accent!.withValues(alpha: .45)
-            : theme.border);
-    final fill = tint ?? theme.surface;
+        (accent != null ? accent!.withValues(alpha: .34) : theme.border);
+    final fill = tint ?? theme.glass;
 
-    return Container(
+    Widget pane = DecoratedBox(
       decoration: BoxDecoration(
         color: accent == null
             ? fill
             : Color.alphaBlend(
-                accent!.withValues(alpha: theme.isDark ? .10 : .045),
+                accent!.withValues(alpha: theme.isDark ? .09 : .05),
                 fill,
               ),
         borderRadius: rr,
         border: Border.all(color: edge),
-        boxShadow: shadow
-            ? [
-                BoxShadow(
-                  color: theme.text.withValues(alpha: theme.isDark ? .5 : .9),
-                  offset: const Offset(3, 3),
-                  blurRadius: 0,
-                  spreadRadius: 0,
-                ),
-              ]
-            : null,
+        boxShadow: shadow ? AppShadows.layered(theme) : null,
       ),
-      padding: padding,
-      child: child,
+      child: Stack(
+        children: [
+          // Reflet du bord supérieur : un dégradé qui s'éteint en diagonale.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: rr,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withValues(alpha: theme.isDark ? .07 : .55),
+                      Colors.white.withValues(alpha: 0),
+                    ],
+                    stops: const [0, .42],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(padding: padding, child: child),
+        ],
+      ),
     );
+
+    if (blur) {
+      pane = ClipRRect(
+        borderRadius: rr,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: pane,
+        ),
+      );
+    }
+    return pane;
   }
 }

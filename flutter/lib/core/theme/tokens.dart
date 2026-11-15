@@ -2,12 +2,12 @@ import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
 
-/// Tokens de design Fakt — v4 « Grand livre » (2026-09-22).
+/// Tokens de design Fakt — v6 « Nuit / Brume » (2026-09-22).
 ///
 /// Trois principes non négociables :
 /// 1. **Une écriture, une échelle.** Chaque espace, rayon et durée vient d'ici.
-/// 2. **Le chiffre est sacré.** Rien ne décore un montant : ni gradient, ni
-///    ombre, ni illustration.
+/// 2. **Le chiffre est sacré.** Il est gros, léger et tabulaire ; rien ne le
+///    décore sinon la hiérarchie de sa propre graisse.
 /// 3. **Le mouvement explique.** Aucune animation décorative en boucle ;
 ///    seulement des transitions qui révèlent une hiérarchie ou une donnée.
 ///
@@ -47,9 +47,9 @@ class FaktSpacing {
 
   static const double _defaultPageGutter = 20;
 
-  static const double _defaultControlHeightSm = 36;
-  static const double _defaultControlHeightMd = 44;
-  static const double _defaultControlHeightLg = 52;
+  static const double _defaultControlHeightSm = 38;
+  static const double _defaultControlHeightMd = 48;
+  static const double _defaultControlHeightLg = 56;
 
   final double xxs;
   final double xs;
@@ -69,6 +69,8 @@ class FaktSpacing {
 // Radii
 // ---------------------------------------------------------------------------
 
+/// Rayons v6 : la surface est **douce**. 14 pour une ligne, 20 pour un bloc,
+/// 26 pour une carte, la pilule pour une action.
 @immutable
 class FaktRadii {
   const FaktRadii({
@@ -84,13 +86,13 @@ class FaktRadii {
     this.fabNotchCompact = _defaultFabNotchCompact,
   });
 
-  static const double _defaultXs = 2;
-  static const double _defaultSm = 3;
-  static const double _defaultMd = 4;
-  static const double _defaultLg = 6;
-  static const double _defaultXl = 8;
+  static const double _defaultXs = 14;
+  static const double _defaultSm = 16;
+  static const double _defaultMd = 20;
+  static const double _defaultLg = 26;
+  static const double _defaultXl = 32;
   static const double _defaultPill = 999;
-  static const double _defaultShellHeight = 68;
+  static const double _defaultShellHeight = 64;
   static const double _defaultFabHeight = 56;
   static const double _defaultFabNotchWide = 104;
   static const double _defaultFabNotchCompact = 88;
@@ -151,12 +153,12 @@ class FaktElevation {
 
   static const double _defaultFlatBlur = 0;
   static const Offset _defaultFlatOffset = Offset.zero;
-  static const double _defaultRaisedBlur = 10;
-  static const Offset _defaultRaisedOffset = Offset(0, 3);
-  static const double _defaultFloatingBlur = 18;
-  static const Offset _defaultFloatingOffset = Offset(0, 6);
-  static const double _defaultPeakBlur = 24;
-  static const Offset _defaultPeakOffset = Offset(0, 10);
+  static const double _defaultRaisedBlur = 22;
+  static const Offset _defaultRaisedOffset = Offset(0, 8);
+  static const double _defaultFloatingBlur = 46;
+  static const Offset _defaultFloatingOffset = Offset(0, 24);
+  static const double _defaultPeakBlur = 60;
+  static const Offset _defaultPeakOffset = Offset(0, 34);
 
   final double flatBlur;
   final Offset flatOffset;
@@ -172,6 +174,8 @@ class FaktElevation {
 // Type scale
 // ---------------------------------------------------------------------------
 
+/// Une seule famille (**Manrope**). Tout le contraste vient de la graisse et de
+/// l'interlettrage négatif, jamais d'un changement de police.
 @immutable
 class FaktTypeScale {
   const FaktTypeScale({
@@ -189,18 +193,18 @@ class FaktTypeScale {
     this.eyebrow = _defaultEyebrow,
   });
 
-  static const double _defaultDisplayLg = 56;
-  static const double _defaultDisplayMd = 44;
-  static const double _defaultDisplaySm = 36;
-  static const double _defaultTitleLg = 22;
-  static const double _defaultTitleMd = 17;
+  static const double _defaultDisplayLg = 92;
+  static const double _defaultDisplayMd = 56;
+  static const double _defaultDisplaySm = 40;
+  static const double _defaultTitleLg = 26;
+  static const double _defaultTitleMd = 18;
   static const double _defaultTitleSm = 15;
   static const double _defaultBodyLg = 16;
-  static const double _defaultBodyMd = 15;
-  static const double _defaultBodySm = 14;
-  static const double _defaultCaption = 13;
-  static const double _defaultMicro = 12;
-  static const double _defaultEyebrow = 11;
+  static const double _defaultBodyMd = 14.5;
+  static const double _defaultBodySm = 13;
+  static const double _defaultCaption = 12;
+  static const double _defaultMicro = 11;
+  static const double _defaultEyebrow = 10;
 
   final double displayLg;
   final double displayMd;
