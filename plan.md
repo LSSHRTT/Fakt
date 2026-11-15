@@ -1204,3 +1204,230 @@ Reprise et clôture de la refonte blanc/vert entamée sur `app_theme.dart`/`toke
 - Migration `0008_stock_products.sql` : table `products` (RLS user_id, unique user_id+barcode), bucket `stock` privé avec policies foldername=uid.
 - Dépendances ajoutées : `mobile_scanner: ^6.0.2`, `uuid: ^4.5.1`.
 - ⚠️ Migration SQL à appliquer manuellement en prod Supabase avant utilisation.
+
+
+## 29. Refonte visuelle v4 « Grand livre » (2026-09-22)
+
+Audit + refonte de zéro du lancement, des quatre onglets, des animations et
+nettoyage complet. Détail : `docs/11_audit_refonte_visuelle.md` ; système à jour :
+`UI_GUIDELINES.md`.
+
+### Correction de trois erreurs bloquantes (l'app ne compilait pas)
+- `home_screen.dart` : `SizeFromHeight(52)` → `FaktButton` (constructeur inexistant).
+- `AppColors.black` manquant (`fakt_ui.dart`, `result_screen.dart`) → déclaré.
+
+### Navigation
+- `main_shell.dart` : 5 entrées de barre pour 4 écrans (Scan → historique,
+  Factures → réglages, Réglages → hors bornes) **corrigé** : 4 destinations,
+  l'état de chaque onglet est conservé (`FaktTabStack`, fondu de 240 ms).
+- `core/widgets/fakt_nav_bar.dart` (nouveau) : pilule en verre (sigma 14, seule
+  surface floutée de l'app — cf. §27), 4 onglets + bouton Scan central de 56 pt,
+  indicateur animé, haptique de sélection.
+- FAB de scan flottant supprimé (le scan est dans la barre).
+
+### Lancement
+- `features/boot/presentation/boot_splash.dart` (nouveau) : splash en encre
+  (monogramme → marque → promesse → filet), 1,1 s, une seule passe, puis fondu.
+  Toujours en encre pour une continuité parfaite avec l'écran natif
+  (`LaunchScreen.storyboard`, `launch_background.xml`, `styles.xml` alignés sur
+  `#06110D`).
+
+### Theme v4
+- Palette papier/encre/émeraude, contrastes AA (le vert clair passe de `#10B981`
+  à `#0B7A56`, 5.3:1 — dette de `UI_GUIDELINES.md` §2 tranchée) ; Premium passe
+  du violet au bronze `#8A6A2F` (conforme au steering) ; display en Fraunces.
+- `GlassPane` : carte papier opaque (plus de flou cumulé), hairline + ombre de
+  contact ; le verre ne sert plus qu'à la navigation.
+- `Skeleton` : une seule brillance (plus de ticker permanent).
+- `Pressable`, `FadeSlideIn`, `FaktCountUp`, `FaktHeroNumber.count` : une seule
+  politique de mouvement (160–520 ms), `RepaintBoundary`, réduction respectée.
+
+### Écrans
+- Accueil : en-tête éditorial partagé (`FaktScreenHeader`, zone sûre haute),
+  héros avec un chiffre monumental, trois repères, CTA unique, dépenses en
+  barres animées sur données réelles, ancre Premium bronze.
+- Budget / Factures / Réglages : en-tête partagé, padding bas 144 pt pour la
+  barre flottante, fond aligné sur le canvas.
+- Paywall : chips lisibles (teintes du thème au lieu d'aplats qui rendaient le
+  libellé illisible).
+
+### Nettoyage
+- Supprimés : `glass_nav_bar.dart`, `visual_signature.dart`, `premium_teaser.dart`
+  (coquilles/valeurs mortes), `_HeroChip`, et les widgets publics jamais
+  instanciés (`FaktPageFrame`, `FaktStepIndicator`, `FaktIconBadge`, `FaktPill`,
+  `FaktMoneyText`, `FaktEmptyState`, `PremiumUpsellBanner`, `FaktBrandHeader`),
+  ainsi que les gammes `AppColors` mortes (gray/slate/emerald/violet).
+- Tests : `home_screen_test` réécrit sur la v4, `fakt_nav_bar_test` et
+  `boot_splash_test` ajoutés.
+- ⚠️ Non compilé sur device (pas de SDK ici) : la CI `flutter analyze` +
+  `flutter test` reste la validation.
+
+
+## 30. Direction visuelle v5 « Bordereau » (2026-09-22)
+
+Retour utilisateur : la v4 ressemblait « à toutes les applications existantes ».
+Diagnostic accepté : carte arrondie + ombre douce + émeraude + Inter + pilule
+flottante + bouton central surélevé = le code visuel de toutes les néobanques.
+Le langage est donc repris depuis le **document** (facture, relevé), pas du
+tableau de bord. Détail et règles : `docs/12_direction_bordereau.md`.
+
+### Socle
+- `app_theme.dart` : rayons 2–10 (géométrie vive), deux écritures exposées —
+  `context.serif()` (Fraunces : titre de document + chiffre) et `context.mono()`
+  (JetBrains Mono tabulaire : montants, références, micro-libellés, boutons).
+  Bordure claire renforcée (`#D8E1DC`).
+- `glass_pane.dart` : GlassPane devient un **bloc imprimé** (filet 1 px, fond
+  papier, aucune ombre douce ; `shadow: true` = ombre dure de 3 px).
+
+### Composants signature
+- `FaktScreenHeader` → masthead : ligne de référence mono, titre serif avec mot
+  en italique vert (`emphasis`), sous-titre mono capitales, filet 2 px.
+- `FaktSectionHeader` → section numérotée (`01`, `02`…) en mono capitales.
+- `FaktLine` → ligne de relevé (conducteurs pointillés peints, montant mono).
+- `FaktStamp` → sceau « vérifié » incliné.
+- `FaktHeroNumber` → chiffre à l'encre, signe € en vert (plus de chiffre vert).
+- `FaktButton` → rectangle, libellé mono capitales, ombre dure de 3 px.
+- `PremiumBadge` → bronze, mono capitales, sans pastille ronde.
+- `fakt_brand.dart` → la marque est un **sceau** (cercle, « € »), le wordmark est
+  `FAKT.` en capitales espacées.
+- `fakt_nav_bar.dart` → fin de la pilule flottante : bandeau d'action à l'encre
+  (« SCANNER UNE FACTURE ») + quatre onglets capitales mono, filet vert sur
+  l'onglet actif. Toute la barre est opaque : plus de `extendBody` nécessaire.
+- `boot_splash.dart` → couverture imprimée à l'encre (en-tête mono, sceau,
+  `FAKT.`, filet tracé), toujours en négatif pour rester continu avec l'écran
+  natif.
+- Accueil réécrit en relevé ; Factures en bordereau (en-têtes de mois et
+  montants mono) ; Budget et Réglages reçoivent le masthead.
+- Maquette de référence : `index.html`.
+
+### Tests
+- `home_screen_test` et `fakt_nav_bar_test` réécrits sur le nouveau vocabulaire
+  (capitales mono, absence de CTA dans l'accueil, bandeau de scan).
+
+
+## 30. Propagation « Bordereau » aux trois onglets restants (2026-09-22)
+
+Retour utilisateur : *« au niveau style, j'ai l'impression que ça ressemble à
+toutes les applications déjà existantes »*. La direction v5 (`docs/12`) était
+déjà posée sur le socle et l'Accueil ; restaient trois onglets à moitié v4.
+
+### Réglages
+- Sections imprimées `01 Abonnement` · `02 Données & compte` · `03 Préférences`
+  · `04 Zone sensible` via `FaktSectionHeader` (plus d'eyebrow Inter).
+- Sceau `FaktMark` à la place de l'avatar dégradé ; plan en badge mono
+  (`GRATUIT` encadré / `PremiumBadge`) au lieu d'une pilule.
+- Repères d'engagement imprimés (valeur mono + libellé capitales, séparés par un
+  filet vertical) au lieu de pastilles colorées.
+- Lignes de réglage : glyphe carré à filet (plus de dégradé), sous-titre mono
+  capitales, flèche `→` au lieu du chevron arrondi ; carte rayon 3.
+- CTA Premium passé en `FaktButton` (caps mono, ombre dure) — test mis à jour
+  (`PASSER À PREMIUM`).
+- Titre du bloc compte en serif, e-mail en mono.
+
+### Factures
+- En-tête de mois : filet droit au lieu du dégradé.
+- Recherche : champ rectangulaire, hint mono capitales, saisie mono.
+
+### Budget
+- Héros : micro-libellé mono capitales (« ÉCONOMIES ESTIMÉES / AN ») et montant
+  en monospace à l'encre (plus d'Inter gras vert).
+- Filtres : chips imprimées rectangulaires (filet d'encre sur l'actif, mono
+  capitales) au lieu de pilules colorées.
+
+### Reste ouvert
+- `result_screen`, `scan_screen`, `letter_screen`, `referral_screen` utilisent
+  encore des rayons 12–22 et quelques dégradés (écrans poussés, non onglets).
+- `_AlertCard` garde `Card` (bloc à filet, sans ombre) : acceptable en v5, à
+  convertir en `FaktCard` lors de la prochaine passe.
+
+
+## 31. Direction v6 « Nuit / Brume » après le retour « écolier » (2026-09-22)
+
+La v5 « Bordereau » a été rejetée par l'utilisateur : *« on dirait une
+application écolière »*. Diagnostic : la v5 parlait le langage du formulaire
+imprimé (monospace partout, sections numérotées, filets gris, ombres dures de
+3 px, sceau en pointillés) — un vocabulaire de document appliqué à une interface
+tactile.
+
+Nouvelle direction proposée : `docs/13_direction_nuit_brume.md`, maquette
+`index.html` avec deux variantes commutables (Nuit sombre / Brume claire) :
+
+- Inter pour toute l'interface (plus de monospace hors chiffres tabulaires) ;
+  Fraunces 300 réservé au chiffre monumental.
+- Surfaces à rayons 22, ombres larges et douces, halo radial derrière le
+  chiffre ; un seul accent émeraude, ambre pour Premium.
+- Dock de navigation en verre dépoli + pastille de scan flottante (fin du
+  bandeau encre et des onglets monospace).
+- Courbe d'économies cumulées tracée à l'apparition, montée des chiffres,
+  révélation en cascade.
+- Plus de sections numérotées, plus de sceau, plus d'ombres dures.
+
+⚠️ **Aucun changement dans `flutter/` pour cette direction** : le portage attend
+le choix Nuit / Brume pour éviter une troisième migration à moitié faite. L'app
+reste en v5, fonctionnelle et validée par la CI.
+
+
+## 32. v6.2 — typographie, palette à sept teintes, densité de détail (2026-09-22)
+
+Retour : *« va plus loin, meilleure police d'écriture, plus de détail, plus de
+jeux de couleurs »*. Maquette `index.html` enrichie (Nuit / Brume conservées).
+
+- **Typographie** : Instrument Serif (chiffres, nom du compte, titre de feuille,
+  accent italique) + Space Grotesk pour toute l'interface. Inter disparaît de la
+  maquette ; le serif à fort contraste donne l'allure éditoriale.
+- **Palette joaillière** : mint, teal, lime, sky, plum, amber, coral. Une teinte
+  par famille de données, déclinée en tuile / barre / donut / puce. Trois nappes
+  floutées en fond.
+- **Détail** : segmentation de période, pastilles de tendance, sparklines dans
+  les repères, courbe double série avec bulle de valeur, anneau de répartition
+  avec légende en %, deltas colorés par ligne, totaux par mois, puces de
+  catégorie, jauge de quota, avatar à anneau conique, FAB pulsée.
+- Toujours **aucun changement dans `flutter/`** : le portage suit le choix de la
+  variante, pour éviter une troisième migration partielle.
+
+
+## 33. v6.3 — typographie mono-famille (Manrope) (2026-09-22)
+
+Retour : *« je trouve que la typographie ne va pas avec la direction artistique
+moderne »*. Le duo Instrument Serif + Space Grotesk est abandonné.
+
+- **Une seule famille : Manrope** (200 → 800). Le contraste vient de la graisse,
+  pas d'un changement de police : chiffre monumental en 200, titres 600,
+  corps 400–500, micro-libellés 500–600 en capitales espacées.
+- Interlettrage négatif maîtrisé (`-0.055em` sur le chiffre, `-0.035em` sur les
+  titres), chiffres tabulaires partout.
+- Le signe € passe en 300, remonté à hauteur de capitale ; le chiffre reste en
+  dégradé blanc → menthe → teal.
+- Raison : un serif dans un produit financier moderne signe un parti magazine et
+  entre en conflit avec le verre et les dégradés ; Space Grotesk apportait une
+  voix d'atelier peu compatible avec un produit grand public.
+- `docs/13_direction_nuit_brume.md` mis à jour. Toujours aucun changement dans
+  `flutter/` : la maquette `index.html` reste le terrain de décision.
+
+
+## 34. v6.4 — montants composés et vrais logos (2026-09-22)
+
+Deux retours : *« les montants doivent être travaillés »* et *« mets les vrais
+logos des entreprises »*.
+
+- **Montant composé**, une seule fonction `money(v, opt)` : entier en 700 avec
+  interlettrage `-0.045em`, centimes en 500 à `0.68em` en `--text-3`, unité `€`
+  à `0.72em` en `--text-3`, signe `+ / −` coloré optionnel (`pos` menthe,
+  `neg` corail). Le montant se lit par niveaux, plus comme un nombre en vrac.
+- **Rouleau de chiffres** pour les deux chiffres monuments (`data-odo` +
+  `data-cents`) : chaque chiffre est une colonne 0→9 qui roule jusqu'à sa
+  valeur au changement d'onglet (`rollHero`), avec masque haut/bas. Désactivé
+  sous `prefers-reduced-motion`. Centimes et pastille € sont rendus à part,
+  donc le rouleau ne porte que les chiffres.
+- **Vrais logos fournisseurs** : `logos/*.png` (EDF, Free, Sosh, MAIF, Veolia,
+  BNP Paribas, Harmonie Mutuelle, Orange, Engie, TotalEnergies), posés dans une
+  tuile blanche (les marques sont dessinées pour du blanc), avec repli sur
+  l'initiale si le fichier manque. Source : service de favicons Google,
+  16–128 px — utilisable pour une maquette, **à redemander en SVG officiel
+  avant toute publication App Store**, avec vérification des chartes de marque.
+- **Feuille de détail de facture** (`#dsheet`, `openDetail(b)`) : logo, montant
+  composé, comparaison au marché (barre + repère), décomposition abonnement /
+  consommation / taxes, deux actions. Chaque ligne de dépense et chaque facture
+  l'ouvre.
+- Aucun changement dans `flutter/` : toujours en v5 « Bordereau », en attente du
+  choix Nuit / Brume.

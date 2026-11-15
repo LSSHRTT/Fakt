@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
+import 'features/boot/presentation/boot_splash.dart';
 
 class FaktApp extends StatelessWidget {
   const FaktApp({super.key});
@@ -19,6 +20,8 @@ class FaktApp extends StatelessWidget {
         routerConfig: buildRouter(),
         // Accessibilité : les écrans principaux basculent ou défilent lorsque le
         // texte est agrandi. On conserve donc le réglage système jusqu'à 200 %.
+        // Le lancement animé (FaktBoot) couvre le premier frame : il s'efface
+        // dès que le thème, la session et les notifications sont posés.
         builder: (context, child) {
           final mq = MediaQuery.of(context);
           return MediaQuery(
@@ -28,7 +31,7 @@ class FaktApp extends StatelessWidget {
                 maxScaleFactor: 2.0,
               ),
             ),
-            child: child ?? const SizedBox.shrink(),
+            child: FaktBoot(child: child ?? const SizedBox.shrink()),
           );
         },
       ),

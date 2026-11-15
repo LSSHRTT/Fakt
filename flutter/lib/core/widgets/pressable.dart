@@ -3,13 +3,17 @@ import 'package:flutter/services.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
 
-/// Interaction unifiée : pression, clavier, focus et retour haptique.
+/// Interaction unifiée : pression, clavier, focus, retour haptique.
+///
+/// Une seule règle de mouvement pour toute l'app : l'élément s'enfonce
+/// légèrement (0.97) et s'assombrit un peu. Pas de rebond, pas d'onde
+/// Material : la surface bouge, elle ne clignote pas.
 class Pressable extends StatefulWidget {
   const Pressable({
     super.key,
     required this.child,
     this.onTap,
-    this.scale = 0.96,
+    this.scale = 0.97,
     this.haptic = true,
     this.borderRadius,
     this.semanticLabel,
@@ -37,16 +41,17 @@ class _PressableState extends State<Pressable> {
 
   void _activate() {
     if (widget.onTap == null) return;
-    if (widget.haptic) HapticFeedback.lightImpact();
+    if (widget.haptic) HapticFeedback.selectionClick();
     widget.onTap!();
   }
 
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion = context.faktReduceMotion;
+    final theme = context.faktTheme;
     final radius = widget.borderRadius ?? BorderRadius.circular(AppRadius.md);
+    final duration = reduceMotion ? Duration.zero : AppMotion.fast;
 
     return Semantics(
       button: enabled,
@@ -71,12 +76,13 @@ class _PressableState extends State<Pressable> {
           ),
         },
         child: AnimatedContainer(
-          duration: reduceMotion ? Duration.zero : AppMotion.fast,
+          duration: duration,
+          curve: AppMotion.enter,
           decoration: BoxDecoration(
             borderRadius: radius,
             border: _focused
                 ? Border.all(
-                    color: context.faktTheme.primary.withValues(alpha: .8),
+                    color: theme.primary.withValues(alpha: .85),
                     width: 2,
                   )
                 : null,
@@ -89,9 +95,14 @@ class _PressableState extends State<Pressable> {
             onTap: enabled ? _activate : null,
             child: AnimatedScale(
               scale: _down && !reduceMotion ? widget.scale : 1,
-              duration: reduceMotion ? Duration.zero : AppMotion.fast,
-              curve: Curves.easeOutCubic,
-              child: widget.child,
+              duration: duration,
+              curve: AppMotion.enter,
+              child: AnimatedOpacity(
+                opacity: _down ? .82 : 1,
+                duration: duration,
+                curve: AppMotion.enter,
+                child: widget.child,
+              ),
             ),
           ),
         ),

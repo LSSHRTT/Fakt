@@ -1,7 +1,18 @@
-# Fakt — Design system premium (v2 — appliqué)
+# Fakt — Design system premium (v2 — historique)
 
-> **Statut** : implémenté dans l'app. Source de vérité : `core/theme/app_theme.dart` (`FaktTheme`), `core/theme/tokens.dart` (`FaktGlass`…), `core/widgets/fakt_brand.dart`, `core/widgets/glass_nav_bar.dart`, `core/widgets/fakt_ui.dart`.
-> **Historique** : la direction *éditorial financier calme* (concept v1, maquette `prototype/premium-redesign.html`) a été remplacée par la refonte `visual-green-redesign`. Ce document décrit la direction **actuelle**.
+> **Statut (2026-09-22)** : ce document décrit la direction **v2** (émeraude + or
+> + nav glass), qui a été **remplacée** par la v4 « Grand livre ».
+> Sources de vérité actuelles :
+> - `UI_GUIDELINES.md` — système d'interface v4 (palette, typo, mouvement, composants) ;
+> - `docs/11_audit_refonte_visuelle.md` — audit et journal de la refonte v4 ;
+> - code : `core/theme/app_theme.dart` (`FaktTheme`), `core/theme/tokens.dart`
+>   (`FaktGlass`…), `core/widgets/fakt_ui.dart`, `core/widgets/fakt_nav_bar.dart`,
+>   `core/widgets/motion.dart`, `features/boot/presentation/boot_splash.dart`.
+>
+> Les références ci-dessous à `core/widgets/glass_nav_bar.dart` et à la mascotte
+> sont périmées : la nav signature est `core/widgets/fakt_nav_bar.dart` (4
+> onglets + scan central) et la marque est le monogramme `FaktMark`.
+> Conservé pour mémoire des décisions.
 
 ## 1. Positionnement (la décision la plus importante)
 

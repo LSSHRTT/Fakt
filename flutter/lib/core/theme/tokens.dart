@@ -2,11 +2,14 @@ import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
 
-/// Tokens de design Fakt — moderne, blanc/vert, marketing-driven (2026-09-20).
+/// Tokens de design Fakt — v4 « Grand livre » (2026-09-22).
 ///
-/// Philosophie : clarté absolue, espaces généreux, hiérarchie par le contraste.
-/// Design moderne inspiré de Vercel/Linear mais avec une identité verte distinctive.
-/// Zéro effet décoratif gratuit — chaque pixel sert l'utilisateur.
+/// Trois principes non négociables :
+/// 1. **Une écriture, une échelle.** Chaque espace, rayon et durée vient d'ici.
+/// 2. **Le chiffre est sacré.** Rien ne décore un montant : ni gradient, ni
+///    ombre, ni illustration.
+/// 3. **Le mouvement explique.** Aucune animation décorative en boucle ;
+///    seulement des transitions qui révèlent une hiérarchie ou une donnée.
 ///
 /// Accès en instance via `ThemeExtension<FaktTheme>` : `theme.space.md`.
 /// Les constructeurs restent `const` pour un usage hors contexte thème.
@@ -15,7 +18,7 @@ import 'package:flutter/foundation.dart';
 // Spacing
 // ---------------------------------------------------------------------------
 
-/// Échelle d'espacement généreuse — interfaces aérées et respirantes.
+/// Échelle d'espacement sur grille de 4 pt — interfaces aérées.
 @immutable
 class FaktSpacing {
   const FaktSpacing({
@@ -37,10 +40,10 @@ class FaktSpacing {
   static const double _defaultXs = 8;
   static const double _defaultSm = 12;
   static const double _defaultMd = 16;
-  static const double _defaultLg = 24;
-  static const double _defaultXl = 32;
-  static const double _defaultXxl = 48;
-  static const double _defaultXxxl = 64;
+  static const double _defaultLg = 20;
+  static const double _defaultXl = 24;
+  static const double _defaultXxl = 32;
+  static const double _defaultXxxl = 48;
 
   static const double _defaultPageGutter = 20;
 
@@ -81,13 +84,13 @@ class FaktRadii {
     this.fabNotchCompact = _defaultFabNotchCompact,
   });
 
-  static const double _defaultXs = 6;
-  static const double _defaultSm = 8;
-  static const double _defaultMd = 12;
-  static const double _defaultLg = 16;
-  static const double _defaultXl = 20;
+  static const double _defaultXs = 2;
+  static const double _defaultSm = 3;
+  static const double _defaultMd = 4;
+  static const double _defaultLg = 6;
+  static const double _defaultXl = 8;
   static const double _defaultPill = 999;
-  static const double _defaultShellHeight = 64;
+  static const double _defaultShellHeight = 68;
   static const double _defaultFabHeight = 56;
   static const double _defaultFabNotchWide = 104;
   static const double _defaultFabNotchCompact = 88;
@@ -108,6 +111,7 @@ class FaktRadii {
 // Motion
 // ---------------------------------------------------------------------------
 
+/// Durées bornées 120–480 ms (cf. `.kiro/steering/finance-visual-language.md`).
 @immutable
 class FaktMotion {
   const FaktMotion({
@@ -117,10 +121,10 @@ class FaktMotion {
     this.sheet = _defaultSheet,
   });
 
-  static const Duration _defaultFast = Duration(milliseconds: 150);
-  static const Duration _defaultMedium = Duration(milliseconds: 250);
-  static const Duration _defaultSlow = Duration(milliseconds: 350);
-  static const Duration _defaultSheet = Duration(milliseconds: 350);
+  static const Duration _defaultFast = Duration(milliseconds: 160);
+  static const Duration _defaultMedium = Duration(milliseconds: 240);
+  static const Duration _defaultSlow = Duration(milliseconds: 380);
+  static const Duration _defaultSheet = Duration(milliseconds: 320);
 
   final Duration fast;
   final Duration medium;
@@ -147,12 +151,12 @@ class FaktElevation {
 
   static const double _defaultFlatBlur = 0;
   static const Offset _defaultFlatOffset = Offset.zero;
-  static const double _defaultRaisedBlur = 8;
-  static const Offset _defaultRaisedOffset = Offset(0, 2);
-  static const double _defaultFloatingBlur = 16;
-  static const Offset _defaultFloatingOffset = Offset(0, 4);
-  static const double _defaultPeakBlur = 20;
-  static const Offset _defaultPeakOffset = Offset(0, 6);
+  static const double _defaultRaisedBlur = 10;
+  static const Offset _defaultRaisedOffset = Offset(0, 3);
+  static const double _defaultFloatingBlur = 18;
+  static const Offset _defaultFloatingOffset = Offset(0, 6);
+  static const double _defaultPeakBlur = 24;
+  static const Offset _defaultPeakOffset = Offset(0, 10);
 
   final double flatBlur;
   final Offset flatOffset;
@@ -182,6 +186,7 @@ class FaktTypeScale {
     this.bodySm = _defaultBodySm,
     this.caption = _defaultCaption,
     this.micro = _defaultMicro,
+    this.eyebrow = _defaultEyebrow,
   });
 
   static const double _defaultDisplayLg = 56;
@@ -195,6 +200,7 @@ class FaktTypeScale {
   static const double _defaultBodySm = 14;
   static const double _defaultCaption = 13;
   static const double _defaultMicro = 12;
+  static const double _defaultEyebrow = 11;
 
   final double displayLg;
   final double displayMd;
@@ -207,12 +213,14 @@ class FaktTypeScale {
   final double bodySm;
   final double caption;
   final double micro;
+  final double eyebrow;
 }
 
 // ---------------------------------------------------------------------------
 // Glass
 // ---------------------------------------------------------------------------
 
+/// Matériau signature de la barre de navigation et des panneaux flottants.
 @immutable
 class FaktGlass {
   const FaktGlass({
@@ -225,12 +233,12 @@ class FaktGlass {
   });
 
   static const FaktGlass instance = FaktGlass();
-  static const double _defaultBlurSigma = 8.0;
-  static const double _defaultDarkSurfaceAlpha = 0.60;
-  static const double _defaultLightSurfaceAlpha = 0.75;
-  static const double _defaultHairlineAlpha = 0.08;
+  static const double _defaultBlurSigma = 14.0;
+  static const double _defaultDarkSurfaceAlpha = 0.62;
+  static const double _defaultLightSurfaceAlpha = 0.72;
+  static const double _defaultHairlineAlpha = 0.10;
   static const double _defaultRadius = 999.0;
-  static const double _defaultHeight = 64.0;
+  static const double _defaultHeight = 68.0;
 
   final double blurSigma;
   final double darkSurfaceAlpha;

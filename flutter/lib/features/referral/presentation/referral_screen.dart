@@ -163,7 +163,6 @@ class _HeroBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     return GlassPane(
-      radius: 18,
       accent: theme.premium,
       borderColor: theme.premium.withValues(alpha: .4),
       padding: const EdgeInsets.all(20),

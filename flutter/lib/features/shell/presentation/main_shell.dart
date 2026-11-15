@@ -1,6 +1,6 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -17,6 +17,8 @@ import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/theme_controller.dart';
 import 'package:fakt/core/usage/usage_limits.dart' show kFreeScansPerMonth;
 import 'package:fakt/core/usage/usage_service.dart';
+import 'package:fakt/core/widgets/fakt_nav_bar.dart';
+import 'package:fakt/core/widgets/motion.dart';
 import 'package:fakt/features/account/data/account_repository.dart';
 import 'package:fakt/features/account/data/export_repository.dart';
 import 'package:fakt/features/account/presentation/settings_screen.dart';
@@ -27,7 +29,15 @@ import 'package:fakt/features/premium/presentation/paywall_screen.dart';
 import 'package:fakt/features/price_watch/data/price_alerts_repository.dart';
 import 'package:fakt/features/price_watch/presentation/budget_screen.dart';
 
-/// Coque principale avec navigation bottom moderne blanc/vert.
+/// Coque principale de l'application.
+///
+/// **Quatre destinations** (Accueil · Budget · Factures · Réglages) et une
+/// action centrale, le scan — exactement ce que décrit le design system. La
+/// version précédente déclarait cinq entrées de barre pour quatre écrans :
+/// « Scan » ouvrait l'historique et « Réglages » sortait de l'index.
+///
+/// Le passage d'un onglet à l'autre passe par [FaktTabStack] : l'état de chaque
+/// onglet est conservé, l'entrée se fait en fondu de 240 ms.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -105,9 +115,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final billing = BillingService.instance;
     billing.onPremiumGranted = () {
       if (!mounted) return;
+      FaktHaptics.success();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Bienvenue dans Premium ! 🎉 Tout est débloqué.'),
+          content: Text('Bienvenue dans Premium ! Tout est débloqué.'),
         ),
       );
       _load();
@@ -182,7 +193,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   void _selectTab(int index) {
     if (index == _selectedIndex) return;
-    HapticFeedback.selectionClick();
     setState(() => _selectedIndex = index);
     if (index == 0) _load();
   }
@@ -256,15 +266,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   List<Widget> _tabs() => [
     HomeScreen(
       embedded: true,
-      onScan: () {
-        _openScan();
-      },
+      onScan: _openScan,
       onStockScan: () {
         context.push('/stock-scan');
       },
-      onGoPremium: () {
-        _openPremium();
-      },
+      onGoPremium: _openPremium,
       isPremium: _isPremium,
       scansLeft: _scansLeft,
       loyaltyDays: _loyaltyDays,
@@ -282,9 +288,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     BudgetScreen(
       alertCount: _alertCount,
       isPremium: _isPremium,
-      onGoPremium: () {
-        _openPremium();
-      },
+      onGoPremium: _openPremium,
     ),
     const HistoryScreen(),
     _settingsScreen(embedded: true),
@@ -296,117 +300,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
     return Scaffold(
       backgroundColor: theme.canvas,
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _tabs(),
-      ),
-      bottomNavigationBar: _ModernNavBar(
+      // La barre flotte au-dessus du contenu : chaque onglet réserve 144 pt en
+      // bas, la matière de la barre laisse deviner le contenu qui défile.
+      extendBody: true,
+      body: FaktTabStack(index: _selectedIndex, children: _tabs()),
+      bottomNavigationBar: FaktNavBar(
         currentIndex: _selectedIndex,
         onTap: _selectTab,
-      ),
-    );
-  }
-}
-
-/// Barre de navigation moderne blanc/vert.
-class _ModernNavBar extends StatelessWidget {
-  final int currentIndex;
-  final ValueChanged<int> onTap;
-
-  const _ModernNavBar({required this.currentIndex, required this.onTap});
-
-  static const _items = [
-    (Icons.home_outlined, Icons.home_rounded, 'Accueil'),
-    (Icons.trending_up_outlined, Icons.trending_up_rounded, 'Budget'),
-    (Icons.document_scanner_outlined, Icons.document_scanner_rounded, 'Scan'),
-    (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Factures'),
-    (Icons.settings_outlined, Icons.settings_rounded, 'Réglages'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final duration = reduceMotion ? Duration.zero : AppMotion.slow;
-
-    return Container(
-      height: 72,
-      margin: EdgeInsets.fromLTRB(
-        AppSpace.md,
-        0,
-        AppSpace.md,
-        AppSpace.md,
-      ),
-      decoration: BoxDecoration(
-        color: theme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: theme.border),
-        boxShadow: AppShadows.soft,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            for (var i = 0; i < _items.length; i++)
-              Expanded(
-                child: InkWell(
-                  onTap: () => onTap(i),
-                  borderRadius: BorderRadius.circular(AppRadius.xl),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AnimatedContainer(
-                        duration: duration,
-                        curve: AppMotion.emphasized,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: i == currentIndex ? 16 : 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: i == currentIndex
-                              ? theme.primary.withValues(alpha: .12)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: AnimatedSwitcher(
-                          duration: duration,
-                          transitionBuilder: (child, animation) =>
-                              FadeTransition(
-                            opacity: animation,
-                            child: ScaleTransition(
-                              scale: animation,
-                              child: child,
-                            ),
-                          ),
-                          child: Icon(
-                            key: ValueKey<bool>(i == currentIndex),
-                            i == currentIndex ? _items[i].$2 : _items[i].$1,
-                            size: 24,
-                            color: i == currentIndex
-                                ? theme.primary
-                                : theme.textSoft,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _items[i].$3,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              fontSize: 11,
-                              fontWeight: i == currentIndex
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: i == currentIndex
-                                  ? theme.primary
-                                  : theme.textSoft,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
+        onScan: _openScan,
       ),
     );
   }

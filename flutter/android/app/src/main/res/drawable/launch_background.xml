@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Écran de lancement MyFakt : fond sombre (#0B0F14) + mascotte centrée. -->
+<!-- Écran de lancement MyFakt : encre du « grand livre » (#06110D), identique
+     à l'écran de lancement Flutter (features/boot) pour une transition continue. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <color android:color="#0B0F14" />
+        <color android:color="#06110D" />
     </item>
     <item>
         <bitmap

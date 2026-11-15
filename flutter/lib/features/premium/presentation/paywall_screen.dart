@@ -257,18 +257,33 @@ class _HeroSection extends StatelessWidget {
             Chip(
               label: const Text('7 jours offerts'),
               avatar: const Icon(Icons.bolt_rounded, size: 14),
-              backgroundColor: AppColors.premium,
+              labelStyle: TextStyle(
+                color: theme.premium,
+                fontWeight: FontWeight.w700,
+              ),
+              backgroundColor: theme.premium.withValues(alpha: .14),
+              side: BorderSide(color: theme.premium.withValues(alpha: .32)),
             ),
             Chip(
               label: const Text('Annulation libre'),
               avatar: const Icon(Icons.check_circle_outline_rounded, size: 14),
-              backgroundColor: AppColors.accent,
+              labelStyle: TextStyle(
+                color: theme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+              backgroundColor: theme.primary.withValues(alpha: .12),
+              side: BorderSide(color: theme.primary.withValues(alpha: .28)),
             ),
             if (hasSavings)
               Chip(
                 label: const Text('Potentiel vérifié'),
                 avatar: const Icon(Icons.verified_outlined, size: 14),
-                backgroundColor: AppColors.success,
+                labelStyle: TextStyle(
+                  color: theme.success,
+                  fontWeight: FontWeight.w700,
+                ),
+                backgroundColor: theme.success.withValues(alpha: .12),
+                side: BorderSide(color: theme.success.withValues(alpha: .28)),
               ),
           ],
         ),

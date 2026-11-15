@@ -1,59 +1,138 @@
-# Fakt — Système d'interface v3 (audit UI/UX 2026-09-19)
+# Fakt — système visuel v5 « Bordereau » (2026-09-22)
 
-## 1. Audit : problèmes mesurés
+> Pourquoi cette direction, et pourquoi la v4 était générique :
+> `docs/12_direction_bordereau.md`. Historique de l'audit : `docs/11_audit_refonte_visuelle.md`.
+> Maquette de référence : `index.html`.
+> Code : `core/theme/app_theme.dart`, `core/theme/tokens.dart`,
+> `core/widgets/fakt_ui.dart`, `core/widgets/fakt_nav_bar.dart`,
+> `core/widgets/fakt_brand.dart`, `features/boot/presentation/boot_splash.dart`.
 
-- **Contraste WCAG en échec mesuré** (corrigé en `083575f`) : muted clair 2.71:1, muted2 clair 2.51:1, muted2 sombre 2.80:1 → tous relevés ≥ 4.5:1.
-- **Texte trop petit** (corrigé en `336aede`) : 40+ occurrences de fontSize 10–13.5 → plancher 14 pt (11 pt réservé aux badges décoratifs).
-- **Bouton scan flottant superposé à la nav** (corrigé en `49002b8`) : supprimé.
-- **Colonnes fixes** coupant le scroll sur tous les onglets (corrigé §16) : headers en overlay + slivers.
-- **Thème sombre par défaut** beige/brun peu lisible (corrigé §18) : clair vert/blanc par défaut.
+## 1. L'idée en une phrase
 
-## 2. Design tokens (implémentés)
+Fakt n'est pas un tableau de bord de plus : c'est **une ligne de relevé**. Tout
+écran emprunte à l'imprimé de gestion — filets, monospace, sections numérotées,
+montants alignés, sceau de vérification.
 
-### Couleurs — mode clair (par défaut)
-> Palette réimplémentée le 2026-09-20 (`app_theme.dart`) : blanc pur + émeraude.
-- `canvas`/`surface` #FFFFFF · `surfaceLow` #F9FAFB · `surfaceHigh` #F3F4F6 · `border` #E5E7EB · `borderStrong` #D1D5DB
-- `text` #171717 (18.1:1) · `textSoft` #525252 (7.8:1) · `muted`/`muted2` #737373 (4.7:1)
-- `primary`/`success` #10B981 (émeraude) · `onPrimary` #FFFFFF · `premium` #F59E0B · `warning` #F59E0B · `danger` #EF4444 · `info` #3B82F6
-- ⚠️ **Contraste à trancher** : #10B981 en texte/CTA sur blanc = **2.56:1** (sous 4.5:1) ; texte blanc sur bouton émeraude = 2.56:1. Pour respecter la cible WCAG, utiliser une variante assombrie (#047857 ≈ 5.5:1) pour le texte et/ou un libellé sombre sur le bouton.
+## 2. Les six règles
 
-### Couleurs — mode sombre
-- `canvas` #0A0A0A · `surfaceLow`/`surface` #171717 · `surfaceHigh` #262626 · `border` #404040 · `borderStrong` #525252
-- `text` #F9FAFB (18.8:1) · `textSoft`/`muted`/`muted2` #A3A3A3
-- `primary`/`success` #34D399 (10.3:1) · `onPrimary` #0A0A0A · `premium` #FCD34D · `warning` #FBBF24 · `danger` #F87171 · `info` #60A5FA
+1. **Pas de cartes.** Des blocs posés sur le papier, filet 1 px. Aucune ombre
+   douce, aucun dégradé de surface. L'ombre dure (3 px, sans flou) est une
+   exception, pas un défaut.
+2. **Deux écritures, jamais trois.** Serif (Fraunces) pour le titre de document
+   et l'unique chiffre monumental ; monospace (JetBrains Mono, chiffres
+   tabulaires) pour les montants, dates, micro-libellés, boutons et onglets.
+3. **L'encre d'abord.** Le noir domine. Le vert ne décore pas : il signale
+   l'argent qui bouge (signe €, action, économie). Bronze = Premium uniquement.
+   Rouge = hausse, erreur, destruction.
+4. **Sections numérotées** (`01`, `02`, `03`) : la hiérarchie se lit sans cartes.
+5. **Montants en tableau.** Libellé → conducteurs pointillés → montant aligné à
+   droite, chiffres tabulaires. Jamais un montant au milieu d'une phrase.
+6. **Géométrie vive.** Rayons 2–10 px. Boutons rectangles à ombre dure. Pas de
+   pilule, pas de bouton rond, pas de barre flottante.
 
-### Typographie
-- Titre écran : 22–28 pt w800 · Heading carte : 16–17 pt w700 · **Corps : ≥14 pt** · Métadonnées : 14 pt muted · Badges : 11 pt w800 uppercase, letterSpacing 0.8–1.2
-- Chiffres : tabularFigures partout
+## 3. Couleurs
 
-### Espacement (grille 8 pt — tokens AppSpace)
-- xxs 2 · xs 4 · sm 8 · md 12 · lg 16 · xl 24 · xxl 32 · xxxl 48
-- Marges écran : 16–20 pt · Gap intra-carte : 4–8 · Séparation entre sections : ≥24 (2× intra)
+| Rôle | Papier | Encre |
+|---|---|---|
+| `canvas` | `#F7F9F8` | `#06110D` |
+| `surface` | `#FFFFFF` | `#10241D` |
+| `border` | `#D8E1DC` | `#23443A` |
+| `text` | `#0C1714` | `#E9F3EE` |
+| `muted` | `#5B6A64` | `#93A79E` |
+| `primary` | `#0B7A56` (5.3:1) | `#34D399` |
+| `premium` | `#8A6A2F` | `#E3BE6E` |
+| `danger` | `#B42318` | `#F27262` |
+| `warning` | `#A15C05` | `#E5A93C` |
 
-### Rayons / ombres
-- Rayons : xs 4 · sm 6 · md 8 · lg 10 · xl 14 · xxl 18 · pill 999
-- Ombres : alpha ≤ 0.08, jamais de glow ni gradient gratuit
+Interdits : violet, or hors Premium, aplat vert décoratif, retour au sage
+`#2F5D3F` ou au néon `#4ADE80`, beige.
 
-### Composants standardisés
-- **Carte** : GlassPane, radius lg/xl, padding 16–20, hauteur min 48
-- **Bouton primaire** : FilledButton plein largeur, hauteur 48, w700, rayon sm — un seul par écran
-- **Bouton plat** : TextButton, hauteur tap ≥44
-- **Bannière premium** : style unique (icône or + titre + chevron), or = seul accent secondaire
-- **Zone sensible** (Supprimer le compte) : danger, isolée en bas de section, séparée par ≥32 pt
+## 4. Typographie
 
-### Safe areas iOS
-- Rien sous la barre d'état (SafeArea top), padding bas des listes ≥120 pt pour dégager la nav flottante (déjà appliqué)
+- **Serif** — `context.serif(size:, height:)`. Titre de document 27 px (mot
+  d'accent en italique vert via `FaktScreenHeader.emphasis`), chiffre
+  monumental 66–78 px, poids 400, interlettrage négatif.
+- **Mono** — `context.mono(size:, weight:, caps:, color:)`. Micro-libellés 8,5–10
+  (capitales, interlettrage `.14`), montants 13–16 (jamais en capitales),
+  boutons 11 capitales, onglets 9 capitales.
+- **Sans** — Inter reste pour les phrases de contenu (13–16 px).
+- Chiffres : toujours `FontFeature.tabularFigures()`.
 
-## 3. Règles par écran
+## 5. Espaces, rayons, filets
 
-- **Accueil** : hero économies + CTA unique « Scanner ma facture » (libellé contextuel), bande métrique, dépenses, teaser premium, footer. Un seul CTA visible en permanence.
-- **Budget** : hero économies/an + CTA scan si vide, alertes actionnables, repères. Header en overlay.
-- **Scan** : hero éditorial + 2 cartes d'action (scanner / importer).
-- **Factures** : recherche + tri qui défilent avec la liste (slivers), empty state avec CTA plein largeur.
-- **Réglages** : sections séparées ≥24 pt, zone destructive isolée en bas.
+- Grille 4 pt : 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48 · 64.
+- Marges d'écran : 16 pt (< 390 pt de large), 20 pt au-delà.
+- Rayons : 2 · 3 · 4 · 6 (bloc) · 8 (chiffre/bloc large) · 10.
+- Filets : 1 px `border` entre lignes, 2 px `text` sous un masthead et au-dessus
+  d'un total, 2 px `primary` sur l'onglet actif.
+- Zones sûres : tout écran onglet applique la zone haute ; le pied de page est
+  opaque et occupe sa propre bande (aucun contenu ne passe dessous).
 
-## 4. Textes (ton Fakt — tutoiement, concis)
+## 6. Composants
 
-- Empty Budget : « Tes économies apparaîtront ici dès ton premier scan. » + « Scanner ma facture »
-- Empty Factures : « Ta première facture atterrit ici. Scanne-la : je te dirai si tu paies trop cher. »
-- Messages techniques simplifiés : « source indisponible » → « Certains chiffres sont partiels — réessaie plus tard. »
+- **`FaktScreenHeader`** — masthead : ligne de référence mono (avec le sceau
+  si `brand`), titre serif + mot d'accent italique vert, sous-titre mono
+  capitales, filet 2 px. Actions (alertes, partage) sur la ligne de référence.
+- **`FaktSectionHeader`** — `01` + titre mono capitales + action à droite, filet.
+- **`FaktLine`** — la ligne de facture : libellé, conducteurs pointillés peints,
+  montant mono, unité discrète, cadenas bronze si verrouillé, `detail` sous la
+  ligne (mesure, action).
+- **`FaktHeroNumber`** — chiffre à l'encre, signe € en vert, variante `.count`.
+- **`FaktStamp`** — sceau incliné « vérifié » ; un seul par écran.
+- **`FaktButton`** — rectangle, libellé mono capitales, ombre dure 3 px.
+  Variantes : primaire (vert), premium (bronze), danger, secondaire (contour),
+  fantôme.
+- **`GlassPane` / `FaktCard`** — bloc imprimé : filet 1 px, fond papier,
+  `accent` pour teinter la nature (bronze, vert, rouge).
+- **`FaktNavBar`** — bandeau d'action à l'encre (« SCANNER UNE FACTURE ») +
+  quatre onglets mono capitales, filet vert sur l'actif. Opaque, jamais flottant.
+- **`PremiumBadge`** — bronze, mono capitales, angles vifs.
+- **`Pressable`** — enfoncement 0.97 + haptique ; c'est la seule interaction.
+
+## 7. Mouvement
+
+| Geste | Durée |
+|---|---|
+| Pression | 160 ms |
+| Changement d'onglet | 240 ms |
+| Entrée d'écran / révélation | 380 ms |
+| Chiffres, mesures | 520 ms |
+| Lancement | ~1 050 ms, une passe |
+
+`transform`/`opacity` uniquement, `RepaintBoundary`, tout coupé par
+`context.faktReduceMotion`. Le document s'imprime : filets qui se tracent,
+montants qui montent, mesures qui se remplissent.
+
+## 8. Règles par écran
+
+- **Lancement** — couverture à l'encre : en-tête mono, sceau, `FAKT.` capitales
+  espacées, filet tracé, pied de page. Toujours en négatif (continuité native).
+- **Accueil** — `Relevé de tes économies` : masthead, `01 Total` (chiffre +
+  sceau), repères, `02 Dépenses` (lignes pointillées + total au filet),
+  `03 Surveillance` (bloc bronze). Pas de CTA : le scan est dans le pied de page.
+- **Budget** — `Relevé de surveillance` : économies estimées, alertes en
+  paragraphes à filet coloré, colonnes imprimées pour l'évolution des prix.
+- **Factures** — `Bordereau des factures` : recherche + tri, en-têtes de mois
+  mono, lignes denses, montants mono, cadenas bronze.
+- **Réglages** — `Compte & conditions` : `01 Abonnement`, `02 Données`,
+  `03 Préférences`, `04 Zone sensible` (rouge, en bas).
+
+## 9. Textes
+
+Tutoiement, phrases courtes. Les micro-libellés sont en capitales à l'écran
+(le texte source reste en casse normale). Exemples :
+
+- Économies vides : « Scan ta première facture pour voir où part ton argent. »
+- Partiel : « Chiffres partiels — certaines sources n'ont pas répondu. »
+- Erreur : « Impossible de charger ton relevé. Vérifie ta connexion. »
+
+## 10. Non-régression
+
+1. Aucune carte arrondie avec ombre douce.
+2. Aucune barre flottante à bouton central ; le pied de page est le bandeau + 4 onglets.
+3. Aucun titre de section sans numéro.
+4. Aucun montant hors monospace tabulaire.
+5. Aucun bouton en casse normale.
+6. Aucun dégradé derrière un chiffre, aucun vert décoratif.
+7. Aucune couleur hors palette.
+8. Toute nouvelle surface se construit avec `GlassPane`/`FaktCard` et `FaktLine`.

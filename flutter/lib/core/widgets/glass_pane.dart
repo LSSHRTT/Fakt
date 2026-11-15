@@ -2,21 +2,26 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Panneau moderne avec effet verre subtil et ombres douces.
-/// Design épuré inspiré de Linear/Vercel : translucidité maîtrisée,
-/// bordures nettes, ombres colorées subtiles.
+/// Bloc imprimé de Fakt — plus une « carte ».
 ///
-/// Usage : cartes hero, teasers premium, panneaux flottants.
-/// Pour les listes denses, préférer des surfaces opaques.
+/// Un bordereau n'a pas de cartes flottantes : il a des blocs posés sur le
+/// papier, délimités par un filet de 1 px, sans ombre ni dégradé. C'est ce qui
+/// distingue l'app d'un dashboard fintech générique.
+///
+/// `accent` renforce le filet et ajoute un fond très légèrement teinté (bronze
+/// pour Premium, vert pour une économie, rouge pour une hausse).
+/// `shadow: true` réserve l'ombre dure (offset 3 px, sans flou) aux rares blocs
+/// qui doivent littéralement se décoller de la page.
 class GlassPane extends StatelessWidget {
   const GlassPane({
     super.key,
     required this.child,
-    this.radius = 16,
+    this.radius = AppRadius.lg,
     this.tint,
     this.accent,
     this.borderColor,
     this.padding = EdgeInsets.zero,
+    this.shadow = false,
   });
 
   final Widget child;
@@ -26,57 +31,43 @@ class GlassPane extends StatelessWidget {
   final Color? borderColor;
   final EdgeInsetsGeometry padding;
 
+  /// Ombre dure « tampon » — à utiliser avec parcimonie.
+  final bool shadow;
+
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final dark = theme.canvas.computeLuminance() < .35;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final rr = BorderRadius.circular(radius);
-    final base = tint ?? theme.surface;
+    final edge =
+        borderColor ??
+        (accent != null
+            ? accent!.withValues(alpha: .45)
+            : theme.border);
+    final fill = tint ?? theme.surface;
 
-    // Translucidité subtile : 85% opaque en clair, 75% en sombre
-    final surfaceAlpha = reduceMotion ? .95 : (dark ? .75 : .85);
-
-    final pane = Container(
+    return Container(
       decoration: BoxDecoration(
-        color: base.withValues(alpha: surfaceAlpha),
+        color: accent == null
+            ? fill
+            : Color.alphaBlend(
+                accent!.withValues(alpha: theme.isDark ? .10 : .045),
+                fill,
+              ),
         borderRadius: rr,
-        border: Border.all(
-          color: borderColor ?? theme.border.withValues(alpha: dark ? .3 : .6),
-          width: 1.5,
-        ),
+        border: Border.all(color: edge),
+        boxShadow: shadow
+            ? [
+                BoxShadow(
+                  color: theme.text.withValues(alpha: theme.isDark ? .5 : .9),
+                  offset: const Offset(3, 3),
+                  blurRadius: 0,
+                  spreadRadius: 0,
+                ),
+              ]
+            : null,
       ),
       padding: padding,
       child: child,
-    );
-
-    // Plus de BackdropFilter sur les cartes : le blur était cumulé avec celui
-    // du shell (header + navbar) et rendait le texte illisible sur device.
-    // La translucidité seule (surfaceAlpha) porte l'effet verre sans coût GPU
-    // ni artefact visuel. L'ombre douce reste pour la profondeur.
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: rr,
-        boxShadow: [
-          BoxShadow(
-            color: theme.canvas.withValues(alpha: dark ? .18 : .06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-          if (accent != null)
-            BoxShadow(
-              color: accent!.withValues(alpha: .10),
-              blurRadius: 16,
-              spreadRadius: -4,
-              offset: const Offset(0, 2),
-            ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: rr,
-        child: pane,
-      ),
     );
   }
 }

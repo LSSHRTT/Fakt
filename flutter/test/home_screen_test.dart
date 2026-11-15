@@ -1,4 +1,4 @@
-// Tests widget du Dashboard v2 (design system premium).
+// Tests widget de l'Accueil « Bordereau ».
 // Exécuter : flutter test
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,77 +6,52 @@ import 'package:fakt/features/home/presentation/home_screen.dart';
 import 'package:fakt/features/home/data/dashboard_repository.dart';
 import 'package:fakt/features/home/domain/spending_summary.dart';
 
+const _emptySpending = SpendingSummary(
+  byCategory: [],
+  totalScanned: 0,
+  totalAnnualized: 0,
+);
+
 Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpWidget(MaterialApp(home: child));
   await tester.pump(const Duration(seconds: 3));
 }
 
 void main() {
-  testWidgets('préserve la composition éditoriale au chargement', (tester) async {
+  testWidgets('se présente comme un relevé : masthead, sections numérotées', (
+    tester,
+  ) async {
     await _pump(
       tester,
       HomeScreen(
         onScan: () {},
         onGoPremium: () {},
-        summary: const DashboardSummary(
-          0,
-          0,
-          spending: SpendingSummary(
-            byCategory: [],
-            totalScanned: 0,
-            totalAnnualized: 0,
-          ),
-        ),
+        summary: const DashboardSummary(0, 0, spending: _emptySpending),
       ),
     );
-    expect(find.textContaining('Bonjour'), findsOneWidget);
-    expect(find.textContaining('Économies réalisées'), findsOneWidget);
-    expect(find.text('Scanner ma facture'), findsOneWidget);
+    expect(find.textContaining('Relevé de tes'), findsOneWidget);
+    expect(find.text('TOTAL DES ÉCONOMIES'), findsOneWidget);
+    expect(find.text('DÉPENSES ANNUALISÉES'), findsOneWidget);
+    expect(find.text('01'), findsOneWidget);
+    expect(find.text('02'), findsOneWidget);
   });
 
-  testWidgets('met le scan en avant quand aucune facture n\'est suivie', (tester) async {
+  testWidgets('affiche les repères en capitales monospace', (tester) async {
     await _pump(
       tester,
       HomeScreen(
         onScan: () {},
         onGoPremium: () {},
-        summary: const DashboardSummary(
-          0,
-          0,
-          spending: SpendingSummary(
-            byCategory: [],
-            totalScanned: 0,
-            totalAnnualized: 0,
-          ),
-        ),
+        summary: const DashboardSummary(0, 0, spending: _emptySpending),
       ),
     );
-    expect(find.textContaining('0 factures analysées'), findsOneWidget);
-    expect(find.textContaining('Scans'), findsOneWidget);
+    expect(find.textContaining('FACTURES ANALYSÉES'), findsOneWidget);
+    expect(find.textContaining('SCANS RESTANTS'), findsOneWidget);
   });
 
-  testWidgets('la cloche d\'alertes ouvre le feed (badge + tap)', (tester) async {
-    var opened = false;
-    await _pump(
-      tester,
-      HomeScreen(
-        onScan: () {},
-        onGoPremium: () {},
-        onAlerts: () => opened = true,
-        alertCount: 3,
-      ),
-    );
-    // Badge rendu (badge = "3").
-    expect(find.text('3'), findsOneWidget);
-    // Bouton accessible via tooltip.
-    final bell = find.byTooltip('Alertes');
-    expect(bell, findsOneWidget);
-    await tester.tap(bell);
-    await tester.pump();
-    expect(opened, isTrue);
-  });
-
-  testWidgets('affiche un hero chiffre monumental quand il y a des économies', (tester) async {
+  testWidgets('imprime le montant monumental et le nombre de factures', (
+    tester,
+  ) async {
     await _pump(
       tester,
       HomeScreen(
@@ -93,40 +68,77 @@ void main() {
         ),
       ),
     );
-    // L'odometer rend le montant chiffre par chiffre (« 2 », « 4 », « 7 »).
-    expect(find.text('4'), findsOneWidget);
-    expect(find.text('7'), findsOneWidget);
-    expect(find.textContaining('12 factures analysées'), findsOneWidget);
+    expect(find.textContaining('247'), findsOneWidget);
+    expect(find.text('12'), findsWidgets);
+    expect(find.textContaining('TON COMPTE · 12 FACTURES'), findsOneWidget);
   });
 
-  testWidgets(
-    'préserve la confidentialité sans toucher',
-    (tester) async {
-      await _pump(
-        tester,
-        HomeScreen(
-          onScan: () {},
-          onGoPremium: () {},
-          summary: const DashboardSummary(
-            0,
-            0,
-            spending: SpendingSummary(
-              byCategory: [],
-              totalScanned: 0,
-              totalAnnualized: 0,
-            ),
-          ),
-        ),
-      );
-      await tester.dragUntilVisible(
-        find.textContaining('Données chiffrées'),
-        find.byType(ListView),
-        const Offset(0, -200),
-      );
-      expect(
-        find.textContaining('Données chiffrées'),
-        findsOneWidget,
-      );
-    },
-  );
+  testWidgets('la cloche d\'alertes ouvre le feed (badge + tap)', (
+    tester,
+  ) async {
+    var opened = false;
+    await _pump(
+      tester,
+      HomeScreen(
+        onScan: () {},
+        onGoPremium: () {},
+        onAlerts: () => opened = true,
+        alertCount: 3,
+      ),
+    );
+    expect(find.text('3'), findsOneWidget);
+    final bell = find.byTooltip('Alertes');
+    expect(bell, findsOneWidget);
+    await tester.tap(bell);
+    await tester.pump();
+    expect(opened, isTrue);
+  });
+
+  testWidgets('invite à scanner quand aucune dépense n\'est connue', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      HomeScreen(
+        onScan: () {},
+        onGoPremium: () {},
+        summary: const DashboardSummary(0, 0, spending: _emptySpending),
+      ),
+    );
+    expect(find.textContaining('SCAN TA PREMIÈRE FACTURE'), findsOneWidget);
+  });
+
+  testWidgets('affiche l\'erreur de chargement avec une relance', (tester) async {
+    await _pump(
+      tester,
+      HomeScreen(
+        onScan: () {},
+        onGoPremium: () {},
+        loadFailed: true,
+        loadError: 'réseau indisponible',
+      ),
+    );
+    expect(
+      find.textContaining('Impossible de charger ton relevé'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('RÉESSAYER'), findsOneWidget);
+  });
+
+  testWidgets('préserve la mention de confidentialité en pied', (tester) async {
+    await _pump(
+      tester,
+      HomeScreen(
+        onScan: () {},
+        onGoPremium: () {},
+        summary: const DashboardSummary(0, 0, spending: _emptySpending),
+      ),
+    );
+    await tester.dragUntilVisible(
+      find.textContaining('DONNÉES CHIFFRÉES'),
+      find.byType(CustomScrollView),
+      const Offset(0, -200),
+    );
+    expect(find.textContaining('DONNÉES CHIFFRÉES'), findsOneWidget);
+  });
 }

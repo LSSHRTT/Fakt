@@ -82,7 +82,7 @@ class _NotificationSettingsScreenState
       title: Text(title),
       subtitle: Text(subtitle),
       value: value,
-      activeThumbColor: AppColors.accent,
+      activeThumbColor: context.faktTheme.primary,
       onChanged: onChanged,
     );
   }
@@ -160,7 +160,7 @@ class _NotificationSettingsScreenState
               title: 'Hausses de prix',
               subtitle: 'Seulement au-delà des deux seuils définis ci-dessous.',
               value: value.priceIncreaseAlerts,
-              color: AppColors.danger,
+              color: context.faktTheme.danger,
               onChanged: (enabled) =>
                   _save(value.copyWith(priceIncreaseAlerts: enabled)),
             ),
@@ -169,7 +169,7 @@ class _NotificationSettingsScreenState
               title: 'Économies détectées',
               subtitle: 'Quand une économie concrète mérite d’être regardée.',
               value: value.savingsAlerts,
-              color: AppColors.success,
+              color: context.faktTheme.success,
               onChanged: (enabled) =>
                   _save(value.copyWith(savingsAlerts: enabled)),
             ),
@@ -219,7 +219,7 @@ class _NotificationSettingsScreenState
                     divisions: 24,
                     label:
                         '${value.priceThresholdPercent.toStringAsFixed(0)} %',
-                    activeColor: AppColors.accent,
+                    activeColor: context.faktTheme.primary,
                     onChanged: value.priceIncreaseAlerts
                         ? (threshold) => setState(
                             () => _value = value.copyWith(
@@ -246,7 +246,7 @@ class _NotificationSettingsScreenState
                     max: 20,
                     divisions: 20,
                     label: '${value.priceThresholdEuros.toStringAsFixed(0)} €',
-                    activeColor: AppColors.accent,
+                    activeColor: context.faktTheme.primary,
                     onChanged: value.priceIncreaseAlerts
                         ? (threshold) => setState(
                             () => _value = value.copyWith(

@@ -7,6 +7,7 @@ import 'package:fakt/core/format/money.dart';
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/core/widgets/fakt_brand.dart';
+import 'package:fakt/core/widgets/fakt_ui.dart';
 import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/core/widgets/reveal.dart';
@@ -220,8 +221,16 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                             0,
                           ),
                           sliver: SliverToBoxAdapter(
-                            // Notifications gérées nativement par iOS : pas de bouton in-app.
-                            child: const FaktBrandHeader(status: 'BUDGET'),
+                            // Notifications gérées nativement par iOS : pas de
+                            // bouton in-app. L'en-tête éditorial est partagé
+                            // avec les autres onglets (FaktScreenHeader).
+                            child: const FaktScreenHeader(
+                              eyebrow: 'Budget',
+                              title: 'Relevé de',
+                              emphasis: 'surveillance',
+                              subtitle:
+                                  'Économies estimées, échéances et hausses de prix.',
+                            ),
                           ),
                         ),
                         SliverPadding(
@@ -229,7 +238,9 @@ class _PriceAlertsScreenState extends State<PriceAlertsScreen> {
                             horizontal,
                             AppSpace.sm,
                             horizontal,
-                            AppSpace.xxxl,
+                            // Dégage la barre de navigation flottante
+                            // (90 pt + zone sûre basse).
+                            144,
                           ),
                           sliver: SliverList(
                             delegate: SliverChildListDelegate(
@@ -506,31 +517,27 @@ class _BudgetHero extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              FaktGlyphBadge(
-                size: 28,
-                icon: embedded
-                    ? Icons.account_balance_wallet_outlined
-                    : Icons.notifications_active_outlined,
-              ),
-              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
-                  embedded
-                      ? 'Ton budget'
-                      : 'Alertes et repères',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                  embedded ? 'ÉCONOMIES ESTIMÉES / AN' : 'ALERTES ET REPÈRES',
+                  style: context.mono(
+                    size: 9.5,
+                    weight: FontWeight.w700,
+                    caps: true,
+                    color: theme.muted,
+                    height: 1.3,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: AppSpace.sm),
               _CountUpHero(
                 value: estimated.round(),
-                size: 32,
-                color: theme.success,
+                size: 46,
+                color: theme.text,
                 suffix: '/an',
               ),
             ],
@@ -600,33 +607,36 @@ class _CountUpHero extends StatelessWidget {
   final Color color;
   final String? suffix;
 
-  Widget _number(String v, double size, Color color, String? suffix) {
+  /// Le chiffre du bordereau : serif éditorial à l'encre, signe € vert, unité
+  /// en monospace. Seul élément monumental de l'écran.
+  Widget _number(BuildContext context, String v) {
+    final theme = context.faktTheme;
     return Text.rich(
       TextSpan(
         text: v,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w800,
+        style: context.serif(
+          size: size,
           color: color,
-          height: 1,
-          fontFeatures: const [FontFeature.tabularFigures()],
+          letterSpacing: -.045,
+          height: .85,
         ),
         children: [
           TextSpan(
-            text: '€',
-            style: TextStyle(
-              fontSize: size * 0.5,
-              fontWeight: FontWeight.w800,
-              color: color,
+            text: ' €',
+            style: context.serif(
+              size: size * .34,
+              color: theme.primary,
+              letterSpacing: 0,
+              height: 1,
             ),
           ),
           if (suffix != null)
             TextSpan(
-              text: suffix,
-              style: TextStyle(
-                fontSize: size * 0.22,
-                fontWeight: FontWeight.w700,
-                color: color,
+              text: ' $suffix',
+              style: context.mono(
+                size: size * .22,
+                color: theme.muted,
+                height: 1,
               ),
             ),
         ],
@@ -636,80 +646,19 @@ class _CountUpHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion) {
-      return _number('$value', size, color, suffix);
-    }
+    if (context.faktReduceMotion) return _number(context, '$value');
     return RepaintBoundary(
       child: TweenAnimationBuilder<int>(
         tween: IntTween(begin: 0, end: value),
-        duration: const Duration(milliseconds: 650),
-        curve: Curves.easeOutCubic,
-        builder: (context, v, _) => _number('$v', size, color, suffix),
+        duration: AppMotion.entrance,
+        curve: AppMotion.enter,
+        builder: (context, v, _) => _number(context, '$v'),
       ),
     );
   }
 }
 
 double _eurTotal(Map<String, double> totals) => totals['EUR'] ?? 0;
-
-class _HeroChip extends StatelessWidget {
-  const _HeroChip({
-    required this.icon,
-    required this.value,
-    required this.label,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String value;
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: color.withValues(alpha: .32)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: theme.text,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: theme.muted),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Version compacte du chip hero pour l'allègement visuel du Budget.
 class _HeroChipCompact extends StatelessWidget {
@@ -823,39 +772,40 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final color = selected ? theme.primary : theme.textSoft;
+    final color = selected ? theme.text : theme.muted2;
     return Pressable(
       onTap: onTap,
-      scale: .96,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
+      scale: .97,
+      borderRadius: BorderRadius.circular(AppRadius.xs),
       semanticLabel: 'Filtrer : $label',
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
           color: selected
-              ? theme.primary.withValues(alpha: .16)
-              : theme.surfaceLow.withValues(alpha: .6),
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+              ? theme.text.withValues(alpha: theme.isDark ? .10 : .05)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.xs),
           border: Border.all(
-            color: selected
-                ? theme.primary.withValues(alpha: .5)
-                : theme.border,
+            color: selected ? theme.text : theme.border,
+            width: selected ? 1.2 : 1,
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: color),
+              Icon(icon, size: 13, color: color),
               const SizedBox(width: 5),
             ],
             Text(
-              label,
-              style: TextStyle(
+              label.toUpperCase(),
+              style: context.mono(
+                size: 9.5,
+                weight: FontWeight.w700,
+                caps: true,
                 color: color,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
+                height: 1.2,
               ),
             ),
           ],
@@ -2086,7 +2036,7 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// Teaser Premium sobre — remplace PremiumTeaserCard supprimé.
+/// Ancre de conversion Premium — bronze réservé à la monétisation.
 class _PremiumTeaser extends StatelessWidget {
   const _PremiumTeaser({required this.onGoPremium});
   final VoidCallback onGoPremium;

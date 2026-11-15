@@ -2,70 +2,92 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_theme.dart';
+import 'fakt_brand.dart';
 import 'glass_pane.dart';
+import 'motion.dart';
 import 'pressable.dart';
 
-/// Fond canonique d'un écran Fakt.
-/// Sur fond sombre, on pose une aurore radiale menthe discrète en haut + un
-/// voile à peine perceptible. Aucun « stripe » décoratif permanent : l'identité
-/// de l'écran est portée par ses composants.
+/// Kit d'interface Fakt v5 « Bordereau ».
+///
+/// Rien ici n'est une « carte » : ce sont des blocs imprimés. Les règles :
+/// - un filet de 1 px, jamais une ombre floue (l'ombre dure est une exception) ;
+/// - le chiffre est à l'encre, seul le signe € est vert ;
+/// - les micro-libellés, montants et boutons sont en monospace capitales ;
+/// - le bronze est réservé à Premium, le rouge aux hausses et destructions.
+
+// ---------------------------------------------------------------------------
+// Fond
+// ---------------------------------------------------------------------------
+
+enum FaktBackgroundTone { brand, premium, calm, danger, plain }
+
+/// Fond canonique d'un écran : papier, filets comptables très discrets et un
+/// halo directionnel qui donne de la profondeur sans jamais concurrencer la
+/// donnée. Le motif disparaît en mode « Réduire la transparence ».
 class FaktBackground extends StatelessWidget {
   const FaktBackground({
     super.key,
     required this.child,
     this.tone = FaktBackgroundTone.brand,
     this.padding = EdgeInsets.zero,
+    this.ledger = true,
   });
 
   final Widget child;
   final FaktBackgroundTone tone;
   final EdgeInsetsGeometry padding;
 
+  /// Filets horizontaux façon grand livre.
+  final bool ledger;
+
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    // Détection par luminance du token `canvas` (robuste à toute divergence
-    // entre `Theme.brightness` natif et l'extension de thème Fakt).
-    final isDark = theme.canvas.computeLuminance() < .35;
-    final glowStops = switch (tone) {
-      FaktBackgroundTone.brand => [
-        theme.primary.withValues(alpha: isDark ? .22 : 0),
-        theme.primary.withValues(alpha: 0),
-      ],
-      FaktBackgroundTone.premium => [
-        theme.premium.withValues(alpha: isDark ? .22 : 0),
-        theme.premium.withValues(alpha: 0),
-      ],
-      FaktBackgroundTone.danger => [
-        theme.danger.withValues(alpha: isDark ? .18 : 0),
-        theme.danger.withValues(alpha: 0),
-      ],
-      FaktBackgroundTone.calm => [
-        theme.info.withValues(alpha: isDark ? .14 : 0),
-        theme.info.withValues(alpha: 0),
-      ],
-      FaktBackgroundTone.plain => [Colors.transparent, Colors.transparent],
+    final glow = switch (tone) {
+      FaktBackgroundTone.brand => theme.primary,
+      FaktBackgroundTone.premium => theme.premium,
+      FaktBackgroundTone.danger => theme.danger,
+      FaktBackgroundTone.calm => theme.info,
+      FaktBackgroundTone.plain => null,
     };
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
     return DecoratedBox(
       decoration: BoxDecoration(
         color: theme.canvas,
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [theme.canvas, theme.surfaceLow],
+          colors: [
+            theme.canvas,
+            Color.lerp(theme.canvas, theme.surfaceLow, .75)!,
+          ],
         ),
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (tone != FaktBackgroundTone.plain)
+          if (ledger && !reduce)
+            IgnorePointer(
+              child: CustomPaint(
+                painter: _LedgerPainter(
+                  color: theme.border.withValues(
+                    alpha: theme.isDark ? .55 : .75,
+                  ),
+                ),
+              ),
+            ),
+          if (glow != null && !reduce)
             IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
-                    center: const Alignment(0.05, -0.7),
-                    radius: 1.25,
-                    colors: glowStops,
+                    center: const Alignment(-.1, -.85),
+                    radius: 1.15,
+                    colors: [
+                      glow.withValues(alpha: theme.isDark ? .16 : .07),
+                      glow.withValues(alpha: 0),
+                    ],
                     stops: const [0, 1],
                   ),
                 ),
@@ -78,193 +100,163 @@ class FaktBackground extends StatelessWidget {
   }
 }
 
-enum FaktBackgroundTone { brand, premium, calm, danger, plain }
+/// Filets horizontaux discrets — le papier d'un grand livre, rien de plus.
+class _LedgerPainter extends CustomPainter {
+  _LedgerPainter({required this.color});
 
-/// Cadre responsive : largeur de lecture confortable sur grands téléphones.
-class FaktPageFrame extends StatelessWidget {
-  const FaktPageFrame({
-    super.key,
-    required this.child,
-    this.maxWidth = 620,
-    this.padding = const EdgeInsets.symmetric(horizontal: 20),
-  });
-
-  final Widget child;
-  final double maxWidth;
-  final EdgeInsetsGeometry padding;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Padding(padding: padding, child: child),
-      ),
-    );
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: color.a * .35)
+      ..strokeWidth = 1;
+    const step = 56.0;
+    var y = step;
+    while (y < size.height) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+      y += step;
+    }
   }
+
+  @override
+  bool shouldRepaint(_LedgerPainter old) => old.color != color;
 }
 
-/// Repère compact pour expliquer un parcours ou montrer l'avancement.
-/// Step horizontal ou vertical selon la largeur.
-class FaktStepIndicator extends StatelessWidget {
-  const FaktStepIndicator({
+// ---------------------------------------------------------------------------
+// En-tête d'écran
+// ---------------------------------------------------------------------------
+
+/// En-tête éditorial unique pour les quatre onglets et les écrans poussés.
+///
+/// `eyebrow` = contexte (BUDGET, FACTURES…), `title` = la promesse de l'écran,
+/// `trailing` = l'unique action de la zone. Pas de logo répété sur chaque
+/// onglet : la marque vit dans l'accueil et le lancement.
+class FaktScreenHeader extends StatelessWidget {
+  const FaktScreenHeader({
     super.key,
-    required this.labels,
-    required this.current,
-    this.color,
+    required this.title,
+    this.emphasis,
+    this.eyebrow,
+    this.subtitle,
+    this.trailing,
+    this.brand = false,
   });
 
-  final List<String> labels;
-  final int current;
-  final Color? color;
+  final String title;
+
+  /// Dernier mot du titre, en italique vert : la signature éditoriale du
+  /// bordereau (« Relevé de tes *économies* »).
+  final String? emphasis;
+  final String? eyebrow;
+  final String? subtitle;
+  final Widget? trailing;
+
+  /// Affiche le sceau Fakt à gauche de la ligne de référence.
+  final bool brand;
 
   @override
   Widget build(BuildContext context) {
-    if (labels.isEmpty) return const SizedBox.shrink();
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final theme = context.faktTheme;
-    final activeColor = color ?? theme.primary;
-    final active = current.clamp(0, labels.length - 1).toInt();
-    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final hasMeta = eyebrow != null || brand;
 
-    return Semantics(
-      container: true,
-      label: 'Étape ${active + 1} sur ${labels.length} : ${labels[active]}',
-      child: ExcludeSemantics(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final vertical = constraints.maxWidth < 300 || textScale > 1.35;
-            if (vertical) {
-              return Column(
-                children: [
-                  for (var i = 0; i < labels.length; i++)
-                    Row(
-                      children: [
-                        AnimatedContainer(
-                          duration: reduceMotion
-                              ? Duration.zero
-                              : AppMotion.standard,
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: i <= active ? activeColor : theme.surfaceTop,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: i <= active
-                                  ? activeColor
-                                  : theme.borderStrong,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpace.md),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 5),
-                            child: Text(
-                              labels[i],
-                              style: TextStyle(
-                                color: i <= active
-                                    ? theme.textSoft
-                                    : theme.muted,
-                                fontSize: 11.5,
-                                fontWeight: i == active
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              );
-            }
-
-            return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (hasMeta || trailing != null) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (brand) ...[
+                const FaktMark(size: 22),
+                const SizedBox(width: 10),
+              ] else if (eyebrow != null) ...[
+                Container(width: 5, height: 5, color: theme.primary),
+                const SizedBox(width: 7),
+              ],
+              Expanded(
+                child: Text(
+                  (eyebrow ?? 'Fakt').toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.mono(
+                    size: 9.5,
+                    weight: FontWeight.w700,
+                    caps: true,
+                    color: theme.textSoft,
+                  ),
+                ),
+              ),
+              if (trailing != null) trailing!,
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+        Semantics(
+          container: true,
+          header: true,
+          label: [eyebrow, title, emphasis, subtitle].whereType<String>().join('. '),
+          child: ExcludeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (var i = 0; i < labels.length; i++) ...[
-                  Expanded(
-                    child: Column(
-                      children: [
-                        AnimatedContainer(
-                          duration: reduceMotion
-                              ? Duration.zero
-                              : AppMotion.standard,
-                          curve: AppMotion.enter,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: i <= active ? activeColor : theme.surfaceTop,
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpace.sm),
-                        Text(
-                          labels[i],
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
+                Text.rich(
+                  TextSpan(
+                    text: title,
+                    children: [
+                      if (emphasis != null)
+                        TextSpan(
+                          text: ' $emphasis',
                           style: TextStyle(
-                            color: i <= active ? theme.textSoft : theme.muted,
-                            fontSize: 10.5,
-                            height: 1.15,
-                            fontWeight: i == active
-                                ? FontWeight.w800
-                                : FontWeight.w600,
+                            fontStyle: FontStyle.italic,
+                            color: theme.primary,
                           ),
                         ),
-                      ],
+                    ],
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.serif(size: 27, height: 1.12),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 7),
+                  Text(
+                    subtitle!.toUpperCase(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.mono(
+                      size: 9.5,
+                      weight: FontWeight.w500,
+                      caps: true,
+                      color: theme.muted,
                     ),
                   ),
-                  if (i != labels.length - 1)
-                    const SizedBox(width: AppSpace.sm),
                 ],
               ],
-            );
-          },
+            ),
+          ),
         ),
-      ),
+        const SizedBox(height: 10),
+        Container(height: 2, color: theme.text),
+      ],
     );
   }
 }
 
-class FaktIconBadge extends StatelessWidget {
-  const FaktIconBadge({
-    super.key,
-    required this.icon,
-    this.color,
-    this.size = 44,
-  });
+/// Monogramme Fakt : délégué au sceau de `fakt_brand.dart` (une seule marque,
+/// un seul fichier). Conservé ici uniquement comme ré-export d'usage.
+@Deprecated('Utiliser FaktMark de core/widgets/fakt_brand.dart')
+typedef FaktSeal = FaktMark;
 
-  final IconData icon;
-  final Color? color;
-  final double size;
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    final badgeColor = color ?? theme.primary;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: badgeColor.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(size * .3),
-        border: Border.all(color: badgeColor.withValues(alpha: .28)),
-      ),
-      child: Icon(icon, color: badgeColor, size: size * .48),
-    );
-  }
-}
+// ---------------------------------------------------------------------------
+// Surfaces
+// ---------------------------------------------------------------------------
 
 enum FaktCardTone { neutral, raised, brand, premium, danger }
 
-/// Surface canonique — **verre dépoli** ([GlassPane]) : toutes les cartes de
-/// l'app partagent le même matériau iOS (l'aura du fond filtre à travers).
-/// Les tons sémantiques mapent sur le verre : `brand`/`premium`/`danger`
-/// reçoivent les blobs d'accent floutés (+ hairline teintée), `danger` en
-/// plus une teinte rouge ; `neutral`/`raised` restent un verre sobre.
-/// L'API publique (tons, padding, margin, onTap, radius) est inchangée.
+/// Surface canonique. L'API (tons, padding, margin, onTap, radius) est stable
+/// depuis la v2 : seule la matière a changé.
 class FaktCard extends StatelessWidget {
   const FaktCard({
     super.key,
@@ -274,6 +266,7 @@ class FaktCard extends StatelessWidget {
     this.margin,
     this.onTap,
     this.radius = AppRadius.lg,
+    this.shadow = false,
   });
 
   final Widget child;
@@ -282,36 +275,26 @@ class FaktCard extends StatelessWidget {
   final EdgeInsetsGeometry? margin;
   final VoidCallback? onTap;
   final double radius;
+  final bool shadow;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final (tint, accent, borderColor) = switch (tone) {
+    final (tint, accent, border) = switch (tone) {
       FaktCardTone.neutral => (null, null, null),
-      FaktCardTone.raised => (theme.surfaceHigh, null, theme.borderStrong),
-      FaktCardTone.brand => (
-        null,
-        theme.primary,
-        theme.primary.withValues(alpha: .35),
-      ),
-      FaktCardTone.premium => (
-        null,
-        theme.premium,
-        theme.premium.withValues(alpha: .4),
-      ),
-      FaktCardTone.danger => (
-        theme.danger.withValues(alpha: .35),
-        theme.danger,
-        theme.danger.withValues(alpha: .45),
-      ),
+      FaktCardTone.raised => (theme.surface, null, theme.borderStrong),
+      FaktCardTone.brand => (null, theme.primary, null),
+      FaktCardTone.premium => (null, theme.premium, null),
+      FaktCardTone.danger => (null, theme.danger, null),
     };
 
     Widget content = GlassPane(
       radius: radius,
       tint: tint,
       accent: accent,
-      borderColor: borderColor,
+      borderColor: border,
       padding: padding,
+      shadow: shadow,
       child: child,
     );
 
@@ -330,107 +313,354 @@ class FaktCard extends StatelessWidget {
   }
 }
 
+/// En-tête de section numéroté — le motif signature du bordereau.
+///
+/// `01 · TOTAL DES ÉCONOMIES` en monospace, souligné d'un filet : la page se
+/// lit comme un relevé, pas comme une pile de cartes.
 class FaktSectionHeader extends StatelessWidget {
   const FaktSectionHeader({
     super.key,
     required this.title,
     this.subtitle,
     this.trailing,
-    this.eyebrow,
+    this.index,
   });
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
-  final String? eyebrow;
+
+  /// Numéro de section : « 01 », « 02 »…
+  final String? index;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    final theme = context.faktTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (eyebrow != null) ...[
-                Text(
-                  eyebrow!.toUpperCase(),
-                  style: TextStyle(
-                    color: context.faktTheme.primary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.4,
-                  ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (index != null) ...[
+              Text(
+                index!,
+                style: context.mono(
+                  size: 9.5,
+                  weight: FontWeight.w700,
+                  letterSpacing: .06,
+                  color: theme.primary,
                 ),
-                const SizedBox(height: AppSpace.sm),
-              ],
-              Text(title, style: Theme.of(context).textTheme.titleLarge),
-              if (subtitle != null) ...[
-                const SizedBox(height: AppSpace.xs),
-                Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
-              ],
+              ),
+              const SizedBox(width: 8),
             ],
-          ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title.toUpperCase(),
+                    style: context.mono(
+                      size: 10.5,
+                      weight: FontWeight.w700,
+                      caps: true,
+                      color: theme.text,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle!,
+                      style: context.mono(
+                        size: 9.5,
+                        color: theme.muted,
+                        letterSpacing: .04,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: AppSpace.sm),
+              trailing!,
+            ],
+          ],
         ),
-        if (trailing != null) ...[
-          const SizedBox(width: AppSpace.md),
-          trailing!,
-        ],
+        const SizedBox(height: 5),
+        Container(height: 1, color: theme.border),
       ],
     );
   }
 }
 
-class FaktPill extends StatelessWidget {
-  const FaktPill({
+/// Ligne de relevé : libellé, conducteurs pointillés, montant aligné à droite.
+/// C'est la ligne de facture de Fakt — un tableau imprimé, pas une carte.
+class FaktLine extends StatelessWidget {
+  const FaktLine({
     super.key,
     required this.label,
-    required this.color,
-    this.icon,
-    this.compact = false,
+    required this.value,
+    this.note,
+    this.leading,
+    this.onTap,
+    this.locked = false,
+    this.unit = '€',
+    this.detail,
   });
 
   final String label;
-  final Color color;
-  final IconData? icon;
-  final bool compact;
+  final String value;
+
+  /// Sous-ligne (catégorie, date) en monospace.
+  final String? note;
+  final Widget? leading;
+  final VoidCallback? onTap;
+  final bool locked;
+  final String? unit;
+
+  /// Bloc optionnel sous la ligne (mesure, action).
+  final Widget? detail;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final main = color == AppColors.accent ? theme.primary : color;
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 9 : 12,
-        vertical: compact ? 5 : 7,
-      ),
-      decoration: BoxDecoration(
-        color: main.withValues(alpha: .14),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: main.withValues(alpha: .32)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: compact ? 13 : 16, color: main),
-            SizedBox(width: compact ? 5 : 7),
-          ],
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 2,
-              softWrap: true,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: main,
-                fontSize: compact ? 10.5 : 12.5,
-                fontWeight: FontWeight.w800,
+
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (leading != null) ...[leading!, const SizedBox(width: 10)],
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: theme.text,
+                  letterSpacing: -.01,
+                ),
               ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: SizedBox(
+              height: 1,
+              child: CustomPaint(painter: _DottedLeader(color: theme.border)),
             ),
           ),
-        ],
+        ),
+        const SizedBox(width: 8),
+        Text(
+          value,
+          style: context.mono(
+            size: 13.5,
+            weight: FontWeight.w500,
+            letterSpacing: -.01,
+          ),
+        ),
+        if (unit != null)
+          Text(
+            ' $unit',
+            style: context.mono(size: 9, color: theme.muted, letterSpacing: .04),
+          ),
+        if (locked)
+          Padding(
+            padding: const EdgeInsets.only(left: 7),
+            child: Icon(Icons.lock_outline_rounded, size: 12, color: theme.premium),
+          ),
+      ],
+    );
+
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: theme.border.withValues(alpha: .55)),
+            ),
+          ),
+          child: note == null
+              ? row
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (leading != null) ...[leading!, const SizedBox(width: 10)],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(child: _labelOnly(theme)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: SizedBox(
+                                  height: 1,
+                                  child: CustomPaint(
+                                    painter: _DottedLeader(color: theme.border),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                value,
+                                style: context.mono(
+                                  size: 13.5,
+                                  weight: FontWeight.w500,
+                                ),
+                              ),
+                              if (unit != null)
+                                Text(
+                                  ' $unit',
+                                  style: context.mono(
+                                    size: 9,
+                                    color: theme.muted,
+                                  ),
+                                ),
+                              if (locked)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 7),
+                                  child: Icon(
+                                    Icons.lock_outline_rounded,
+                                    size: 12,
+                                    color: theme.premium,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            note!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.mono(
+                              size: 9.5,
+                              color: theme.muted,
+                              letterSpacing: .04,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+        if (detail != null) detail!,
+      ],
+    );
+
+    if (onTap == null) return content;
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.xs),
+      semanticLabel: '$label, $value $unit',
+      child: content,
+    );
+  }
+
+  Widget _labelOnly(FaktTheme theme) => Text(
+    label,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+      color: theme.text,
+      letterSpacing: -.01,
+    ),
+  );
+}
+
+class _DottedLeader extends CustomPainter {
+  _DottedLeader({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round;
+    const dash = 1.6;
+    const gap = 3.2;
+    var x = 0.0;
+    while (x < size.width) {
+      canvas.drawLine(Offset(x, 0), Offset(x + dash, 0), paint);
+      x += dash + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DottedLeader old) => old.color != color;
+}
+
+/// Sceau « vérifié » — tampon imprimé, légèrement incliné.
+class FaktStamp extends StatelessWidget {
+  const FaktStamp({
+    super.key,
+    this.label = 'vérifié',
+    this.size = 68,
+    this.color,
+  });
+
+  final String label;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.faktTheme;
+    final base = color ?? theme.primary;
+    return Transform.rotate(
+      angle: -.2,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: base.withValues(alpha: .7), width: 1.1),
+          color: base.withValues(alpha: theme.isDark ? .10 : .05),
+        ),
+        alignment: Alignment.center,
+        child: Container(
+          width: size - 8,
+          height: size - 8,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: base.withValues(alpha: .28)),
+          ),
+          alignment: Alignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.check_rounded, size: size * .2, color: base),
+              const SizedBox(height: 2),
+              Text(
+                label.toUpperCase(),
+                style: context.mono(
+                  size: size * .105,
+                  weight: FontWeight.w700,
+                  caps: true,
+                  color: base,
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -467,25 +697,17 @@ class FaktNotice extends StatelessWidget {
       FaktNoticeTone.danger => (theme.danger, Icons.error_outline_rounded),
     };
     return Container(
-      padding: const EdgeInsets.all(AppSpace.lg),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .10),
+        color: color.withValues(alpha: theme.isDark ? .14 : .08),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: color.withValues(alpha: .30)),
+        border: Border.all(color: color.withValues(alpha: .28)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: .18),
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Icon(icon ?? fallbackIcon, color: color, size: 20),
-          ),
-          const SizedBox(width: AppSpace.md),
+          Icon(icon ?? fallbackIcon, color: color, size: 20),
+          const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,13 +715,17 @@ class FaktNotice extends StatelessWidget {
                 if (title != null) ...[
                   Text(
                     title!,
-                    style: TextStyle(color: color, fontWeight: FontWeight.w800),
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
                   ),
-                  const SizedBox(height: AppSpace.xs),
+                  const SizedBox(height: 2),
                 ],
                 Text(message, style: Theme.of(context).textTheme.bodyMedium),
                 if (action != null) ...[
-                  const SizedBox(height: AppSpace.sm),
+                  const SizedBox(height: AppSpace.xs),
                   action!,
                 ],
               ],
@@ -511,214 +737,7 @@ class FaktNotice extends StatelessWidget {
   }
 }
 
-enum FaktButtonTone { primary, secondary, premium, danger, ghost }
-
-/// Bouton premium. Le primary (mint) reçoit un halo cohéerent avec la signature
-/// premium fintech. Le premium (gold) reçoit un halo or.
-class FaktButton extends StatelessWidget {
-  const FaktButton({
-    super.key,
-    required this.label,
-    this.onPressed,
-    this.icon,
-    this.loading = false,
-    this.tone = FaktButtonTone.primary,
-    this.expand = true,
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-  final IconData? icon;
-  final bool loading;
-  final FaktButtonTone tone;
-  final bool expand;
-
-  @override
-  Widget build(BuildContext context) {
-    final action = loading ? null : onPressed;
-    final theme = context.faktTheme;
-    final spinnerColor = switch (tone) {
-      FaktButtonTone.primary => theme.onPrimary,
-      FaktButtonTone.premium => theme.onPremium,
-      FaktButtonTone.danger => AppColors.white,
-      FaktButtonTone.secondary => theme.text,
-      FaktButtonTone.ghost => theme.primary,
-    };
-    final child = loading
-        ? SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.4,
-              color: spinnerColor,
-            ),
-          )
-        : Row(
-            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 20),
-                const SizedBox(width: AppSpace.sm),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -.1,
-                  ),
-                ),
-              ),
-            ],
-          );
-
-    switch (tone) {
-      case FaktButtonTone.primary:
-        return _glowButton(
-          theme: theme,
-          action: action,
-          background: theme.primary,
-          foreground: theme.onPrimary,
-          glow: theme.primary,
-          child: child,
-        );
-      case FaktButtonTone.premium:
-        return _glowButton(
-          theme: theme,
-          action: action,
-          background: theme.premium,
-          foreground: theme.onPremium,
-          glow: theme.premium,
-          child: child,
-        );
-      case FaktButtonTone.danger:
-        return _glowButton(
-          theme: theme,
-          action: action,
-          background: theme.danger,
-          foreground: AppColors.white,
-          glow: theme.danger,
-          child: child,
-        );
-      case FaktButtonTone.secondary:
-        return OutlinedButton(onPressed: action, child: child);
-      case FaktButtonTone.ghost:
-        return TextButton(onPressed: action, child: child);
-    }
-  }
-
-  Widget _glowButton({
-    required FaktTheme theme,
-    required VoidCallback? action,
-    required Color background,
-    required Color foreground,
-    required Color glow,
-    required Widget child,
-  }) {
-    return FilledButton(
-      onPressed: action,
-      style:
-          FilledButton.styleFrom(
-            backgroundColor: background,
-            foregroundColor: foreground,
-            disabledBackgroundColor: theme.surfaceTop,
-            disabledForegroundColor: theme.muted,
-            minimumSize: expand ? const Size.fromHeight(52) : const Size(0, 52),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-            elevation: 0,
-            shadowColor: glow,
-          ).copyWith(
-            // Ombre douce (≤ 0.08, jamais de glow) : le bouton reste ancré
-            // sans introduire de couleur décorative.
-            backgroundBuilder: (context, states, child) => Container(
-              decoration: BoxDecoration(
-                color: states.contains(WidgetState.pressed)
-                    ? background.withValues(alpha: .85)
-                    : background,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                boxShadow: action == null
-                    ? const <BoxShadow>[]
-                    : [
-                        BoxShadow(
-                          color: AppColors.black.withValues(alpha: .08),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-              ),
-              child: child,
-            ),
-          ),
-      child: child,
-    );
-  }
-}
-
-/// État vide sobre : icône en gradient dans une coque verre fumé.
-class FaktEmptyState extends StatelessWidget {
-  const FaktEmptyState({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.message,
-    this.action,
-    this.color,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-  final Widget? action;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    final main = color ?? theme.primary;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.xxl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(
-                color: main.withValues(alpha: .10),
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-                border: Border.all(color: main.withValues(alpha: .25)),
-              ),
-              child: Icon(icon, color: main, size: 36),
-            ),
-            const SizedBox(height: AppSpace.xl),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: AppSpace.sm),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            if (action != null) ...[
-              const SizedBox(height: AppSpace.xl),
-              action!,
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
+/// Groupe de réglages : eyebrow + carte à séparateurs alignés.
 class FaktSettingsGroup extends StatelessWidget {
   const FaktSettingsGroup({
     super.key,
@@ -731,18 +750,19 @@ class FaktSettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: AppSpace.sm),
+          padding: const EdgeInsets.only(left: 2, bottom: 6),
           child: Text(
             title.toUpperCase(),
-            style: TextStyle(
-              color: context.faktTheme.muted,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.4,
+            style: context.mono(
+              size: 9.5,
+              weight: FontWeight.w700,
+              caps: true,
+              color: theme.muted,
             ),
           ),
         ),
@@ -757,7 +777,11 @@ class FaktSettingsGroup extends StatelessWidget {
                 for (var i = 0; i < children.length; i++) ...[
                   children[i],
                   if (i != children.length - 1)
-                    const Divider(indent: 64, endIndent: 16),
+                    Divider(
+                      indent: 64,
+                      endIndent: 16,
+                      color: theme.border.withValues(alpha: .7),
+                    ),
                 ],
               ],
             ),
@@ -768,120 +792,116 @@ class FaktSettingsGroup extends StatelessWidget {
   }
 }
 
-/// Chiffre tabulaire — utilisé pour les montants d'économie afin que les
-/// colonnes restent stables quand le nombre de chiffres change.
-class FaktMoneyText extends StatelessWidget {
-  const FaktMoneyText(
-    this.value, {
-    super.key,
-    this.style,
-    this.color,
-    this.suffix,
-  });
+// ---------------------------------------------------------------------------
+// Chiffres
+// ---------------------------------------------------------------------------
 
-  final String value;
-  final TextStyle? style;
-  final Color? color;
-  final String? suffix;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    return Text.rich(
-      TextSpan(
-        style: (style ?? const TextStyle()).copyWith(
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-        children: [
-          TextSpan(text: value),
-          if (suffix != null)
-            TextSpan(
-              text: ' $suffix',
-              style: (style ?? const TextStyle()).copyWith(
-                color: color ?? theme.muted,
-              ),
-            ),
-        ],
-      ),
-      style: TextStyle(color: color ?? theme.text),
-    );
-  }
-}
-
-/// Chiffre éditorial monumental : Fraunces, taille chirurgicale, hierarchie
-/// dominante sur un écran. Utilisé sur le Dashboard et l'écran Résultat pour
-/// faire porter la valeur par UN élément. Pas de gradient/décoration derrière.
+/// Le chiffre monumental d'un écran. Fraunces, serré, sans ornement : il est
+/// le seul élément à cette échelle, donc il n'a besoin d'aucun effet.
 class FaktHeroNumber extends StatelessWidget {
   const FaktHeroNumber({
     super.key,
     required this.value,
     this.unit = '€',
     this.suffix,
-    this.size = 96,
+    this.size = 84,
     this.color,
-  });
+    this.animate = false,
+  }) : countTo = null;
 
-  /// Chaine principale : ex "247", "240".
+  /// Variante animée : le nombre monte de 0 vers `countTo` à l'apparition.
+  const FaktHeroNumber.count({
+    super.key,
+    required int this.countTo,
+    this.unit = '€',
+    this.suffix,
+    this.size = 84,
+    this.color,
+    this.animate = true,
+  }) : value = '';
+
   final String value;
-
-  /// Unite a droite, plus petite : ex "€".
-  final String unit;
-
-  /// Suffixe le plus a droite (ex "/an"), en.meta-3.
+  final String? unit;
   final String? suffix;
-
-  /// Taille de base (le ratio gere l'echelle via un MediaQuery).
   final double size;
-
-  /// Couleur du chiffre (par defaut primary / sage).
   final Color? color;
+  final bool animate;
+  final int? countTo;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final base = color ?? theme.primary;
-    // Mise a l'echelle responsive : reduit sur tres-petits ecrans.
+    // Le chiffre est imprimé à l'encre ; seul le signe monétaire est vert.
+    final base = color ?? theme.text;
     final width = MediaQuery.sizeOf(context).width;
-    final scale = width < 340 ? 0.78 : (width < 380 ? 0.9 : 1.0);
+    final scale = width < 340 ? .74 : (width < 380 ? .88 : 1.0);
     final main = size * scale;
-    final unitSize = main * 0.34;
-    final suffixSize = main * 0.14;
+
     final mainStyle = GoogleFonts.fraunces(
       color: base,
       fontSize: main,
-      height: 0.9,
-      fontWeight: FontWeight.w500,
-      letterSpacing: main * -0.04,
+      height: .85,
+      fontWeight: FontWeight.w400,
+      letterSpacing: main * -.045,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final unitStyle = GoogleFonts.fraunces(
-      color: base,
-      fontSize: unitSize,
+      color: theme.primary,
+      fontSize: main * .3,
       height: 1,
       fontWeight: FontWeight.w400,
     );
-    final suffixStyle = GoogleFonts.inter(
-      color: theme.muted2,
-      fontSize: suffixSize,
-      height: 1,
-      fontWeight: FontWeight.w500,
+    final suffixStyle = TextStyle(
+      color: theme.muted,
+      fontSize: main * .15,
+      height: 1.1,
+      fontWeight: FontWeight.w600,
       letterSpacing: 0,
     );
-    return Text.rich(
+
+    Widget render(String digits) => Text.rich(
       TextSpan(
         children: [
-          TextSpan(text: value, style: mainStyle),
-          TextSpan(text: ' $unit', style: unitStyle),
+          TextSpan(text: digits, style: mainStyle),
+          if (unit != null)
+            TextSpan(text: ' $unit', style: unitStyle),
           if (suffix != null) TextSpan(text: ' $suffix', style: suffixStyle),
         ],
       ),
       textAlign: TextAlign.center,
     );
+
+    final target = countTo;
+    if (target == null || !animate || context.faktReduceMotion) {
+      return render(target != null ? _group(target) : value);
+    }
+
+    return RepaintBoundary(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: target.toDouble()),
+        duration: AppMotion.entrance,
+        curve: AppMotion.enter,
+        builder: (context, v, _) => render(_group(v.round())),
+      ),
+    );
+  }
+
+  static String _group(int v) {
+    final digits = v.abs().toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('\u202F');
+      buffer.write(digits[i]);
+    }
+    return '${v < 0 ? '−' : ''}$buffer';
   }
 }
 
-/// Pastille or canonique : marque l'appartenance Premium. Entièrement
-/// token-driven (theme.premium) pour rester cohérent clair/sombre.
+// ---------------------------------------------------------------------------
+// Premium
+// ---------------------------------------------------------------------------
+
+/// Pastille Premium — bronze, jamais employée hors monétisation.
 class PremiumBadge extends StatelessWidget {
   const PremiumBadge({
     super.key,
@@ -901,191 +921,204 @@ class PremiumBadge extends StatelessWidget {
     final theme = context.faktTheme;
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 8 : 11,
-        vertical: compact ? 4 : 6,
+        horizontal: compact ? 7 : 9,
+        vertical: compact ? 3 : 5,
       ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.premium.withValues(alpha: .22),
-            theme.premium.withValues(alpha: .06),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         border: Border.all(color: theme.premium.withValues(alpha: .5)),
-        boxShadow: glow
-            ? [
-                BoxShadow(
-                  color: theme.premium.withValues(alpha: .3),
-                  blurRadius: 14,
-                  spreadRadius: -4,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : const [],
+        color: theme.premium.withValues(alpha: theme.isDark ? .10 : .05),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: compact ? 11 : 13, color: theme.premium),
-          SizedBox(width: compact ? 4 : 6),
-          Text(
-            label.toUpperCase(),
-            style: TextStyle(
-              color: theme.premium,
-              fontSize: compact ? 9 : 10.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.2,
-            ),
-          ),
-        ],
+      child: Text(
+        label.toUpperCase(),
+        style: context.mono(
+          size: compact ? 8.5 : 9.5,
+          weight: FontWeight.w700,
+          caps: true,
+          color: theme.premium,
+          height: 1,
+        ),
       ),
     );
   }
 }
 
-/// Bandeau d'upsell Premium : hairline or, teinte dégradée or→émeraude,
-/// glow de relief. Entrée douce bornée (fondu + translation, 260 ms,
-/// transform/opacity uniquement, désactivée si reduceMotion).
-class PremiumUpsellBanner extends StatelessWidget {
-  const PremiumUpsellBanner({
+
+// ---------------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------------
+
+enum FaktButtonTone { primary, premium, danger, secondary, ghost }
+
+/// Bouton Fakt : rectangle, libellé monospace capitales, ombre dure de 3 px.
+///
+/// Pas de dégradé ni de pilule : un tampon posé sur le papier. Le primaire est
+/// vert (il engage une action sur l'argent), le bronze reste à Premium, le
+/// secondaire se contente d'un filet. Même interaction partout ([Pressable]).
+class FaktButton extends StatelessWidget {
+  const FaktButton({
     super.key,
-    required this.headline,
-    this.subtitle,
-    this.icon = Icons.workspace_premium_rounded,
-    this.onTap,
-    this.showBadge = false,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.loading = false,
+    this.tone = FaktButtonTone.primary,
+    this.expand = true,
   });
 
-  final String headline;
-  final String? subtitle;
-  final IconData icon;
-  final VoidCallback? onTap;
-  final bool showBadge;
-  final EdgeInsetsGeometry padding;
+  const FaktButton.primary({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.loading = false,
+    this.expand = true,
+  }) : tone = FaktButtonTone.primary;
+
+  const FaktButton.secondary({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.loading = false,
+    this.expand = true,
+  }) : tone = FaktButtonTone.secondary;
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool loading;
+  final FaktButtonTone tone;
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final enabled = onPressed != null && !loading;
+    final radius = BorderRadius.circular(AppRadius.xs);
 
-    final content = Pressable(
-      onTap: onTap,
-      scale: .98,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      semanticLabel: headline,
-      child: Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              theme.premium.withValues(alpha: .16),
-              theme.premium.withValues(alpha: .05),
-              theme.primary.withValues(alpha: .05),
-            ],
-            stops: const [0, .6, 1],
-          ),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: theme.premium.withValues(alpha: .5)),
-          boxShadow: [
-            BoxShadow(
-              color: theme.premium.withValues(alpha: .22),
-              blurRadius: 22,
-              spreadRadius: -8,
-              offset: const Offset(0, 12),
-            ),
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .18),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    theme.premium.withValues(alpha: .28),
-                    theme.premium.withValues(alpha: .08),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: Border.all(color: theme.premium.withValues(alpha: .4)),
-              ),
-              child: Icon(icon, color: theme.premium, size: 18),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          headline,
-                          style: TextStyle(
-                            color: theme.text,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            height: 1.3,
-                          ),
-                        ),
-                      ),
-                      if (showBadge) ...[
-                        const SizedBox(width: 8),
-                        const PremiumBadge(compact: true),
-                      ],
-                    ],
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      style: TextStyle(
-                        color: theme.muted,
-                        fontSize: 12,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(Icons.chevron_right_rounded, color: theme.premium, size: 20),
-          ],
-        ),
+    final (background, foreground, border, shadow) = switch (tone) {
+      FaktButtonTone.primary => (
+        theme.primary,
+        AppColors.white,
+        theme.primary,
+        theme.primary.withValues(alpha: .45),
       ),
+      FaktButtonTone.premium => (
+        theme.premium,
+        theme.isDark ? AppColors.black : AppColors.white,
+        theme.premium,
+        theme.premium.withValues(alpha: .5),
+      ),
+      FaktButtonTone.danger => (
+        theme.danger,
+        AppColors.white,
+        theme.danger,
+        theme.danger.withValues(alpha: .45),
+      ),
+      FaktButtonTone.secondary => (
+        null,
+        theme.text,
+        theme.text,
+        null,
+      ),
+      FaktButtonTone.ghost => (null, theme.primary, null, null),
+    };
+
+    final content = Container(
+      height: 46,
+      width: expand ? double.infinity : null,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: background == null
+            ? Colors.transparent
+            : (enabled ? background : theme.surfaceTop),
+        borderRadius: radius,
+        border: border == null ? null : Border.all(color: border),
+        // Ombre dure de 3 px : un bloc posé sur le papier, pas une surface floue.
+        boxShadow: shadow == null || !enabled
+            ? null
+            : [
+                BoxShadow(
+                  color: shadow,
+                  offset: const Offset(3, 3),
+                  blurRadius: 0,
+                ),
+              ],
+      ),
+      child: loading
+          ? SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: foreground,
+              ),
+            )
+          : Row(
+              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 17, color: enabled ? foreground : theme.muted),
+                  const SizedBox(width: AppSpace.xs),
+                ],
+                Flexible(
+                  child: Text(
+                    label.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: context.mono(
+                      size: 11,
+                      weight: FontWeight.w700,
+                      caps: true,
+                      color: enabled ? foreground : theme.muted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
 
-    if (reduceMotion) return content;
-    return RepaintBoundary(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 260),
-        curve: AppMotion.enter,
-        builder: (context, t, child) => Opacity(
-          opacity: t,
-          child: Transform.translate(
-            offset: Offset(0, 8 * (1 - t)),
-            child: child,
-          ),
-        ),
-        child: content,
-      ),
+    return Pressable(
+      onTap: enabled ? onPressed : null,
+      scale: .99,
+      borderRadius: radius,
+      semanticLabel: label,
+      child: content,
     );
   }
+}
+
+/// Montant animé compact (une ligne), pour les repères et les totaux.
+class FaktCountUpText extends StatelessWidget {
+  const FaktCountUpText({
+    super.key,
+    required this.value,
+    this.suffix,
+    this.style,
+    this.color,
+    this.duration = AppMotion.entrance,
+  });
+
+  final num value;
+  final String? suffix;
+  final TextStyle? style;
+  final Color? color;
+  final Duration duration;
+
+  static String formatNumber(num v, {bool group = true}) =>
+      FaktCountUp.formatNumber(v, group: group);
+
+  @override
+  Widget build(BuildContext context) => FaktCountUp(
+    value: value,
+    suffix: suffix,
+    style: style,
+    color: color,
+    duration: duration,
+    textAlign: TextAlign.right,
+  );
 }

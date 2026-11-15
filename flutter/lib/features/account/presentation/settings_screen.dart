@@ -159,6 +159,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     final sections = staggered(<Widget>[
+      const FaktSectionHeader(index: '01', title: 'Abonnement'),
+      const SizedBox(height: AppSpace.sm),
       _MembershipHeroCard(
         email: widget.email,
         isPremium: widget.isPremium,
@@ -170,7 +172,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       Padding(
         padding: const EdgeInsets.only(top: AppSpace.lg),
         child: _SettingsGroup(
-          title: 'Données & Compte',
+          index: '02',
+          title: 'Données & compte',
           children: [
             _SettingsTile(
               icon: Icons.download_rounded,
@@ -205,6 +208,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       Padding(
         padding: const EdgeInsets.only(top: AppSpace.lg),
         child: _SettingsGroup(
+          index: '03',
           title: 'Préférences',
           children: [
             if (widget.onThemeModeChanged != null)
@@ -269,7 +273,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // Structure alignée sur l'onglet Budget (référence) :
       // LayoutBuilder + CustomScrollView + slivers, header inline.
       return Scaffold(
-        backgroundColor: theme.surface,
+        backgroundColor: theme.canvas,
         body: SafeArea(
           bottom: false,
           child: LayoutBuilder(
@@ -289,7 +293,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     sliver: SliverToBoxAdapter(
                       // Notifications gérées nativement par iOS : pas de bouton in-app.
-                      child: const FaktBrandHeader(status: 'PROFIL'),
+                      child: const FaktScreenHeader(
+                        eyebrow: 'Compte',
+                        title: 'Compte &',
+                        emphasis: 'conditions',
+                        subtitle: 'Abonnement, données et préférences.',
+                      ),
                     ),
                   ),
                   SliverPadding(
@@ -297,7 +306,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       horizontal,
                       AppSpace.sm,
                       horizontal,
-                      120,
+                      // Dégage la barre de navigation flottante.
+                      144,
                     ),
                     sliver: SliverList(
                       delegate: SliverChildListDelegate([
@@ -330,7 +340,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Réglages')),
-      body: Container(child: body),
+      body: body,
     );
   }
 
@@ -373,10 +383,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   };
 }
 
-/// Groupe de réglages : titre eyebrow + carte avec séparateurs fins.
+/// Groupe de réglages — section numérotée du bordereau.
 class _SettingsGroup extends StatelessWidget {
-  const _SettingsGroup({required this.title, required this.children});
+  const _SettingsGroup({
+    required this.index,
+    required this.title,
+    required this.children,
+  });
 
+  final String index;
   final String title;
   final List<Widget> children;
 
@@ -386,24 +401,14 @@ class _SettingsGroup extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 14, bottom: AppSpace.sm),
-          child: Text(
-            title.toUpperCase(),
-            style: TextStyle(
-              color: theme.muted,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.4,
-            ),
-          ),
-        ),
+        FaktSectionHeader(index: index, title: title),
+        const SizedBox(height: AppSpace.xs),
         FaktCard(
-          radius: 18,
           padding: EdgeInsets.zero,
+          radius: AppRadius.xs,
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppRadius.xs),
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
@@ -411,8 +416,8 @@ class _SettingsGroup extends StatelessWidget {
                   children[i],
                   if (i != children.length - 1)
                     Divider(
-                      indent: 64,
-                      endIndent: 16,
+                      indent: 62,
+                      endIndent: 12,
                       color: theme.border.withValues(alpha: .6),
                     ),
                 ],
@@ -454,7 +459,7 @@ class _MembershipHeroCard extends StatelessWidget {
 
     return FaktCard(
       tone: isPremium ? FaktCardTone.premium : FaktCardTone.brand,
-      radius: 22,
+      radius: AppRadius.xs,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -471,9 +476,7 @@ class _MembershipHeroCard extends StatelessWidget {
                     children: [
                       Text(
                         'Ton espace',
-                        style: textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: context.serif(size: 19, height: 1.1),
                       ),
                       if (email != null) ...[
                         const SizedBox(height: 4),
@@ -481,8 +484,10 @@ class _MembershipHeroCard extends StatelessWidget {
                           email!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
+                          style: context.mono(
+                            size: 10,
                             color: theme.muted,
+                            letterSpacing: .02,
                           ),
                         ),
                       ],
@@ -537,23 +542,10 @@ class _MembershipHeroCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              FilledButton.icon(
+              FaktButton(
+                label: 'Passer à Premium',
+                tone: FaktButtonTone.premium,
                 onPressed: onPremium,
-                icon: const Icon(Icons.auto_awesome_rounded, size: 17),
-                label: const Text('Passer à Premium'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: theme.premium,
-                  foregroundColor: theme.onPremium,
-                  minimumSize: const Size.fromHeight(44),
-                  textStyle: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -.1,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                ),
               ),
             ],
           ],
@@ -563,6 +555,7 @@ class _MembershipHeroCard extends StatelessWidget {
   }
 }
 
+/// Sceau du compte : la marque du document, jamais un avatar dégradé.
 class _MemberAvatar extends StatelessWidget {
   const _MemberAvatar({required this.isPremium, required this.accent});
 
@@ -571,58 +564,7 @@ class _MemberAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.faktTheme;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: 58,
-          height: 58,
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                accent.withValues(alpha: .6),
-                accent.withValues(alpha: .12),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: theme.surfaceLow,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: const FaktLogo(size: 40),
-          ),
-        ),
-        if (isPremium)
-          Positioned(
-            right: -4,
-            top: -4,
-            child: Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [theme.premium, theme.premium.withValues(alpha: .7)],
-                ),
-                shape: BoxShape.circle,
-                border: Border.all(color: theme.surface, width: 2),
-              ),
-              child: Icon(
-                Icons.workspace_premium_rounded,
-                size: 12,
-                color: theme.onPremium,
-              ),
-            ),
-          ),
-      ],
-    );
+    return FaktMark(size: 44, tone: isPremium ? accent : null);
   }
 }
 
@@ -634,26 +576,29 @@ class _PlanPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    if (isPremium) {
-      return const PremiumBadge(compact: true, glow: true);
-    }
+    if (isPremium) return const PremiumBadge(compact: true);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: theme.surfaceTop,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: theme.borderStrong),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
       ),
       child: Text(
         'GRATUIT',
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        style: context.mono(
+          size: 8.5,
+          weight: FontWeight.w700,
+          caps: true,
           color: theme.muted,
-          letterSpacing: 1.1,
+          height: 1,
         ),
       ),
     );
   }
 }
 
+/// Repères d'engagement imprimés : une valeur au-dessus de son libellé, séparés
+/// par un filet vertical. Plus de pastilles colorées.
 class _EngagementStatRow extends StatelessWidget {
   const _EngagementStatRow({
     required this.scansLeft,
@@ -671,59 +616,52 @@ class _EngagementStatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     final scans = scansLeft;
-    final stats = <(IconData, String, Color)>[
+    final stats = <(String, String)>[
       if (scans != null)
         (
-          Icons.document_scanner_outlined,
-          isPremium
-              ? 'scans illimités'
-              : scans < 0
-              ? 'scans —'
-              : '$scans scan${scans > 1 ? 's' : ''} restant${scans > 1 ? 's' : ''}',
-          theme.premium,
+          isPremium ? '∞' : (scans < 0 ? '—' : '$scans'),
+          isPremium ? 'scans' : 'scans restants',
         ),
-      if (streak > 0)
-        (
-          Icons.local_fire_department_rounded,
-          '$streak jour${streak > 1 ? 's' : ''} de série',
-          theme.warning,
-        ),
-      if (loyaltyDays > 0)
-        (
-          Icons.calendar_month_outlined,
-          'membre depuis $loyaltyDays j',
-          theme.primary,
-        ),
+      if (streak > 0) ('$streak j', 'série'),
+      if (loyaltyDays > 0) ('$loyaltyDays j', 'membre'),
     ];
+    if (stats.isEmpty) return const SizedBox.shrink();
 
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (icon, label, color) in stats)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: .10),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(color: color.withValues(alpha: .25)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 13, color: color),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: theme.textSoft,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0,
+        for (var i = 0; i < stats.length; i++) ...[
+          if (i > 0) Container(width: 1, height: 28, color: theme.border),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(left: i == 0 ? 0 : 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    stats[i].$1,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.mono(size: 13, weight: FontWeight.w500),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 3),
+                  Text(
+                    stats[i].$2.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.mono(
+                      size: 8.5,
+                      caps: true,
+                      color: theme.muted,
+                      height: 1.2,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
+        ],
       ],
     );
   }
@@ -781,13 +719,16 @@ class _SettingsTile extends StatelessWidget {
                       ),
                     ),
                     if (subtitle != null) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         subtitle!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
+                        style: context.mono(
+                          size: 9.5,
+                          caps: true,
                           color: disabled ? theme.muted2 : theme.muted,
+                          height: 1.35,
                         ),
                       ),
                     ],
@@ -806,9 +747,12 @@ class _SettingsTile extends StatelessWidget {
                   ),
                 )
               else
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: disabled ? theme.muted2 : theme.muted,
+                Text(
+                  '→',
+                  style: context.mono(
+                    size: 13,
+                    color: disabled ? theme.muted2 : theme.muted,
+                  ),
                 ),
             ],
           ),
@@ -832,21 +776,11 @@ class _DangerZone extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: AppSpace.sm),
-          child: Text(
-            'Zone sensible'.toUpperCase(),
-            style: TextStyle(
-              color: theme.danger.withValues(alpha: .85),
-              fontSize: theme.type.caption,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.4,
-            ),
-          ),
-        ),
+        const FaktSectionHeader(index: '04', title: 'Zone sensible'),
+        const SizedBox(height: AppSpace.xs),
         FaktCard(
           tone: FaktCardTone.danger,
-          radius: 18,
+          radius: AppRadius.xs,
           padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
           child: _SettingsTile(
             icon: Icons.delete_forever_rounded,
@@ -874,19 +808,16 @@ class _SettingsIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.faktTheme;
     return Container(
-      width: 36,
-      height: 36,
+      width: 34,
+      height: 34,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: .18), color.withValues(alpha: .04)],
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: color.withValues(alpha: .28)),
+        color: color.withValues(alpha: theme.isDark ? .10 : .05),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+        border: Border.all(color: color.withValues(alpha: .30)),
       ),
-      child: Icon(icon, color: color, size: 19),
+      child: Icon(icon, color: color, size: 17),
     );
   }
 }

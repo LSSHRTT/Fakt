@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:fakt/features/extraction/domain/bill.dart';
 
 /// Identité visuelle d'une catégorie (icône + couleur + libellé).
-/// Sur fond sombre : on garde des couleurs saturées mais pas criardes, pour
-/// que l'accent (économie) reste le seul signal fort à l'écran.
+///
+/// v4 « Grand livre » : la palette reste **strictement verte** (le rouge et le
+/// bronze sont réservés aux hausses et à Premium), mais chaque catégorie reçoit
+/// désormais une nuance réellement distincte — assez pour se repérer dans une
+/// liste, assez sobre pour ne pas concurrencer le chiffre.
 class BillCategoryStyle {
   final String label;
   final IconData icon;
@@ -13,27 +16,24 @@ class BillCategoryStyle {
 
   factory BillCategoryStyle.fromKey(String? key) =>
       _byKey[key] ??
-      const BillCategoryStyle('Autre', Icons.receipt_long, Color(0xFF8C8172));
+      const BillCategoryStyle('Autre', Icons.receipt_long, Color(0xFF5B6A64));
 
   factory BillCategoryStyle.of(BillCategory category) =>
       BillCategoryStyle.fromKey(category.name);
 
+  /// Tuile d'icône : fond teinté + hairline, rayon aligné sur le kit.
   Widget avatar({double size = 40}) => Container(
     width: size,
     height: size,
     decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [color.withValues(alpha: .25), color.withValues(alpha: .04)],
-      ),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: color.withValues(alpha: .35)),
+      color: color.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(size * .3),
+      border: Border.all(color: color.withValues(alpha: .30)),
     ),
-    child: Icon(icon, color: color, size: size * .5),
+    child: Icon(icon, color: color, size: size * .48),
   );
 
-  // Variante ligne : trait gauche fin + fond teinté très léger (style facture).
+  /// Variante ligne : filet gauche de 3 px sur fond à peine teinté.
   Widget rowAccent({required Widget child}) => Container(
     decoration: BoxDecoration(
       border: Border(left: BorderSide(color: color, width: 3)),
@@ -46,63 +46,64 @@ class BillCategoryStyle {
     child: child,
   );
 
-  // Palette blanc/vert uniquement — nuances de vert pour différencier les catégories
-  // sans introduire de couleurs étrangères au thème.
+  // Spectre vert : forêt → émeraude → menthe → sauge. Aucune teinte hors
+  // périmètre. Les valeurs sont choisies pour rester lisibles sur papier clair
+  // comme sur encre sombre (l'icône est toujours accompagnée de son libellé).
   static const _byKey = <String, BillCategoryStyle>{
     'electricite': BillCategoryStyle(
       'Électricité',
       Icons.bolt_rounded,
-      Color(0xFF10B981), // emerald
+      Color(0xFF0B7A56),
     ),
     'gaz': BillCategoryStyle(
       'Gaz',
       Icons.local_fire_department_rounded,
-      Color(0xFF059669), // emeraldDeep
+      Color(0xFF0F6B4F),
     ),
     'energie_duale': BillCategoryStyle(
       'Énergie',
       Icons.energy_savings_leaf_rounded,
-      Color(0xFF34D399), // emerald light
+      Color(0xFF128062),
     ),
     'telecom_mobile': BillCategoryStyle(
       'Mobile',
       Icons.smartphone_rounded,
-      Color(0xFF6EE7B7), // emeraldMuted
+      Color(0xFF157F6E),
     ),
     'telecom_internet': BillCategoryStyle(
       'Internet',
       Icons.wifi_rounded,
-      Color(0xFFA7F3D0), // emerald-200
+      Color(0xFF0E7566),
     ),
     'assurance_auto': BillCategoryStyle(
       'Assurance auto',
       Icons.directions_car_rounded,
-      Color(0xFF047857), // emerald-700
+      Color(0xFF3F6B4B),
     ),
     'assurance_habitation': BillCategoryStyle(
       'Assurance habitation',
       Icons.home_rounded,
-      Color(0xFF10B981), // emerald
+      Color(0xFF2E6B5B),
     ),
     'assurance_sante': BillCategoryStyle(
       'Mutuelle',
       Icons.favorite_rounded,
-      Color(0xFF059669), // emeraldDeep
+      Color(0xFF4C7A52),
     ),
     'banque': BillCategoryStyle(
       'Banque',
       Icons.account_balance_rounded,
-      Color(0xFF34D399), // emerald light
+      Color(0xFF1C6B78),
     ),
     'eau': BillCategoryStyle(
       'Eau',
       Icons.water_drop_rounded,
-      Color(0xFF6EE7B7), // emeraldMuted
+      Color(0xFF256B7A),
     ),
     'autre': BillCategoryStyle(
       'Autre',
       Icons.receipt_long_rounded,
-      Color(0xFF9CA3AF), // gris neutre (pas de couleur)
+      Color(0xFF5B6A64),
     ),
   };
 

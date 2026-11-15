@@ -110,17 +110,20 @@ GoRouter _buildRouter() {
   );
 }
 
-/// Transition « push » partagée (shared-axis X, style Material 3 expressif) :
-/// l'écran ENTRANT glisse depuis la droite (24 % de largeur) en fondu, tandis
-/// que l'écran SORTANT (secondaryAnimation) recule en parallaxe douce
-/// (translation 10 % + fade 40 %) — profondeur sans effet décoratif.
-/// Durée AppMotion.slow, easeOutCubic / easeInCubic, respecte rien d'autre.
+/// Transition « push » de Fakt : l'écran entrant monte de 4 % en fondu, comme
+/// une page qu'on pose sur une pile ; l'écran sortant recule (6 % de largeur,
+/// fondu à 55 %) pour donner la profondeur. Durée 380 ms, easeOutCubic.
+/// Aucune animation si « Réduire les animations » est actif.
 CustomTransitionPage<void> _fadeThrough(Widget child) {
   return CustomTransitionPage<void>(
     child: child,
     transitionDuration: AppMotion.slow,
     reverseTransitionDuration: AppMotion.slow,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final reduce =
+          MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+      if (reduce) return child;
+
       final curved = CurvedAnimation(
         parent: animation,
         curve: AppMotion.enter,
@@ -131,22 +134,22 @@ CustomTransitionPage<void> _fadeThrough(Widget child) {
         curve: AppMotion.enter,
         reverseCurve: AppMotion.exit,
       );
-      return SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0.24, 0),
-          end: Offset.zero,
-        ).animate(curved),
-        child: FadeTransition(
-          opacity: curved,
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, .035),
+            end: Offset.zero,
+          ).animate(curved),
           child: SlideTransition(
             position: Tween<Offset>(
               begin: Offset.zero,
-              end: const Offset(-0.10, 0),
+              end: const Offset(-.06, 0),
             ).animate(secondaryCurved),
             child: FadeTransition(
               opacity: Tween<double>(
                 begin: 1,
-                end: 0.4,
+                end: .55,
               ).animate(secondaryCurved),
               child: child,
             ),
@@ -158,13 +161,16 @@ CustomTransitionPage<void> _fadeThrough(Widget child) {
 }
 
 /// Présentation modale pour les écrans d'ouverture (/login, /onboarding) :
-/// slide-up translateY 8% + fondu, courbe easeOutCubic.
+/// la feuille monte de 10 % en fondu, comme une bottom sheet plein écran.
 CustomTransitionPage<void> _slideUpModal(Widget child) {
   return CustomTransitionPage<void>(
     child: child,
     transitionDuration: AppMotion.slow,
     reverseTransitionDuration: AppMotion.slow,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final reduce =
+          MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+      if (reduce) return child;
       final curved = CurvedAnimation(
         parent: animation,
         curve: AppMotion.enter,
@@ -172,7 +178,7 @@ CustomTransitionPage<void> _slideUpModal(Widget child) {
       );
       return SlideTransition(
         position: Tween<Offset>(
-          begin: const Offset(0, 0.08),
+          begin: const Offset(0, .1),
           end: Offset.zero,
         ).animate(curved),
         child: FadeTransition(opacity: curved, child: child),

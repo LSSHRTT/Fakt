@@ -10,6 +10,7 @@ import 'package:fakt/core/premium/premium_service.dart';
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/theme/bill_category_style.dart';
 import 'package:fakt/core/widgets/fakt_brand.dart';
+import 'package:fakt/core/widgets/fakt_ui.dart';
 import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/core/widgets/reveal.dart';
@@ -762,87 +763,57 @@ class _HeaderBlock extends StatelessWidget {
     final theme = context.faktTheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Semantics(
-            container: true,
-            header: true,
-            label: 'Mes factures. Ton historique en un coup d\'œil.',
-            child: ExcludeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'MES FACTURES',
-                    style: textTheme.labelMedium?.copyWith(
-                      color: theme.success,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Ton historique, en un coup d\'œil',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
+    final sortMenu = PopupMenuButton<BillSort>(
+      tooltip: 'Trier',
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 6),
+      onSelected: onSortChanged,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(theme.radii.md),
+      ),
+      itemBuilder: (_) => BillSort.values
+          .map(
+            (s) => CheckedPopupMenuItem<BillSort>(
+              value: s,
+              checked: s == sort,
+              child: Text(s.label),
+            ),
+          )
+          .toList(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        decoration: BoxDecoration(
+          color: theme.surfaceLow.withValues(alpha: .6),
+          borderRadius: const BorderRadius.all(
+            Radius.circular(AppRadius.pill),
+          ),
+          border: Border.all(color: theme.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.sort_rounded, size: 14, color: theme.muted),
+            const SizedBox(width: 5),
+            Text(
+              sort.shortLabel,
+              style: textTheme.labelSmall?.copyWith(
+                color: theme.textSoft,
+                fontWeight: FontWeight.w700,
+                letterSpacing: .2,
               ),
             ),
-          ),
+            const Icon(Icons.expand_more_rounded, size: 15),
+          ],
         ),
-        const SizedBox(width: 8),
-        PopupMenuButton<BillSort>(
-          tooltip: 'Trier',
-          position: PopupMenuPosition.under,
-          offset: const Offset(0, 6),
-          onSelected: onSortChanged,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(theme.radii.md),
-          ),
-          itemBuilder: (_) => BillSort.values
-              .map(
-                (s) => CheckedPopupMenuItem<BillSort>(
-                  value: s,
-                  checked: s == sort,
-                  child: Text(s.label),
-                ),
-              )
-              .toList(),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: BoxDecoration(
-              color: theme.surfaceLow.withValues(alpha: .5),
-              borderRadius: const BorderRadius.all(
-                Radius.circular(AppRadius.pill),
-              ),
-              border: Border.all(color: theme.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.sort_rounded, size: 13, color: theme.muted),
-                const SizedBox(width: 5),
-                Text(
-                  'Trier · ${sort.shortLabel}',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: theme.textSoft,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .2,
-                  ),
-                ),
-                const SizedBox(width: 2),
-                Icon(Icons.expand_more_rounded, size: 14, color: theme.muted),
-              ],
-            ),
-          ),
-        ),
-      ],
+      ),
+    );
+
+    return FaktScreenHeader(
+      eyebrow: 'Factures',
+      title: 'Bordereau des',
+      emphasis: 'factures',
+      subtitle: 'Toutes tes factures analysées, classées par mois.',
+      trailing: sortMenu,
     );
   }
 }
@@ -861,10 +832,12 @@ class _MonthHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
-    final base = Theme.of(context).textTheme.labelSmall?.copyWith(
+    final base = context.mono(
+      size: 9,
+      weight: FontWeight.w700,
+      caps: true,
       color: theme.muted2,
-      fontWeight: FontWeight.w800,
-      letterSpacing: 1.2,
+      height: 1.2,
     );
     final spoken = label.isNotEmpty
         ? '${label[0].toUpperCase()}${label.substring(1)}'
@@ -885,7 +858,7 @@ class _MonthHeader extends StatelessWidget {
                     TextSpan(text: label.toUpperCase()),
                     TextSpan(
                       text: '  ·  $count',
-                      style: base?.copyWith(
+                      style: base.copyWith(
                         color: theme.muted,
                         fontWeight: FontWeight.w700,
                         letterSpacing: .6,
@@ -897,14 +870,7 @@ class _MonthHeader extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Container(
-                  height: 1,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [theme.border, theme.border.withValues(alpha: 0)],
-                    ),
-                  ),
-                ),
+                child: Container(height: 1, color: theme.border),
               ),
             ],
           ),
@@ -933,9 +899,14 @@ class _SearchField extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
+      style: context.mono(size: 12.5),
       decoration: InputDecoration(
-        hintText: 'Rechercher…',
-        hintStyle: TextStyle(color: theme.muted2, fontSize: 14),
+        hintText: 'RECHERCHER…',
+        hintStyle: context.mono(
+          size: 9.5,
+          caps: true,
+          color: theme.muted2,
+        ),
         prefixIcon: Icon(Icons.search_rounded, color: theme.muted, size: 18),
         suffixIcon: controller.text.isEmpty
             ? null
@@ -945,25 +916,22 @@ class _SearchField extends StatelessWidget {
                 onPressed: onCleared,
               ),
         filled: true,
-        fillColor: theme.surfaceLow.withValues(alpha: .5),
+        fillColor: Colors.transparent,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
+          horizontal: 12,
           vertical: 11,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.xs),
           borderSide: BorderSide(color: theme.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.xs),
           borderSide: BorderSide(color: theme.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          borderSide: BorderSide(
-            color: theme.primary.withValues(alpha: .65),
-            width: 1.5,
-          ),
+          borderRadius: BorderRadius.circular(AppRadius.xs),
+          borderSide: BorderSide(color: theme.text, width: 1.2),
         ),
       ),
     );
@@ -1013,12 +981,7 @@ class _DenseBillRow extends StatelessWidget {
           )
         : Text(
             amount,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: theme.text,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+            style: context.mono(size: 14, weight: FontWeight.w500),
           );
 
     return Pressable(
@@ -1048,8 +1011,11 @@ class _DenseBillRow extends StatelessWidget {
                     provider,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: -.01,
+                      color: theme.text,
                       height: 1.2,
                     ),
                   ),

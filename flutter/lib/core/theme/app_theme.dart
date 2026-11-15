@@ -3,75 +3,72 @@ import 'tokens.dart';
 export 'tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Fakt — design system v3 (refonte complète blanc/vert moderne).
+/// Fakt — design system v4 « Grand livre » (refonte visuelle du 2026-09-22).
 ///
-/// Identité : fintech moderne et épurée. Deux modes cohérents :
-/// - Clair : blanc pur #FFFFFF, surfaces #F9FAFB, texte #111827,
-///   accent vert émeraude #10B981, premium violet #8B5CF6.
-/// - Sombre : noir profond #0F172A, surfaces éclaircies, accents lumineux.
+/// Direction : un grand livre financier contemporain. Papier clair, encre
+/// profonde, un seul vert de signature, un bronze strictement réservé à
+/// Premium. Les montants sont écrits en Fraunces (display éditorial), l'UI en
+/// Inter. Aucune couleur hors du périmètre sémantique.
 ///
-/// Principes : minimalisme, ombres subtiles, rayons généreux 8-24,
-/// typographie Inter, chiffres tabulaires pour données financières.
+/// Contraste : toutes les paires texte/fond atteignent au moins 4.5:1 (WCAG AA)
+/// — le vert de marque clair a été assombri par rapport à `#10B981` qui
+/// plafonnait à 2.56:1 sur blanc (dette relevée dans `UI_GUIDELINES.md`).
 abstract final class AppColors {
-  // ── Palette claire ──────────────────────────────────────────────────
+  // ── Neutres ─────────────────────────────────────────────────────────
   static const white = Color(0xFFFFFFFF);
-  static const gray50 = Color(0xFFF9FAFB);
-  static const gray100 = Color(0xFFF3F4F6);
-  static const gray200 = Color(0xFFE5E7EB);
-  static const gray300 = Color(0xFFD1D5DB);
-  static const gray400 = Color(0xFF9CA3AF);
-  static const gray500 = Color(0xFF6B7280);
-  static const gray600 = Color(0xFF4B5563);
-  static const gray700 = Color(0xFF374151);
-  static const gray800 = Color(0xFF1F2937);
-  static const gray900 = Color(0xFF111827);
+  static const black = Color(0xFF000000);
 
-  // ── Vert émeraude (principal) ───────────────────────────────────────
-  static const emerald50 = Color(0xFFECFDF5);
-  static const emerald100 = Color(0xFFD1FAE5);
-  static const emerald200 = Color(0xFFA7F3D0);
-  static const emerald300 = Color(0xFF6EE7B7);
-  static const emerald400 = Color(0xFF34D399);
-  static const emerald500 = Color(0xFF10B981);
-  static const emerald600 = Color(0xFF059669);
-  static const emerald700 = Color(0xFF047857);
-  static const emerald800 = Color(0xFF065F46);
-  static const emerald900 = Color(0xFF064E3B);
+  // ── Alias de marque ─────────────────────────────────────────────────
+  /// Vert de signature en mode clair (5.3:1 sur blanc).
+  static const accent = Color(0xFF0B7A56);
+  static const accentDeep = Color(0xFF075C41);
+  static const accentSoft = Color(0xFFE3F3EC);
+  static const canvas = Color(0xFFF7F9F8);
+  static const muted = Color(0xFF5B6A64);
 
-  // ── Violet premium ──────────────────────────────────────────────────
-  static const violet50 = Color(0xFFF5F3FF);
-  static const violet100 = Color(0xFFEDE9FE);
-  static const violet500 = Color(0xFF8B5CF6);
-  static const violet600 = Color(0xFF7C3AED);
-  static const violet700 = Color(0xFF6D28D9);
+  /// Bronze Premium — jamais employé hors monétisation.
+  static const premium = Color(0xFF8A6A2F);
+  static const premiumDeep = Color(0xFF6B5123);
+  static const onPremium = Color(0xFFFFFFFF);
 
   // ── Sémantique ──────────────────────────────────────────────────────
-  static const success = Color(0xFF10B981);
-  static const warning = Color(0xFFF59E0B);
-  static const danger = Color(0xFFEF4444);
-  static const info = Color(0xFF3B82F6);
+  static const success = Color(0xFF0B7A56);
+  static const warning = Color(0xFFA15C05);
+  static const danger = Color(0xFFB42318);
+  static const info = Color(0xFF1B6FA8);
+}
 
-  // ── Palette sombre ──────────────────────────────────────────────────
-  static const slate900 = Color(0xFF0F172A);
-  static const slate800 = Color(0xFF1E293B);
-  static const slate700 = Color(0xFF334155);
-  static const slate600 = Color(0xFF475569);
-  static const slate500 = Color(0xFF64748B);
-  static const slate400 = Color(0xFF94A3B8);
-  static const slate300 = Color(0xFFCBD5E1);
-  static const slate200 = Color(0xFFE2E8F0);
-  static const slate100 = Color(0xFFF1F5F9);
-  static const slate50 = Color(0xFFF8FAFC);
+/// Dégradés canoniques — réservés aux surfaces d'action (bouton Scan, hero).
+/// Jamais derrière un chiffre.
+abstract final class AppGradients {
+  /// Voile d'économie : très discret, du vert vers le papier.
+  static LinearGradient economy(FaktTheme t) => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      t.primary.withValues(alpha: t.isDark ? .18 : .10),
+      t.primary.withValues(alpha: t.isDark ? .04 : .02),
+      t.canvas.withValues(alpha: 0),
+    ],
+    stops: const [0, .58, 1],
+  );
 
-  // ── Alias de compatibilité ──────────────────────────────────────────
-  static const canvas = white;
-  static const accent = emerald500;
-  static const accentDeep = emerald700;
-  static const accentSoft = emerald50;
-  static const premium = violet500;
-  static const premiumDeep = violet700;
-  static const onPremium = white;
-  static const muted = gray500;
+  /// Action principale (bouton Scan, CTA hero).
+  static LinearGradient action(FaktTheme t) => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [t.primary, Color.lerp(t.primary, t.isDark ? Colors.black : t.primary, .18)!],
+  );
+
+  /// Premium : bronze feutré.
+  static LinearGradient premium(FaktTheme t) => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      t.premium.withValues(alpha: t.isDark ? .22 : .14),
+      t.premium.withValues(alpha: .04),
+    ],
+  );
 }
 
 @immutable
@@ -129,49 +126,53 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
   @override
   final FaktTypeScale type;
 
-  /// Mode sombre — slate profond + accents lumineux.
+  /// Robustesse : on se fie à la luminance du canvas plutôt qu'à
+  /// `Theme.brightness`, qui peut diverger d'un `ThemeExtension`.
+  bool get isDark => canvas.computeLuminance() < .35;
+
+  /// Mode sombre — encre verte profonde, accents lumineux.
   static const dark = FaktTheme(
-    canvas: Color(0xFF0F172A),
-    surfaceLow: Color(0xFF1E293B),
-    surface: Color(0xFF334155),
-    surfaceHigh: Color(0xFF475569),
-    surfaceTop: Color(0xFF64748B),
-    border: Color(0xFF475569),
-    borderStrong: Color(0xFF64748B),
-    text: Color(0xFFF8FAFC),
-    textSoft: Color(0xFFE2E8F0),
-    muted: Color(0xFF94A3B8),
-    muted2: Color(0xFF64748B),
-    primary: Color(0xFF10B981),
-    onPrimary: Color(0xFFFFFFFF),
-    success: Color(0xFF10B981),
-    info: Color(0xFF3B82F6),
-    warning: Color(0xFFF59E0B),
-    danger: Color(0xFFEF4444),
-    premium: Color(0xFF8B5CF6),
-    onPremium: Color(0xFFFFFFFF),
+    canvas: Color(0xFF06110D),
+    surfaceLow: Color(0xFF0B1B16),
+    surface: Color(0xFF10241D),
+    surfaceHigh: Color(0xFF16302A),
+    surfaceTop: Color(0xFF1E3C33),
+    border: Color(0xFF23443A),
+    borderStrong: Color(0xFF34584B),
+    text: Color(0xFFE9F3EE),
+    textSoft: Color(0xFFC0D2C9),
+    muted: Color(0xFF93A79E),
+    muted2: Color(0xFF7C8F86),
+    primary: Color(0xFF34D399),
+    onPrimary: Color(0xFF05211A),
+    success: Color(0xFF34D399),
+    info: Color(0xFF6BB6E8),
+    warning: Color(0xFFE5A93C),
+    danger: Color(0xFFF27262),
+    premium: Color(0xFFE3BE6E),
+    onPremium: Color(0xFF251B08),
   );
 
-  /// Mode clair — blanc pur, gris neutres, vert émeraude.
+  /// Mode clair — papier vert très pâle, blocs blancs imprimés.
   static const light = FaktTheme(
-    canvas: Color(0xFFFFFFFF),
-    surfaceLow: Color(0xFFF9FAFB),
+    canvas: Color(0xFFF7F9F8),
+    surfaceLow: Color(0xFFF1F5F3),
     surface: Color(0xFFFFFFFF),
-    surfaceHigh: Color(0xFFF3F4F6),
-    surfaceTop: Color(0xFFE5E7EB),
-    border: Color(0xFFE5E7EB),
-    borderStrong: Color(0xFFD1D5DB),
-    text: Color(0xFF111827),
-    textSoft: Color(0xFF4B5563),
-    muted: Color(0xFF6B7280),
-    muted2: Color(0xFF9CA3AF),
-    primary: Color(0xFF10B981),
+    surfaceHigh: Color(0xFFEAF0ED),
+    surfaceTop: Color(0xFFDDE6E1),
+    border: Color(0xFFD8E1DC),
+    borderStrong: Color(0xFFBFCCC6),
+    text: Color(0xFF0C1714),
+    textSoft: Color(0xFF3C4B45),
+    muted: Color(0xFF5B6A64),
+    muted2: Color(0xFF6E7D77),
+    primary: Color(0xFF0B7A56),
     onPrimary: Color(0xFFFFFFFF),
-    success: Color(0xFF10B981),
-    info: Color(0xFF3B82F6),
-    warning: Color(0xFFF59E0B),
-    danger: Color(0xFFEF4444),
-    premium: Color(0xFF8B5CF6),
+    success: Color(0xFF0B7A56),
+    info: Color(0xFF1B6FA8),
+    warning: Color(0xFFA15C05),
+    danger: Color(0xFFB42318),
+    premium: Color(0xFF8A6A2F),
     onPremium: Color(0xFFFFFFFF),
   );
 
@@ -263,15 +264,61 @@ class FaktTheme extends ThemeExtension<FaktTheme> {
 extension FaktThemeContext on BuildContext {
   FaktTheme get faktTheme =>
       Theme.of(this).extension<FaktTheme>() ?? FaktTheme.light;
+
+  /// Vrai si l'utilisateur a demandé à réduire les animations (accessibilité).
+  bool get faktReduceMotion =>
+      MediaQuery.maybeOf(this)?.disableAnimations ?? false;
+
+  /// Monospace du bordereau : montants, références, micro-libellés.
+  /// C'est la seconde écriture de la marque — sans elle, l'app redevient
+  /// un dashboard générique.
+  TextStyle mono({
+    double size = 12,
+    FontWeight weight = FontWeight.w500,
+    Color? color,
+    double letterSpacing = .04,
+    double height = 1.25,
+    bool caps = false,
+  }) {
+    final t = faktTheme;
+    return GoogleFonts.jetBrainsMono(
+      fontSize: size,
+      fontWeight: weight,
+      color: color ?? t.text,
+      letterSpacing: caps ? .14 : letterSpacing,
+      height: height,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
+
+  /// Serif éditorial : titres de document et chiffre monumental.
+  TextStyle serif({
+    double size = 27,
+    FontWeight weight = FontWeight.w400,
+    Color? color,
+    double letterSpacing = -.02,
+    double? height,
+    bool italic = false,
+  }) {
+    final t = faktTheme;
+    return GoogleFonts.fraunces(
+      fontSize: size,
+      fontWeight: weight,
+      color: color ?? t.text,
+      letterSpacing: letterSpacing * size,
+      height: height,
+      fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+    );
+  }
 }
 
 abstract final class AppRadius {
-  static const double xs = 6;
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 20;
-  static const double xxl = 24;
+  static const double xs = 2;
+  static const double sm = 3;
+  static const double md = 4;
+  static const double lg = 6;
+  static const double xl = 8;
+  static const double xxl = 10;
   static const double pill = 999;
 }
 
@@ -287,73 +334,74 @@ abstract final class AppSpace {
   static const double huge = 64;
 }
 
+/// Durées canoniques. Toute animation de l'app passe par l'une d'elles.
 abstract final class AppMotion {
-  static const instant = Duration(milliseconds: 100);
-  static const fast = Duration(milliseconds: 200);
-  static const standard = Duration(milliseconds: 300);
-  static const slow = Duration(milliseconds: 400);
-  static const entrance = Duration(milliseconds: 500);
-  static const Curve enter = Curves.easeOut;
-  static const Curve emphasized = Curves.easeOutCubic;
-  static const Curve exit = Curves.easeIn;
+  static const instant = Duration(milliseconds: 90);
+  static const fast = Duration(milliseconds: 160);
+  static const standard = Duration(milliseconds: 240);
+  static const slow = Duration(milliseconds: 380);
+  static const entrance = Duration(milliseconds: 520);
+  static const enter = Curves.easeOutCubic;
+  static const emphasized = Cubic(0.2, 0, 0, 1);
+  static const exit = Curves.easeInCubic;
 }
 
 abstract final class AppShadows {
   static List<BoxShadow> get soft => [
     BoxShadow(
-      color: const Color(0xFF000000).withValues(alpha: .05),
-      blurRadius: 20,
-      offset: const Offset(0, 8),
+      color: AppColors.black.withValues(alpha: .05),
+      blurRadius: 22,
+      offset: const Offset(0, 10),
     ),
   ];
+
   static List<BoxShadow> get subtle => [
     BoxShadow(
-      color: const Color(0xFF000000).withValues(alpha: .03),
-      blurRadius: 10,
+      color: AppColors.black.withValues(alpha: .04),
+      blurRadius: 12,
       offset: const Offset(0, 4),
     ),
   ];
+
   static List<BoxShadow> get card => subtle;
-  static List<BoxShadow> glow(Color color, {double strength = .15}) => [
+
+  /// Ombre « contact » : un liseré sombre très fin qui ancre la surface.
+  static List<BoxShadow> layered(FaktTheme t) => [
     BoxShadow(
-      color: color.withValues(alpha: strength),
-      blurRadius: 16,
-      spreadRadius: -4,
-      offset: const Offset(0, 4),
+      color: AppColors.black.withValues(alpha: t.isDark ? .34 : .05),
+      blurRadius: t.isDark ? 24 : 18,
+      offset: Offset(0, t.isDark ? 10 : 8),
     ),
   ];
-  static List<BoxShadow> float(Color color) => soft;
 }
 
 const double kRadius = AppRadius.lg;
 
 ThemeData buildAppTheme() => _buildTheme(Brightness.light);
 ThemeData buildDarkAppTheme() => _buildTheme(Brightness.dark);
-ThemeData buildLightAppTheme() => _buildTheme(Brightness.light);
 
 ThemeData _buildTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final ref = dark ? FaktTheme.dark : FaktTheme.light;
-  final canvas = ref.canvas;
-  final surfaceLow = ref.surfaceLow;
-  final surface = ref.surface;
-  final surfaceHigh = ref.surfaceHigh;
-  final surfaceTop = ref.surfaceTop;
+  final primary = ref.primary;
+  final onPrimary = ref.onPrimary;
   final text = ref.text;
   final textSoft = ref.textSoft;
   final muted = ref.muted;
   final muted2 = ref.muted2;
+  final surface = ref.surface;
+  final surfaceLow = ref.surfaceLow;
+  final surfaceHigh = ref.surfaceHigh;
+  final surfaceTop = ref.surfaceTop;
   final border = ref.border;
   final borderStrong = ref.borderStrong;
-  final primary = ref.primary;
-  final onPrimary = ref.onPrimary;
   final highlight = dark
-      ? Colors.white.withValues(alpha: .04)
-      : const Color(0xFF111827).withValues(alpha: .04);
+      ? Colors.white.withValues(alpha: .05)
+      : ref.text.withValues(alpha: .04);
 
   final scheme =
       ColorScheme.fromSeed(
-        seedColor: AppColors.accent,
+        seedColor: primary,
         brightness: brightness,
       ).copyWith(
         primary: primary,
@@ -363,11 +411,11 @@ ThemeData _buildTheme(Brightness brightness) {
         tertiary: ref.premium,
         onTertiary: ref.onPremium,
         error: ref.danger,
-        onError: Color(0xFFFFFFFF),
+        onError: AppColors.white,
         surface: surface,
         onSurface: text,
         onSurfaceVariant: textSoft,
-        surfaceContainerLowest: canvas,
+        surfaceContainerLowest: ref.canvas,
         surfaceContainerLow: surfaceLow,
         surfaceContainer: surface,
         surfaceContainerHigh: surfaceHigh,
@@ -383,13 +431,19 @@ ThemeData _buildTheme(Brightness brightness) {
     muted2: muted2,
   );
 
+  RoundedRectangleBorder rounded(double r, [BorderSide? side]) =>
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(r),
+        side: side ?? BorderSide.none,
+      );
+
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
     extensions: [ref],
-    scaffoldBackgroundColor: canvas,
-    canvasColor: canvas,
+    scaffoldBackgroundColor: ref.canvas,
+    canvasColor: ref.canvas,
     splashColor: primary.withValues(alpha: .08),
     highlightColor: highlight,
     hoverColor: primary.withValues(alpha: .06),
@@ -397,20 +451,27 @@ ThemeData _buildTheme(Brightness brightness) {
     textTheme: textTheme,
     iconTheme: IconThemeData(color: textSoft, size: 20),
     primaryIconTheme: IconThemeData(color: onPrimary, size: 20),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+      },
+    ),
     appBarTheme: AppBarThemeData(
-      backgroundColor: canvas,
+      backgroundColor: ref.canvas,
       foregroundColor: text,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleSpacing: 16,
+      titleSpacing: 20,
       toolbarHeight: 56,
       titleTextStyle: TextStyle(
         color: text,
-        fontSize: 16,
+        fontSize: 17,
         fontWeight: FontWeight.w700,
-        letterSpacing: -.1,
+        letterSpacing: -.2,
       ),
       iconTheme: IconThemeData(color: text, size: 20),
     ),
@@ -420,55 +481,47 @@ ThemeData _buildTheme(Brightness brightness) {
         foregroundColor: onPrimary,
         disabledBackgroundColor: surfaceTop,
         disabledForegroundColor: muted,
-        minimumSize: const Size.fromHeight(48),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         textStyle: const TextStyle(
-          fontSize: 14,
+          fontSize: 15,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0,
+          letterSpacing: -.1,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
+        shape: rounded(AppRadius.md),
         elevation: 0,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: text,
-        minimumSize: const Size.fromHeight(48),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         side: BorderSide(color: borderStrong, width: 1),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        shape: rounded(AppRadius.md),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: primary,
-        minimumSize: const Size(36, 36),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xs),
-        ),
+        minimumSize: const Size(44, 44),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+        shape: rounded(AppRadius.sm),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         foregroundColor: textSoft,
-        minimumSize: const Size(36, 36),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xs),
-        ),
+        minimumSize: const Size(44, 44),
+        shape: rounded(AppRadius.sm),
       ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: surface,
-      hintStyle: TextStyle(color: muted, fontSize: 14),
-      labelStyle: TextStyle(color: muted, fontSize: 13),
+      fillColor: surfaceLow,
+      hintStyle: TextStyle(color: muted2, fontSize: 14),
+      labelStyle: TextStyle(color: muted, fontSize: 14),
       floatingLabelStyle: TextStyle(
         color: primary,
         fontWeight: FontWeight.w700,
@@ -476,46 +529,47 @@ ThemeData _buildTheme(Brightness brightness) {
       ),
       prefixIconColor: muted,
       suffixIconColor: muted,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       isDense: true,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: BorderSide(color: border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: BorderSide(color: border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: BorderSide(color: primary, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        borderSide: BorderSide(color: scheme.error),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderSide: BorderSide(color: ref.danger),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        borderSide: BorderSide(color: scheme.error, width: 1.4),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderSide: BorderSide(color: ref.danger, width: 1.5),
       ),
     ),
-    dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
+    dividerTheme: DividerThemeData(
+      color: border.withValues(alpha: .8),
+      thickness: 1,
+      space: 1,
+    ),
     cardTheme: CardThemeData(
       color: surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: BorderSide(color: border),
-      ),
+      shape: rounded(AppRadius.lg, BorderSide(color: border)),
     ),
     listTileTheme: ListTileThemeData(
       iconColor: muted,
       textColor: text,
-      subtitleTextStyle: TextStyle(color: muted, fontSize: 12.5, height: 1.35),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
-      minVerticalPadding: 6,
+      subtitleTextStyle: TextStyle(color: muted, fontSize: 13, height: 1.35),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      minVerticalPadding: 8,
       dense: true,
     ),
     switchTheme: SwitchThemeData(
@@ -534,53 +588,55 @@ ThemeData _buildTheme(Brightness brightness) {
       circularTrackColor: surfaceTop,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: surfaceHigh,
+      backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: BorderSide(color: border),
-      ),
+      shape: rounded(AppRadius.xl, BorderSide(color: border)),
       titleTextStyle: textTheme.titleLarge,
       contentTextStyle: textTheme.bodyMedium,
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: surfaceHigh,
+      backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: borderStrong,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: dark ? text : surfaceHigh,
+      backgroundColor: dark ? surfaceHigh : ref.text,
       contentTextStyle: TextStyle(
-        color: dark ? canvas : text,
-        fontSize: 13,
+        color: dark ? text : AppColors.white,
+        fontSize: 14,
         height: 1.35,
       ),
       behavior: SnackBarBehavior.floating,
       elevation: 0,
-      insetPadding: const EdgeInsets.all(12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
+      insetPadding: const EdgeInsets.all(16),
+      shape: rounded(AppRadius.md),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: surfaceHigh,
+      color: surface,
       surfaceTintColor: Colors.transparent,
       elevation: 12,
+      shape: rounded(AppRadius.md, BorderSide(color: border)),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: surfaceLow,
+      selectedColor: primary.withValues(alpha: .14),
+      side: BorderSide(color: border),
+      labelStyle: TextStyle(color: textSoft, fontSize: 13),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        side: BorderSide(color: border),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     ),
     timePickerTheme: TimePickerThemeData(
-      backgroundColor: surfaceHigh,
+      backgroundColor: surface,
       dialBackgroundColor: surfaceLow,
       hourMinuteColor: surfaceHigh,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
     ),
   );
@@ -593,95 +649,96 @@ TextTheme _buildTextTheme({
   required Color muted2,
 }) {
   final inter = GoogleFonts.interTextTheme();
+  final fraunces = GoogleFonts.frauncesTextTheme();
   return TextTheme(
-    displayLarge: inter.displayLarge?.copyWith(
+    displayLarge: fraunces.displayLarge?.copyWith(
       color: text,
       fontSize: 56,
       height: 1.0,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -1.5,
+      fontWeight: FontWeight.w500,
+      letterSpacing: -2,
       fontFeatures: const [FontFeature.tabularFigures()],
     ),
-    displayMedium: inter.displayMedium?.copyWith(
+    displayMedium: fraunces.displayMedium?.copyWith(
       color: text,
       fontSize: 40,
       height: 1.05,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -1.0,
+      fontWeight: FontWeight.w500,
+      letterSpacing: -1.2,
       fontFeatures: const [FontFeature.tabularFigures()],
     ),
-    displaySmall: inter.displaySmall?.copyWith(
+    displaySmall: fraunces.displaySmall?.copyWith(
       color: text,
       fontSize: 32,
       height: 1.1,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w500,
       letterSpacing: -.8,
       fontFeatures: const [FontFeature.tabularFigures()],
     ),
     headlineMedium: inter.headlineMedium?.copyWith(
       color: text,
       fontSize: 24,
-      height: 1.15,
+      height: 1.2,
       fontWeight: FontWeight.w700,
-      letterSpacing: -.4,
+      letterSpacing: -.5,
     ),
     headlineSmall: inter.headlineSmall?.copyWith(
       color: text,
       fontSize: 20,
-      height: 1.2,
+      height: 1.25,
       fontWeight: FontWeight.w700,
-      letterSpacing: -.2,
+      letterSpacing: -.3,
     ),
     titleLarge: inter.titleLarge?.copyWith(
       color: text,
-      fontSize: 16,
-      height: 1.25,
+      fontSize: 18,
+      height: 1.3,
       fontWeight: FontWeight.w700,
-      letterSpacing: -.1,
+      letterSpacing: -.2,
     ),
     titleMedium: inter.titleMedium?.copyWith(
       color: text,
-      fontSize: 14,
-      height: 1.3,
+      fontSize: 15,
+      height: 1.35,
       fontWeight: FontWeight.w700,
     ),
     titleSmall: inter.titleSmall?.copyWith(
       color: textSoft,
-      fontSize: 13,
-      height: 1.3,
-      fontWeight: FontWeight.w700,
+      fontSize: 14,
+      height: 1.35,
+      fontWeight: FontWeight.w600,
     ),
     bodyLarge: inter.bodyLarge?.copyWith(
       color: textSoft,
-      fontSize: 15,
+      fontSize: 16,
       height: 1.5,
     ),
     bodyMedium: inter.bodyMedium?.copyWith(
       color: textSoft,
-      fontSize: 14,
+      fontSize: 14.5,
       height: 1.45,
     ),
     bodySmall: inter.bodySmall?.copyWith(
       color: muted,
-      fontSize: 12,
+      fontSize: 13,
       height: 1.4,
     ),
     labelLarge: inter.labelLarge?.copyWith(
       color: text,
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: FontWeight.w700,
     ),
     labelMedium: inter.labelMedium?.copyWith(
       color: muted,
-      fontSize: 11,
+      fontSize: 11.5,
       fontWeight: FontWeight.w700,
-      letterSpacing: .5,
+      letterSpacing: .4,
     ),
     labelSmall: inter.labelSmall?.copyWith(
       color: muted2,
-      fontSize: 10,
+      fontSize: 10.5,
       fontWeight: FontWeight.w700,
-      letterSpacing: .8,
+      letterSpacing: .6,
     ),
   );
 }

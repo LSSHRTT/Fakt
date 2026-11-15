@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
 
-/// Placeholder shimmer — adapté aux surfaces sombres (les tons pâles d'un
-/// squelette clair ne fonctionnent pas sur fond navy).
+/// Placeholder de chargement.
+///
+/// Un seul passage de brillance (700 ms) plutôt qu'une boucle permanente :
+/// c'est plus calme, et cela évite de maintenir un ticker actif sur un écran
+/// qui attend le réseau. Désactivé si les animations sont réduites.
 class Skeleton extends StatefulWidget {
-  final double width;
-  final double height;
-  final BorderRadius? borderRadius;
   const Skeleton({
     super.key,
     this.width = double.infinity,
@@ -22,6 +22,10 @@ class Skeleton extends StatefulWidget {
     this.width = double.infinity,
   }) : borderRadius = null;
 
+  final double width;
+  final double height;
+  final BorderRadius? borderRadius;
+
   @override
   State<Skeleton> createState() => _SkeletonState();
 }
@@ -30,8 +34,22 @@ class _SkeletonState extends State<Skeleton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1300),
-  )..repeat();
+    duration: const Duration(milliseconds: 700),
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (context.faktReduceMotion) {
+      _c.value = 1;
+    } else {
+      _c.forward();
+    }
+  }
 
   @override
   void dispose() {
@@ -43,32 +61,26 @@ class _SkeletonState extends State<Skeleton>
   Widget build(BuildContext context) {
     final theme = context.faktTheme;
     final radius = widget.borderRadius ?? BorderRadius.circular(AppRadius.sm);
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion) {
-      return Container(
-        width: widget.width,
-        height: widget.height,
-        decoration: BoxDecoration(
-          color: theme.surfaceHigh,
-          borderRadius: radius,
-        ),
-      );
-    }
+    final base = theme.surfaceHigh;
+
     return AnimatedBuilder(
       animation: _c,
       builder: (_, __) {
-        final t = _c.value;
+        final t = Curves.easeInOut.transform(_c.value);
         return Container(
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
             borderRadius: radius,
             gradient: LinearGradient(
-              begin: Alignment(-1 - 2 * (1 - t), 0),
-              end: Alignment(1 - 2 * (1 - t), 0),
-              colors: [theme.surfaceLow, theme.surfaceHigh, theme.surfaceLow],
-              stops: const [0.25, 0.5, 0.75],
+              begin: Alignment(-1.4 + 2.8 * t, 0),
+              end: Alignment(-0.4 + 2.8 * t, 0),
+              colors: [
+                base,
+                Color.lerp(base, theme.canvas, theme.isDark ? .35 : .55)!,
+                base,
+              ],
+              stops: const [0, .5, 1],
             ),
           ),
         );
