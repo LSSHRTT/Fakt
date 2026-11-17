@@ -1467,3 +1467,28 @@ Réglages → Apparence, **Nuit par défaut**.
   héritent des surfaces, des montants composés et du thème, mais leur mise en page
   n'a pas été redessinée dans cette passe. Logos à remplacer par les SVG officiels
   avant publication (cf. §34).
+
+
+## 36. Prix et discours : 24,99 €/an, 2,99 €/mois, et « 3 scans » au lieu de « gratuit » (2026-09-22)
+
+Décision de tarification, et correction du discours marketing (détail :
+`docs/14_prix_et_revenus.md`).
+
+- **Prix unique partout** : annuel **24,99 €/an** (soit 2,08 €/mois, badge
+  « Meilleure offre »), mensuel **2,99 €/mois**, 7 jours offerts. L'ancre
+  Premium de l'Accueil, qui affichait 29 €/an, est alignée.
+- Appliqué dans `paywall_screen.dart`, `home_screen.dart`, la maquette
+  `index.html` (`premPrice`), le prototype (`prototype/index.html`) et
+  `paywall_screen_test.dart`.
+- **Le prix affiché est une chaîne** : les vrais paliers se créent dans App
+  Store Connect et Play Console. À terme, lire `Product.price` via StoreKit.
+- **Discours corrigé** : le mot « gratuit » n'apparaît plus seul. Landing
+  (meta, FAQ JSON-LD, FAQ visible, bloc final, CTA collant), scripts vidéos,
+  calendrier social, séquence e-mail et kit presse disent « 3 scans gratuits
+  par mois ». La fiche App Store (docs/07) gagne un bloc « Gratuit et
+  Premium », explicite comme Apple l'attend pour un achat intégré.
+- Raison : le plan gratuit est limité à 3 scans par mois ; une promesse
+  « gratuit » sans nuance est trompeuse et gêne la validation.
+- Revenu de référence : ~1,77 € net par abonné annuel et par mois, donc
+  ~700 abonnés pour 1 000 € nets mensuels. L'affiliation (liens partenaires
+  à obtenir, mention « offre partenaire ») est le second levier, non récurrent.

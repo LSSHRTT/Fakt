@@ -115,9 +115,11 @@ jobs:
           psql -h localhost -U postgres -c "create schema if not exists auth;"
           psql -h localhost -U postgres -c "create table if not exists auth.users (id uuid primary key);"
           psql -h localhost -U postgres -c "create or replace function auth.uid() returns uuid language sql as \$\$ select '00000000-0000-0000-0000-000000000000'::uuid \$\$;"
-          # storage.objects + storage.foldername() : référencés par 0004_storage_policies.sql
+          # storage.objects + storage.buckets + storage.foldername() : référencés par
+          # 0004_storage_policies.sql et 0008_stock_products.sql
           psql -h localhost -U postgres -c "create schema if not exists storage;"
           psql -h localhost -U postgres -c "create table if not exists storage.objects (id uuid primary key, bucket_id text, name text);"
+          psql -h localhost -U postgres -c "create table if not exists storage.buckets (id text primary key, name text, public boolean not null default false);"
           psql -h localhost -U postgres -c "create or replace function storage.foldername(name text) returns text[] language sql as \$\$ select string_to_array(name, '/') \$\$;"
           # Rôles Supabase référencés par les policies (0002 waitlist : anon).
           psql -h localhost -U postgres -c "do \$\$ begin if not exists (select from pg_roles where rolname='anon') then create role anon; end if; if not exists (select from pg_roles where rolname='authenticated') then create role authenticated; end if; if not exists (select from pg_roles where rolname='service_role') then create role service_role; end if; end \$\$;"

@@ -78,7 +78,7 @@ L'équipe MyFakt
 **Corps**
 C'est le grand jour, {{prenom}} 🎉
 
-**MyFakt est disponible gratuitement sur l'App Store.**
+**MyFakt est disponible sur l'App Store — 3 scans gratuits par mois, sans limite de durée.**
 
 Voici ton plan en 3 étapes (moins d'1 minute) :
 1. Télécharge l'app.

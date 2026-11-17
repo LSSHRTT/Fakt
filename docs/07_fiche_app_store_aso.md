@@ -69,6 +69,10 @@ POURQUOI FAKT
 VOS DONNÉES VOUS APPARTIENNENT
 La confidentialité est au cœur de MyFakt. Vos documents sont chiffrés, ne sont jamais vendus, et ne servent pas à entraîner des modèles tiers. Vous pouvez supprimer une facture ou votre compte à tout moment.
 
+GRATUIT ET PREMIUM
+• Gratuit : 3 scans et 1 lettre de résiliation par mois, sans limite de durée.
+• Premium : 24,99 € par an (ou 2,99 € par mois) après 7 jours d'essai gratuit. Scans illimités, surveillance des prix, historique complet, lettres illimitées. Sans engagement, annulable à tout moment.
+
 Téléchargez MyFakt et reprenez le contrôle de vos dépenses.
 ```
 

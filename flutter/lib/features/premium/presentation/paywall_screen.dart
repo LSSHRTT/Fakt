@@ -471,7 +471,7 @@ class _PlanSelectionSection extends StatelessWidget {
                 MediaQuery.textScalerOf(context).scale(1) > 1.15;
             final month = _PlanCard(
               id: 'month',
-              price: '4,99 €',
+              price: '2,99 €',
               per: 'par mois',
               billed: 'sans engagement',
               ribbon: null,
@@ -481,9 +481,9 @@ class _PlanSelectionSection extends StatelessWidget {
             );
             final year = _PlanCard(
               id: 'year',
-              price: '1,66 €',
+              price: '2,08 €',
               per: 'par mois',
-              billed: 'soit 19,99 € / an',
+              billed: 'soit 24,99 € / an',
               ribbon: 'MEILLEURE OFFRE',
               isSelected: selectedPlan == 'year',
               onTap: () => onPlanSelected('year'),
@@ -656,7 +656,7 @@ class _RoiSection extends StatelessWidget {
                   ),
                   TextSpan(
                     text:
-                        " : 19,99 €/an contre $savings € d'économies trouvées.",
+                        " : 24,99 €/an contre $savings € d'économies trouvées.",
                   ),
                 ],
               ),
@@ -698,8 +698,8 @@ class _CtaSection extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           plan == 'year'
-              ? 'Puis 19,99 €/an. Annulable en 1 clic, à tout moment.'
-              : 'Puis 4,99 €/mois. Annulable en 1 clic, à tout moment.',
+              ? 'Puis 24,99 €/an. Annulable en 1 clic, à tout moment.'
+              : 'Puis 2,99 €/mois. Annulable en 1 clic, à tout moment.',
           textAlign: TextAlign.center,
           style: Theme.of(
             context,

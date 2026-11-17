@@ -24,7 +24,7 @@
 
 **Où les toucher** : TikTok, Instagram (Reels), YouTube Shorts, communautés Reddit (r/france, r/vosfinances), forums conso, presse budget/conso (Tarifs, médias éco grand public), créateurs « finances perso ».
 
-**Stade d'achat** : majoritairement **awareness → consideration** (ils ignorent qu'un outil aussi simple existe). La conversion est rapide car l'app est gratuite à l'essai.
+**Stade d'achat** : majoritairement **awareness → consideration** (ils ignorent qu'un outil aussi simple existe). La conversion est rapide car le scan est gratuit (3 par mois) et sans compte compliqué à créer.
 
 ---
 

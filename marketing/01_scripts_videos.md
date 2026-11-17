@@ -5,7 +5,7 @@
 **Règles communes**
 - 3 premières secondes = le hook, sans intro ni logo.
 - Montrer un vrai écran de l'app (le moment « économie » = le payoff).
-- 1 seul CTA : « MyFakt, gratuit sur l'App Store ».
+- 1 seul CTA : « MyFakt, gratuit — 3 scans par mois — sur l'App Store ».
 - Mettre la confidentialité en surimpression au moins 1 vidéo sur 3 (« chiffré, jamais vendu »).
 
 ---
@@ -14,7 +14,7 @@
 **Hook (0-3s)** : gros plan visage. « Tu paies combien d'électricité par mois ? … Ouais, c'est trop. »
 **Corps (3-15s)** : « Je te montre un truc. » → on filme le scan d'une facture EDF dans l'app. → écran résultat : « Tu paies 128 € — la moyenne, c'est 109 €. »
 **Punch (15-22s)** : « 230 balles par an que tu laisses sur la table. En 10 secondes, t'es au courant. »
-**CTA** : « MyFakt. Gratuit. App Store. »
+**CTA** : « MyFakt. Gratuit, 3 scans par mois. App Store. »
 
 ## Vidéo 2 — Hook « POV / mise en situation »
 **Hook** : texte à l'écran « POV : tu viens de comprendre que ton assurance te prend cher depuis 3 ans ». Visage dépité.
@@ -32,7 +32,7 @@
 **Hook** : « C'est quoi le truc le plus relou avec les factures ? … Les lire. »
 **Corps** : « MyFakt les lit pour toi. » → scan → résultat clair « Vous payez X / Moyenne Y / Économie Z ».
 **Punch** : « Plus besoin de comprendre, juste d'économiser. »
-**CTA** : « Gratuit sur l'App Store. »
+**CTA** : « Gratuit, 3 scans par mois, sur l'App Store. »
 
 ## Vidéo 5 — Hook « confiance / objection data »
 **Hook** : « ‘Mais ils font quoi avec mes données ?’ Bonne question. »
@@ -50,7 +50,7 @@
 **Hook** : « Encore une hausse sur l'énergie ? Vérifie si tu te fais avoir. »
 **Corps** : scan facture énergie → comparaison marché.
 **Punch** : « Si t'es au-dessus de la moyenne, MyFakt te dit comment changer. »
-**CTA** : « Gratuit. App Store. »
+**CTA** : « Gratuit, 3 scans par mois. App Store. »
 > À publier en réactif lors d'une vraie actu tarifaire.
 
 ## Vidéo 8 — Hook « défi 10 secondes »

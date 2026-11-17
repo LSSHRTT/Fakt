@@ -5,7 +5,7 @@
 **Règles de réutilisation**
 - 1 vidéo tournée = postée sur TikTok + Reels + Shorts (cross-post systématique).
 - Reposter les meilleurs formats 2–3 semaines plus tard avec un nouveau hook.
-- Toujours sous-titres incrustés + accroche texte. CTA constant : « MyFakt, gratuit sur l'App Store » (ou « lien en bio » avant lancement → page liste d'attente).
+- Toujours sous-titres incrustés + accroche texte. CTA constant : « MyFakt, gratuit — 3 scans par mois — sur l'App Store » (ou « lien en bio » avant lancement → page liste d'attente).
 
 ---
 

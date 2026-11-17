@@ -1422,51 +1422,50 @@ class _SavingsJourneyCard extends StatelessWidget {
             'Chaque opportunité passe par un suivi jusqu’à sa confirmation.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                for (var i = 0; i < steps.length; i++) ...[
-                  if (i > 0) const Expanded(child: _JourneyConnector()),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: steps[i].$3.withValues(alpha: .14),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: steps[i].$3.withValues(alpha: .4),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (var i = 0; i < steps.length; i++) ...[
+                if (i > 0) const Expanded(child: _JourneyConnector()),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: steps[i].$3.withValues(alpha: .14),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: steps[i].$3.withValues(alpha: .4),
+                          ),
+                        ),
+                        child: Icon(
+                          steps[i].$1,
+                          size: 16,
+                          color: steps[i].$3,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        steps[i].$2,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(
+                              color: theme.textSoft,
+                              fontWeight: FontWeight.w700,
+                              height: 1.2,
                             ),
-                          ),
-                          child: Icon(
-                            steps[i].$1,
-                            size: 16,
-                            color: steps[i].$3,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          steps[i].$2,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: theme.textSoft,
-                                fontWeight: FontWeight.w700,
-                                height: 1.2,
-                              ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ],
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }

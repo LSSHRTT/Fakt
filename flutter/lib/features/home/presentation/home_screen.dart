@@ -586,7 +586,7 @@ class _PremiumAnchor extends StatelessWidget {
             children: [
               const PremiumBadge(),
               const Spacer(),
-              FaktMoney(29, size: 13, cents: false, color: theme.premium),
+              FaktMoney(24.99, size: 13, color: theme.premium),
               const SizedBox(width: 4),
               Text(
                 'par an',

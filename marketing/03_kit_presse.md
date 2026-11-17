@@ -20,7 +20,7 @@ Concrètement, l'application extrait automatiquement les informations clés de l
 
 La confidentialité est mise en avant comme un principe fondateur : les documents sont chiffrés, ne sont pas revendus, et ne servent pas à entraîner des modèles d'IA tiers.
 
-MyFakt est disponible gratuitement sur l'App Store. **[Lien]**
+MyFakt est disponible sur l'App Store, avec 3 scans gratuits par mois et un Premium à 24,99 €/an (7 jours offerts). **[Lien]**
 
 **À propos de MyFakt**
 MyFakt est une application mobile [française] qui aide les particuliers à comprendre leurs factures et à réduire leurs dépenses récurrentes. Fondée en [année] par [nom(s)], l'app couvre l'énergie, les télécoms et les assurances. Plus d'informations : **[site web]**.
@@ -58,7 +58,7 @@ MyFakt aide les particuliers à reprendre le contrôle de leurs dépenses. En ph
 - Logo (fond clair + foncé), captures d'écran (dont l'écran « économie »), courte vidéo de démonstration, photo du/des fondateur·rice·s.
 
 **FAQ rapide**
-- *C'est payant ?* Gratuit au téléchargement [préciser le modèle freemium le cas échéant].
+- *C'est payant ?* Gratuit au téléchargement : 3 scans par mois, sans limite de durée. Premium à 24,99 €/an (ou 2,99 €/mois) après 7 jours offerts, pour les scans illimités et la surveillance des prix.
 - *Mes données sont-elles en sécurité ?* Chiffrées, jamais revendues, pas d'entraînement IA tiers ; politique de confidentialité publique.
 - *Sur quelles plateformes ?* iOS (App Store) [Android : à préciser].
 - *Comment sont calculées les économies ?* Comparaison à des références de marché par catégorie et profil ; aucun chiffre affiché sans référence fiable.

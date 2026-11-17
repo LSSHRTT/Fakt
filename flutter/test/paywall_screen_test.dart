@@ -13,8 +13,8 @@ void main() {
   testWidgets('affiche le comparatif et les deux offres', (tester) async {
     await _pump(tester, const PaywallScreen());
     expect(find.text('Surveillance 24/7'), findsOneWidget);
-    expect(find.text('4,99 €'), findsOneWidget);
-    expect(find.text('1,66 €'), findsOneWidget);
+    expect(find.text('2,99 €'), findsOneWidget);
+    expect(find.text('2,08 €'), findsOneWidget);
     expect(find.text('Essai gratuit de 7 jours'), findsOneWidget);
   });
 
@@ -51,8 +51,8 @@ void main() {
       PaywallScreen(onSubscribe: (plan) async => chosen = plan),
     );
 
-    await tester.ensureVisible(find.text('4,99 €'));
-    await tester.tap(find.text('4,99 €'));
+    await tester.ensureVisible(find.text('2,99 €'));
+    await tester.tap(find.text('2,99 €'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Essai gratuit de 7 jours'));
     await tester.tap(find.text('Essai gratuit de 7 jours'));

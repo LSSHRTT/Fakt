@@ -594,23 +594,23 @@
 
           <div class="plan">
             <div class="plan-card" id="plan-month">
-              <div class="big">4,99 €</div><div class="per">par mois</div>
+              <div class="big">2,99 €</div><div class="per">par mois</div>
               <div class="billed">sans engagement</div>
             </div>
             <div class="plan-card active" id="plan-year">
               <span class="ribbon">MEILLEURE OFFRE · −67%</span>
-              <div class="big">1,66 €</div><div class="per">par mois</div>
-              <div class="billed">soit 19,99 € / an</div>
+              <div class="big">2,08 €</div><div class="per">par mois</div>
+              <div class="billed">soit 24,99 € / an</div>
             </div>
           </div>
 
           <div class="roi">
             <i class="ti ti-rosette-discount-check"></i>
-            <span>Premium se rembourse <b>dès ta 1ʳᵉ résiliation</b> : 19,99 €/an contre 166 € d'économies trouvées.</span>
+            <span>Premium se rembourse <b>dès ta 1ʳᵉ résiliation</b> : 24,99 €/an contre 166 € d'économies trouvées.</span>
           </div>
 
           <button class="btn btn-gold btn-lg" id="paywall-cta" style="margin-top:14px;"><i class="ti ti-sparkles"></i> Commencer mes 7 jours gratuits</button>
-          <div class="muted" id="paywall-price" style="font-size:11px; text-align:center; margin-top:9px;">Puis 19,99 €/an. Annulable en 1 clic, à tout moment.</div>
+          <div class="muted" id="paywall-price" style="font-size:11px; text-align:center; margin-top:9px;">Puis 24,99 €/an. Annulable en 1 clic, à tout moment.</div>
 
           <div class="trust">
             <span><i class="ti ti-lock"></i> Paiement sécurisé</span>
@@ -841,8 +841,8 @@
     $('#plan-month').classList.toggle('active', plan==='month');
     $('#plan-year').classList.toggle('active', plan==='year');
     $('#paywall-price').textContent = plan==='year'
-      ? 'Puis 19,99 €/an. Annulable en 1 clic, à tout moment.'
-      : 'Puis 4,99 €/mois. Annulable en 1 clic, à tout moment.';
+      ? 'Puis 24,99 €/an. Annulable en 1 clic, à tout moment.'
+      : 'Puis 2,99 €/mois. Annulable en 1 clic, à tout moment.';
   }
   $('#plan-month').onclick = ()=> selectPlan('month');
   $('#plan-year').onclick = ()=> selectPlan('year');
