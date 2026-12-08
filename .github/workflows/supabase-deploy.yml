@@ -50,8 +50,8 @@ jobs:
 
       - name: Appliquer les migrations (tables, prix de référence, bucket)
         run: |
-          supabase migration list --password "$SUPABASE_DB_PASSWORD" || true
-          yes | supabase db push --include-all --password "$SUPABASE_DB_PASSWORD"
+          supabase migration list --linked || true
+          supabase --yes db push --linked --include-all
 
       - name: Déployer les Edge Functions
         run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
@@ -93,5 +93,5 @@ jobs:
 
       - name: Récapitulatif
         run: |
-          supabase migration list --password "$SUPABASE_DB_PASSWORD"
+          supabase migration list --linked
           supabase functions list --project-ref "$PROJECT_REF"
