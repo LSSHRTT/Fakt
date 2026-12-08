@@ -81,6 +81,39 @@ jobs:
           SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
           EOF
 
+      # Sans clés Supabase valides, l'app plante avant son premier écran et reste
+      # bloquée sur l'écran de lancement. On arrête le build tout de suite, sans
+      # jamais afficher les valeurs.
+      - name: Vérifier les clés Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          python3 - <<'PYEOF'
+          import os, re, sys
+          url = os.environ.get("SUPABASE_URL", "")
+          key = os.environ.get("SUPABASE_ANON_KEY", "")
+          bad = set(" \t\r\n\"'")
+          errors = []
+          if not url:
+              errors.append("secret SUPABASE_URL vide ou absent")
+          elif any(c in bad for c in url):
+              errors.append("SUPABASE_URL contient des espaces, guillemets ou retours à la ligne")
+          elif not re.fullmatch(r"https://[a-z0-9]+\.supabase\.co/?", url):
+              errors.append("SUPABASE_URL doit être exactement https://<projet>.supabase.co")
+          if not key:
+              errors.append("secret SUPABASE_ANON_KEY vide ou absent")
+          elif any(c in bad for c in key):
+              errors.append("SUPABASE_ANON_KEY contient des espaces, guillemets ou retours à la ligne")
+          elif not (key.startswith("sb_publishable_") or key.count(".") == 2):
+              errors.append("SUPABASE_ANON_KEY n'a la forme ni d'une clé anon (eyJ…) ni d'une clé publishable (sb_publishable_…)")
+          for e in errors:
+              print("::error::" + e)
+          if errors:
+              sys.exit(1)
+          print(f"Clés Supabase OK (URL {len(url)} caractères, clé {len(key)} caractères).")
+          PYEOF
+
       - name: Dépendances Flutter
         run: flutter pub get
 
