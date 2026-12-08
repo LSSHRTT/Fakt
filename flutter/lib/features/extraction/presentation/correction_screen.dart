@@ -298,7 +298,7 @@ class _MoneyField extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
             suffixIcon: error != null
-                ? const Icon(
+                ? Icon(
                     Icons.error_outline_rounded,
                     size: 18,
                     color: t.danger,
@@ -336,7 +336,7 @@ class _MoneyField extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             error!,
-            style: const TextStyle(color: t.danger, fontSize: 14),
+            style: TextStyle(color: t.danger, fontSize: 14),
           ),
         ],
       ],

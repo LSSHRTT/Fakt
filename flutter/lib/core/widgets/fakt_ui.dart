@@ -815,6 +815,7 @@ class FaktMoneyHero extends StatelessWidget {
     );
 
     return Semantics(
+      container: true,
       label: FaktMoney.plain(amount, cents: cents, unit: unit),
       child: ExcludeSemantics(
         // Alignement en haut, comme la maquette : centimes et pastille sont

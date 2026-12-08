@@ -9,7 +9,7 @@ part 'product.g.dart';
 /// scanné, l'utilisateur renseigne nom + photo + quantité ; les scans suivants
 /// pré-remplissent tout et ne demandent que la quantité (ajustement).
 @freezed
-class Product with _$Product {
+abstract class Product with _$Product {
   const factory Product({
     /// Code-barres (EAN-13, EAN-8, UPC-A, etc.) — clé unique.
     required String barcode,

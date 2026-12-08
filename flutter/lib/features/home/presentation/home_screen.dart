@@ -27,7 +27,7 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.onScan,
     required this.onGoPremium,
-    required this.onStockScan,
+    this.onStockScan,
     this.embedded = false,
     this.summary,
     this.isPremium = false,

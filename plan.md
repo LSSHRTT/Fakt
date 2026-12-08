@@ -1512,3 +1512,14 @@ Décision de tarification, et correction du discours marketing (détail :
   `ASC_KEY_ID`, `ASC_PRIVATE_KEY`, `IOS_DISTRIBUTION_PRIVATE_KEY`, `SUPABASE_URL`,
   `SUPABASE_ANON_KEY` ; variable `BUILD_NUMBER_OFFSET` = dernier numéro de build
   Codemagic. `codemagic.yaml` conservé tant que le premier build GitHub n'a pas réussi.
+- **CI Flutter réparée (2026-12-08)** : `flutter analyze` échouait sur `main` depuis
+  octobre. Causes : la CI prenait la dernière Flutter stable (3.50, où
+  `material.dart` est déclaré obsolète → des dizaines d'avertissements) et de vraies
+  erreurs dans le code. `ci.yml` épingle maintenant Flutter **3.47.0** (comme le build
+  iOS). Corrections : import de `CupertinoPageTransitionsBuilder` depuis
+  `cupertino.dart` (déplacé en 3.47), `const` retirés dans `correction_screen`,
+  `Product` déclaré `abstract` (freezed 3), écran de scan stock adapté à
+  mobile_scanner 6 (`state.torchState`, imports et champ inutiles retirés),
+  `onStockScan` optionnel sur l'accueil, montant héros avec son propre nœud
+  d'accessibilité (`container: true`). `pubspec.lock` régénéré (il manquait
+  `mobile_scanner`). Résultat local : analyze 0 problème, 167 tests ✅.
