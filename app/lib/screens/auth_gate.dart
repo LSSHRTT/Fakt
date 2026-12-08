@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/auth_service.dart';
+import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
 
-/// Aiguillage : non connecté → connexion ; profil incomplet → code postal ;
-/// sinon → app.
+/// Aiguillage : non connecté → connexion ; profil incomplet → onboarding ;
+/// sinon → app. Chaque bascule se fait en fondu enchaîné.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -19,9 +20,35 @@ class AuthGate extends StatelessWidget {
       stream: auth.onAuthStateChange,
       builder: (context, _) {
         final user = auth.currentUser;
-        if (user == null) return const LoginScreen();
-        return _ProfileGate(key: ValueKey(user.id));
+        return _FadeSwitch(
+          child: user == null
+              ? const LoginScreen(key: ValueKey('login'))
+              : _ProfileGate(key: ValueKey(user.id)),
+        );
       },
+    );
+  }
+}
+
+class _FadeSwitch extends StatelessWidget {
+  const _FadeSwitch({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 700),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 1.04, end: 1).animate(animation),
+          child: child,
+        ),
+      ),
+      child: child,
     );
   }
 }
@@ -43,23 +70,45 @@ class _ProfileGateState extends State<_ProfileGate> {
     return FutureBuilder<bool>(
       future: _hasProfile,
       builder: (context, snap) {
+        final Widget page;
         if (snap.connectionState != ConnectionState.done) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        }
-        if (snap.hasError) {
-          return Scaffold(
-            body: MessageView(
-              icon: Icons.wifi_off_rounded,
-              title: 'Connexion impossible',
-              body: friendlyError(snap.error!),
-              actionLabel: 'Réessayer',
-              onAction: _reload,
+          page = const SplashView(key: ValueKey('splash'));
+        } else if (snap.hasError) {
+          page = Scaffold(
+            key: const ValueKey('error'),
+            body: AuroraBackground(
+              child: MessageView(
+                icon: Icons.wifi_off_rounded,
+                title: 'Connexion impossible',
+                body: friendlyError(snap.error!),
+                actionLabel: 'Réessayer',
+                onAction: _reload,
+              ),
             ),
           );
+        } else if (snap.data != true) {
+          page = OnboardingScreen(key: const ValueKey('onboarding'), onDone: _reload);
+        } else {
+          page = const HomeShell(key: ValueKey('home'));
         }
-        if (snap.data != true) return OnboardingScreen(onDone: _reload);
-        return const HomeShell();
+        return _FadeSwitch(child: page);
       },
+    );
+  }
+}
+
+/// Écran d'attente : mascotte qui respire sur fond aurore.
+class SplashView extends StatelessWidget {
+  const SplashView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: AuroraBackground(
+        child: Center(
+          child: PulseRings(size: 220, child: Floating(child: AppLogo(size: 96))),
+        ),
+      ),
     );
   }
 }

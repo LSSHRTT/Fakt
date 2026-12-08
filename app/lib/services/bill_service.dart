@@ -126,6 +126,20 @@ class BillService {
     return rows.map(Bill.fromRow).toList();
   }
 
+  /// Économie annuelle estimée par facture (enregistrée par compare-bill),
+  /// la plus haute si la comparaison a été relancée.
+  Future<Map<String, double>> savingsByBill() async {
+    final rows = await _db.from('savings_actions').select('bill_id, estimated_savings');
+    final out = <String, double>{};
+    for (final r in rows) {
+      final id = r['bill_id'] as String?;
+      final value = toDouble(r['estimated_savings']);
+      if (id == null || value == null || value <= 0) continue;
+      if (value > (out[id] ?? 0)) out[id] = value;
+    }
+    return out;
+  }
+
   /// Réessaie les erreurs réseau passagères, pas les refus métier (4xx).
   Future<T> _retry<T>(Future<T> Function() op, {int attempts = 3}) async {
     for (var i = 1;; i++) {

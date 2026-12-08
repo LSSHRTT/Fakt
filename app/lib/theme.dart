@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Couleurs MyFakt (mêmes que le site myfakt.fr).
 class AppColors {
-  static const background = Color(0xFF060B09);
+  static const background = Color(0xFF020504);
   static const surface = Color(0xFF0E1714);
   static const surfaceHigh = Color(0xFF15211D);
   static const border = Color(0xFF1F2E29);
@@ -12,6 +12,22 @@ class AppColors {
   static const text = Color(0xFFF4FFF9);
   static const muted = Color(0xFF8FA39B);
   static const danger = Color(0xFFF87171);
+  static const cyan = Color(0xFF22D3EE);
+  static const gold = Color(0xFFFDE68A);
+}
+
+class AppGradients {
+  static const primary = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF4ADE80), Color(0xFF34D399), Color(0xFF10B981)],
+  );
+
+  static const hero = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF12382A), Color(0xFF0B1C16), Color(0xFF07110D)],
+  );
 }
 
 ThemeData buildTheme() {

@@ -1549,3 +1549,12 @@ L'ancien projet `oekfkpqxacliyzxzisbm` n'existe plus (le domaine ne répond plus
 - Migration `0008_stock_products` renommée `0025_…` (deux migrations portaient le numéro 0008, ce qui bloque `supabase db push`).
 - Nouvelle migration `0026_bills_bucket.sql` : le bucket privé `bills` est créé par migration.
 - URLs du cron (0021, cron_setup.sql) et de la liste d'attente du site mises sur le nouveau projet.
+
+## 39. Refonte visuelle « aurore boréale + Liquid Glass » (2026-12-08)
+
+- **Direction artistique** : nuit presque noire, voiles verts en diagonale qui ondulent, léger voile blanc, étoiles qui scintillent (`AuroraBackground`, `app/lib/ui/motion.dart`).
+- **Liquid Glass** façon iOS 26, inspiré de Glisse (github.com/0kzh/glisse, lib React — non utilisable en Flutter, effet réécrit) : `app/lib/ui/liquid_glass.dart` — flou + saturation du fond, reflet sur le bord, barre d'onglets flottante avec goutte qui glisse.
+- **Scanner natif** de retour : `cunning_document_scanner` 3.x (caméra « Documents » d'iOS, bords détectés, page redressée) + import Photos par le même plugin ; photo réduite à 2000 px dans un isolate (`image`). `image_picker` retiré.
+- **Navigation** : Accueil · Factures · [Scanner] · Économies · Compte. Nouvel onglet Économies (anneau animé, répartition par catégorie, meilleures pistes) alimenté par `savings_actions`.
+- **Animations partout** : connexion (mascotte flottante, carte de verre qui glisse, code en 6 cases avec secousse si faux, compte à rebours de renvoi), onboarding en 2 pages, compteurs qui défilent, squelettes de chargement, faisceau laser sur la facture pendant l'analyse, confettis quand une économie est trouvée.
+- **E-mail du code** redessiné (mascotte, carte, code mis en avant, rappel Scanne · Compare · Économise), fond aurore.
