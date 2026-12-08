@@ -23,7 +23,7 @@ select cron.schedule(
   '0 6 1 * *',
   $$
   select net.http_post(
-    url     := 'https://oekfkpqxacliyzxzisbm.supabase.co/functions/v1/refresh-market-prices',
+    url     := 'https://uwdmdgzjbkxhxyrwpjqe.supabase.co/functions/v1/refresh-market-prices',
     headers := '{"content-type":"application/json"}'::jsonb,
     body    := '{}'::jsonb
   );
@@ -33,7 +33,7 @@ select cron.schedule(
 -- Vérifier : select * from cron.job;
 -- Historique : select * from cron.job_run_details order by start_time desc limit 10;
 -- Lancer à la main pour tester : select net.http_post(
---   url := 'https://oekfkpqxacliyzxzisbm.supabase.co/functions/v1/refresh-market-prices',
+--   url := 'https://uwdmdgzjbkxhxyrwpjqe.supabase.co/functions/v1/refresh-market-prices',
 --   headers := '{"content-type":"application/json"}'::jsonb, body := '{}'::jsonb);
 
 -- ============================================================================
@@ -52,7 +52,7 @@ select cron.schedule(
   '0 7 * * 1',                       -- tous les lundis à 07:00 UTC
   $$
   select net.http_post(
-    url     := 'https://oekfkpqxacliyzxzisbm.supabase.co/functions/v1/watch-prices',
+    url     := 'https://uwdmdgzjbkxhxyrwpjqe.supabase.co/functions/v1/watch-prices',
     headers := '{"content-type":"application/json"}'::jsonb,
     body    := '{}'::jsonb
   );

@@ -24,7 +24,7 @@ begin
     '0 6 1 * *',
     $job$
     select net.http_post(
-      url     := 'https://oekfkpqxacliyzxzisbm.supabase.co/functions/v1/refresh-market-prices',
+      url     := 'https://uwdmdgzjbkxhxyrwpjqe.supabase.co/functions/v1/refresh-market-prices',
       headers := '{"content-type":"application/json"}'::jsonb,
       body    := '{}'::jsonb
     );
@@ -40,7 +40,7 @@ begin
     '0 7 * * 1',
     $job$
     select net.http_post(
-      url     := 'https://oekfkpqxacliyzxzisbm.supabase.co/functions/v1/watch-prices',
+      url     := 'https://uwdmdgzjbkxhxyrwpjqe.supabase.co/functions/v1/watch-prices',
       headers := '{"content-type":"application/json"}'::jsonb,
       body    := '{}'::jsonb
     );

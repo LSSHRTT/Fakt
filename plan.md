@@ -1540,3 +1540,12 @@ L'ancienne app (`flutter/`) restait bloquée sur l'écran de lancement, puis sur
 - **Projet iOS régénéré à chaque build** (`app/tool/prepare_ios.sh` : `flutter create`, nom MyFakt, permissions caméra/photos, iPhone portrait, icône). `ios/` n'est plus versionné.
 - **CI** : `app-check.yml` (analyse + tests, Linux) ; `ios-release.yml` pointe sur `app/`.
 - **Pas encore repris** (v1 volontairement resserrée) : Premium/achats intégrés, notifications, surveillance des prix, parrainage, stock, lettres de résiliation, correction manuelle. Le quota gratuit serveur (402) est géré par un message.
+
+## 38. Nouveau projet Supabase `uwdmdgzjbkxhxyrwpjqe` (2026-12-08)
+
+L'ancien projet `oekfkpqxacliyzxzisbm` n'existe plus (le domaine ne répond plus) : c'est ce qui donnait « Connexion impossible ». Le nouveau projet était vide.
+
+- Workflow `supabase-deploy.yml` : lie le projet, applique toutes les migrations, déploie les Edge Functions, pose `GEMINI_API_KEY` et le modèle d'e-mail avec code à 6 chiffres. Secrets GitHub requis : `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `GEMINI_API_KEY`.
+- Migration `0008_stock_products` renommée `0025_…` (deux migrations portaient le numéro 0008, ce qui bloque `supabase db push`).
+- Nouvelle migration `0026_bills_bucket.sql` : le bucket privé `bills` est créé par migration.
+- URLs du cron (0021, cron_setup.sql) et de la liste d'attente du site mises sur le nouveau projet.
