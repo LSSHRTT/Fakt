@@ -1523,3 +1523,9 @@ Décision de tarification, et correction du discours marketing (détail :
   `onStockScan` optionnel sur l'accueil, montant héros avec son propre nœud
   d'accessibilité (`container: true`). `pubspec.lock` régénéré (il manquait
   `mobile_scanner`). Résultat local : analyze 0 problème, 167 tests ✅.
+- **Build iOS GitHub Actions corrigé (2026-12-08)** : le 1er lancement échouait à
+  l'installation de `codemagic-cli-tools` (le Python système des runners macOS refuse
+  `pip install`, PEP 668) → ajout de `actions/setup-python` (3.12). Numéro de build
+  désormais automatique : dernier build TestFlight lu via l'API App Store Connect
+  (`get-latest-testflight-build-number`, app 6785421193) + 1. `BUILD_NUMBER_OFFSET`
+  devient facultatif (minimum de secours).
