@@ -50,18 +50,18 @@ jobs:
 
       - name: Appliquer les migrations (tables, prix de référence, bucket)
         run: |
-          supabase migration list --password "$SUPABASE_DB_PASSWORD" || true
-          yes | supabase db push --include-all --password "$SUPABASE_DB_PASSWORD"
+          supabase migration list --linked || true
+          supabase --yes db push --linked --include-all
 
       - name: Déployer les Edge Functions
-        run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
+        run: supabase --yes functions deploy --project-ref "$PROJECT_REF" --use-api
 
       - name: Secret IA (Gemini)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           if [ -n "$GEMINI_API_KEY" ]; then
-            supabase secrets set --project-ref "$PROJECT_REF" GEMINI_API_KEY="$GEMINI_API_KEY"
+            supabase --yes secrets set --project-ref "$PROJECT_REF" GEMINI_API_KEY="$GEMINI_API_KEY"
           fi
 
       # L'app demande un CODE à 6 chiffres : le modèle d'e-mail par défaut de
@@ -69,29 +69,37 @@ jobs:
       - name: E-mails de connexion avec code
         run: |
           python3 - <<'PYEOF'
-          import json, os, urllib.request
+          import json, os, sys, urllib.error, urllib.request
           html = open("supabase/templates/magic_link.html", encoding="utf-8").read()
-          payload = {
-              "mailer_otp_length": 6,
+          url = f"https://api.supabase.com/v1/projects/{os.environ['PROJECT_REF']}/config/auth"
+
+          def patch(label, payload):
+              req = urllib.request.Request(
+                  url, data=json.dumps(payload).encode(), method="PATCH",
+                  headers={
+                      "Authorization": f"Bearer {os.environ['SUPABASE_ACCESS_TOKEN']}",
+                      "Content-Type": "application/json",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req) as r:
+                      print(f"{label} : OK ({r.status})")
+                      return True
+              except urllib.error.HTTPError as e:
+                  print(f"::warning::{label} refusé ({e.code}) : {e.read().decode()[:400]}")
+                  return False
+
+          ok_len = patch("Code à 6 chiffres", {"mailer_otp_length": 6})
+          ok_tpl = patch("Modèles d'e-mail", {
               "mailer_subjects_magic_link": "Ton code de connexion MyFakt",
               "mailer_templates_magic_link_content": html,
               "mailer_subjects_confirmation": "Ton code de connexion MyFakt",
               "mailer_templates_confirmation_content": html,
-          }
-          req = urllib.request.Request(
-              f"https://api.supabase.com/v1/projects/{os.environ['PROJECT_REF']}/config/auth",
-              data=json.dumps(payload).encode(),
-              method="PATCH",
-              headers={
-                  "Authorization": f"Bearer {os.environ['SUPABASE_ACCESS_TOKEN']}",
-                  "Content-Type": "application/json",
-              },
-          )
-          with urllib.request.urlopen(req) as r:
-              print("Modèles d'e-mail mis à jour :", r.status)
+          })
+          sys.exit(0 if (ok_len and ok_tpl) else 1)
           PYEOF
 
       - name: Récapitulatif
         run: |
-          supabase migration list --password "$SUPABASE_DB_PASSWORD"
+          supabase migration list --linked
           supabase functions list --project-ref "$PROJECT_REF"
