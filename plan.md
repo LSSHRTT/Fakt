@@ -1582,7 +1582,7 @@ Retour de Valentin sur la piste « Rayons X » (branche `design/rayons-x`, aband
 - **App** : `shaders/aurora.frag` — le même ciel que le site, dessiné par le GPU (FragmentProgram) ; l'ancien dessin reste en secours si le shader ne charge pas ; figé si « Réduire les animations ». `LiquidGlass` plus profond (flou 22, saturation ×2, reflet spéculaire, liseré menthe). Palette alignée sur le site, Sora partout (`ThemeData.fontFamily`). Débordement corrigé sur l'illustration de scan (montant dans un `FittedBox`).
 - Vérifié : `flutter analyze` 0 problème, 8 tests ✅, rendus Flutter des écrans (connexion, accueil, résultat).
 
-## 40. Identité visuelle : logo et mascotte Fakto (2026-12-08)
+## 41. Identité visuelle : logo et mascotte Fakto (2026-12-08)
 
 Visuels générés par l'utilisateur avec GPT Image 2 (prompts fournis par Claude), puis intégrés.
 
