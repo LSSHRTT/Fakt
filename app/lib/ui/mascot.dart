@@ -133,12 +133,14 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
   }
 
   Widget _face(double s) {
-    final logo = Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(s * .26),
-        boxShadow: [BoxShadow(color: _glow.withValues(alpha: .45), blurRadius: s * .3)],
-      ),
-      child: AppLogo(size: s),
+    // Fakto, la mascotte en verre aurore (fond transparent, sa lueur incluse).
+    final logo = Image.asset(
+      'assets/mascot/fakto.png',
+      width: s,
+      height: s,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (context, error, stack) => AppLogo(size: s),
     );
     if (widget.mood != MascotMood.sad && widget.mood != MascotMood.sleepy) return logo;
     // Un peu désaturée quand ça ne va pas.

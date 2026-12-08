@@ -30,7 +30,7 @@
     "@type": "Organization",
     "name": "MyFakt",
     "url": "https://myfakt.fr/",
-    "logo": "https://myfakt.fr/logo.svg",
+    "logo": "https://myfakt.fr/logo.png",
     "description": "MyFakt scanne tes factures, les compare aux prix de référence publics et t'aide à payer moins cher.",
     "email": "contact@myfakt.fr"
   }
@@ -48,9 +48,8 @@
   <meta name="twitter:title" content="MyFakt — Tu paies trop. On te dit combien." />
   <meta name="twitter:description" content="Une photo de ta facture, dix secondes, et tu sais combien tu peux récupérer." />
   <meta name="twitter:image" content="https://myfakt.fr/og.png" />
-  <link rel="icon" type="image/svg+xml" href="logo.svg" />
   <link rel="icon" type="image/png" href="favicon.png" />
-  <link rel="apple-touch-icon" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <link rel="preload" href="fonts/Sora.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -98,7 +97,7 @@
       padding:max(18px,env(safe-area-inset-top)) clamp(18px,4vw,64px) max(14px,env(safe-area-inset-bottom));column-gap:3vw}
     .top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px}
     .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.3rem;letter-spacing:-.04em}
-    .brand img{width:34px;height:34px;border-radius:10px}
+    .brand img{width:34px;height:34px;filter:drop-shadow(0 0 10px rgba(25,255,140,.45))}
     .brand b{font-weight:700;color:var(--aurora);text-shadow:0 0 18px rgba(25,255,140,.5)}
     .dl{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;font-weight:600;font-size:.92rem;transition:scale .5s var(--ease)}
     .dl:hover{scale:1.04}
@@ -266,7 +265,7 @@
 
   <main class="stage" id="stage" tabindex="-1">
     <header class="top">
-      <a href="/" class="brand" aria-label="MyFakt, accueil"><img src="logo.svg" width="34" height="34" alt=""><span>my<b>fakt</b></span></a>
+      <a href="/" class="brand" aria-label="MyFakt, accueil"><img src="logo-mark.png" width="34" height="34" alt=""><span>my<b>fakt</b></span></a>
       <a href="__APPSTORE_URL__" class="dl glass" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg>Télécharger</a>
     </header>
 
