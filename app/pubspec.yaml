@@ -26,6 +26,16 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/
+  # Polices de la marque (OFL, fichiers locaux : aucun téléchargement au lancement).
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces.ttf
+        - asset: assets/fonts/Fraunces-Italic.ttf
+          style: italic
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono.ttf
 
 # Icône (mascotte MyFakt). Générée par le workflow iOS :
 #   dart run flutter_launcher_icons

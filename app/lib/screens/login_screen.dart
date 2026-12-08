@@ -63,91 +63,111 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(child: AppLogo(size: 84)),
-                  const SizedBox(height: 28),
-                  const Text(
-                    'Tu paies trop.\nOn te dit combien.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.15),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Scanne une facture, MyFakt la compare aux prix du marché et te montre l’économie possible.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.muted, fontSize: 15, height: 1.4),
-                  ),
-                  const SizedBox(height: 36),
-                  if (!_codeSent) ...[
-                    TextField(
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      autocorrect: false,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.email],
-                      onSubmitted: (_) => _sendCode(),
-                      decoration: const InputDecoration(labelText: 'Ton adresse e-mail'),
+      backgroundColor: Colors.transparent,
+      body: Aurora(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Reveal(child: Center(child: AppLogo(size: 84))),
+                    const SizedBox(height: 28),
+                    Reveal(
+                      delay: 100,
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            const TextSpan(text: 'Tu paies trop.\n'),
+                            TextSpan(
+                              text: 'On te dit combien.',
+                              style: AppType.display(
+                                38,
+                                italic: true,
+                                weight: 360,
+                                color: AppColors.green,
+                                height: 1.05,
+                              ),
+                            ),
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
+                        style: AppType.display(38, weight: 330, height: 1.05),
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _busy ? null : _sendCode,
-                      child: _busy ? const _Spinner() : const Text('Recevoir mon code'),
-                    ),
-                  ] else ...[
-                    Text(
-                      'Code envoyé à ${_email.text.trim()}',
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Scanne une facture, MyFakt la compare aux prix du marché et te montre l’économie possible.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.muted),
+                      style: TextStyle(color: AppColors.muted, fontSize: 15, height: 1.4),
                     ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _code,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                      textAlign: TextAlign.center,
-                      autofillHints: const [AutofillHints.oneTimeCode],
-                      style: const TextStyle(fontSize: 26, letterSpacing: 10, fontWeight: FontWeight.w700),
-                      onSubmitted: (_) => _verify(),
-                      decoration: const InputDecoration(labelText: 'Code à 6 chiffres', counterText: ''),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _busy ? null : _verify,
-                      child: _busy ? const _Spinner() : const Text('Me connecter'),
-                    ),
-                    TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => setState(() {
+                    const SizedBox(height: 36),
+                    if (!_codeSent) ...[
+                      TextField(
+                        controller: _email,
+                        keyboardType: TextInputType.emailAddress,
+                        autocorrect: false,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.email],
+                        onSubmitted: (_) => _sendCode(),
+                        decoration: const InputDecoration(labelText: 'Ton adresse e-mail'),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: _busy ? null : _sendCode,
+                        child: _busy ? const _Spinner() : const Text('Recevoir mon code'),
+                      ),
+                    ] else ...[
+                      Text(
+                        'Code envoyé à ${_email.text.trim()}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppColors.muted),
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _code,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        textAlign: TextAlign.center,
+                        autofillHints: const [AutofillHints.oneTimeCode],
+                        style: AppType.data(size: 26, weight: 600).copyWith(letterSpacing: 10),
+                        onSubmitted: (_) => _verify(),
+                        decoration: const InputDecoration(labelText: 'Code à 6 chiffres', counterText: ''),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: _busy ? null : _verify,
+                        child: _busy ? const _Spinner() : const Text('Me connecter'),
+                      ),
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() {
                                 _codeSent = false;
                                 _code.clear();
                               }),
-                      child: const Text('Changer d’adresse ou renvoyer un code'),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    children: [
-                      TextButton(
-                        onPressed: () => openLink(context, AppConfig.cguUrl),
-                        child: const Text('Conditions', style: TextStyle(color: AppColors.muted)),
-                      ),
-                      TextButton(
-                        onPressed: () => openLink(context, AppConfig.privacyUrl),
-                        child: const Text('Confidentialité', style: TextStyle(color: AppColors.muted)),
+                        child: const Text('Changer d’adresse ou renvoyer un code'),
                       ),
                     ],
-                  ),
-                ],
+                    const SizedBox(height: 24),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        TextButton(
+                          onPressed: () => openLink(context, AppConfig.cguUrl),
+                          child: const Text('Conditions', style: TextStyle(color: AppColors.muted)),
+                        ),
+                        TextButton(
+                          onPressed: () => openLink(context, AppConfig.privacyUrl),
+                          child: const Text('Confidentialité', style: TextStyle(color: AppColors.muted)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -162,8 +182,8 @@ class _Spinner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SizedBox(
-        width: 22,
-        height: 22,
-        child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.background),
-      );
+    width: 22,
+    height: 22,
+    child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.background),
+  );
 }

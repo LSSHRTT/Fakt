@@ -1549,3 +1549,12 @@ L'ancien projet `oekfkpqxacliyzxzisbm` n'existe plus (le domaine ne répond plus
 - Migration `0008_stock_products` renommée `0025_…` (deux migrations portaient le numéro 0008, ce qui bloque `supabase db push`).
 - Nouvelle migration `0026_bills_bucket.sql` : le bucket privé `bills` est créé par migration.
 - URLs du cron (0021, cron_setup.sql) et de la liste d'attente du site mises sur le nouveau projet.
+
+## 39. Refonte visuelle « Rayons X » — site + app (2026-12-08)
+
+Direction choisie avec le skill UI/UX Pro Max (nextlevelbuilder/ui-ux-pro-max-skill) : styles « Aurora UI » + « Dark OLED », typo triple serif / mono / sans, réglage motion 8, checklist accessibilité du skill (contraste, cibles 44 px, mouvement réduit, pause des animations).
+
+- **Idée** : la facture est en papier ; MyFakt la passe aux rayons X et montre ce qu'elle cache.
+- **Site (`landing/index.html`, réécrit)** : héros avec facture interactive (une loupe suit le doigt ou la souris et révèle la couche « vérité » : postes trop chers, trop-payé/mois) ; titre Fraunces dont le chiffre « décode » ; scan piloté par le défilement (laser, puces extraites, économie qui défile) ; simulateur (facture mensuelle × 12 × écart 10/20/30 %, présenté comme indicatif) ; bento avec halo qui suit la souris ; FAQ ; « Scanne. » géant qui se remplit au défilement ; boutons magnétiques ; aurore animée + grain. Bouton « Pause animations » (WCAG 2.2.2), `prefers-reduced-motion` respecté, aucune dépendance JS, CSP inchangée. Le texte ne promet que ce que fait la v1 (lettres de résiliation marquées « Bientôt », pas de PDF ni de Premium).
+- **App (`app/`)** : polices de la marque embarquées (`assets/fonts/` : Fraunces variable + italique, JetBrains Mono, licences OFL incluses ; aucun plugin natif ajouté). `theme.dart` : palette alignée sur le site + `AppType.display/label/data`. `widgets.dart` : `Aurora` (fond animé), `Kicker`, `CountUp`, `Reveal`, `LeaderRow` (libellé · · · montant), `ScanFrame` (coins + laser). Écrans : accueil (titre éditorial, mini-facture balayée par le laser, étapes 01/02/03), analyse (la photo est scannée en direct, étapes numérotées), résultat (économie en chiffre géant qui défile + vibration, relevé à pointillés), connexion et onboarding sur aurore. Tous les mouvements sont coupés si « Réduire les animations » est activé.
+- Vérifié : `flutter analyze` 0 problème, tests ✅, captures site (1440 px / 390 px, 0 erreur console, pas de défilement horizontal) et rendus des écrans Flutter.

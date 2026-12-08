@@ -32,10 +32,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Enregistrer'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Enregistrer')),
         ],
       ),
     );
@@ -84,6 +81,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget build(BuildContext context) {
     final email = AuthService.instance.user?.email ?? '';
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Compte')),
       body: FutureBuilder<Map<String, dynamic>?>(
         future: _profile,
@@ -92,7 +90,7 @@ class _AccountScreenState extends State<AccountScreen> {
           final name = (profile?['full_name'] as String?)?.trim();
           final postal = profile?['postal_code'] as String?;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
             children: [
               Card(
                 child: Padding(
@@ -104,7 +102,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         backgroundColor: AppColors.green.withValues(alpha: .15),
                         child: Text(
                           _initial(name != null && name.isNotEmpty ? name : email),
-                          style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w800, fontSize: 20),
+                          style: AppType.display(24, weight: 500, color: AppColors.green),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -112,8 +110,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (name != null && name.isNotEmpty)
-                              Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                            if (name != null && name.isNotEmpty) Text(name, style: AppType.display(20, weight: 450)),
                             Text(email, style: const TextStyle(color: AppColors.muted)),
                           ],
                         ),
@@ -148,10 +145,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 onTap: () => openLink(context, AppConfig.privacyUrl),
               ),
               const SizedBox(height: 22),
-              OutlinedButton(
-                onPressed: () => AuthService.instance.signOut(),
-                child: const Text('Se déconnecter'),
-              ),
+              OutlinedButton(onPressed: () => AuthService.instance.signOut(), child: const Text('Se déconnecter')),
               const SizedBox(height: 8),
               TextButton(
                 onPressed: _deleteAccount,
@@ -165,8 +159,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 }
 
-String _initial(String text) =>
-    text.isEmpty ? '?' : text.characters.first.toUpperCase();
+String _initial(String text) => text.isEmpty ? '?' : text.characters.first.toUpperCase();
 
 class _Tile extends StatelessWidget {
   const _Tile({required this.icon, required this.title, this.value, required this.onTap});
