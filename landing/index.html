@@ -36,39 +36,6 @@
     "email": "contact@myfakt.fr"
   }
   </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "C'est gratuit ?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Tu peux scanner 3 factures par mois gratuitement, sans limite de durée. Premium (24,99 €/an après 7 jours offerts, ou 2,99 €/mois) débloque les scans illimités, la surveillance des prix, l'historique complet et les lettres de résiliation illimitées. Rien n'est débité avant la fin de l'essai, et l'annulation se fait en un geste." }
-      },
-      {
-        "@type": "Question",
-        "name": "Comment MyFakt connaît les bons prix ?",
-        "acceptedAnswer": { "@type": "Answer", "text": "On s'appuie sur des prix de référence publics et sourcés (tarifs réglementés de l'énergie, données ARCEP pour le mobile et l'internet…), en TTC. On ne surévalue jamais une économie et on ne cite jamais de chiffre inventé." }
-      },
-      {
-        "@type": "Question",
-        "name": "Quelles factures sont prises en charge ?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Énergie (électricité, gaz), internet/box, mobile, assurances (habitation, auto), complémentaire santé et banque. L'eau est analysée mais sans offre de changement (service local sans concurrence). D'autres catégories arriveront." }
-      },
-      {
-        "@type": "Question",
-        "name": "Mes factures sont-elles en sécurité ?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Oui : chiffrées en transit et au repos, chaque compte n'accède qu'à ses propres données, et rien n'est revendu." }
-      },
-      {
-        "@type": "Question",
-        "name": "Comment télécharger l'application ?",
-        "acceptedAnswer": { "@type": "Answer", "text": "MyFakt est disponible dès maintenant sur l'App Store (iPhone). La version Android arrive : laisse ton e-mail sur la page dédiée pour être prévenu dès sa sortie." }
-      }
-    ]
-  }
-  </script>
   <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://myfakt.fr/" />
@@ -226,21 +193,10 @@
     @keyframes badgepulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.42)}62%{box-shadow:0 0 0 13px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
     a.store-badge:not(.soon):hover::before{animation-play-state:paused}
 
-    /* ===== Hero ===== */
-    .hero{padding:64px 0 40px;position:relative}
-    .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
     .badge{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;color:var(--accent);
       border:1px solid rgba(52,211,153,.28);padding:.45rem 1rem;border-radius:999px;background:rgba(52,211,153,.07);font-weight:600}
     .badge .pulse{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 2s infinite}
     @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
-    .hero h1{font-size:clamp(2.5rem,5.4vw,4.2rem);line-height:1.04;font-weight:700;margin-top:22px}
-    .hero h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-    .hero .lead{max-width:520px;margin:22px 0 0;color:var(--muted);font-size:1.18rem}
-    .cta-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:34px}
-    .trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:30px;color:var(--faint);font-size:.86rem}
-    .trust span{display:flex;align-items:center;gap:7px}
-    .trust svg{width:16px;height:16px;color:var(--accent)}
-
     /* ===== Phone mockup ===== */
     .phone-stage{position:relative;display:flex;justify-content:center;perspective:1400px}
     /* halo lumineux ambiant derrière le téléphone (profondeur premium) */
@@ -387,355 +343,112 @@
     .chip-2{bottom:130px;right:-34px;animation-delay:1.2s}
     .chip-3{bottom:108px;left:-18px;animation-delay:2s}
 
-    /* ===== Marquee ===== */
-    .marquee{margin-top:20px;padding:26px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);
-      -webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-    .marquee-track{display:flex;gap:46px;width:max-content;animation:scrollx 26s linear infinite}
-    .marquee:hover .marquee-track{animation-play-state:paused}
-    @keyframes scrollx{to{transform:translateX(-50%)}}
-    .m-item{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:600;font-size:1.02rem;white-space:nowrap}
-    .m-item span{font-size:1.3rem}
+    /* ===== Accueil page fixe : un écran, une scène par type de facture, en boucle =====
+       Sans .motion (mouvement réduit) : même écran, immobile, écran « résultat » affiché. */
+    @property --cat{syntax:'<color>';inherits:true;initial-value:#34D399}
+    html,body{height:100%}
+    header{position:fixed;left:0;right:0}
+    .stage{position:relative;z-index:2;isolation:isolate;overflow:hidden;height:100vh;height:100svh;min-height:600px;
+      display:grid;justify-items:center;row-gap:6px;
+      grid-template:"copy" auto "phone" minmax(0,1fr) "name" auto "meta" auto "foot" auto / minmax(0,1fr);
+      padding:80px max(20px,calc((100% - var(--maxw))/2 + 24px)) 10px;
+      transition:--cat 1.1s var(--ease)}
+    .stage-bg{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none;
+      background:radial-gradient(50% 42% at 50% 46%,color-mix(in oklab,var(--cat) 34%,transparent),transparent 75%),
+        radial-gradient(90% 60% at 50% 115%,color-mix(in oklab,var(--cat) 26%,transparent),transparent 70%),var(--bg)}
+    .stage-blob{position:absolute;left:50%;top:46%;width:min(130vmax,1500px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;opacity:.28;filter:blur(80px);
+      background:conic-gradient(from 0deg,transparent,var(--cat) 20%,transparent 42%,#6366f1 70%,transparent)}
+    .motion .stage-blob{animation:spin 30s linear infinite}
+    /* Mot géant en contour qui défile sans fin (8 répétitions : -50 % tombe sur un raccord). */
+    .marq{position:absolute;left:0;top:46%;z-index:-1;margin:0;translate:0 -50%;white-space:nowrap;pointer-events:none;user-select:none;
+      font:700 clamp(130px,24vw,400px)/1 "Space Grotesk",sans-serif;letter-spacing:-.05em;color:transparent;
+      -webkit-text-stroke:1px color-mix(in oklab,var(--cat) 45%,transparent)}
+    .marq span{display:inline-block}
+    .motion .marq span{animation:marq 40s linear infinite,fade 1.2s var(--ease) both}
+    @keyframes marq{to{transform:translateX(-50%)}}
+    @keyframes fade{from{opacity:0}}
 
-    /* ===== Sections ===== */
-    section{padding:88px 0;position:relative;z-index:2}
-    .eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.76rem;margin-bottom:12px}
-    .sec-head{text-align:center;max-width:640px;margin:0 auto 8px}
-    h2{font-size:clamp(1.9rem,4vw,2.9rem);font-weight:700;line-height:1.1}
-    .sub{color:var(--muted);font-size:1.08rem;max-width:560px;margin:16px auto 0}
+    .copy{grid-area:copy;position:relative;z-index:3;max-width:34rem;text-align:center}
+    .copy h1{font-size:clamp(1.8rem,6.6vw,3.6rem);line-height:1.04;font-weight:700;margin-top:10px}
+    .copy h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .copy .lead{display:none;margin-top:16px;color:var(--muted);font-size:1.08rem;line-height:1.55}
+    .copy .store-badges{justify-content:center;margin-top:16px}
+    .copy .store-badge{height:50px;padding:0 16px}
 
-    /* ===== Steps ===== */
-    .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:54px;counter-reset:s}
-    .step{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:30px;
-      overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s}
-    .step::before{content:"";position:absolute;inset:0;background:radial-gradient(360px circle at var(--mx,50%) var(--my,0%),rgba(52,211,153,.1),transparent 60%);opacity:0;transition:opacity .3s}
-    .step:hover{transform:translateY(-6px);border-color:rgba(52,211,153,.35);box-shadow:0 20px 50px rgba(0,0,0,.35)}
-    .step:hover::before{opacity:1}
-    .step-n{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-family:"Space Grotesk";font-weight:700;
-      font-size:1.2rem;background:rgba(52,211,153,.13);color:var(--accent);margin-bottom:18px}
-    .step h3{font-size:1.3rem;margin-bottom:8px}
-    .step p{color:var(--muted);font-size:.98rem}
+    /* Téléphone : taille calculée par le script (--pz) pour tenir dans la hauteur disponible. */
+    .phone-slot{grid-area:phone;position:relative;width:100%;height:100%;min-height:0;align-self:stretch;display:flex;align-items:center;justify-content:center}
+    .phone-slot .phone-stage{zoom:var(--pz,1)}
+    .phone-stage::before{background:radial-gradient(circle,color-mix(in oklab,var(--cat) 30%,transparent),transparent 72%)}
+    .phone{transform:rotateY(-8deg) rotateX(3deg)}
+    .chip-3 b{font-weight:700;color:var(--accent)}
 
-    /* ===== Bento ===== */
-    .bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:180px;gap:18px;margin-top:54px}
-    .bento .b{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-      padding:24px;overflow:hidden;transition:transform .25s,border-color .25s;display:flex;flex-direction:column;justify-content:space-between}
-    .bento .b:hover{transform:translateY(-5px);border-color:var(--border2)}
-    .b .b-ic{font-size:1.7rem}
-    .b h3{font-size:1.12rem;margin-bottom:6px}
-    .b p{color:var(--muted);font-size:.92rem}
-    .b.wide{grid-column:span 2}.b.tall{grid-row:span 2}
-    .b.feature{grid-column:span 2;grid-row:span 2;background:
-      radial-gradient(120% 100% at 100% 0%,rgba(52,211,153,.12),transparent 55%),var(--surface)}
-    .b .glow{position:absolute;width:160px;height:160px;border-radius:50%;filter:blur(60px);opacity:.5}
+    .steps3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .steps3 ol{list-style:none;display:grid;gap:18px}
+    .steps3 li{padding-left:16px;border-left:2px solid var(--border2);opacity:.45;transition:opacity .5s,border-color .5s}
+    .steps3 li.on{opacity:1;border-color:var(--cat)}
+    .steps3 h3{font-size:1.3rem;font-weight:700}
+    .steps3 p{color:var(--muted);font-size:.95rem;line-height:1.45;max-height:0;overflow:hidden;opacity:0;transition:max-height .5s,opacity .5s,margin .5s}
+    .steps3 li.on p{max-height:6em;opacity:1;margin-top:4px}
 
-    /* ===== Estimator ===== */
-    .estimator{background:linear-gradient(180deg,var(--surface),rgba(20,26,34,.4));border:1px solid var(--border);
-      border-radius:28px;padding:42px;margin-top:54px;display:grid;grid-template-columns:1fr .85fr;gap:42px;align-items:center}
-    .est-field{margin-bottom:22px}
-    .est-field label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600;margin-bottom:10px}
-    .est-field label b{color:var(--accent);font-family:"Space Grotesk"}
-    input[type=range]{-webkit-appearance:none;width:100%;height:7px;border-radius:99px;background:#1d2733;outline:none}
-    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
-      background:var(--accent);cursor:pointer;box-shadow:0 0 0 5px rgba(52,211,153,.18),0 4px 10px rgba(0,0,0,.4);transition:transform .12s}
-    input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12)}
-    input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--accent);cursor:pointer}
-    .est-result{text-align:center;background:radial-gradient(120% 90% at 50% 0%,rgba(52,211,153,.1),transparent);
-      border:1px solid rgba(52,211,153,.25);border-radius:22px;padding:34px 26px}
-    .est-result .s0{font-size:.82rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-    .est-big{font-family:"Space Grotesk";font-size:clamp(2.6rem,6vw,3.6rem);font-weight:700;background:var(--grad);
-      -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1;margin:6px 0}
-    .est-sub{color:var(--muted);font-size:.92rem}
-    .est-note{color:var(--faint);font-size:.76rem;margin-top:18px;line-height:1.5}
+    .name{grid-area:name;z-index:4;display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,40px);width:100%;
+      --nm:clamp(52px,min(13vw,16svh),190px);margin-top:calc(var(--nm) * -.34)}
+    .name p{margin:0;overflow:clip;padding:.04em .08em .14em;font:700 var(--nm)/.9 "Space Grotesk",sans-serif;letter-spacing:-.05em;white-space:nowrap;
+      color:#fff;text-shadow:0 18px 50px rgba(0,0,0,.5)}
+    .chars>span{display:inline-block}
+    .motion .chars>span{animation:charup .8s var(--ease) both;animation-delay:calc(var(--i) * 38ms)}
+    @keyframes charup{from{transform:translateY(105%) rotate(6deg)}}
+    .arrow-btn{flex:none;width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:50%;cursor:pointer;
+      background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--border2);color:var(--text);font-size:1.4rem;transition:background .2s,transform .2s}
+    .arrow-btn:hover{background:rgba(255,255,255,.12);transform:scale(1.06)}
+    .meta{grid-area:meta;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px 12px;min-height:30px;font-size:.95rem;color:var(--muted);text-align:center}
+    .meta b{font-family:"Space Grotesk";font-size:1.15rem;color:var(--cat)}
+    .meta small{font-size:.78rem;color:var(--faint)}
+    .motion .meta{animation:fadeUp .7s var(--ease) .25s both}
 
-    /* ===== Privacy ===== */
-    .privacy{position:relative;background:linear-gradient(180deg,rgba(34,211,238,.06),transparent);
-      border:1px solid var(--border);border-radius:28px;padding:56px 32px;text-align:center;overflow:hidden}
-    .privacy .lock{font-size:2.4rem;margin-bottom:8px}
-    .privacy p{color:var(--muted);max-width:640px;margin:14px auto 0}
-    .priv-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:26px}
-    .priv-tag{font-size:.84rem;color:var(--text);background:rgba(255,255,255,.04);border:1px solid var(--border2);
-      border-radius:999px;padding:.5rem 1.1rem;display:flex;align-items:center;gap:8px}
+    .foot{grid-area:foot;width:100%;display:flex;flex-direction:column;align-items:center;gap:0}
+    .dots{display:flex;align-items:center}
+    .dots button{width:40px;height:44px;display:grid;place-items:center;border:0;background:none;cursor:pointer}
+    .dots i{position:relative;display:block;width:28px;height:3px;overflow:hidden;border-radius:2px;background:var(--border2)}
+    .dots i::after{content:"";position:absolute;inset:0;background:var(--text);transform:scaleX(0);transform-origin:left}
+    .dots [aria-current] i::after{transform:none}
+    .dots i.run::after{animation:fill2 var(--scene-ms) linear both}
+    @keyframes fill2{from{transform:scaleX(0)}}
+    .dots .pause{width:44px;margin-left:6px;border-radius:50%;color:var(--text);font-size:.8rem;box-shadow:inset 0 0 0 1px var(--border2)}
+    .legal{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;font-size:.8rem;color:var(--faint)}
+    .legal a{display:inline-flex;align-items:center;min-height:28px;color:var(--muted)}
+    .legal a:hover{color:var(--text);text-decoration:underline}
 
-    /* ===== FAQ ===== */
-    .faq{max-width:760px;margin:54px auto 0}
-    .qa{border:1px solid var(--border);border-radius:16px;margin-bottom:12px;background:var(--surface);overflow:hidden;transition:border-color .2s}
-    .qa.open{border-color:rgba(52,211,153,.35)}
-    .qa .qbtn{display:flex;width:100%;justify-content:space-between;align-items:center;gap:16px;padding:20px 22px;cursor:pointer;
-      font-weight:600;font-size:1.04rem;background:none;border:0;color:inherit;font-family:inherit;text-align:left}
-    .qa .qbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:16px}
-    .qa .ico{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:1px solid var(--border2);display:grid;place-items:center;
-      transition:transform .3s,background .2s;font-size:1.1rem;color:var(--accent)}
-    .qa.open .ico{transform:rotate(45deg);background:rgba(52,211,153,.14)}
-    .qa .a{max-height:0;overflow:hidden;transition:max-height .35s ease;color:var(--muted)}
-    .qa .a p{padding:0 22px 20px}
+    .motion .copy>*{animation:fadeUp .9s var(--ease) backwards}
+    .motion .copy>*:nth-child(2){animation-delay:.12s}.motion .copy>*:nth-child(3){animation-delay:.24s}.motion .copy>*:nth-child(4){animation-delay:.36s}
 
-    /* ===== Final CTA ===== */
-    .final{position:relative;text-align:center;border:1px solid var(--border);border-radius:32px;padding:64px 32px;overflow:hidden;
-      background:radial-gradient(120% 120% at 50% 0%,rgba(52,211,153,.14),rgba(20,26,34,.4))}
-    .final .mascot{width:88px;height:88px;animation:bob 3s ease-in-out infinite}
-    @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
-    .final h2{margin-top:14px}
-
-    /* ===== Footer ===== */
-    footer{border-top:1px solid var(--border);padding:46px 0;color:var(--muted);font-size:.9rem;position:relative;z-index:2}
-    .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px;align-items:center}
-    .foot-links{display:flex;gap:18px;flex-wrap:wrap}
-    .foot-links a{color:var(--muted)}.foot-links a:hover{color:var(--accent)}
-
-    /* ===== Cursor spotlight (hero) ===== */
-    .spot{position:fixed;width:620px;height:620px;border-radius:50%;pointer-events:none;z-index:1;opacity:0;
-      transform:translate(-50%,-50%);transition:opacity .4s;mix-blend-mode:screen;
-      background:radial-gradient(circle,rgba(52,211,153,.12),rgba(34,211,238,.05) 35%,transparent 62%)}
-
-    /* ===== Shimmer headline ===== */
-    .hero h1 .grad{background:linear-gradient(100deg,#34D399 0%,#22D3EE 30%,#A7F3D0 50%,#22D3EE 70%,#34D399 100%);
-      background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 7s linear infinite}
-    @keyframes shimmer{to{background-position:220% center}}
-
-    /* ===== Animated gradient border (feature tile) ===== */
-    .b.feature::after{content:"";position:absolute;inset:0;border-radius:var(--radius);padding:1px;pointer-events:none;
-      background:conic-gradient(from var(--a,0deg),transparent 0deg,rgba(52,211,153,.6) 60deg,transparent 140deg,transparent 220deg,rgba(34,211,238,.6) 300deg,transparent 360deg);
-      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
-      mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:rotateborder 6s linear infinite}
-    @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
-    @keyframes rotateborder{to{--a:360deg}}
-
-    /* ===== Stat band ===== */
-    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:34px}
-    .stat{text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px 14px;
-      transition:transform .25s,border-color .25s}
-    .stat:hover{transform:translateY(-4px);border-color:var(--border2)}
-    .stat .n{font-family:"Space Grotesk";font-size:2.1rem;font-weight:700;line-height:1;
-      background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-    .stat .l{color:var(--muted);font-size:.84rem;margin-top:8px}
-
-    @media(max-width:920px){.stats{grid-template-columns:repeat(2,1fr)}}
-
-    /* ===== Category switcher (hero) ===== */
-    .cat-switch{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;max-width:520px}
-    .cat-chip{display:inline-flex;align-items:center;gap:7px;padding:.55rem 1rem;border-radius:999px;
-      border:1px solid var(--border2);background:rgba(255,255,255,.02);color:var(--muted);font-size:.88rem;
-      font-weight:600;cursor:pointer;transition:transform .18s,border-color .2s,background .2s,color .2s;font-family:inherit}
-    .cat-chip:hover{color:var(--text);border-color:var(--accent);transform:translateY(-2px)}
-    .cat-chip.on{background:rgba(52,211,153,.13);border-color:rgba(52,211,153,.55);color:var(--accent);
-      box-shadow:0 0 0 4px rgba(52,211,153,.08)}
-    .cat-chip .ic{font-size:1rem}
-    .cat-label{font-size:.78rem;color:var(--faint);letter-spacing:.06em;text-transform:uppercase;font-weight:600;margin-bottom:10px}
-
-    /* ===== Cas réels (before/after diptyques) ===== */
-    .cases{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:54px}
-    .case{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-      padding:24px;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s}
-    .case:hover{transform:translateY(-6px);border-color:var(--border2);box-shadow:0 24px 60px rgba(0,0,0,.4)}
-    .case .case-tag{display:inline-flex;align-items:center;gap:7px;font-size:.74rem;font-weight:700;
-      padding:.35rem .8rem;border-radius:999px;letter-spacing:.04em;margin-bottom:14px}
-    .case .case-tag.energy{background:rgba(251,191,36,.12);color:#FBBF24;border:1px solid rgba(251,191,36,.28)}
-    .case .case-tag.telecom{background:rgba(34,211,238,.12);color:#22D3EE;border:1px solid rgba(34,211,238,.28)}
-    .case .case-tag.assur{background:rgba(167,139,250,.12);color:#A78BFA;border:1px solid rgba(167,139,250,.28)}
-    .case h3{font-size:1.12rem;margin-bottom:14px;font-family:"Space Grotesk"}
-    .diptyque{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-    .dpane{position:relative;border-radius:12px;padding:14px 12px;background:rgba(255,255,255,.025);
-      border:1px solid var(--border);min-height:96px;display:flex;flex-direction:column;justify-content:center}
-    .dpane.after{background:radial-gradient(120% 100% at 50% 0%,rgba(52,211,153,.13),rgba(20,26,34,.4));
-      border-color:rgba(52,211,153,.32)}
-    .dpane .dlbl{font-size:.66rem;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:6px}
-    .dpane.after .dlbl{color:var(--accent)}
-    .dpane .dprice{font-family:"Space Grotesk";font-size:1.45rem;font-weight:700;line-height:1.05}
-    .dpane.before .dprice{color:#FB7185}.dpane.after .dprice{color:var(--accent)}
-    .dpane .dprov{font-size:.78rem;color:var(--muted);margin-top:4px;font-weight:500}
-    .case-action{display:flex;align-items:center;gap:10px;padding:12px 14px;background:rgba(52,211,153,.07);
-      border:1px solid rgba(52,211,153,.22);border-radius:12px;font-size:.86rem;color:var(--text);font-weight:500}
-    .case-action .ai{font-size:1.1rem}
-    .case-meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:.74rem;color:var(--faint)}
-    .case-meta .src{display:inline-flex;align-items:center;gap:5px;padding:.3rem .6rem;border-radius:6px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
-
-    /* ===== Roadmap (timeline) ===== */
-    .roadmap{margin-top:54px;position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-    .roadmap::before{content:"";position:absolute;left:24px;right:24px;top:34px;height:2px;
-      background:linear-gradient(90deg,var(--accent) 0%,var(--accent) 62%,var(--border2) 62%,var(--border2) 100%);border-radius:2px}
-    .mile{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:54px 18px 22px;
-      text-align:center;transition:transform .25s,border-color .25s}
-    .mile:hover{transform:translateY(-5px);border-color:var(--border2)}
-    .mile .dot{position:absolute;top:24px;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;
-      background:var(--surface);border:2.5px solid var(--border2);z-index:2}
-    .mile.done .dot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 6px rgba(52,211,153,.16)}
-    .mile.now .dot{background:radial-gradient(circle,#34D399 0,#34D399 4px,transparent 5px),rgba(52,211,153,.18);
-      border-color:var(--accent);animation:milepulse 2s ease-in-out infinite}
-    @keyframes milepulse{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}50%{box-shadow:0 0 0 11px rgba(52,211,153,0)}}
-    .mile .when{font-size:.76rem;color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
-    .mile.todo .when{color:var(--faint)}
-    .mile h3{font-size:1rem;font-family:"Space Grotesk";margin-bottom:6px}
-    .mile p{font-size:.84rem;color:var(--muted)}
-    .mile .badge-state{display:inline-block;margin-top:10px;font-size:.66rem;font-weight:700;letter-spacing:.08em;
-      text-transform:uppercase;padding:.25rem .6rem;border-radius:999px}
-    .mile.done .badge-state{background:rgba(52,211,153,.14);color:var(--accent)}
-    .mile.now .badge-state{background:rgba(251,191,36,.14);color:var(--premium)}
-    .mile.todo .badge-state{background:rgba(255,255,255,.04);color:var(--faint);border:1px solid var(--border)}
-
-    /* ===== Sources de données ===== */
-    .sources{margin-top:54px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-    .src-card{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px 20px;
-      transition:transform .25s,border-color .25s}
-    .src-card:hover{transform:translateY(-5px);border-color:var(--border2)}
-    .src-logo{width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border2);
-      display:grid;place-items:center;font-family:"Space Grotesk";font-weight:800;font-size:1.05rem;letter-spacing:-.02em;color:var(--accent);margin-bottom:14px}
-    .src-name{font-size:.78rem;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:4px}
-    .src-card h3{font-size:1.05rem;font-family:"Space Grotesk";margin-bottom:6px}
-    .src-card p{font-size:.88rem;color:var(--muted)}
-    .src-card .updated{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:.74rem;color:var(--accent);
-      background:rgba(52,211,153,.08);padding:.3rem .65rem;border-radius:6px;border:1px solid rgba(52,211,153,.2)}
-    .src-card .updated .led{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
-
-    /* ===== Bento improvements ===== */
-    .mini-chart{margin-top:14px;display:flex;align-items:flex-end;gap:14px;height:88px}
-    .mc-col{display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;flex:1}
-    .mc-bar{width:100%;max-width:46px;border-radius:8px 8px 0 0;height:0;position:relative;transition:height 1.2s cubic-bezier(.2,.8,.25,1) .15s}
-    .mc-bar.you{background:linear-gradient(180deg,#FB7185,#9b4357)}
-    .mc-bar.ref{background:var(--grad);box-shadow:0 0 22px rgba(52,211,153,.32)}
-    .mc-bar .v{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-family:"Space Grotesk";font-weight:700;font-size:.82rem;white-space:nowrap;color:var(--text)}
-    .mc-col .lbl{font-size:.7rem;color:var(--muted);font-weight:600}
-    .b.feature.visible .mc-bar.you{height:78%}
-    .b.feature.visible .mc-bar.ref{height:56%}
-
-    /* Lettre PDF visuelle (bento tile) */
-    .letter-prev{position:relative;margin-top:12px;background:#f5f7fa;color:#0e1116;border-radius:8px;padding:14px;
-      box-shadow:0 14px 32px rgba(0,0,0,.45);transform:rotate(-3deg);transition:transform .35s cubic-bezier(.2,.8,.25,1);
-      font-family:"Inter",sans-serif;font-size:.6rem;line-height:1.4;overflow:hidden}
-    .b:hover .letter-prev{transform:rotate(0deg) translateY(-3px)}
-    .letter-prev::before{content:"PDF";position:absolute;top:8px;right:9px;font-size:.5rem;font-weight:800;color:#FB7185;
-      background:#fff;border:1px solid #FB7185;border-radius:3px;padding:1px 4px;letter-spacing:.05em}
-    .letter-prev .lh{font-weight:700;font-size:.7rem;margin-bottom:6px;color:#0e1116}
-    .letter-prev .lsub{font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:.55rem;color:#34D399;margin-bottom:8px}
-    .letter-prev .lline{height:5px;background:#dee5ec;border-radius:2px;margin-bottom:5px}
-    .letter-prev .lline:nth-child(odd){width:88%}.letter-prev .lline:nth-child(even){width:96%}
-    .letter-prev .lline.short{width:60%}
-    .letter-prev .lsign{margin-top:8px;display:flex;justify-content:flex-end}
-    .letter-prev .lsign svg{height:18px;color:#0e1116}
-    .letter-prev .lcheck{display:flex;align-items:center;gap:5px;margin-top:8px;font-size:.55rem;font-weight:700;color:#0f9e6f}
-
-    /* ===== Galerie "L'app en images" (device frames, scroll-snap, swappable) ===== */
-    .shots{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 2px 26px;margin-top:46px;
-      -webkit-overflow-scrolling:touch;scrollbar-width:none}
-    .shots::-webkit-scrollbar{display:none}
-    .shots:focus-visible{outline:2px solid var(--accent);outline-offset:6px;border-radius:20px}
-    .shot-card{scroll-snap-align:center;flex:0 0 244px;display:flex;flex-direction:column;align-items:center;gap:15px}
-    .shot-frame{position:relative;width:244px;height:508px;border-radius:40px;padding:5px;
-      background:linear-gradient(150deg,#5a6576 0%,#2a3340 24%,#0d1219 68%,#04070b 100%);
-      box-shadow:var(--shadow-lg),0 0 0 1px rgba(255,255,255,.08) inset,0 2px 1px rgba(255,255,255,.18) inset;
-      transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
-    .shot-card:hover .shot-frame{transform:translateY(-8px)}
-    .shot-media{position:relative;width:100%;height:100%;border-radius:35px;overflow:hidden;
-      background:radial-gradient(130% 60% at 50% -8%,#123128,#0B0E13 52%);display:flex;flex-direction:column;padding:36px 18px 20px}
-    .shot-media>img.shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:35px}
-    .shot-island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:74px;height:19px;background:#000;border-radius:11px;z-index:5}
-    .shot-cap{font-size:.94rem;font-weight:700;color:var(--text);text-align:center}
-    .shot-cap span{display:block;font-size:.78rem;color:var(--muted);font-weight:500;margin-top:3px}
-    .shots-hint{text-align:center;color:var(--faint);font-size:.82rem;margin-top:2px}
-    .shots-hint .sw{display:inline-block;animation:swipe 2.2s ease-in-out infinite}
-    @keyframes swipe{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
-    /* Vocabulaire de maquette d'écran */
-    .sm-eyebrow{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:9px}
-    .sm-h{font-family:"Space Grotesk";font-size:1.02rem;font-weight:700;line-height:1.15;margin-bottom:13px;color:var(--text)}
-    .sm-paper{flex:1;position:relative;border-radius:12px;background:linear-gradient(180deg,#f8fafc,#e9eef4);padding:16px 14px;
-      color:#33424f;box-shadow:0 10px 26px rgba(0,0,0,.4)}
-    .sm-paper b{display:block;color:#101c28;font-size:.78rem;margin-bottom:12px}
-    .sm-pr{display:flex;justify-content:space-between;font-size:.66rem;padding:5px 0;border-bottom:1px dashed #cfdae4}
-    .sm-pr.tot{margin-top:12px;border:1.5px solid #34d399;background:#eefaf4;border-radius:8px;padding:7px 9px;font-weight:700;color:#14532d}
-    .sm-corner{position:absolute;width:15px;height:15px;border:2.5px solid var(--accent)}
-    .sm-corner.tl{top:7px;left:7px;border-right:0;border-bottom:0;border-radius:5px 0 0 0}
-    .sm-corner.tr{top:7px;right:7px;border-left:0;border-bottom:0;border-radius:0 5px 0 0}
-    .sm-corner.bl{bottom:7px;left:7px;border-right:0;border-top:0;border-radius:0 0 0 5px}
-    .sm-corner.br{bottom:7px;right:7px;border-left:0;border-top:0;border-radius:0 0 5px 0}
-    .sm-prog{height:6px;border-radius:99px;background:#1d2733;overflow:hidden;margin:2px 0 16px}
-    .sm-prog i{display:block;height:100%;width:68%;background:var(--grad);border-radius:99px}
-    .sm-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:11px;padding:10px;margin-bottom:9px}
-    .sm-row .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(52,211,153,.14);font-size:.9rem;flex-shrink:0}
-    .sm-row .k{font-size:.55rem;color:var(--faint);text-transform:uppercase;letter-spacing:.08em}
-    .sm-row .v{font-size:.74rem;font-weight:700;color:var(--text)}
-    .sm-gauge{margin:12px auto 16px;width:132px;height:132px;border-radius:50%;
-      background:conic-gradient(from -90deg,var(--accent) 0 72%,#1d2733 72% 100%);display:grid;place-items:center}
-    .sm-gauge i{width:98px;height:98px;border-radius:50%;background:#0B0E13;display:grid;place-items:center;
-      font-family:"Space Grotesk";font-weight:700;font-size:1.55rem;color:var(--text);font-style:normal}
-    .sm-save{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);border-radius:14px;padding:13px;text-align:center;margin-top:auto}
-    .sm-save .k{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-    .sm-save .v{font-family:"Space Grotesk";font-size:1.4rem;font-weight:700;color:var(--accent)}
-    .sm-letter{flex:1;background:#f5f7fa;color:#0e1116;border-radius:8px;padding:15px 14px;box-shadow:0 12px 30px rgba(0,0,0,.4)}
-    .sm-letter .lt{font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:.54rem;color:#0f9e6f;margin-bottom:9px}
-    .sm-letter .lh{font-weight:700;font-size:.66rem;margin-bottom:11px;color:#0e1116}
-    .sm-letter .ll{height:5px;background:#dee5ec;border-radius:2px;margin-bottom:6px}
-    .sm-letter .ll.s{width:56%}
-    .sm-letter .lc{display:flex;gap:5px;align-items:center;margin-top:11px;font-size:.54rem;font-weight:700;color:#0f9e6f}
-
-    /* ===== Sticky mobile CTA ===== */
-    .stickycta{position:fixed;left:0;right:0;bottom:0;z-index:90;padding:12px 16px env(safe-area-inset-bottom,12px) 16px;
-      background:linear-gradient(180deg,rgba(11,14,19,0),rgba(11,14,19,.92) 32%);
-      transform:translateY(120%);transition:transform .35s cubic-bezier(.2,.8,.25,1);display:none}
-    .stickycta.show{transform:translateY(0)}
-    .stickycta-inner{display:flex;align-items:center;gap:12px;background:rgba(20,26,34,.96);border:1px solid var(--border2);
-      border-radius:18px;padding:10px 12px;backdrop-filter:blur(14px);box-shadow:0 24px 50px rgba(0,0,0,.5)}
-    .stickycta-inner img{width:36px;height:36px;border-radius:10px;flex-shrink:0}
-    .stickycta-inner .txt{flex:1;line-height:1.2}
-    .stickycta-inner .txt b{font-size:.86rem;font-weight:700;color:var(--text);display:block}
-    .stickycta-inner .txt s{font-size:.72rem;color:var(--muted);text-decoration:none}
-    .stickycta-inner .btn{padding:.7rem 1.05rem;font-size:.85rem;flex-shrink:0}
-    @media(max-width:680px){.stickycta{display:block}}
-
-    /* ===== Scroll dots (desktop) ===== */
-    .scrolldots{position:fixed;top:50%;right:20px;transform:translateY(-50%);z-index:80;display:flex;flex-direction:column;gap:14px}
-    .scrolldots a{display:block;width:9px;height:9px;border-radius:50%;background:var(--border2);transition:.25s;position:relative}
-    .scrolldots a:hover{background:var(--muted);transform:scale(1.2)}
-    .scrolldots a.on{background:var(--accent);box-shadow:0 0 0 4px rgba(52,211,153,.18);height:24px;border-radius:5px}
-    .scrolldots a span{position:absolute;right:18px;top:50%;transform:translateY(-50%) translateX(8px);opacity:0;
-      pointer-events:none;font-size:.75rem;color:var(--text);background:rgba(20,26,34,.94);border:1px solid var(--border2);
-      padding:.35rem .65rem;border-radius:7px;white-space:nowrap;transition:.2s}
-    .scrolldots a:hover span{opacity:1;transform:translateY(-50%) translateX(0)}
-    @media(max-width:1080px){.scrolldots{display:none}}
-
-    /* ===== Reveal ===== */
-    .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s cubic-bezier(.2,.8,.25,1),transform .7s cubic-bezier(.2,.8,.25,1)}
-    .reveal.visible{opacity:1;transform:none}
-
-    /* ===== Responsive ===== */
-    @media(max-width:920px){
-      .hero-grid{grid-template-columns:1fr;gap:40px}
-      .phone-stage{margin-top:8px}
-      .phone{transform:none;animation:none}
-      .bento{grid-template-columns:repeat(2,1fr)}
-      .b.feature,.b.wide{grid-column:span 2}
-      .estimator{grid-template-columns:1fr;gap:28px;padding:30px}
-      .cases{grid-template-columns:1fr}
-      .roadmap{grid-template-columns:1fr;gap:14px}
-      .roadmap::before{display:none}
-      .mile{padding:22px 18px 22px 60px;text-align:left}
-      .mile .dot{top:50%;left:24px;transform:translateY(-50%)}
-      .sources{grid-template-columns:repeat(2,1fr)}
-    }
     @media(max-width:680px){
-      .nav-links{display:none}.burger{display:flex}
-      .nav-links.show{display:flex;position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:18px;
-        background:rgba(11,14,19,.96);backdrop-filter:blur(18px);padding:26px 24px;border-bottom:1px solid var(--border)}
-      .steps{grid-template-columns:1fr}
-      .bento{grid-template-columns:1fr}.b.feature,.b.wide,.b.tall{grid-column:span 1;grid-row:span 1}
-      .chip-1,.chip-2,.chip-3{display:none}
-      section{padding:64px 0}
-      .sources{grid-template-columns:1fr}
-      footer{padding-bottom:90px}
+      .chip{display:none}
+      .phone{transform:none;animation:none}
+      .copy .badge{display:none}
+    }
+    @media(max-width:1023px){
+      .copy .store-badge.soon{display:none}
+      .name{margin-top:calc(var(--nm) * -.12)}
+    }
+    @media(min-width:1024px){
+      .stage{grid-template:"copy phone steps" minmax(0,1fr) "name name name" auto "meta meta meta" auto "foot foot foot" auto / minmax(0,1fr) auto minmax(0,1fr);
+        column-gap:3vw;align-items:center;padding-top:84px}
+      .copy{justify-self:start;text-align:left}
+      .copy .lead{display:block}
+      .copy .store-badges{justify-content:flex-start}
+      .steps3{position:static;width:auto;height:auto;overflow:visible;clip-path:none;justify-self:end;max-width:290px}
+      .foot{flex-direction:row;justify-content:space-between}
     }
     @media(prefers-reduced-motion:reduce){
       *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-      .reveal{opacity:1;transform:none}.scr{opacity:1}.gauge .ring{stroke-dashoffset:160}
-      .ana-row{opacity:1}.scanline{display:none}.bd-total{box-shadow:none}
+      .scr{opacity:1}.gauge .ring{stroke-dashoffset:160}.ana-row{opacity:1}.scanline{display:none}.bd-total{box-shadow:none}
     }
   </style>
 </head>
 <body>
   <a href="#top" class="skip">Aller au contenu</a>
-  <div class="progress" id="prog"></div>
-  <div class="bg"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
   <div class="grain"></div>
-  <div class="spot" id="spot"></div>
 
-  <!-- SVG defs -->
   <svg style="display:none">
     <symbol id="logo-mark" viewBox="0 0 100 100">
       <rect x="4" y="4" width="92" height="92" rx="26" fill="#34d399"/>
@@ -743,84 +456,35 @@
       <text x="44" y="53" text-anchor="middle" font-size="24" font-weight="800" fill="#04130c" font-family="Arial,sans-serif">€</text>
       <line x1="59" y1="59" x2="79" y2="79" stroke="#04130c" stroke-width="9" stroke-linecap="round"/>
     </symbol>
-    <symbol id="mascot" viewBox="0 0 120 120">
-      <ellipse cx="60" cy="113" rx="27" ry="5" fill="#000" opacity=".15"/>
-      <rect x="58" y="20" width="4" height="11" rx="2" fill="#1f9d76"/>
-      <path d="M60 24 C60 14 52 9 44 11 C45 21 52 25 60 25 Z" fill="#9be7c6"/>
-      <path d="M60 24 C60 15 68 11 76 13 C75 22 68 25 60 25 Z" fill="#7ed9b4"/>
-      <ellipse cx="21" cy="69" rx="8" ry="11" fill="#23a87d" transform="rotate(20 21 69)"/>
-      <ellipse cx="99" cy="69" rx="8" ry="11" fill="#23a87d" transform="rotate(-20 99 69)"/>
-      <path d="M60 27 C87 27 99 46 99 65 C99 91 83 105 60 105 C37 105 21 91 21 65 C21 46 33 27 60 27 Z" fill="#34d399"/>
-      <ellipse cx="60" cy="73" rx="25" ry="23" fill="#eafff6"/>
-      <path d="M40 45 q7 -4 13 -0.5" fill="none" stroke="#0e1116" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M67 44.5 q6 -3.5 13 0.5" fill="none" stroke="#0e1116" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="47" cy="56" r="9" fill="#0e1116"/>
-      <circle cx="73" cy="56" r="9" fill="#0e1116"/>
-      <circle cx="50" cy="52.5" r="3" fill="#fff"/>
-      <circle cx="76" cy="52.5" r="3" fill="#fff"/>
-      <circle cx="44" cy="59" r="1.5" fill="#fff" opacity=".85"/>
-      <circle cx="70" cy="59" r="1.5" fill="#fff" opacity=".85"/>
-      <circle cx="35" cy="66" r="6" fill="#ff8aa0" opacity=".55"/>
-      <circle cx="85" cy="66" r="6" fill="#ff8aa0" opacity=".55"/>
-      <path d="M52 65 Q60 76 68 65 Z" fill="#0e1116"/>
-      <path d="M55.5 70.5 Q60 73.5 64.5 70.5 Z" fill="#ff8aa0"/>
-      <text x="60" y="92" text-anchor="middle" font-size="15" font-weight="800" fill="#0f6e56" font-family="Arial,sans-serif">€</text>
-      <ellipse cx="49" cy="105" rx="8.5" ry="5" fill="#0f6e56"/>
-      <ellipse cx="71" cy="105" rx="8.5" ry="5" fill="#0f6e56"/>
-    </symbol>
   </svg>
 
   <header id="hdr">
     <div class="wrap nav">
-      <a href="#top" class="logo"><img src="favicon.png" class="logo-img" width="34" height="34" alt="MyFakt"> MyFakt<span class="dot">.</span></a>
-      <nav class="nav-links" id="menu">
-        <a class="lnk" href="#comment">Comment ça marche</a>
-        <a class="lnk" href="#exemples">Exemples</a>
-        <a class="lnk" href="#atouts">Atouts</a>
-        <a class="lnk" href="#estimer">Estimer</a>
-        <a class="lnk" href="#faq">FAQ</a>
-        <a href="__APPSTORE_URL__" target="_blank" rel="noopener" class="nav-cta">Télécharger</a>
-      </nav>
-      <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+      <a href="/" class="logo"><img src="favicon.png" class="logo-img" width="34" height="34" alt=""> MyFakt<span class="dot">.</span></a>
+      <a href="__APPSTORE_URL__" target="_blank" rel="noopener" class="nav-cta">Télécharger</a>
     </div>
   </header>
 
   <main id="top" tabindex="-1">
-    <!-- ===== HERO ===== -->
-    <section class="hero">
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <span class="badge reveal visible"><span class="pulse"></span> Disponible sur l'App Store</span>
-          <h1 class="reveal visible">Scanne une facture,<br/>vois <span class="grad">combien tu économises</span></h1>
-          <p class="lead reveal visible">Énergie, télécom, assurance… MyFakt lit ta facture, la compare au marché et te dit exactement quoi faire pour payer moins cher. En trois étapes.</p>
-          <div class="cta-row reveal visible">
-            <a href="__APPSTORE_URL__" class="store-badge" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span class="sb-txt"><span class="sb-top">Télécharger sur l'</span><span class="sb-main">App Store</span></span></a>
-            <a href="#comment" class="btn btn-ghost">Voir comment ça marche</a>
-          </div>
-          <div class="reveal visible" style="margin-top:14px">
-            <a href="liste-attente.html" class="store-badge soon" aria-label="Bientôt sur Google Play — être prévenu pour la sortie Android"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3c-.2.2-.3.5-.3.9v17.6c0 .4.1.7.3.9l9.3-9.7L3.6 2.3zm11 8.1L5.9 1.8l10.9 6.3-2.2 2.3zm3.9 2.3-2.6 1.5-2.4-2.5 2.4-2.5 2.6 1.5c.9.5.9 2 0 2.5zM5.9 22.2l8.7-8.6 2.2 2.3-10.9 6.3z"/></svg><span class="sb-txt"><span class="sb-top">Bientôt sur — me prévenir</span><span class="sb-main">Google Play</span></span></a>
-          </div>
-          <div class="reveal visible" style="margin-top:34px">
-            <div class="cat-label">MyFakt analyse</div>
-            <div class="cat-switch" id="catSwitch" aria-label="Catégorie de facture">
-              <button class="cat-chip on" data-cat="energy" aria-pressed="true"><span class="ic">⚡</span> Énergie</button>
-              <button class="cat-chip" data-cat="telecom" aria-pressed="false"><span class="ic">📶</span> Télécom</button>
-              <button class="cat-chip" data-cat="assur" aria-pressed="false"><span class="ic">🛡️</span> Assurance</button>
-              <button class="cat-chip" data-cat="water" aria-pressed="false"><span class="ic">💧</span> Eau</button>
-            </div>
-          </div>
-          <div class="trust reveal visible">
-            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> Données chiffrées</span>
-            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> Sans engagement</span>
-            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> Disponible sur iOS</span>
-          </div>
-        </div>
+    <section class="stage" id="stage" aria-roledescription="carrousel" aria-label="MyFakt, l'analyse de tes factures">
+      <div class="stage-bg" aria-hidden="true"><i class="stage-blob"></i></div>
+      <p class="marq" aria-hidden="true"><span id="marq"></span></p>
 
-        <!-- Phone -->
-        <div class="phone-stage reveal visible">
+      <div class="copy">
+        <span class="badge"><span class="pulse"></span> Disponible sur l'App Store</span>
+        <h1>Scanne une facture,<br/>vois <span class="grad">combien tu économises</span></h1>
+        <p class="lead">MyFakt lit ta facture, la compare aux prix de référence publics et te dit quoi faire pour payer moins cher. 3 scans gratuits par mois.</p>
+        <div class="store-badges">
+          <a href="__APPSTORE_URL__" class="store-badge" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span class="sb-txt"><span class="sb-top">Télécharger sur l'</span><span class="sb-main">App Store</span></span></a>
+          <a href="liste-attente.html" class="store-badge soon" aria-label="Bientôt sur Google Play — être prévenu pour la sortie Android"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3c-.2.2-.3.5-.3.9v17.6c0 .4.1.7.3.9l9.3-9.7L3.6 2.3zm11 8.1L5.9 1.8l10.9 6.3-2.2 2.3zm3.9 2.3-2.6 1.5-2.4-2.5 2.4-2.5 2.6 1.5c.9.5.9 2 0 2.5zM5.9 22.2l8.7-8.6 2.2 2.3-10.9 6.3z"/></svg><span class="sb-txt"><span class="sb-top">Bientôt sur — me prévenir</span><span class="sb-main">Google Play</span></span></a>
+        </div>
+      </div>
+
+      <div class="phone-slot" id="phoneSlot">
+        <div class="phone-stage" aria-hidden="true" inert>
           <div class="chip chip-1"><span class="d" style="background:var(--accent)"></span> Facture analysée</div>
           <div class="chip chip-2"><span class="d" style="background:var(--accent2)"></span> Offre mieux placée</div>
-          <div class="chip chip-3"><span class="d" style="background:var(--premium)"></span> −216 €/an</div>
+          <div class="chip chip-3"><span class="d" style="background:var(--premium)"></span> <b data-chip3>−216 €/an</b></div>
           <div class="phone">
             <div class="screen">
               <div class="island"></div>
@@ -905,690 +569,160 @@
         </div>
       </div>
 
-      <!-- Marquee -->
-      <div class="wrap"><div class="marquee reveal">
-        <div class="marquee-track" id="mq">
-          <!-- dupliqué par JS pour la boucle -->
-        </div>
-      </div></div>
-
-      <!-- Stat band -->
-      <div class="wrap"><div class="stats">
-        <div class="stat reveal"><div class="n">&lt; 1 <span style="font-size:.55em">min</span></div><div class="l">du scan au verdict</div></div>
-        <div class="stat reveal"><div class="n"><span class="count" data-to="8">8</span></div><div class="l">catégories de factures analysées</div></div>
-        <div class="stat reveal"><div class="n"><span class="count" data-to="100">100</span>%</div><div class="l">prix de référence publics</div></div>
-        <div class="stat reveal"><div class="n"><span class="count" data-to="3">3</span></div><div class="l">scans gratuits par mois</div></div>
-      </div></div>
-    </section>
-
-    <!-- ===== STEPS ===== -->
-    <section id="comment">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <div class="eyebrow">Simple comme bonjour</div>
-          <h2>Scan → Analyse → Économie</h2>
-          <p class="sub">Trois étapes, moins d'une minute. Aucune compétence requise.</p>
-        </div>
-        <div class="steps">
-          <div class="step reveal tilt"><div class="step-n">1</div><h3>Scanne</h3><p>Prends ta facture en photo. Détection des bords et recadrage automatiques — même froissée.</p></div>
-          <div class="step reveal tilt"><div class="step-n">2</div><h3>Analyse</h3><p>MyFakt extrait le fournisseur, le montant, ton offre et ta consommation en quelques secondes.</p></div>
-          <div class="step reveal tilt"><div class="step-n">3</div><h3>Économise</h3><p>Tu vois ce que tu paies, le prix de référence pour ton profil, et combien tu peux récupérer.</p></div>
-        </div>
-
+      <div class="steps3">
+        <h2 class="skip-h" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Comment ça marche</h2>
+        <ol id="steps3">
+          <li class="on"><h3>Scanne</h3><p>Une photo de ta facture, recadrage automatique — même froissée.</p></li>
+          <li><h3>Analyse</h3><p>Fournisseur, montant, offre et consommation extraits en quelques secondes.</p></li>
+          <li><h3>Économise</h3><p>Le prix de référence pour ton profil, et combien tu peux récupérer.</p></li>
+        </ol>
       </div>
-    </section>
 
-    <!-- ===== CAS RÉELS ===== -->
-    <section id="exemples" style="padding-top:0">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <div class="eyebrow">À quoi ça ressemble</div>
-          <h2>Trois factures, trois économies</h2>
-          <p class="sub">Exemples illustratifs basés sur des écarts de prix publics observés sur le marché français — pas des promesses, des ordres de grandeur.</p>
-        </div>
-        <div class="cases">
-          <article class="case reveal">
-            <span class="case-tag energy">⚡ Électricité</span>
-            <h3>Famille de 4, 110 m², chauffage élec</h3>
-            <div class="diptyque">
-              <div class="dpane before">
-                <div class="dlbl">Tarif actuel</div>
-                <div class="dprice">94 €<span style="font-size:.6em;color:var(--muted)">/mois</span></div>
-                <div class="dprov">TRV — Tarif Bleu EDF</div>
-              </div>
-              <div class="dpane after">
-                <div class="dlbl">Offre repérée</div>
-                <div class="dprice">76 €<span style="font-size:.6em;color:var(--muted)">/mois</span></div>
-                <div class="dprov">Offre marché ~−19%</div>
-              </div>
-            </div>
-            <div class="case-action"><span class="ai">✉️</span> Lettre de résiliation Hamon générée — changement sans frais</div>
-            <div class="case-meta">
-              <span>≈ <b style="color:var(--accent)">216 €</b> / an récupérés</span>
-              <span class="src">📚 Source : CRE</span>
-            </div>
-          </article>
-
-          <article class="case reveal">
-            <span class="case-tag telecom">📶 Mobile + Internet</span>
-            <h3>Forfait + box 5 ans sans changement</h3>
-            <div class="diptyque">
-              <div class="dpane before">
-                <div class="dlbl">Forfait actuel</div>
-                <div class="dprice">59 €<span style="font-size:.6em;color:var(--muted)">/mois</span></div>
-                <div class="dprov">100 Go + box fibre</div>
-              </div>
-              <div class="dpane after">
-                <div class="dlbl">Équivalent 2026</div>
-                <div class="dprice">29 €<span style="font-size:.6em;color:var(--muted)">/mois</span></div>
-                <div class="dprov">Loi Chatel applicable</div>
-              </div>
-            </div>
-            <div class="case-action"><span class="ai">🔁</span> Demande de réajustement ou portage prête à envoyer</div>
-            <div class="case-meta">
-              <span>≈ <b style="color:var(--accent)">360 €</b> / an</span>
-              <span class="src">📚 Source : ARCEP</span>
-            </div>
-          </article>
-
-          <article class="case reveal">
-            <span class="case-tag assur">🛡️ Assurance habitation</span>
-            <h3>T3, locataire, sans sinistre depuis 3 ans</h3>
-            <div class="diptyque">
-              <div class="dpane before">
-                <div class="dlbl">Prime annuelle</div>
-                <div class="dprice">312 €<span style="font-size:.6em;color:var(--muted)">/an</span></div>
-                <div class="dprov">Contrat reconduit tacitement</div>
-              </div>
-              <div class="dpane after">
-                <div class="dlbl">Marché équivalent</div>
-                <div class="dprice">238 €<span style="font-size:.6em;color:var(--muted)">/an</span></div>
-                <div class="dprov">Même garanties</div>
-              </div>
-            </div>
-            <div class="case-action"><span class="ai">📑</span> Résiliation infra-annuelle, garanties préservées</div>
-            <div class="case-meta">
-              <span>≈ <b style="color:var(--accent)">74 €</b> / an</span>
-              <span class="src">📚 Source : ACPR</span>
-            </div>
-          </article>
-        </div>
+      <div class="name">
+        <button type="button" class="arrow-btn" id="prevBtn" aria-label="Type de facture précédent">‹</button>
+        <p aria-live="off" id="nameLive"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)" id="nameSr">Énergie</span><span class="chars" id="nameChars" aria-hidden="true"></span></p>
+        <button type="button" class="arrow-btn" id="nextBtn" aria-label="Type de facture suivant">›</button>
       </div>
-    </section>
+      <p class="meta" id="meta"></p>
 
-    <!-- ===== BENTO ===== -->
-    <section id="atouts" style="padding-top:0">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <div class="eyebrow">Tout ce qu'il faut</div>
-          <h2>Pas seulement un constat. Des actions.</h2>
-          <p class="sub">MyFakt ne se contente pas de te dire que tu paies trop — il t'aide à agir.</p>
-        </div>
-        <div class="bento">
-          <div class="b feature reveal">
-            <div class="glow" style="background:var(--accent);top:-30px;right:-30px"></div>
-            <div class="b-ic">📊</div>
-            <div style="flex:1;display:flex;flex-direction:column">
-              <h3>Comparaison au prix de référence</h3>
-              <p>On compare ta facture à des prix publics sourcés (tarifs réglementés, données ARCEP/CRE). Références en TTC — on ne surévalue jamais ton économie.</p>
-              <div class="mini-chart" aria-hidden="true">
-                <div class="mc-col"><div class="mc-bar you"><span class="v">94 €</span></div><span class="lbl">Ta facture</span></div>
-                <div class="mc-col"><div class="mc-bar ref"><span class="v">68 €</span></div><span class="lbl">Référence</span></div>
-                <div class="mc-col"><div class="mc-bar ref" style="opacity:.55"><span class="v" style="color:var(--muted)">71 €</span></div><span class="lbl">Marché</span></div>
-              </div>
-            </div>
-          </div>
-          <div class="b wide reveal">
-            <div>
-              <div class="b-ic">✉️</div>
-              <h3>Lettres de résiliation prêtes</h3>
-              <p>Modèles adaptés au cadre légal — Hamon, Chatel, infra-annuelle — générés en PDF horodaté.</p>
-            </div>
-            <div class="letter-prev">
-              <div class="lsub">Lettre recommandée AR</div>
-              <div class="lh">Résiliation contrat n° 2024-08-FR</div>
-              <div class="lline"></div><div class="lline"></div><div class="lline short"></div>
-              <div class="lline"></div><div class="lline"></div>
-              <div class="lcheck">✓ Loi Hamon — sans frais ni préavis</div>
-              <div class="lsign"><svg viewBox="0 0 80 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 18 Q10 4 18 14 T34 14 Q44 4 52 18 Q60 8 70 16"/></svg></div>
-            </div>
-          </div>
-          <div class="b reveal"><div class="b-ic">🔁</div><div><h3>Mieux placé</h3><p>On repère les offres plus avantageuses, garanties équivalentes.</p></div></div>
-          <div class="b reveal"><div class="b-ic">⚡</div><div><h3>&lt; 1 min</h3><p>Du scan à l'économie estimée.</p></div></div>
-          <div class="b wide reveal"><div class="b-ic">📂</div><div><h3>Tout au même endroit</h3><p>Un historique clair de tes dépenses, catégorie par catégorie, avec rappels d'échéance.</p></div></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== APERÇU / L'APP EN IMAGES ===== -->
-    <section id="apercu" style="padding-top:0">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <div class="eyebrow">L'app en images</div>
-          <h2>MyFakt, écran par écran</h2>
-          <p class="sub">Du scan à l'économie en quelques secondes. Voici l'app telle que tu l'utilises au quotidien.</p>
-        </div>
-        <!-- Captures : pour utiliser de vraies images, remplace le contenu de chaque .shot-media par
-             <img class="shot" data-shot="scan" src="screens/scan.png" width="244" height="508" loading="lazy" alt="…"> (le CSS reste inchangé). -->
-        <div class="shots" id="shots" role="list" tabindex="0" aria-label="Captures d'écran de l'application MyFakt — faites défiler horizontalement">
-          <div class="shot-card reveal" role="listitem">
-            <div class="shot-frame"><div class="shot-island"></div>
-              <div class="shot-media" data-shot="scan">
-                <div class="sm-eyebrow">Étape 1 · Scan</div>
-                <div class="sm-paper">
-                  <span class="sm-corner tl"></span><span class="sm-corner tr"></span><span class="sm-corner bl"></span><span class="sm-corner br"></span>
-                  <b>Facture d'électricité</b>
-                  <div class="sm-pr"><span>Abonnement</span><span>13,60 €</span></div>
-                  <div class="sm-pr"><span>Consommation</span><span>68,40 €</span></div>
-                  <div class="sm-pr"><span>Taxes</span><span>12,30 €</span></div>
-                  <div class="sm-pr tot"><span>À payer</span><span>94,30 €</span></div>
-                </div>
-              </div>
-            </div>
-            <div class="shot-cap">Scanne ta facture<span>Cadrage &amp; capture automatiques</span></div>
-          </div>
-
-          <div class="shot-card reveal" role="listitem">
-            <div class="shot-frame"><div class="shot-island"></div>
-              <div class="shot-media" data-shot="analyse">
-                <div class="sm-eyebrow">Étape 2 · Analyse</div>
-                <div class="sm-h">Lecture de ta facture…</div>
-                <div class="sm-prog"><i></i></div>
-                <div class="sm-row"><span class="ic">⚡</span><div class="tx"><div class="k">Fournisseur</div><div class="v">EDF — Tarif Bleu</div></div></div>
-                <div class="sm-row"><span class="ic">💶</span><div class="tx"><div class="k">Montant</div><div class="v">94,30 € / mois</div></div></div>
-                <div class="sm-row"><span class="ic">📊</span><div class="tx"><div class="k">Conso</div><div class="v">412 kWh</div></div></div>
-                <div class="sm-row"><span class="ic">📅</span><div class="tx"><div class="k">Période</div><div class="v">Mars 2026</div></div></div>
-              </div>
-            </div>
-            <div class="shot-cap">MyFakt lit tout<span>Fournisseur, montant, conso</span></div>
-          </div>
-
-          <div class="shot-card reveal" role="listitem">
-            <div class="shot-frame"><div class="shot-island"></div>
-              <div class="shot-media" data-shot="economie">
-                <div class="sm-eyebrow" style="text-align:center">Étape 3 · Résultat</div>
-                <div class="sm-gauge"><i>−28%</i></div>
-                <div class="sm-save"><div class="k">Économie estimée</div><div class="v">216 € / an</div></div>
-              </div>
-            </div>
-            <div class="shot-cap">Vois ton économie<span>Comparé au prix de référence</span></div>
-          </div>
-
-          <div class="shot-card reveal" role="listitem">
-            <div class="shot-frame"><div class="shot-island"></div>
-              <div class="shot-media" data-shot="lettre">
-                <div class="sm-eyebrow">Passe à l'action</div>
-                <div class="sm-letter">
-                  <div class="lt">Lettre recommandée AR</div>
-                  <div class="lh">Résiliation contrat n° 2024-08</div>
-                  <div class="ll"></div><div class="ll"></div><div class="ll s"></div>
-                  <div class="ll"></div><div class="ll"></div><div class="ll s"></div>
-                  <div class="lc">✓ Loi Hamon — sans frais ni préavis</div>
-                </div>
-              </div>
-            </div>
-            <div class="shot-cap">Lettre prête à envoyer<span>Générée en PDF, cadre légal</span></div>
-          </div>
-        </div>
-        <p class="shots-hint reveal">Fais glisser pour explorer <span class="sw">→</span></p>
-      </div>
-    </section>
-
-    <!-- ===== ROADMAP ===== -->
-    <section id="roadmap" style="padding-top:0">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <div class="eyebrow">On en est où</div>
-          <h2>La feuille de route, à découvert</h2>
-          <p class="sub">Construire en public, sans promesse vide. Voici précisément l'avancement et ce qui arrive.</p>
-        </div>
-        <div class="roadmap">
-          <div class="mile done reveal"><span class="dot"></span><div class="when">Printemps 2026</div><h3>Moteur d'extraction</h3><p>OCR + IA structurée, golden set de factures, scoring de confiance.</p><span class="badge-state">Livré</span></div>
-          <div class="mile done reveal"><span class="dot"></span><div class="when">Été 2026</div><h3>Lancement sur l'App Store</h3><p>App iOS publique : onboarding, scan, analyse, historique, auth par code à 6 chiffres. Disponible sur l'App Store.</p><span class="badge-state">Livré</span></div>
-          <div class="mile now reveal"><span class="dot"></span><div class="when">Maintenant</div><h3>Offres, lettres &amp; itérations</h3><p>Prix de référence CRE/ARCEP en TTC, meilleures offres du moment à chaque scan, lettres PDF pro (Hamon/Chatel), historique re-consultable (Premium). On améliore en continu selon vos retours.</p><span class="badge-state">En cours</span></div>
-          <div class="mile todo reveal"><span class="dot"></span><div class="when">À venir</div><h3>Android &amp; nouvelles catégories</h3><p>Version Android (laisse ton e-mail pour être prévenu) et extension des catégories analysées, dont santé &amp; banque.</p><span class="badge-state">Prochain</span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== SOURCES ===== -->
-    <section id="sources" style="padding-top:0">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <div class="eyebrow">Transparence des références</div>
-          <h2>D'où viennent nos prix de référence</h2>
-          <p class="sub">Aucun chiffre inventé. Nos comparaisons s'appuient uniquement sur des sources publiques officielles, mises à jour régulièrement.</p>
-        </div>
-        <div class="sources">
-          <div class="src-card reveal">
-            <div class="src-logo">CRE</div>
-            <div class="src-name">Énergie</div>
-            <h3>Commission de Régulation</h3>
-            <p>Tarifs réglementés électricité &amp; gaz, prix moyen du kWh, abonnements.</p>
-            <span class="updated"><span class="led"></span> Maj mensuelle</span>
-          </div>
-          <div class="src-card reveal">
-            <div class="src-logo">ARCEP</div>
-            <div class="src-name">Télécom</div>
-            <h3>Autorité des télécoms</h3>
-            <p>Observatoire des prix mobile &amp; fibre, conformité des offres, débit moyen.</p>
-            <span class="updated"><span class="led"></span> Maj trimestrielle</span>
-          </div>
-          <div class="src-card reveal">
-            <div class="src-logo">ACPR</div>
-            <div class="src-name">Assurance</div>
-            <h3>Contrôle prudentiel</h3>
-            <p>Statistiques de primes par garantie, données FFA et baromètre INC.</p>
-            <span class="updated"><span class="led"></span> Maj semestrielle</span>
-          </div>
-          <div class="src-card reveal">
-            <div class="src-logo">SISPEA</div>
-            <div class="src-name">Eau</div>
-            <h3>Observatoire de l'eau</h3>
-            <p>Prix moyens du m³ par collectivité, abonnement, redevances.</p>
-            <span class="updated"><span class="led"></span> Maj annuelle</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== ESTIMATOR ===== -->
-    <section id="estimer" style="padding-top:0">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <div class="eyebrow">Estimation rapide</div>
-          <h2>Combien pourrais-tu récupérer ?</h2>
-          <p class="sub">Bouge les curseurs selon tes factures mensuelles. C'est une estimation indicative — le vrai chiffre dépend de ta facture.</p>
-        </div>
-        <div class="estimator reveal">
-          <div class="est-inputs">
-            <div class="est-field">
-              <label>Énergie (élec / gaz) <b><span id="v-energy">95</span> €/mois</b></label>
-              <input type="range" id="r-energy" min="0" max="300" value="95" step="5" aria-label="Budget énergie (électricité, gaz) mensuel, en euros">
-            </div>
-            <div class="est-field">
-              <label>Internet &amp; mobile <b><span id="v-tel">55</span> €/mois</b></label>
-              <input type="range" id="r-tel" min="0" max="200" value="55" step="5" aria-label="Budget internet et mobile mensuel, en euros">
-            </div>
-            <div class="est-field">
-              <label>Assurances (habitation / auto) <b><span id="v-ins">70</span> €/mois</b></label>
-              <input type="range" id="r-ins" min="0" max="300" value="70" step="5" aria-label="Budget assurances (habitation, auto) mensuel, en euros">
-            </div>
-          </div>
-          <div class="est-result" aria-live="polite" aria-atomic="true">
-            <div class="s0">Économie potentielle</div>
-            <div class="est-big"><span id="est-out">0</span> €<span style="font-size:.4em;font-weight:600;color:var(--muted)"> /an</span></div>
-            <div class="est-sub">soit ~<span id="est-month">0</span> €/mois remis dans ta poche</div>
-            <div class="est-note">Fourchette indicative basée sur des écarts de prix observés sur le marché français (≈ 8–15 % selon la catégorie). Aucune garantie de gain — MyFakt analyse ta vraie facture pour un chiffre précis.</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== PRIVACY ===== -->
-    <section style="padding-top:0">
-      <div class="wrap">
-        <div class="privacy reveal">
-          <div class="lock">🔒</div>
-          <h2>Tes données t'appartiennent</h2>
-          <p>Tes documents sont chiffrés, ne sont jamais vendus, et ne servent pas à entraîner des modèles tiers. Tu peux supprimer une facture ou ton compte à tout moment.</p>
-          <div class="priv-row">
-            <div class="priv-tag">🔐 Chiffrement en transit &amp; au repos</div>
-            <div class="priv-tag">🙅 Jamais revendues</div>
-            <div class="priv-tag">🗑️ Suppression en 1 geste</div>
-            <div class="priv-tag">🇪🇺 Hébergement UE</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== FAQ ===== -->
-    <section id="faq" style="padding-top:0">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <div class="eyebrow">Questions fréquentes</div>
-          <h2>Tout ce que tu te demandes</h2>
-        </div>
-        <div class="faq">
-          <div class="qa reveal"><button class="qbtn" aria-expanded="false">C'est gratuit ?<span class="ico">+</span></button><div class="a"><p>Tu peux scanner <strong>3 factures par mois gratuitement</strong>, sans limite de durée. Premium (24,99 €/an après 7 jours offerts, ou 2,99 €/mois) débloque les scans illimités, la surveillance des prix, l'historique complet et les lettres de résiliation illimitées. Rien n'est débité avant la fin de l'essai, et l'annulation se fait en un geste.</p></div></div>
-          <div class="qa reveal"><button class="qbtn" aria-expanded="false">Comment MyFakt connaît les bons prix ?<span class="ico">+</span></button><div class="a"><p>On s'appuie sur des prix de référence publics et sourcés (tarifs réglementés de l'énergie, données ARCEP pour le mobile/internet…), en TTC. On ne surévalue jamais une économie et on ne cite jamais de chiffre inventé.</p></div></div>
-          <div class="qa reveal"><button class="qbtn" aria-expanded="false">Quelles factures sont prises en charge ?<span class="ico">+</span></button><div class="a"><p>Énergie (électricité, gaz), internet/box, mobile, assurances (habitation, auto), complémentaire santé et banque. L'eau est analysée mais sans offre de changement (service local sans concurrence). D'autres catégories arriveront.</p></div></div>
-          <div class="qa reveal"><button class="qbtn" aria-expanded="false">Mes factures sont-elles en sécurité ?<span class="ico">+</span></button><div class="a"><p>Oui : chiffrées en transit et au repos, chaque compte n'accède qu'à ses propres données, et rien n'est revendu. Voir la <a href="confidentialite.html" style="color:var(--accent)">politique de confidentialité</a>.</p></div></div>
-          <div class="qa reveal"><button class="qbtn" aria-expanded="false">Comment télécharger l'application ?<span class="ico">+</span></button><div class="a"><p>MyFakt est disponible <strong>dès maintenant</strong> sur l'App Store (iPhone). La version Android arrive : laisse ton e-mail sur la <a href="liste-attente.html" style="color:var(--accent)">page dédiée</a> pour être prévenu·e dès sa sortie.</p></div></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== FINAL CTA ===== -->
-    <section style="padding-top:0">
-      <div class="wrap">
-        <div class="final reveal">
-          <svg class="mascot" viewBox="0 0 120 120"><use href="#mascot"/></svg>
-          <h2>Prêt à reprendre le contrôle ?</h2>
-          <p class="sub">Télécharge MyFakt et paie moins cher dès ta première facture. 3 scans gratuits par mois, sans engagement.</p>
-          <div class="store-badges" style="margin-top:28px;justify-content:center">
-            <a href="__APPSTORE_URL__" class="store-badge" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span class="sb-txt"><span class="sb-top">Télécharger sur l'</span><span class="sb-main">App Store</span></span></a>
-            <a href="liste-attente.html" class="store-badge soon" aria-label="Bientôt sur Google Play — être prévenu pour la sortie Android"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3c-.2.2-.3.5-.3.9v17.6c0 .4.1.7.3.9l9.3-9.7L3.6 2.3zm11 8.1L5.9 1.8l10.9 6.3-2.2 2.3zm3.9 2.3-2.6 1.5-2.4-2.5 2.4-2.5 2.6 1.5c.9.5.9 2 0 2.5zM5.9 22.2l8.7-8.6 2.2 2.3-10.9 6.3z"/></svg><span class="sb-txt"><span class="sb-top">Bientôt sur — me prévenir</span><span class="sb-main">Google Play</span></span></a>
-          </div>
-        </div>
+      <div class="foot">
+        <div class="dots" id="dots"></div>
+        <nav class="legal" aria-label="Informations">
+          <span>© <span id="year"></span> MyFakt</span>
+          <a href="confidentialite.html">Confidentialité</a>
+          <a href="cgu.html">CGU</a>
+          <a href="suppression-compte.html">Suppression de compte</a>
+          <a href="support.html">Support</a>
+        </nav>
       </div>
     </section>
   </main>
 
-  <!-- Scroll dots (desktop) -->
-  <nav class="scrolldots" id="scrolldots" aria-label="Navigation rapide">
-    <a href="#top" class="on" aria-label="Accueil"><span>Accueil</span></a>
-    <a href="#comment" aria-label="Comment ça marche"><span>Comment ça marche</span></a>
-    <a href="#exemples" aria-label="Exemples"><span>Exemples</span></a>
-    <a href="#atouts" aria-label="Atouts"><span>Atouts</span></a>
-    <a href="#apercu" aria-label="L'app en images"><span>Aperçu</span></a>
-    <a href="#roadmap" aria-label="Roadmap"><span>Roadmap</span></a>
-    <a href="#sources" aria-label="Sources"><span>Sources</span></a>
-    <a href="#estimer" aria-label="Estimer"><span>Estimer</span></a>
-    <a href="#faq" aria-label="FAQ"><span>FAQ</span></a>
-  </nav>
-
-  <!-- Sticky CTA (mobile) -->
-  <div class="stickycta" id="stickycta" aria-hidden="true">
-    <div class="stickycta-inner">
-      <img src="favicon.png" width="36" height="36" alt="" />
-      <div class="txt"><b>Scanne, compare, économise</b><s>3 scans gratuits par mois</s></div>
-      <a href="__APPSTORE_URL__" target="_blank" rel="noopener" class="btn btn-primary">Télécharger</a>
-    </div>
-  </div>
-
-  <footer>
-    <div class="wrap foot">
-      <div class="logo" style="font-size:1.15rem"><img src="favicon.png" class="logo-img" width="24" height="24" style="width:24px;height:24px;border-radius:7px" alt=""> MyFakt<span class="dot">.</span></div>
-      <div class="foot-links">
-        <a href="confidentialite.html">Confidentialité</a>
-        <a href="cgu.html">CGU</a>
-        <a href="suppression-compte.html">Suppression de compte</a>
-        <a href="support.html">Support</a>
-      </div>
-      <div>© <span id="year"></span> MyFakt</div>
-    </div>
-  </footer>
-
   <script>
     const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.getElementById('year').textContent = new Date().getFullYear();
+    const stage = document.getElementById('stage');
+    if(!RM) stage.classList.add('motion');
 
-    // Scroll progress + header state
-    const prog = document.getElementById('prog'), hdr = document.getElementById('hdr');
-    const onScroll = () => {
-      const h = document.documentElement;
-      const sc = h.scrollTop / (h.scrollHeight - h.clientHeight);
-      prog.style.width = (sc*100) + '%';
-      hdr.classList.toggle('scrolled', h.scrollTop > 10);
-    };
-    document.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+    // Exemples illustratifs (écarts de prix publics observés), une scène par type de facture.
+    const SCENES = [
+      { word:'Énergie', color:'#34D399', save:'216 €', src:'CRE', chip:'−216 €/an',
+        supplier:'EDF — Tarif Bleu', amount:'94,30 € / mois', metric:'412 kWh', metricLabel:'Conso', metricIc:'📊', icon:'⚡',
+        resCat:'⚡ Électricité · EDF', pct:'−28%', resSave:'216 € / an',
+        bill:{logo:'EDF', t:"Facture d'électricité", s:'N° 2026-03-88412 · Mars 2026',
+          rows:[['Abonnement','13,60 €'],['Consommation — 412 kWh','68,40 €'],['Taxes & contributions','12,30 €']],
+          total:'94,30 €', foot:'Prélèvement automatique le 15/04/2026'} },
+      { word:'Télécom', color:'#22D3EE', save:'360 €', src:'ARCEP', chip:'−360 €/an',
+        supplier:'Forfait 100 Go + box', amount:'59 € / mois', metric:'100 Go + fibre', metricLabel:'Offre', metricIc:'📶', icon:'📶',
+        resCat:'📶 Mobile + Internet', pct:'−51%', resSave:'360 € / an',
+        bill:{logo:'BOX', t:'Facture mobile + box', s:'N° 2026-03-11207 · Mars 2026',
+          rows:[['Forfait mobile 100 Go','34,00 €'],['Box fibre','25,00 €'],['Options & services','0,00 €']],
+          total:'59,00 €', foot:'Prélèvement automatique le 05/04/2026'} },
+      { word:'Assurance', color:'#A78BFA', save:'74 €', src:'ACPR', chip:'−74 €/an',
+        supplier:'Habitation T3', amount:'26,00 € / mois', metric:'Multirisque', metricLabel:'Garanties', metricIc:'🛡️', icon:'🛡️',
+        resCat:'🛡️ Assurance habitation', pct:'−24%', resSave:'74 € / an',
+        bill:{logo:'MRH', t:"Avis d'échéance habitation", s:'Contrat T3 locataire · 2026',
+          rows:[['Cotisation multirisque','19,80 €'],['Garanties optionnelles','4,10 €'],['Taxes & attentats','2,10 €']],
+          total:'26,00 €', foot:'Échéance annuelle : 312 € — reconduction tacite'} },
+    ];
+    const SUB_MS = 2000;                 // durée d'un écran du téléphone (scan, analyse, résultat)
+    const SCENE_MS = SUB_MS * 3;
+    stage.style.setProperty('--scene-ms', SCENE_MS + 'ms');
 
-    // Mobile menu
-    const burger = document.getElementById('burger'), menu = document.getElementById('menu');
-    burger.addEventListener('click', () => { burger.classList.toggle('open'); menu.classList.toggle('show'); });
-    menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { burger.classList.remove('open'); menu.classList.remove('show'); }));
+    const $ = (s) => document.querySelector(s);
+    const scrs = [...document.querySelectorAll('.phone .scr')];
+    const phoneDots = [...document.querySelectorAll('#scrDots i')];
+    const steps = [...document.querySelectorAll('#steps3 li')];
+    const dotsBox = document.getElementById('dots');
+    let scene = 0, sub = 0, paused = false, hover = false, timer = 0;
 
-    // Marquee
-    const cats = [['⚡','Électricité'],['🔥','Gaz'],['📶','Mobile'],['🌐','Box internet'],['🏠','Assurance habitation'],['🚗','Assurance auto'],['💧','Eau'],['📺','Streaming']];
-    const mq = document.getElementById('mq');
-    const html = cats.map(c => `<div class="m-item"><span>${c[0]}</span>${c[1]}</div>`).join('');
-    mq.innerHTML = html + html; // duplique pour la boucle infinie
-
-    // Reveal
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e,i) => { if(e.isIntersecting){ setTimeout(()=>e.target.classList.add('visible'), i*70); io.unobserve(e.target);} });
-    }, {threshold:.12, rootMargin:'0px 0px -40px 0px'});
-    document.querySelectorAll('.reveal:not(.visible)').forEach(el => io.observe(el));
-
-    // Phone screen cycle (+ points synchronisés + rejeu au tap)
-    {
-      const scrs = [...document.querySelectorAll('.phone .scr')];
-      const dots = [...document.querySelectorAll('#scrDots i')];
-      const phone = document.querySelector('.phone');
-      let cur = 0, timer = null;
-      const paint = () => dots.forEach((d,i) => d.classList.toggle('on', i === cur));
-      function next(){
-        const old = cur;
-        scrs[old].classList.remove('active'); scrs[old].classList.add('prev');
-        cur = (cur+1) % scrs.length;
-        scrs[cur].classList.remove('prev'); scrs[cur].classList.add('active');
-        setTimeout(() => scrs[old].classList.remove('prev'), 560);
-        paint();
-      }
-      function replay(){
-        scrs.forEach(s => s.classList.remove('active','prev'));
-        void scrs[0].offsetWidth; // force le rejeu des animations CSS
-        cur = 0; scrs[0].classList.add('active'); paint();
-        if(timer){ clearInterval(timer); timer = setInterval(next, 4200); }
-      }
-      if(!RM){
-        timer = setInterval(next, 4200);
-      } else {
-        // mouvement réduit : on fige l'écran résultat (le plus parlant)
-        scrs.forEach(s => s.classList.remove('active'));
-        cur = scrs.length - 1; scrs[cur].classList.add('active'); paint();
-      }
-      if(phone){
-        phone.style.cursor = 'pointer';
-        phone.setAttribute('role','button');
-        phone.setAttribute('aria-label','Rejouer la démo');
-        phone.addEventListener('click', replay);
-      }
-    }
-
-    // Card spotlight (steps)
-    document.querySelectorAll('.tilt').forEach(card => {
-      card.addEventListener('pointermove', e => {
-        const r = card.getBoundingClientRect();
-        card.style.setProperty('--mx', (e.clientX-r.left)+'px');
-        card.style.setProperty('--my', (e.clientY-r.top)+'px');
-      });
+    // Pastilles de scène + bouton pause
+    SCENES.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('aria-label', 'Afficher : ' + s.word);
+      b.innerHTML = '<i></i>'; b.addEventListener('click', () => go(i));
+      dotsBox.appendChild(b);
     });
-
-    // Estimator (honnête : fourchette basse d'économie par catégorie)
-    const RATES = {energy:.12, tel:.15, ins:.10}; // % indicatifs
-    const els = {energy:[document.getElementById('r-energy'),document.getElementById('v-energy')],
-                 tel:[document.getElementById('r-tel'),document.getElementById('v-tel')],
-                 ins:[document.getElementById('r-ins'),document.getElementById('v-ins')]};
-    const out = document.getElementById('est-out'), outM = document.getElementById('est-month');
-    let cur = 0;
-    function calc(){
-      let annual = 0;
-      for(const k in els){ const v = +els[k][0].value; els[k][1].textContent = v; annual += v*12*RATES[k]; }
-      const target = Math.round(annual);
-      // count-up
-      const start = cur, t0 = performance.now(), dur = RM?0:500;
-      function step(t){ const p = Math.min(1,(t-t0)/(dur||1)); const val = Math.round(start+(target-start)*(1-Math.pow(1-p,3)));
-        out.textContent = val.toLocaleString('fr-FR'); outM.textContent = Math.round(val/12); if(p<1) requestAnimationFrame(step); else cur=target; }
-      requestAnimationFrame(step);
-    }
-    for(const k in els){ els[k][0].addEventListener('input', calc); }
-    calc();
-
-    // FAQ accordion
-    document.querySelectorAll('.qa').forEach(qa => {
-      const q = qa.querySelector('.qbtn'), a = qa.querySelector('.a');
-      q.addEventListener('click', () => {
-        const open = qa.classList.contains('open');
-        document.querySelectorAll('.qa').forEach(o => {
-          o.classList.remove('open');
-          o.querySelector('.a').style.maxHeight = null;
-          o.querySelector('.qbtn').setAttribute('aria-expanded','false');
-        });
-        if(!open){ qa.classList.add('open'); a.style.maxHeight = a.scrollHeight + 'px'; q.setAttribute('aria-expanded','true'); }
-      });
-    });
-
+    const pauseBtn = document.createElement('button');
+    pauseBtn.type = 'button'; pauseBtn.className = 'pause';
     if(!RM){
-      // Cursor spotlight (visible only over the hero)
-      const spot = document.getElementById('spot');
-      const hero = document.querySelector('.hero');
-      window.addEventListener('pointermove', e => {
-        spot.style.left = e.clientX + 'px'; spot.style.top = e.clientY + 'px';
-        const r = hero.getBoundingClientRect();
-        spot.style.opacity = (e.clientY > r.top && e.clientY < r.bottom) ? '1' : '0';
-      }, {passive:true});
+      dotsBox.appendChild(pauseBtn);
+      pauseBtn.addEventListener('click', () => { paused = !paused; render(false); schedule(); });
+    }
+    const sceneDots = [...dotsBox.querySelectorAll('button:not(.pause)')];
 
-      // Phone 3D parallax (suit le curseur dans le hero)
-      const phone = document.querySelector('.phone');
-      if(phone){
-        hero.addEventListener('pointermove', e => {
-          const r = hero.getBoundingClientRect();
-          const px = (e.clientX - r.left)/r.width - .5, py = (e.clientY - r.top)/r.height - .5;
-          phone.style.transform = `rotateY(${-10 + px*12}deg) rotateX(${4 - py*10}deg)`;
-        });
-        hero.addEventListener('pointerleave', () => { phone.style.transform = ''; });
-      }
-
-      // Parallaxe légère des orbes de fond — via la propriété `translate`,
-      // qui se compose avec l'animation `drift` (transform) sans la casser.
-      const orbs = [...document.querySelectorAll('.orb')];
-      const speeds = [.06, -.05, .09];
-      let oticking = false;
-      window.addEventListener('scroll', () => {
-        if(oticking) return; oticking = true;
-        requestAnimationFrame(() => {
-          const y = window.scrollY;
-          orbs.forEach((o,i) => { o.style.translate = '0 ' + (y * speeds[i % speeds.length]).toFixed(1) + 'px'; });
-          oticking = false;
-        });
-      }, {passive:true});
+    function showSub(i){
+      sub = i;
+      scrs.forEach((s, k) => { s.classList.toggle('active', k === i); s.classList.toggle('prev', k < i); });
+      phoneDots.forEach((d, k) => d.classList.toggle('on', k === i));
+      steps.forEach((li, k) => li.classList.toggle('on', k === i));
     }
 
-    // Count-up des stats au scroll
-    const cio = new IntersectionObserver((entries) => {
-      entries.forEach(e => {
-        if(!e.isIntersecting) return;
-        const el = e.target, to = +el.dataset.to, dur = RM?0:1100, t0 = performance.now();
-        (function tick(t){ const p = Math.min(1,(t-t0)/(dur||1));
-          el.textContent = Math.round(to*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(tick); else el.textContent = to; })(t0);
-        cio.unobserve(el);
+    function fillPhone(d){
+      const set = (sel, v) => { const el = $(sel); if(el) el.textContent = v; };
+      set('[data-ana-v1]', d.supplier); set('[data-ana-v2]', d.amount); set('[data-ana-v3]', d.metric);
+      set('[data-ana-k3]', d.metricLabel); set('[data-ana-ic3]', d.metricIc); set('[data-ana-ic1]', d.icon);
+      set('[data-res-cat]', d.resCat); set('[data-res-pct]', d.pct); set('[data-res-save]', d.resSave); set('[data-chip3]', d.chip);
+      const b = d.bill;
+      set('[data-bd-logo]', b.logo); set('[data-bd-t]', b.t); set('[data-bd-s]', b.s);
+      b.rows.forEach((r, i) => { set('[data-bd-r' + (i + 1) + ']', r[0]); set('[data-bd-p' + (i + 1) + ']', r[1]); });
+      set('[data-bd-total]', b.total); set('[data-bd-foot]', b.foot);
+    }
+
+    const running = () => !RM && !paused && !hover;
+
+    function render(newScene){
+      const d = SCENES[scene];
+      stage.style.setProperty('--cat', d.color);
+      if(newScene){
+        fillPhone(d);
+        $('#marq').textContent = (d.word + ' · ').repeat(8);
+        $('#nameSr').textContent = d.word;
+        $('#nameChars').innerHTML = [...d.word].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('');
+        $('#meta').innerHTML = `<span>≈ <b>${d.save}</b> / an récupérés</span><small>Exemple illustratif · source : ${d.src}</small>`;
+        // relance les animations CSS (mot, fond défilant, ligne d'infos)
+        for(const el of [$('#marq'), $('#meta')]){ el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+      }
+      $('#nameLive').setAttribute('aria-live', running() ? 'off' : 'polite');
+      sceneDots.forEach((b, i) => {
+        if(i === scene) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+        const bar = b.firstChild; bar.classList.remove('run');
+        if(i === scene && running()){ void bar.offsetWidth; bar.classList.add('run'); }
       });
-    }, {threshold:.6});
-    document.querySelectorAll('.count').forEach(el => cio.observe(el));
-
-    // Reveal de la tuile feature (mini-chart) au scroll
-    const fio = new IntersectionObserver((entries) => {
-      entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('visible'); fio.unobserve(e.target); } });
-    }, {threshold:.4});
-    document.querySelectorAll('.b.feature').forEach(el => fio.observe(el));
-
-    // ===== Switcher catégorie (hero) =====
-    {
-      const CATS = {
-        energy: {
-          chip3Sub:'−216 €/an',
-          supplier:'EDF — Tarif Bleu',
-          amount:'94,30 € / mois',
-          metric:'412 kWh', metricLabel:'Conso', metricIc:'📊',
-          resCat:'⚡ Électricité · EDF',
-          pct:'−28%', save:'216 € / an',
-          bill:{logo:'EDF', t:"Facture d'électricité", s:'N° 2026-03-88412 · Mars 2026',
-            rows:[['Abonnement','13,60 €'],['Consommation — 412 kWh','68,40 €'],['Taxes & contributions','12,30 €']],
-            total:'94,30 €', foot:'Prélèvement automatique le 15/04/2026'}
-        },
-        telecom: {
-          chip3Sub:'−360 €/an',
-          supplier:'Forfait 100 Go + box',
-          amount:'59 € / mois',
-          metric:'100 Go + fibre', metricLabel:'Offre', metricIc:'📶',
-          resCat:'📶 Mobile + Internet',
-          pct:'−51%', save:'360 € / an',
-          bill:{logo:'BOX', t:'Facture mobile + box', s:'N° 2026-03-11207 · Mars 2026',
-            rows:[['Forfait mobile 100 Go','34,00 €'],['Box fibre','25,00 €'],['Options & services','0,00 €']],
-            total:'59,00 €', foot:'Prélèvement automatique le 05/04/2026'}
-        },
-        assur: {
-          chip3Sub:'−74 €/an',
-          supplier:'Habitation T3',
-          amount:'26,00 € / mois',
-          metric:'Multirisque', metricLabel:'Garanties', metricIc:'🛡️',
-          resCat:'🛡️ Assurance habitation',
-          pct:'−24%', save:'74 € / an',
-          bill:{logo:'MRH', t:"Avis d'échéance habitation", s:'Contrat T3 locataire · 2026',
-            rows:[['Cotisation multirisque','19,80 €'],['Garanties optionnelles','4,10 €'],['Taxes & attentats','2,10 €']],
-            total:'26,00 €', foot:'Échéance annuelle : 312 € — reconduction tacite'}
-        },
-        water: {
-          chip3Sub:'−45 €/an',
-          supplier:'Veolia — Eau ville',
-          amount:'31,80 € / mois',
-          metric:'112 m³ / an', metricLabel:'Conso', metricIc:'💧',
-          resCat:'💧 Eau · Veolia',
-          pct:'−12%', save:'45 € / an',
-          bill:{logo:'EAU', t:"Facture d'eau", s:'N° 2026-S1-3306 · Semestre 1',
-            rows:[['Abonnement','6,20 €'],['Consommation — 56 m³','18,90 €'],["Redevances agence de l'eau",'6,70 €']],
-            total:'31,80 €', foot:'Moyenne mensuelle lissée sur le semestre'}
-        }
-      };
-      const chips = document.querySelectorAll('#catSwitch .cat-chip');
-      const elSupplier = document.querySelector('[data-ana-v1]');
-      const elAmount   = document.querySelector('[data-ana-v2]');
-      const elMetric   = document.querySelector('[data-ana-v3]');
-      const elMetricK  = document.querySelector('[data-ana-k3]');
-      const elMetricIc = document.querySelector('[data-ana-ic3]');
-      const elResCat   = document.querySelector('[data-res-cat]');
-      const elResPct   = document.querySelector('[data-res-pct]');
-      const elResSave  = document.querySelector('[data-res-save]');
-      const chip3      = document.querySelector('.chip-3');
-
-      function setCat(key){
-        const d = CATS[key]; if(!d) return;
-        chips.forEach(c => { const on = c.dataset.cat === key; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
-        elSupplier.textContent = d.supplier;
-        elAmount.textContent   = d.amount;
-        elMetric.textContent   = d.metric;
-        elMetricK.textContent  = d.metricLabel;
-        elMetricIc.textContent = d.metricIc;
-        elResCat.textContent   = d.resCat;
-        elResPct.textContent   = d.pct;
-        elResSave.textContent  = d.save;
-        if(chip3){ chip3.lastChild.textContent = ' ' + d.chip3Sub; }
-        const b = d.bill;
-        if(b){
-          document.querySelector('[data-bd-logo]').textContent = b.logo;
-          document.querySelector('[data-bd-t]').textContent = b.t;
-          document.querySelector('[data-bd-s]').textContent = b.s;
-          b.rows.forEach((r,i) => {
-            document.querySelector('[data-bd-r'+(i+1)+']').textContent = r[0];
-            document.querySelector('[data-bd-p'+(i+1)+']').textContent = r[1];
-          });
-          document.querySelector('[data-bd-total]').textContent = b.total;
-          document.querySelector('[data-bd-foot]').textContent = b.foot;
-        }
-      }
-      chips.forEach(c => c.addEventListener('click', () => setCat(c.dataset.cat)));
+      pauseBtn.innerHTML = '<span aria-hidden="true">' + (paused ? '▶' : 'Ⅱ') + '</span>';
+      pauseBtn.setAttribute('aria-label', paused ? 'Relancer le défilement' : 'Mettre le défilement en pause');
+      pauseBtn.setAttribute('aria-pressed', paused);
     }
 
-    // ===== Scroll dots actifs =====
-    {
-      const dots = document.querySelectorAll('#scrolldots a');
-      const ids  = Array.from(dots).map(a => a.getAttribute('href').slice(1));
-      const targets = ids.map(id => document.getElementById(id)).filter(Boolean);
-      const sio = new IntersectionObserver((entries) => {
-        entries.forEach(e => {
-          if(e.isIntersecting){
-            const id = e.target.id;
-            dots.forEach(d => d.classList.toggle('on', d.getAttribute('href') === '#'+id));
-          }
-        });
-      }, {rootMargin:'-45% 0px -45% 0px', threshold:0});
-      targets.forEach(t => sio.observe(t));
+    // Une minuterie par écran du téléphone ; après « résultat », scène suivante.
+    function schedule(){
+      clearTimeout(timer);
+      if(!running()) return;
+      timer = setTimeout(() => {
+        if(sub < 2) showSub(sub + 1);
+        else { scene = (scene + 1) % SCENES.length; showSub(0); render(true); }
+        schedule();
+      }, SUB_MS);
     }
 
-    // ===== Sticky CTA mobile (apparaît après le hero) =====
-    {
-      const sticky = document.getElementById('stickycta');
-      const hero   = document.querySelector('.hero');
-      if(sticky && hero){
-        const heroIo = new IntersectionObserver(([entry]) => {
-          sticky.classList.toggle('show', !entry.isIntersecting);
-          sticky.setAttribute('aria-hidden', entry.isIntersecting ? 'true' : 'false');
-        }, {threshold:0, rootMargin:'-50% 0px 0px 0px'});
-        heroIo.observe(hero);
-      }
+    function go(i){
+      scene = (i + SCENES.length) % SCENES.length;
+      showSub(RM ? 2 : 0); render(true); schedule();
     }
+    document.getElementById('prevBtn').addEventListener('click', () => go(scene - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => go(scene + 1));
+    stage.addEventListener('pointerenter', (e) => { if(e.pointerType === 'mouse'){ hover = true; render(false); schedule(); } });
+    stage.addEventListener('pointerleave', () => { if(hover){ hover = false; render(false); schedule(); } });
+
+    // Le téléphone (606 px de haut) est réduit pour tenir dans la place qui lui reste.
+    const slot = document.getElementById('phoneSlot');
+    const fit = () => {
+      const h = slot.clientHeight;
+      stage.style.setProperty('--pz', Math.max(.4, Math.min(1, (h - 10) / 616)).toFixed(3));
+    };
+    new ResizeObserver(fit).observe(slot); fit();
+
+    go(0);
   </script>
 </body>
 </html>
