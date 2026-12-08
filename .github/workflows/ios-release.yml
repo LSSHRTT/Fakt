@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 60
     defaults:
       run:
-        working-directory: flutter
+        working-directory: app
     env:
       BUNDLE_ID: com.valentindelaunay.fakt
       APP_STORE_APP_ID: "6785421193" # identifiant Apple de l'app MyFakt
@@ -71,19 +71,9 @@ jobs:
       - name: Installer les outils de signature (codemagic-cli-tools)
         run: python -m pip install --upgrade codemagic-cli-tools
 
-      - name: Créer le fichier .env (asset déclaré dans pubspec)
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: |
-          cat > .env <<EOF
-          SUPABASE_URL=$SUPABASE_URL
-          SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
-          EOF
-
-      # Sans clés Supabase valides, l'app plante avant son premier écran et reste
-      # bloquée sur l'écran de lancement. On arrête le build tout de suite, sans
-      # jamais afficher les valeurs.
+      # Les clés Supabase sont injectées au build (--dart-define, étape « Build IPA »).
+      # Sans clés valides l'app ne peut rien faire : on arrête le build tout de
+      # suite, sans jamais afficher les valeurs.
       - name: Vérifier les clés Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -114,11 +104,10 @@ jobs:
           print(f"Clés Supabase OK (URL {len(url)} caractères, clé {len(key)} caractères).")
           PYEOF
 
-      - name: Dépendances Flutter
-        run: flutter pub get
-
-      - name: Générer le code (freezed / json_serializable)
-        run: dart run build_runner build --delete-conflicting-outputs
+      # Projet iOS standard régénéré à chaque build (ios/ n'est pas versionné),
+      # puis réglages MyFakt : nom, permissions, icône, iPhone portrait.
+      - name: Préparer le projet iOS
+        run: bash tool/prepare_ios.sh
 
       - name: Signature iOS (active Push + certificat/profil App Store)
         env:
@@ -177,6 +166,8 @@ jobs:
       - name: Build IPA (release, signé App Store)
         env:
           BUILD_NUMBER_OFFSET: ${{ vars.BUILD_NUMBER_OFFSET || '0' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           # Dernier build envoyé sur App Store Connect (TestFlight), + 1 :
           # Apple refuse un numéro inférieur ou égal au précédent.
@@ -189,6 +180,8 @@ jobs:
           echo "Dernier build App Store Connect : $LATEST → nouveau numéro : $BUILD_NUMBER"
           flutter build ipa --release \
             --build-number="$BUILD_NUMBER" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             --export-options-plist="$RUNNER_TEMP/export_options.plist"
 
       - name: Envoyer sur App Store Connect (TestFlight interne)
@@ -199,7 +192,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ipa
-          path: flutter/build/ios/ipa/*.ipa
+          path: app/build/ios/ipa/*.ipa
           if-no-files-found: ignore
           retention-days: 7
 
