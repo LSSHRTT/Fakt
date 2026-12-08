@@ -11,14 +11,16 @@ import 'liquid_glass.dart';
 import 'motion.dart';
 
 /// Humeur de la mascotte : elle réagit à ce qui se passe à l'écran.
-enum MascotMood { happy, sad, searching, celebrate, sleepy }
+enum MascotMood { happy, sad, searching, celebrate, sleepy, ok }
 
 /// La mascotte MyFakt, animée selon son humeur :
-/// - happy : flotte et se dandine, quelques étincelles ;
-/// - sad : penche la tête, grisée, une goutte tombe ;
-/// - searching : balaie de gauche à droite avec sa loupe qui tourne ;
+/// Chaque humeur a sa propre pose de Fakto (`assets/mascot/fakto_<humeur>.png`) :
+/// - happy : fait coucou, flotte et se dandine, quelques étincelles ;
+/// - sad : en larmes, penche la tête ;
+/// - searching : inspecte avec sa loupe en balayant de gauche à droite ;
 /// - celebrate : saute de joie, étoiles dorées autour ;
-/// - sleepy : respire lentement, des « z » s'envolent (rien à afficher).
+/// - sleepy : endormi, respire lentement, des « z » s'envolent (rien à afficher) ;
+/// - ok : pouce levé et clin d'œil (« tu es bien placé »).
 class Mascot extends StatefulWidget {
   const Mascot({super.key, this.mood = MascotMood.happy, this.size = 120});
 
@@ -45,6 +47,7 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
         MascotMood.searching => AppColors.cyan,
         MascotMood.celebrate => AppColors.gold,
         MascotMood.sleepy => const Color(0xFF818CF8),
+        MascotMood.ok => AppColors.green,
       };
 
   @override
@@ -83,6 +86,9 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
                 scaleX = 1 + wave * .025;
                 scaleY = 1 - wave * .025;
                 angle = .06;
+              case MascotMood.ok:
+                dy = -wave.abs() * s * .03;
+                angle = math.sin(t * 2 * math.pi) * .035;
             }
             final lift = (-dy / (s * .2)).clamp(0.0, 1.0);
             return Stack(
@@ -133,26 +139,16 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
   }
 
   Widget _face(double s) {
-    // Fakto, la mascotte en verre aurore (fond transparent, sa lueur incluse).
-    final logo = Image.asset(
-      'assets/mascot/fakto.png',
+    // Fakto, la mascotte en verre aurore : une pose par humeur
+    // (fond transparent, sa lueur incluse).
+    return Image.asset(
+      'assets/mascot/fakto_${widget.mood.name}.png',
       width: s,
       height: s,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
       errorBuilder: (context, error, stack) => AppLogo(size: s),
-    );
-    if (widget.mood != MascotMood.sad && widget.mood != MascotMood.sleepy) return logo;
-    // Un peu désaturée quand ça ne va pas.
-    const k = .55;
-    return ColorFiltered(
-      colorFilter: const ColorFilter.matrix([
-        .2126 + .7874 * (1 - k), .7152 - .7152 * (1 - k), .0722 - .0722 * (1 - k), 0, 0, //
-        .2126 - .2126 * (1 - k), .7152 + .2848 * (1 - k), .0722 - .0722 * (1 - k), 0, 0, //
-        .2126 - .2126 * (1 - k), .7152 - .7152 * (1 - k), .0722 + .9278 * (1 - k), 0, 0, //
-        0, 0, 0, 1, 0,
-      ]),
-      child: logo,
     );
   }
 
@@ -182,35 +178,10 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
             ),
         ];
       case MascotMood.sad:
-        final p = (t * 1.2) % 1;
-        return [
-          Positioned(
-            left: s * 1.7 / 2 + s * .36,
-            top: s * .32 + p * s * .45,
-            child: Opacity(
-              opacity: (p < .15 ? p / .15 : 1 - (p - .15) / .85).clamp(0.0, 1.0),
-              child: AppIcon(AppIcons.water, size: s * .2, color: const Color(0xFF7DD3FC)),
-            ),
-          ),
-        ];
       case MascotMood.searching:
-        final a = t * 2 * math.pi;
-        return [
-          Transform.translate(
-            offset: Offset(dx + math.cos(a) * s * .55, math.sin(a) * s * .35 + s * .18),
-            child: Transform.rotate(
-              angle: math.sin(a) * .3,
-              child: LiquidGlass(
-                radius: s * .2,
-                shadow: false,
-                child: Padding(
-                  padding: EdgeInsets.all(s * .08),
-                  child: AppIcon(AppIcons.search, size: s * .22, color: AppColors.cyan, strokeWidth: 2.2),
-                ),
-              ),
-            ),
-          ),
-        ];
+      case MascotMood.ok:
+        // La larme, la loupe et le pouce sont déjà dans la pose.
+        return const [];
       case MascotMood.sleepy:
         return [
           for (var i = 0; i < 3; i++)

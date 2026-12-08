@@ -1595,4 +1595,11 @@ Visuels générés par l'utilisateur avec GPT Image 2 (prompts fournis par Claud
   - `og.png` refait (wordmark + Fakto) ;
   - `fakto.png` prêt à l'emploi ;
   - l'ancien `logo.svg` est supprimé.
-- **À venir** : les 6 poses de Fakto (une par humeur) remplaceront la vue de face unique, une image par `MascotMood`.
+- **Poses de Fakto** (une par humeur, détourées à la même échelle) → `app/assets/mascot/fakto_<humeur>.png`, 400 px :
+  - `happy` : coucou ;
+  - `searching` : loupe ;
+  - `celebrate` : saut de joie ;
+  - `sad` : larmes ;
+  - `sleepy` : endormi assis ;
+  - `ok` : pouce levé et clin d'œil. C'est une nouvelle humeur, utilisée pour « Tu es bien placé » dans `result_screen.dart`.
+- **Code** : la désaturation, la goutte animée et la loupe orbitale sont retirées, car elles sont déjà dans les poses. Les étincelles, les étoiles dorées et les « z » sont conservés. La vue de face neutre reste `fakto.png` (site et repli).

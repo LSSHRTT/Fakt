@@ -270,7 +270,7 @@ class _Verdict extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       child: Row(
         children: [
-          Mascot(mood: good ? MascotMood.celebrate : MascotMood.searching, size: 50),
+          Mascot(mood: good ? MascotMood.ok : MascotMood.searching, size: 50),
           const SizedBox(width: 6),
           Expanded(
             child: Column(
