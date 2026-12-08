@@ -45,6 +45,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Dernier Xcode stable de la machine (comme « xcode: latest » sur Codemagic) :
+      # certains plugins (device_info_plus 12.x) exigent le SDK iOS 26.
+      - name: Choisir le dernier Xcode stable
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Version d'Xcode utilisée
+        run: xcodebuild -version
+
       - name: Installer Flutter (version épinglée, comme sur Codemagic)
         uses: subosito/flutter-action@v2
         with:
