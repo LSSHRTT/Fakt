@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MyFakt — Scanne tes factures, paie moins cher</title>
   <meta name="description" content="MyFakt analyse tes factures (énergie, télécom, assurance) en quelques secondes et te montre comment économiser. Scan → Analyse → Économie. 3 scans gratuits par mois sur l'App Store." />
-  <meta name="theme-color" content="#0E1116" />
+  <meta name="theme-color" content="#060B09" />
   <link rel="canonical" href="https://myfakt.fr/" />
   <!-- Données structurées (SEO) — pas de note/avis tant qu'aucun chiffre réel n'est disponible -->
   <script type="application/ld+json">
@@ -31,7 +31,7 @@
     "@type": "Organization",
     "name": "MyFakt",
     "url": "https://myfakt.fr/",
-    "logo": "https://myfakt.fr/favicon.png",
+    "logo": "https://myfakt.fr/logo.svg",
     "description": "MyFakt scanne tes factures, les compare aux prix de référence publics et t'aide à payer moins cher.",
     "email": "contact@myfakt.fr"
   }
@@ -52,6 +52,7 @@
   <meta name="twitter:image" content="https://myfakt.fr/og.png" />
   <meta name="twitter:image:alt" content="MyFakt — scanne tes factures et vois combien tu économises." />
   <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="favicon.png" />
   <link rel="manifest" href="site.webmanifest" />
@@ -63,666 +64,439 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
   <style>
     :root{
-      /* ===== Palette — source de vérité, identique sur toutes les pages ===== */
-      --bg:#0B0E13; --bg2:#0E1116; --surface:#141A22; --surface2:#1A222D;
-      --text:#EAF1F8; --muted:#93A1B0; --faint:#5C6775;
-      --accent:#34D399; --accent2:#22D3EE; --premium:#FBBF24; --rose:#FB7185;
-      --border:#212A35; --border2:#2B3543;
-      --on-accent:#04130C; --maxw:1140px;
-      --grad:linear-gradient(120deg,#34D399,#22D3EE);
-      --grad-prem:linear-gradient(120deg,#FBBF24,#F59E0B);
-      /* ===== Rayons ===== */
-      --radius-sm:12px; --radius:20px; --radius-lg:24px; --radius-xl:32px; --radius-pill:999px;
-      /* ===== Échelle d'espacement (base 4) ===== */
-      --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px;
-      --space-6:32px; --space-7:48px; --space-8:64px; --space-9:88px; --space-10:120px;
-      /* ===== Typo ===== */
-      --fs-eyebrow:.76rem; --fs-lead:1.18rem; --lh-tight:1.1; --lh-body:1.6;
-      /* ===== Mouvement ===== */
-      --ease:cubic-bezier(.2,.8,.25,1); --dur-fast:.15s; --dur:.25s; --dur-slow:.5s;
-      /* ===== Ombres ===== */
-      --shadow-sm:0 4px 16px rgba(0,0,0,.28);
-      --shadow:0 18px 44px rgba(0,0,0,.35);
-      --shadow-lg:0 40px 90px rgba(0,0,0,.55);
-      --shadow-accent:0 6px 22px rgba(52,211,153,.34);
+      --bg:#060B09; --bg2:#0A1410; --surface:#0F1C17; --line:rgba(180,255,220,.10); --line2:rgba(180,255,220,.18);
+      --text:#ECFDF5; --muted:#9DB5AA; --faint:#647A70;
+      --green:#34D399; --green2:#4ADE80; --deep:#065F46; --mint:#A7F3D0; --rose:#FB7185;
+      --grad:linear-gradient(120deg,#4ADE80,#34D399 45%,#2DD4BF);
+      --ease:cubic-bezier(.2,.8,.25,1); --maxw:1240px;
+      --beat:2600ms;
     }
     *{box-sizing:border-box;margin:0;padding:0}
-    html{scroll-behavior:smooth}
-    body{
-      font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-      background:var(--bg); color:var(--text); line-height:1.6;
-      -webkit-font-smoothing:antialiased; letter-spacing:-.011em; overflow-x:hidden;
-    }
-    a{color:inherit;text-decoration:none}
-    h1,h2,h3,.display{font-family:"Space Grotesk","Inter",sans-serif;letter-spacing:-.03em}
-    ::selection{background:rgba(52,211,153,.3);color:#fff}
-
-    /* ===== Animated mesh background ===== */
-    .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-    .orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.30}
-    .orb-1{width:560px;height:560px;background:#34d399;top:-220px;left:-140px;animation:drift1 24s ease-in-out infinite}
-    .orb-2{width:480px;height:480px;background:#22d3ee;top:30%;right:-160px;animation:drift2 30s ease-in-out infinite}
-    .orb-3{width:420px;height:420px;background:#6366f1;bottom:-180px;left:25%;opacity:.18;animation:drift1 34s ease-in-out infinite reverse}
-    @keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(70px,50px) scale(1.08)}}
-    @keyframes drift2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-60px,-40px) scale(1.06)}}
-    .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.035;mix-blend-mode:overlay;
-      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-
-    .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px;position:relative;z-index:2}
-
-    /* ===== Scroll progress ===== */
-    .progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:200;background:var(--grad);
-      box-shadow:0 0 12px rgba(52,211,153,.6);transition:width .1s linear}
-
-    /* ===== Header ===== */
-    header{position:sticky;top:0;z-index:100;transition:background .3s,border-color .3s,backdrop-filter .3s;
-      border-bottom:1px solid transparent}
-    header.scrolled{background:rgba(11,14,19,.72);backdrop-filter:blur(18px) saturate(140%);border-bottom:1px solid var(--border)}
-    .nav{display:flex;align-items:center;justify-content:space-between;height:68px}
-    .logo{display:flex;align-items:center;gap:10px;font-family:"Space Grotesk";font-weight:700;font-size:1.4rem}
-    .logo svg{width:32px;height:32px;transition:transform .4s cubic-bezier(.2,.8,.25,1)}
-    .logo:hover svg{transform:rotate(-8deg) scale(1.08)}
-    .logo-img{width:34px;height:34px;border-radius:10px;display:block;transition:transform .4s cubic-bezier(.2,.8,.25,1)}
-    .logo:hover .logo-img{transform:rotate(-6deg) scale(1.08)}
-    .logo .dot{color:var(--accent)}
-    .nav-links{display:flex;gap:30px;align-items:center}
-    .nav-links a.lnk{color:var(--muted);font-size:.92rem;font-weight:500;transition:color .15s;position:relative}
-    .nav-links a.lnk::after{content:"";position:absolute;left:0;bottom:-5px;height:2px;width:0;background:var(--accent);transition:width .25s}
-    .nav-links a.lnk:hover{color:var(--text)}.nav-links a.lnk:hover::after{width:100%}
-    .nav-cta{padding:.62rem 1.25rem;border-radius:999px;background:var(--accent);color:var(--on-accent);
-      font-weight:700;font-size:.875rem;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 16px rgba(52,211,153,.32)}
-    .nav-cta:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(52,211,153,.5)}
-    .nav-cta:active{transform:scale(.96)}
-    .burger{display:none;background:none;border:0;color:var(--text);cursor:pointer;flex-direction:column;gap:5px;padding:8px}
-    .burger span{display:block;width:22px;height:2px;background:var(--text);border-radius:2px;transition:.25s}
-    .burger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
-    .burger.open span:nth-child(2){opacity:0}
-    .burger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
-
-    /* ===== Buttons ===== */
-    .btn{display:inline-flex;align-items:center;gap:9px;padding:.95rem 1.7rem;border-radius:14px;font-weight:700;
-      font-size:1rem;border:1px solid transparent;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s;font-family:inherit}
-    .btn-primary{background:var(--accent);color:var(--on-accent);box-shadow:0 6px 22px rgba(52,211,153,.34)}
-    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 34px rgba(52,211,153,.5)}
-    .btn-primary:active{transform:scale(.97)}
-    .btn-ghost{background:rgba(255,255,255,.03);border-color:var(--border2);color:var(--text)}
-    .btn-ghost:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
-    .btn .arrow{transition:transform .2s}.btn:hover .arrow{transform:translateX(4px)}
-
-    /* ===== Badges stores (App Store / Google Play) — réutilisable ===== */
-    .store-badges{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-    .store-badge{display:inline-flex;align-items:center;gap:11px;height:56px;padding:0 20px;border-radius:14px;
-      background:#000;border:1px solid rgba(255,255,255,.22);color:#fff;
-      transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease)}
-    .store-badge:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.5);border-color:rgba(255,255,255,.45)}
-    .store-badge:active{transform:scale(.97)}
-    .store-badge:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-    .store-badge .glyph{width:26px;height:26px;flex-shrink:0;fill:currentColor}
-    .store-badge .sb-txt{display:flex;flex-direction:column;line-height:1.05;text-align:left}
-    .store-badge .sb-top{font-size:.62rem;font-weight:500;letter-spacing:.03em;opacity:.92}
-    .store-badge .sb-main{font-family:"Space Grotesk",sans-serif;font-size:1.16rem;font-weight:700;letter-spacing:-.01em}
-    .store-badge.soon{background:rgba(255,255,255,.03);border-color:var(--border2);color:var(--muted)}
-    .store-badge.soon .sb-main{color:var(--text)}.store-badge.soon .sb-top{opacity:.75}
-    span.store-badge.soon{cursor:default}
-    a.store-badge.soon:hover{transform:translateY(-2px);box-shadow:none;border-color:rgba(52,211,153,.4);color:var(--text)}
-
-    /* ===== Élévation & micro-interactions (Task 6) ===== */
-    /* Focus visible cohérent partout (a11y clavier) */
-    a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{
-      outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
-    /* Lien d'évitement clavier (a11y) */
-    .skip{position:absolute;left:12px;top:-64px;z-index:300;background:var(--accent);color:var(--on-accent);
-      padding:.7rem 1.1rem;border-radius:12px;font-weight:700;box-shadow:var(--shadow);transition:top .2s var(--ease)}
-    .skip:focus{top:12px}
-    /* Le header sticky ne masque plus les titres quand on suit une ancre */
-    section[id],[id]{scroll-margin-top:90px}
-    /* Filets décoratifs autour des eyebrows de section (structure éditoriale) */
-    .sec-head .eyebrow{display:inline-flex;align-items:center;gap:11px}
-    .sec-head .eyebrow::before,.sec-head .eyebrow::after{content:"";width:22px;height:2px;border-radius:2px}
-    .sec-head .eyebrow::before{background:linear-gradient(90deg,transparent,var(--accent))}
-    .sec-head .eyebrow::after{background:linear-gradient(90deg,var(--accent),transparent)}
-    /* Sheen premium au survol du bouton primaire (sticky CTA) */
-    .btn-primary{position:relative;overflow:hidden}
-    .btn-primary::after{content:"";position:absolute;top:0;left:-130%;width:55%;height:100%;pointer-events:none;
-      background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-18deg);transition:left .6s var(--ease)}
-    .btn-primary:hover::after{left:150%}
-    /* Halo pulsé discret sur le badge App Store (attire l'œil vers le CTA principal ; pas sur .soon) */
-    a.store-badge:not(.soon){position:relative}
-    a.store-badge:not(.soon)::before{content:"";position:absolute;inset:-1px;border-radius:15px;pointer-events:none;
-      box-shadow:0 0 0 0 rgba(52,211,153,.5);animation:badgepulse 3.2s ease-in-out infinite}
-    @keyframes badgepulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.42)}62%{box-shadow:0 0 0 13px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
-    a.store-badge:not(.soon):hover::before{animation-play-state:paused}
-
-    .badge{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;color:var(--accent);
-      border:1px solid rgba(52,211,153,.28);padding:.45rem 1rem;border-radius:999px;background:rgba(52,211,153,.07);font-weight:600}
-    .badge .pulse{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 2s infinite}
-    @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
-    /* ===== Phone mockup ===== */
-    .phone-stage{position:relative;display:flex;justify-content:center;perspective:1400px}
-    /* halo lumineux ambiant derrière le téléphone (profondeur premium) */
-    .phone-stage::before{content:"";position:absolute;top:50%;left:50%;width:420px;height:580px;
-      transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;filter:blur(60px);
-      background:radial-gradient(circle,rgba(52,211,153,.24),rgba(34,211,238,.10) 46%,transparent 72%)}
-    /* Châssis fin façon titane : arête métal claire -> noir, liseré noir interne */
-    .phone{position:relative;z-index:1;width:296px;height:606px;border-radius:54px;
-      background:linear-gradient(150deg,#5a6576 0%,#2a3340 24%,#0d1219 68%,#04070b 100%);
-      padding:5px;
-      box-shadow:0 56px 120px rgba(0,0,0,.68),
-        0 0 0 1px rgba(255,255,255,.10) inset, 0 2px 1px rgba(255,255,255,.22) inset,
-        0 -3px 5px rgba(0,0,0,.55) inset;
-      transform:rotateY(-10deg) rotateX(4deg);transition:transform .4s cubic-bezier(.2,.8,.25,1);animation:floaty 6s ease-in-out infinite}
-    @keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -14px}}
-    /* boutons latéraux : volume (gauche) + power (droite), bien posés sur l'arête */
-    .phone::before{content:"";position:absolute;left:-2px;top:154px;width:3px;height:34px;border-radius:2px 0 0 2px;
-      background:linear-gradient(90deg,#0c1119,#2a3340);box-shadow:0 50px 0 #0c1119}
-    .phone::after{content:"";position:absolute;right:-2px;top:176px;width:3px;height:66px;border-radius:0 2px 2px 0;
-      background:linear-gradient(270deg,#0c1119,#2a3340)}
-    /* liseré noir (bezel) + dalle */
-    .screen{position:relative;width:100%;height:100%;border-radius:46px;overflow:hidden;display:flex;flex-direction:column;
-      background:radial-gradient(130% 60% at 50% -8%,#123128,#0B0E13 52%);box-shadow:0 0 0 3px #04070b}
-    /* reflet de verre (donne l'impression d'une vraie dalle) */
-    .screen::after{content:"";position:absolute;inset:0;z-index:40;pointer-events:none;border-radius:46px;
-      background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,0) 28%,rgba(255,255,255,0) 70%,rgba(255,255,255,.05))}
-    /* balayage lumineux périodique */
-    .screen::before{content:"";position:absolute;top:-60%;left:-55%;width:45%;height:220%;z-index:41;pointer-events:none;
-      transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent);
-      animation:sheen 8s ease-in-out infinite}
-    @keyframes sheen{0%,15%{left:-55%}55%,100%{left:165%}}
-    /* dynamic island */
-    .island{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:98px;height:28px;background:#000;border-radius:16px;z-index:30}
-    .island::after{content:"";position:absolute;right:11px;top:9px;width:10px;height:10px;border-radius:50%;
-      background:radial-gradient(circle at 35% 30%,#274a5a,#06121a)}
-    /* barre d'état */
-    .statusbar{display:flex;justify-content:space-between;align-items:center;padding:15px 24px 2px;font-size:.74rem;font-weight:700;color:#fff;z-index:10}
-    .statusbar .ic{display:flex;gap:6px;align-items:center}
-    .statusbar svg{width:16px;height:11px;fill:#fff}
-    .bat{width:22px;height:11px;border:1.4px solid rgba(255,255,255,.85);border-radius:3px;position:relative}
-    .bat::after{content:"";position:absolute;inset:1.6px;width:68%;background:var(--accent);border-radius:1px}
-    .bat::before{content:"";position:absolute;right:-3.2px;top:3.4px;width:2px;height:4px;background:rgba(255,255,255,.85);border-radius:0 1px 1px 0}
-    /* en-tête d'app */
-    .appbar{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 6px}
-    .appbar .brand{display:flex;align-items:center;gap:7px;font-family:"Space Grotesk";font-weight:700;font-size:.98rem}
-    .appbar .brand svg{width:22px;height:22px}
-    .appbar .brand .dot{color:var(--accent)}
-    .appbar .av{width:30px;height:30px;border-radius:50%;background:rgba(52,211,153,.12);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:.85rem}
-    /* pile d'écrans */
-    .scr-stack{position:relative;flex:1;overflow:hidden}
-    .scr{position:absolute;inset:0;padding:6px 18px 16px;display:flex;flex-direction:column;background:#0B0E13;
-      transform:translateY(100%);transition:transform .55s cubic-bezier(.65,0,.25,1);z-index:1}
-    .scr.active{transform:translateY(0);z-index:2}
-    .scr.prev{transform:translateY(-100%);z-index:1}
-    /* barre d'onglets */
-    .tabbar{display:flex;align-items:center;justify-content:space-around;padding:8px 14px 4px;
-      border-top:1px solid rgba(255,255,255,.06);background:rgba(11,14,19,.55);backdrop-filter:blur(8px)}
-    .tab{color:var(--faint);display:grid;place-items:center}
-    .tab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-    .tab.on{color:var(--accent)}
-    .fab{width:50px;height:50px;border-radius:50%;background:var(--grad);display:grid;place-items:center;margin-top:-24px;
-      box-shadow:0 8px 22px rgba(52,211,153,.5),0 0 0 5px rgba(11,14,19,.9)}
-    .fab svg{width:23px;height:23px;stroke:#04130c;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-    .homebar{height:5px;width:118px;background:rgba(255,255,255,.3);border-radius:3px;margin:3px auto 9px}
-    .scr-title{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
-    /* screen 1 : scan — facture réaliste */
-    .bill{flex:1;border-radius:16px;background:linear-gradient(180deg,#f8fafc,#e9eef4);position:relative;overflow:hidden;
-      box-shadow:0 10px 30px rgba(0,0,0,.4)}
-    .bill-doc{position:absolute;inset:14px 14px 12px;display:flex;flex-direction:column;color:#33424f;font-size:.58rem;line-height:1.35}
-    .bd-top{display:flex;align-items:center;gap:8px;margin-bottom:9px}
-    .bd-logo{width:30px;height:30px;border-radius:7px;background:#16324a;color:#fff;display:grid;place-items:center;
-      font-family:"Space Grotesk";font-weight:700;font-size:.5rem;letter-spacing:.02em;flex-shrink:0}
-    .bd-t{font-weight:800;font-size:.68rem;color:#101c28}
-    .bd-s{color:#7b8a98;font-size:.53rem}
-    .bd-row{display:flex;justify-content:space-between;gap:8px;padding:4.5px 0;border-bottom:1px dashed #cfdae4}
-    .bd-row b{font-weight:700;color:#22303d;white-space:nowrap}
-    .bd-total{display:flex;justify-content:space-between;align-items:center;margin-top:10px;background:#eefaf4;
-      border:1.5px solid #34d399;border-radius:8px;padding:6px 9px;font-weight:700;color:#14532d;
-      animation:detect 2.4s ease-in-out infinite}
-    .bd-total b{font-family:"Space Grotesk";font-size:.82rem;color:#0f172a}
-    @keyframes detect{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}50%{box-shadow:0 0 0 5px rgba(52,211,153,0)}}
-    .bd-foot{margin-top:7px;color:#8b99a6;font-size:.52rem}
-    .scanline{position:absolute;left:0;right:0;height:42px;background:linear-gradient(180deg,transparent,rgba(52,211,153,.55),transparent);
-      box-shadow:0 0 22px rgba(52,211,153,.7);animation:scan 2.4s ease-in-out infinite}
-    .corner{position:absolute;width:22px;height:22px;border:3px solid var(--accent)}
-    .corner.tl{top:8px;left:8px;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
-    .corner.tr{top:8px;right:8px;border-left:0;border-bottom:0;border-radius:0 6px 0 0}
-    .corner.bl{bottom:8px;left:8px;border-right:0;border-top:0;border-radius:0 0 0 6px}
-    .corner.br{bottom:8px;right:8px;border-left:0;border-top:0;border-radius:0 0 6px 0}
-    @keyframes scan{0%{top:6%}50%{top:82%}100%{top:6%}}
-    /* screen 2 : analyse */
-    .ana{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
-    .ana-row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.04);border:1px solid var(--border);
-      border-radius:12px;padding:12px 14px;opacity:0}
-    .scr.active .ana-row{animation:fadeUp .5s forwards}
-    .scr.active .ana-row:nth-child(2){animation-delay:.3s}
-    .scr.active .ana-row:nth-child(3){animation-delay:.6s}
-    .scr.active .ana-row:nth-child(4){animation-delay:.9s}
-    @keyframes fadeUp{to{opacity:1;transform:translateY(0)}from{opacity:0;transform:translateY(10px)}}
-    .ana-ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(52,211,153,.14);font-size:1rem}
-    .ana-k{font-size:.62rem;color:var(--faint);text-transform:uppercase;letter-spacing:.08em}
-    .ana-v{font-size:.86rem;font-weight:700;color:var(--text)}
-    /* screen 3 : result */
-    .gauge-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-    .gauge{position:relative;width:148px;height:148px}
-    .gauge svg{transform:rotate(-90deg)}
-    .gauge .ring-bg{stroke:#1d2733;stroke-width:13;fill:none}
-    .gauge .ring{stroke:url(#gg);stroke-width:13;fill:none;stroke-linecap:round;
-      stroke-dasharray:471;stroke-dashoffset:471;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.25,1)}
-    .scr.active .gauge .ring{stroke-dashoffset:160}
-    .gauge-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-    .gauge-pct{font-family:"Space Grotesk";font-size:2.1rem;font-weight:700;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
-    .gauge-l{font-size:.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
-    .save-pill{margin-top:12px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);border-radius:14px;
-      padding:13px 18px;width:100%}
-    .save-pill .s1{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-    .save-pill .s2{font-family:"Space Grotesk";font-size:1.5rem;font-weight:700;color:var(--accent)}
-    .scr-dots{display:flex;gap:6px;justify-content:center;margin:8px 0 3px}
-    .scr-dots i{width:6px;height:6px;border-radius:50%;background:var(--border2);transition:.3s}
-    .scr-dots i.on{background:var(--accent);width:18px;border-radius:3px}
-    /* scan : viseur */
-    .vf{position:relative;flex:1;display:flex;flex-direction:column}
-    .vf-hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:.73rem;color:#eafff6;
-      background:rgba(0,0,0,.3);padding:6px 0;font-weight:600;backdrop-filter:blur(3px);border-radius:8px}
-    /* analyse : progression */
-    .ana-prog{height:5px;border-radius:99px;background:#1d2733;overflow:hidden;margin-bottom:8px}
-    .ana-bar{height:100%;width:0;background:var(--grad);border-radius:99px}
-    .scr.active .ana-bar{animation:fill 3.6s ease-in-out infinite}
-    @keyframes fill{0%{width:6%}80%,100%{width:100%}}
-    .ana-label{font-size:.74rem;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:7px;font-weight:600}
-    .ana-label .sp{width:12px;height:12px;border:2px solid var(--accent);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
-    @keyframes spin{to{transform:rotate(360deg)}}
-    /* résultat */
-    .res-cat{align-self:flex-start;font-size:.72rem;font-weight:700;color:var(--accent);background:rgba(52,211,153,.12);
-      border:1px solid rgba(52,211,153,.25);border-radius:999px;padding:5px 12px;margin-bottom:4px}
-    .res-cta{margin-top:10px;width:100%;padding:11px;border-radius:13px;border:0;background:var(--grad);color:#04130c;
-      font-family:inherit;font-weight:800;font-size:.85rem;cursor:pointer}
-    /* floating chips */
-    .chip{position:absolute;background:rgba(20,26,34,.92);border:1px solid var(--border2);border-radius:13px;
-      padding:10px 14px;display:flex;align-items:center;gap:9px;font-size:.8rem;font-weight:600;
-      box-shadow:0 14px 34px rgba(0,0,0,.4);backdrop-filter:blur(8px);z-index:6;animation:floaty 5s ease-in-out infinite}
-    .chip .d{width:9px;height:9px;border-radius:50%}
-    .chip-1{top:60px;left:-26px;animation-delay:.4s}
-    .chip-2{bottom:130px;right:-34px;animation-delay:1.2s}
-    .chip-3{bottom:108px;left:-18px;animation-delay:2s}
-
-    /* ===== Accueil page fixe : un écran, une scène par type de facture, en boucle =====
-       Sans .motion (mouvement réduit) : même écran, immobile, écran « résultat » affiché. */
-    @property --cat{syntax:'<color>';inherits:true;initial-value:#34D399}
     html,body{height:100%}
-    header{position:fixed;left:0;right:0}
-    .stage{position:relative;z-index:2;isolation:isolate;overflow:hidden;height:100vh;height:100svh;min-height:600px;
-      display:grid;justify-items:center;row-gap:6px;
-      grid-template:"copy" auto "phone" minmax(0,1fr) "name" auto "meta" auto "foot" auto / minmax(0,1fr);
-      padding:80px max(20px,calc((100% - var(--maxw))/2 + 24px)) 10px;
-      transition:--cat 1.1s var(--ease)}
-    .stage-bg{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none;
-      background:radial-gradient(50% 42% at 50% 46%,color-mix(in oklab,var(--cat) 34%,transparent),transparent 75%),
-        radial-gradient(90% 60% at 50% 115%,color-mix(in oklab,var(--cat) 26%,transparent),transparent 70%),var(--bg)}
-    .stage-blob{position:absolute;left:50%;top:46%;width:min(130vmax,1500px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;opacity:.28;filter:blur(80px);
-      background:conic-gradient(from 0deg,transparent,var(--cat) 20%,transparent 42%,#6366f1 70%,transparent)}
-    .motion .stage-blob{animation:spin 30s linear infinite}
-    /* Mot géant en contour qui défile sans fin (8 répétitions : -50 % tombe sur un raccord). */
-    .marq{position:absolute;left:0;top:46%;z-index:-1;margin:0;translate:0 -50%;white-space:nowrap;pointer-events:none;user-select:none;
-      font:700 clamp(130px,24vw,400px)/1 "Space Grotesk",sans-serif;letter-spacing:-.05em;color:transparent;
-      -webkit-text-stroke:1px color-mix(in oklab,var(--cat) 45%,transparent)}
-    .marq span{display:inline-block}
-    .motion .marq span{animation:marq 40s linear infinite,fade 1.2s var(--ease) both}
-    @keyframes marq{to{transform:translateX(-50%)}}
-    @keyframes fade{from{opacity:0}}
+    body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);
+      -webkit-font-smoothing:antialiased;letter-spacing:-.011em;overflow-x:hidden}
+    a{color:inherit;text-decoration:none}
+    h1,h2,h3,.disp{font-family:"Space Grotesk","Inter",sans-serif;letter-spacing:-.035em}
+    ::selection{background:rgba(52,211,153,.3)}
+    a:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:10px}
+    .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .skip{position:absolute;left:12px;top:-64px;z-index:300;background:var(--green);color:#03150D;padding:.7rem 1.1rem;border-radius:12px;font-weight:700}
+    .skip:focus{top:12px}
 
-    .copy{grid-area:copy;position:relative;z-index:3;max-width:34rem;text-align:center}
-    .copy h1{font-size:clamp(1.8rem,6.6vw,3.6rem);line-height:1.04;font-weight:700;margin-top:10px}
-    .copy h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-    .copy .lead{display:none;margin-top:16px;color:var(--muted);font-size:1.08rem;line-height:1.55}
-    .copy .store-badges{justify-content:center;margin-top:16px}
-    .copy .store-badge{height:50px;padding:0 16px}
+    /* ===== Scène : un seul écran ===== */
+    .stage{position:relative;isolation:isolate;overflow:hidden;height:100vh;height:100svh;min-height:620px;
+      display:grid;grid-template:"top" auto "copy" auto "phone" minmax(0,1fr) "cap" auto "cta" auto "foot" auto / minmax(0,1fr);
+      justify-items:center;row-gap:10px;padding:14px 20px 10px}
+    /* Fond : grille qui défile, halo vert qui respire, grand « € » en contour qui tourne */
+    .bg{position:absolute;inset:0;z-index:-3;background:radial-gradient(120% 80% at 50% 0%,#0B1F17 0%,var(--bg) 60%)}
+    .grid{position:absolute;inset:-60px;z-index:-2;opacity:.55;
+      background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+      background-size:60px 60px;mask-image:radial-gradient(70% 60% at 50% 50%,#000 30%,transparent 80%)}
+    .motion .grid{animation:gridmove 12s linear infinite}
+    @keyframes gridmove{to{transform:translate(60px,60px)}}
+    .halo{position:absolute;left:50%;top:52%;width:min(110vmin,980px);aspect-ratio:1;translate:-50% -50%;z-index:-2;border-radius:50%;
+      background:radial-gradient(closest-side,rgba(52,211,153,.30),rgba(45,212,191,.10) 55%,transparent);filter:blur(10px)}
+    .motion .halo{animation:breathe 7s ease-in-out infinite}
+    @keyframes breathe{50%{transform:scale(1.12);opacity:.75}}
+    .euro{position:absolute;left:50%;top:50%;z-index:-1;translate:-50% -52%;pointer-events:none;user-select:none;
+      font:700 min(120vmin,1100px)/1 "Space Grotesk",sans-serif;color:transparent;-webkit-text-stroke:1.5px rgba(52,211,153,.10)}
+    .motion .euro{animation:sway 18s ease-in-out infinite}
+    @keyframes sway{50%{rotate:-8deg;scale:1.04}}
 
-    /* Téléphone : taille calculée par le script (--pz) pour tenir dans la hauteur disponible. */
-    .phone-slot{grid-area:phone;position:relative;width:100%;height:100%;min-height:0;align-self:stretch;display:flex;align-items:center;justify-content:center}
-    .phone-slot .phone-stage{zoom:var(--pz,1)}
-    .phone-stage::before{background:radial-gradient(circle,color-mix(in oklab,var(--cat) 30%,transparent),transparent 72%)}
-    .phone{transform:rotateY(-8deg) rotateX(3deg)}
-    .chip-3 b{font-weight:700;color:var(--accent)}
+    /* ===== Haut ===== */
+    .top{grid-area:top;width:100%;max-width:var(--maxw);display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:10px;font:700 1.35rem/1 "Space Grotesk",sans-serif;letter-spacing:-.04em}
+    .brand img{width:36px;height:36px;border-radius:10px;display:block}
+    .brand i{font-style:normal;color:var(--green)}
+    .top-cta{display:none;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;font-size:.9rem;
+      color:#03150D;background:var(--grad);box-shadow:0 6px 24px rgba(52,211,153,.35);transition:transform .2s var(--ease),box-shadow .2s}
+    .top-cta:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(52,211,153,.5)}
 
-    .steps3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-    .steps3 ol{list-style:none;display:grid;gap:18px}
-    .steps3 li{padding-left:16px;border-left:2px solid var(--border2);opacity:.45;transition:opacity .5s,border-color .5s}
-    .steps3 li.on{opacity:1;border-color:var(--cat)}
-    .steps3 h3{font-size:1.3rem;font-weight:700}
-    .steps3 p{color:var(--muted);font-size:.95rem;line-height:1.45;max-height:0;overflow:hidden;opacity:0;transition:max-height .5s,opacity .5s,margin .5s}
-    .steps3 li.on p{max-height:6em;opacity:1;margin-top:4px}
+    /* ===== Texte ===== */
+    .copy{grid-area:copy;max-width:36rem;text-align:center}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:clamp(.66rem,2.9vw,.78rem);font-weight:700;letter-spacing:clamp(.06em,.5vw,.14em);white-space:nowrap;text-transform:uppercase;color:var(--mint)}
+    .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(52,211,153,.6)}
+    .motion .eyebrow::before{animation:ping 2s infinite}
+    @keyframes ping{70%{box-shadow:0 0 0 10px rgba(52,211,153,0)}}
+    .copy h1{margin-top:10px;font-size:clamp(2.1rem,8.4vw,4.9rem);line-height:.98;font-weight:700}
+    .copy h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .copy h1 .ln{display:block;overflow:clip;padding-bottom:.06em}
+    .copy h1 .ln>span{display:inline-block}
+    .motion .copy h1 .ln>span{animation:lineup 1s var(--ease) backwards}
+    .motion .copy h1 .ln:nth-child(2)>span{animation-delay:.12s}
+    @keyframes lineup{from{transform:translateY(110%)}}
+    .lead{display:none;margin-top:18px;color:var(--muted);font-size:1.12rem;line-height:1.55;max-width:31rem}
+    .proof{display:none;gap:18px;flex-wrap:wrap;margin-top:22px;color:var(--faint);font-size:.86rem}
+    .proof span{display:inline-flex;align-items:center;gap:7px}
+    .proof svg{width:16px;height:16px;color:var(--green)}
 
-    .name{grid-area:name;z-index:4;display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,40px);width:100%;
-      --nm:clamp(52px,min(13vw,16svh),190px);margin-top:calc(var(--nm) * -.34)}
-    .name p{margin:0;overflow:clip;padding:.04em .08em .14em;font:700 var(--nm)/.9 "Space Grotesk",sans-serif;letter-spacing:-.05em;white-space:nowrap;
-      color:#fff;text-shadow:0 18px 50px rgba(0,0,0,.5)}
-    .chars>span{display:inline-block}
-    .motion .chars>span{animation:charup .8s var(--ease) both;animation-delay:calc(var(--i) * 38ms)}
-    @keyframes charup{from{transform:translateY(105%) rotate(6deg)}}
-    .arrow-btn{flex:none;width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:50%;cursor:pointer;
-      background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--border2);color:var(--text);font-size:1.4rem;transition:background .2s,transform .2s}
-    .arrow-btn:hover{background:rgba(255,255,255,.12);transform:scale(1.06)}
-    .meta{grid-area:meta;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px 12px;min-height:30px;font-size:.95rem;color:var(--muted);text-align:center}
-    .meta b{font-family:"Space Grotesk";font-size:1.15rem;color:var(--cat)}
-    .meta small{font-size:.78rem;color:var(--faint)}
-    .motion .meta{animation:fadeUp .7s var(--ease) .25s both}
+    /* ===== Appels à l'action (sous le téléphone sur mobile, sous le texte au bureau) ===== */
+    .cta{grid-area:cta;display:flex;flex-direction:column;align-items:center;gap:6px}
+    .store{display:inline-flex;align-items:center;gap:12px;height:58px;padding:0 22px;border-radius:16px;background:#000;color:#fff;
+      border:1px solid rgba(255,255,255,.22);transition:transform .2s var(--ease),box-shadow .2s,border-color .2s;position:relative}
+    .store:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.45);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+    .store svg{width:26px;height:26px;fill:currentColor}
+    .store span{display:flex;flex-direction:column;line-height:1.05;text-align:left}
+    .store small{font-size:.66rem;opacity:.85}
+    .store b{font:700 1.2rem "Space Grotesk",sans-serif;letter-spacing:-.01em}
+    .motion .store::after{content:"";position:absolute;inset:-1px;border-radius:17px;animation:ring 3.2s ease-in-out infinite;pointer-events:none}
+    @keyframes ring{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}60%,100%{box-shadow:0 0 0 14px rgba(52,211,153,0)}}
+    .android{font-size:.85rem;color:var(--muted);min-height:32px;display:inline-flex;align-items:center}
+    .android:hover{color:var(--text);text-decoration:underline}
 
-    .foot{grid-area:foot;width:100%;display:flex;flex-direction:column;align-items:center;gap:0}
-    .dots{display:flex;align-items:center}
-    .dots button{width:40px;height:44px;display:grid;place-items:center;border:0;background:none;cursor:pointer}
-    .dots i{position:relative;display:block;width:28px;height:3px;overflow:hidden;border-radius:2px;background:var(--border2)}
-    .dots i::after{content:"";position:absolute;inset:0;background:var(--text);transform:scaleX(0);transform-origin:left}
-    .dots [aria-current] i::after{transform:none}
-    .dots i.run::after{animation:fill2 var(--scene-ms) linear both}
-    @keyframes fill2{from{transform:scaleX(0)}}
-    .dots .pause{width:44px;margin-left:6px;border-radius:50%;color:var(--text);font-size:.8rem;box-shadow:inset 0 0 0 1px var(--border2)}
-    .legal{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;font-size:.8rem;color:var(--faint)}
-    .legal a{display:inline-flex;align-items:center;min-height:28px;color:var(--muted)}
-    .legal a:hover{color:var(--text);text-decoration:underline}
+    /* ===== Téléphone (dessiné en CSS, tout en em : une seule variable --ph fixe sa taille) ===== */
+    .phone-slot{grid-area:phone;position:relative;width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+    .phone{position:relative;height:600px;aspect-ratio:.485;font-size:calc(var(--ph-px,600px)/56);
+      border-radius:3.4em;padding:.42em;background:linear-gradient(160deg,#1E3A2F,#0B1611 40%,#050A08);
+      box-shadow:0 0 0 1px rgba(167,243,208,.18) inset,0 3em 6em -1em rgba(0,0,0,.8),0 0 5em rgba(52,211,153,.18)}
+    .motion .phone{animation:float 6s ease-in-out infinite}
+    @keyframes float{50%{transform:translateY(-1.2%) rotate(.6deg)}}
+    .phone::before{content:"";position:absolute;right:-.22em;top:22%;width:.22em;height:12%;border-radius:0 .2em .2em 0;background:#16281F}
+    .screen{position:relative;height:100%;border-radius:3em;overflow:hidden;background:#07110D;box-shadow:0 0 0 .2em #020604}
+    .island{position:absolute;top:1em;left:50%;translate:-50% 0;width:7.4em;height:2.1em;border-radius:1.2em;background:#000;z-index:20}
+    .sbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:1.25em 2em 0;font-size:.95em;font-weight:700;z-index:19}
+    .apphd{position:absolute;top:4.2em;left:1.6em;right:1.6em;display:flex;align-items:center;justify-content:space-between;z-index:5}
+    .apphd b{display:flex;align-items:center;gap:.5em;font:700 1.25em "Space Grotesk",sans-serif;letter-spacing:-.04em}
+    .apphd img{width:1.6em;height:1.6em;border-radius:.45em}
+    .step-pill{font-size:.85em;font-weight:700;color:var(--mint);background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.25);padding:.35em .8em;border-radius:99em}
+    .views{position:absolute;inset:7.2em 1.4em 5.2em}
+    .v{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;transform:translateY(4%) scale(.98);transition:opacity .5s var(--ease),transform .6s var(--ease)}
+    .v.on{opacity:1;transform:none}
+    .v h4{font:700 1.65em/1.1 "Space Grotesk",sans-serif;letter-spacing:-.03em;margin-bottom:.7em}
+    .tabs{position:absolute;left:0;right:0;bottom:0;height:4.6em;display:flex;align-items:center;justify-content:space-around;padding:0 1.6em .8em;
+      background:linear-gradient(transparent,rgba(7,17,13,.95) 30%)}
+    .tabs i{width:1.6em;height:.28em;border-radius:1em;background:#20352B}
+    .tabs .fab{width:3.6em;height:3.6em;border-radius:50%;background:var(--grad);display:grid;place-items:center;box-shadow:0 .6em 1.6em rgba(52,211,153,.45);margin-top:-1.6em}
+    .tabs .fab svg{width:1.6em;height:1.6em;stroke:#03150D;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
-    .motion .copy>*{animation:fadeUp .9s var(--ease) backwards}
-    .motion .copy>*:nth-child(2){animation-delay:.12s}.motion .copy>*:nth-child(3){animation-delay:.24s}.motion .copy>*:nth-child(4){animation-delay:.36s}
+    /* Vue 1 : photo de la facture */
+    .vf{position:relative;flex:1;border-radius:1.4em;overflow:hidden;background:radial-gradient(90% 70% at 50% 40%,#16271F,#06100C)}
+    .bill{position:absolute;left:12%;right:12%;top:8%;bottom:12%;background:#F7FAF8;border-radius:.6em;color:#1E2B25;padding:1.2em 1.1em;
+      font-size:.82em;box-shadow:0 1.5em 3em rgba(0,0,0,.5);transform:rotate(-4deg)}
+    .v.on .bill{animation:settle 1.2s var(--ease) both}
+    @keyframes settle{from{transform:rotate(-12deg) translateY(12%) scale(1.06)}}
+    .bill .bh{display:flex;align-items:center;gap:.6em;margin-bottom:1em}
+    .bill .lg{width:2.4em;height:2.4em;border-radius:.5em;background:#123A5C;color:#fff;display:grid;place-items:center;font-weight:800;font-size:.75em}
+    .bill .t{font-weight:800;font-size:1.05em}.bill .s{font-size:.75em;color:#6B7F75}
+    .bill .r{display:flex;justify-content:space-between;padding:.5em 0;border-bottom:1px dashed #CFE0D7}
+    .bill .tot{display:flex;justify-content:space-between;align-items:center;margin-top:.9em;padding:.6em .7em;border-radius:.5em;background:#E8FBF2;border:2px solid var(--green);font-weight:800}
+    .bill .tot b{font:700 1.3em "Space Grotesk",sans-serif}
+    .corner{position:absolute;width:2em;height:2em;border:.3em solid var(--green)}
+    .corner.a{top:5%;left:7%;border-right:0;border-bottom:0;border-radius:.6em 0 0 0}.corner.b{top:5%;right:7%;border-left:0;border-bottom:0;border-radius:0 .6em 0 0}
+    .corner.c{bottom:9%;left:7%;border-right:0;border-top:0;border-radius:0 0 0 .6em}.corner.d{bottom:9%;right:7%;border-left:0;border-top:0;border-radius:0 0 .6em 0}
+    .laser{position:absolute;left:6%;right:6%;height:3.5em;top:6%;background:linear-gradient(transparent,rgba(52,211,153,.55),transparent);filter:drop-shadow(0 0 .8em rgba(52,211,153,.8))}
+    .v.on .laser{animation:sweep 1.6s ease-in-out .3s both}
+    @keyframes sweep{to{top:78%}}
+    .flash{position:absolute;inset:0;background:#fff;opacity:0}
+    .v.on .flash{animation:flash .5s ease-out 1.9s both}
+    @keyframes flash{0%{opacity:0}20%{opacity:.7}100%{opacity:0}}
+    .hint{margin-top:.8em;text-align:center;font-size:.9em;color:var(--muted)}
 
-    @media(max-width:680px){
-      .chip{display:none}
-      .phone{transform:none;animation:none}
-      .copy .badge{display:none}
-    }
-    @media(max-width:1023px){
-      .copy .store-badge.soon{display:none}
-      .name{margin-top:calc(var(--nm) * -.12)}
+    /* Vue 2 : lecture */
+    .rows{display:flex;flex-direction:column;gap:.7em}
+    .row{display:flex;align-items:center;gap:.8em;padding:.85em 1em;border-radius:1em;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+    .row .ic{width:2.4em;height:2.4em;border-radius:.7em;background:rgba(52,211,153,.14);display:grid;place-items:center}
+    .row .ic svg{width:1.3em;height:1.3em;stroke:var(--green);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .row small{display:block;font-size:.72em;color:var(--faint);text-transform:uppercase;letter-spacing:.08em}
+    .row b{font-size:1.02em}
+    .row .ok{margin-left:auto;width:1.5em;height:1.5em;border-radius:50%;background:var(--green);display:grid;place-items:center;transform:scale(0)}
+    .row .ok svg{width:.9em;height:.9em;stroke:#03150D;fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+    .v.on .row{animation:rowin .5s var(--ease) both}
+    .v.on .row .ok{animation:pop .4s var(--ease) both}
+    .v.on .row:nth-child(1),.v.on .row:nth-child(1) .ok{animation-delay:.1s}
+    .v.on .row:nth-child(2),.v.on .row:nth-child(2) .ok{animation-delay:.45s}
+    .v.on .row:nth-child(3),.v.on .row:nth-child(3) .ok{animation-delay:.8s}
+    .v.on .row:nth-child(4),.v.on .row:nth-child(4) .ok{animation-delay:1.15s}
+    .v.on .row .ok{animation-delay:calc(var(--d,0s) + .35s)}
+    @keyframes rowin{from{opacity:0;transform:translateX(-8%)}}
+    @keyframes pop{to{transform:scale(1)}}
+
+    /* Vue 3 : comparaison */
+    .bars{display:flex;flex-direction:column;gap:1.3em;margin-top:.4em}
+    .bar small{display:flex;justify-content:space-between;font-size:.9em;color:var(--muted);margin-bottom:.45em}
+    .bar small b{color:var(--text);font:700 1.25em "Space Grotesk",sans-serif}
+    .track{height:2.6em;border-radius:.9em;background:#12241C;overflow:hidden}
+    .fill{height:100%;border-radius:.9em;width:0}
+    .bar.you .fill{background:linear-gradient(90deg,#F43F5E,#FB7185);--w:100%}
+    .bar.ref .fill{background:var(--grad);--w:81%}
+    .v.on .fill{animation:grow 1.1s var(--ease) both}
+    .v.on .bar.ref .fill{animation-delay:.35s}
+    @keyframes grow{to{width:var(--w)}}
+    .gap{margin-top:1.5em;display:flex;align-items:center;gap:.8em;padding:1em;border-radius:1em;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.25)}
+    .gap b{font:700 2em "Space Grotesk",sans-serif;color:var(--green)}
+    .gap span{font-size:.9em;color:var(--muted);line-height:1.35}
+    .v.on .gap{animation:rowin .6s var(--ease) 1s both}
+    .src{margin-top:auto;font-size:.78em;color:var(--faint)}
+
+    /* Vue 4 : économie */
+    .save{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    .save small{font-size:.9em;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+    .save .big{font:700 5.6em/1 "Space Grotesk",sans-serif;letter-spacing:-.05em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin:.1em 0}
+    .save .per{font-size:1.1em;color:var(--text);font-weight:600}
+    .burst{position:absolute;left:50%;top:38%;width:16em;height:16em;translate:-50% -50%;border-radius:50%;border:.15em solid rgba(52,211,153,.5);opacity:0;pointer-events:none}
+    .v.on .burst{animation:burst 1.4s var(--ease) .2s both}
+    .v.on .burst.b2{animation-delay:.5s}
+    @keyframes burst{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
+    .act{margin-top:1.6em;width:100%;padding:1em;border-radius:1em;background:var(--grad);color:#03150D;font-weight:800;font-size:1em;text-align:center}
+    .v.on .act{animation:rowin .5s var(--ease) .9s both}
+    .ill{margin-top:.8em;font-size:.75em;color:var(--faint)}
+
+    /* Cartes qui flottent autour du téléphone (bureau) */
+    .float{position:absolute;z-index:3;display:none;align-items:center;gap:.6em;padding:.75em 1em;border-radius:1em;font-size:.88rem;font-weight:600;white-space:nowrap;
+      background:rgba(15,28,23,.85);border:1px solid var(--line2);backdrop-filter:blur(10px);box-shadow:0 1.2em 2.4em rgba(0,0,0,.45);
+      opacity:0;transform:translateY(12px) scale(.96);transition:opacity .5s var(--ease),transform .6s var(--ease)}
+    .float.on{opacity:1;transform:none}
+    .float i{width:.6em;height:.6em;border-radius:50%;background:var(--green)}
+    .float b{font-family:"Space Grotesk";color:var(--green)}
+
+    /* Rail des étapes */
+    .rail{grid-area:cap;width:100%;max-width:26rem}
+    .rail ol{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .rail li{position:relative;padding-top:12px;font-size:.78rem;color:var(--faint);font-weight:600;transition:color .4s}
+    .rail li::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:2px;background:var(--line2)}
+    .rail li::after{content:"";position:absolute;left:0;top:0;height:3px;width:100%;border-radius:2px;background:var(--green);transform:scaleX(0);transform-origin:left}
+    .rail li.done::after{transform:none}
+    .rail li.on{color:var(--text)}
+    .rail li.on::after{transform:none}
+    .motion .rail li.on.run::after{animation:railfill var(--beat) linear both}
+    @keyframes railfill{from{transform:scaleX(0)}}
+    .rail li span{display:block;font-family:"Space Grotesk";font-size:.72rem;color:var(--green)}
+    .rail p{display:none}
+
+    /* Pied : bandeau défilant, pause, liens */
+    .foot{grid-area:foot;width:100%;max-width:var(--maxw);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 16px;font-size:.8rem;color:var(--faint)}
+    .foot a{display:inline-flex;align-items:center;min-height:28px;color:var(--muted)}
+    .foot a:hover{color:var(--text);text-decoration:underline}
+    .pause{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line2);color:var(--text);cursor:pointer;font-size:.75rem}
+    .ticker{position:absolute;left:0;right:0;bottom:46px;z-index:-1;overflow:hidden;white-space:nowrap;pointer-events:none;opacity:.07;
+      font:700 clamp(60px,9vw,130px)/1 "Space Grotesk",sans-serif;letter-spacing:-.04em;display:none}
+    .ticker span{display:inline-block}
+    .motion .ticker span{animation:tick 30s linear infinite}
+    @keyframes tick{to{transform:translateX(-50%)}}
+
+    /* Entrées */
+    .motion .eyebrow,.motion .lead,.motion .proof,.motion .cta,.motion .rail{animation:fadeup .9s var(--ease) .35s backwards}
+    .motion .phone-slot{animation:phonein 1.2s var(--ease) .15s backwards}
+    @keyframes fadeup{from{opacity:0;transform:translateY(16px)}}
+    @keyframes phonein{from{opacity:0;transform:translateY(6%) scale(.96)}}
+
+    @media(max-height:700px) and (max-width:1023px){
+      .eyebrow{display:none}
+      .copy h1{font-size:2rem}
+      .store{height:52px}
+      .android{display:none}
     }
     @media(min-width:1024px){
-      .stage{grid-template:"copy phone steps" minmax(0,1fr) "name name name" auto "meta meta meta" auto "foot foot foot" auto / minmax(0,1fr) auto minmax(0,1fr);
-        column-gap:3vw;align-items:center;padding-top:84px}
+      .stage{grid-template:"top top top" auto "copy phone cap" minmax(0,1fr) "foot foot foot" auto / minmax(0,1fr) auto minmax(0,1fr);
+        column-gap:4vw;row-gap:14px;padding:22px max(32px,calc((100% - var(--maxw))/2)) 14px;align-items:center}
       .copy{justify-self:start;text-align:left}
-      .copy .lead{display:block}
-      .copy .store-badges{justify-content:flex-start}
-      .steps3{position:static;width:auto;height:auto;overflow:visible;clip-path:none;justify-self:end;max-width:290px}
-      .foot{flex-direction:row;justify-content:space-between}
+      .lead,.proof{display:flex}
+      .lead{display:block}
+      .cta{display:none}
+      .copy .cta-in{display:flex}
+      .rail{justify-self:end;max-width:280px}
+      .rail ol{grid-template-columns:1fr;gap:22px}
+      .rail li{padding:0 0 0 18px;font-size:1.05rem}
+      .rail li::before,.rail li::after{top:0;bottom:0;left:0;right:auto;width:3px;height:auto}
+      .rail li::after{transform:scaleY(0);transform-origin:top}
+      .rail li.done::after,.rail li.on::after{transform:none}
+      .motion .rail li.on.run::after{animation:railfillv var(--beat) linear both}
+      @keyframes railfillv{from{transform:scaleY(0)}}
+      .rail li span{font-size:.8rem;margin-bottom:2px}
+      .rail p{display:block;font-size:.9rem;font-weight:400;color:var(--faint);line-height:1.45;margin-top:4px;max-height:0;overflow:hidden;opacity:0;transition:max-height .5s,opacity .5s}
+      .rail li.on p{max-height:5em;opacity:1;color:var(--muted)}
+      .float{display:flex}
+      .top-cta{display:inline-flex}
+      .ticker{display:block}
+      .foot{justify-content:space-between}
     }
+    @media(min-width:1024px) and (max-height:860px){
+      .copy h1{font-size:clamp(2.6rem,8.2vh,4.9rem)}
+      .lead{font-size:1rem;margin-top:14px}
+      .proof{margin-top:14px}
+      .cta-in{margin-top:18px!important}
+      .ticker{display:none}
+    }
+    @media(max-width:420px){.rail li{font-size:.7rem}}
+    .cta-in{display:none;flex-direction:column;align-items:flex-start;gap:6px;margin-top:26px}
     @media(prefers-reduced-motion:reduce){
-      *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-      .scr{opacity:1}.gauge .ring{stroke-dashoffset:160}.ana-row{opacity:1}.scanline{display:none}.bd-total{box-shadow:none}
+      *,*::before,*::after{animation:none!important;transition:none!important}
+      .fill{width:var(--w)}.row .ok{transform:none}
     }
   </style>
 </head>
 <body>
-  <a href="#top" class="skip">Aller au contenu</a>
-  <div class="grain"></div>
+  <a href="#stage" class="skip">Aller au contenu</a>
+  <main class="stage" id="stage" tabindex="-1">
+    <div class="bg" aria-hidden="true"></div>
+    <div class="grid" aria-hidden="true"></div>
+    <div class="halo" aria-hidden="true"></div>
+    <div class="euro" aria-hidden="true">€</div>
+    <div class="ticker" aria-hidden="true"><span>Scanne · Compare · Économise · Scanne · Compare · Économise · Scanne · Compare · Économise · Scanne · Compare · Économise · </span></div>
 
-  <svg style="display:none">
-    <symbol id="logo-mark" viewBox="0 0 100 100">
-      <rect x="4" y="4" width="92" height="92" rx="26" fill="#34d399"/>
-      <circle cx="44" cy="44" r="21" fill="none" stroke="#04130c" stroke-width="7"/>
-      <text x="44" y="53" text-anchor="middle" font-size="24" font-weight="800" fill="#04130c" font-family="Arial,sans-serif">€</text>
-      <line x1="59" y1="59" x2="79" y2="79" stroke="#04130c" stroke-width="9" stroke-linecap="round"/>
-    </symbol>
-  </svg>
+    <header class="top">
+      <a href="/" class="brand" aria-label="MyFakt, accueil"><img src="logo.svg" width="36" height="36" alt=""><span>myfakt<i>.</i></span></a>
+      <a href="__APPSTORE_URL__" class="top-cta" target="_blank" rel="noopener">Télécharger</a>
+    </header>
 
-  <header id="hdr">
-    <div class="wrap nav">
-      <a href="/" class="logo"><img src="favicon.png" class="logo-img" width="34" height="34" alt=""> MyFakt<span class="dot">.</span></a>
-      <a href="__APPSTORE_URL__" target="_blank" rel="noopener" class="nav-cta">Télécharger</a>
-    </div>
-  </header>
-
-  <main id="top" tabindex="-1">
-    <section class="stage" id="stage" aria-roledescription="carrousel" aria-label="MyFakt, l'analyse de tes factures">
-      <div class="stage-bg" aria-hidden="true"><i class="stage-blob"></i></div>
-      <p class="marq" aria-hidden="true"><span id="marq"></span></p>
-
-      <div class="copy">
-        <span class="badge"><span class="pulse"></span> Disponible sur l'App Store</span>
-        <h1>Scanne une facture,<br/>vois <span class="grad">combien tu économises</span></h1>
-        <p class="lead">MyFakt lit ta facture, la compare aux prix de référence publics et te dit quoi faire pour payer moins cher. 3 scans gratuits par mois.</p>
-        <div class="store-badges">
-          <a href="__APPSTORE_URL__" class="store-badge" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span class="sb-txt"><span class="sb-top">Télécharger sur l'</span><span class="sb-main">App Store</span></span></a>
-          <a href="liste-attente.html" class="store-badge soon" aria-label="Bientôt sur Google Play — être prévenu pour la sortie Android"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3c-.2.2-.3.5-.3.9v17.6c0 .4.1.7.3.9l9.3-9.7L3.6 2.3zm11 8.1L5.9 1.8l10.9 6.3-2.2 2.3zm3.9 2.3-2.6 1.5-2.4-2.5 2.4-2.5 2.6 1.5c.9.5.9 2 0 2.5zM5.9 22.2l8.7-8.6 2.2 2.3-10.9 6.3z"/></svg><span class="sb-txt"><span class="sb-top">Bientôt sur — me prévenir</span><span class="sb-main">Google Play</span></span></a>
-        </div>
+    <div class="copy">
+      <p class="eyebrow">Sur iPhone · 3 scans offerts chaque mois</p>
+      <h1><span class="ln"><span>Tu paies trop.</span></span><span class="ln"><span><em>On te dit combien.</em></span></span></h1>
+      <p class="lead">Une photo de ta facture d'énergie, de box ou d'assurance. MyFakt la compare aux prix de référence publics et te prépare la démarche pour payer moins.</p>
+      <div class="proof">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Prix sourcés CRE &amp; ARCEP</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Données chiffrées</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Sans engagement</span>
       </div>
+      <div class="cta-in"><a href="__APPSTORE_URL__" class="store" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span><small>Télécharger dans l'</small><b>App Store</b></span></a>
+        <a href="liste-attente.html" class="android">Android bientôt — être prévenu</a></div>
+    </div>
 
-      <div class="phone-slot" id="phoneSlot">
-        <div class="phone-stage" aria-hidden="true" inert>
-          <div class="chip chip-1"><span class="d" style="background:var(--accent)"></span> Facture analysée</div>
-          <div class="chip chip-2"><span class="d" style="background:var(--accent2)"></span> Offre mieux placée</div>
-          <div class="chip chip-3"><span class="d" style="background:var(--premium)"></span> <b data-chip3>−216 €/an</b></div>
-          <div class="phone">
-            <div class="screen">
-              <div class="island"></div>
-              <div class="statusbar">
-                <span>9:41</span>
-                <span class="ic">
-                  <svg viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="4" width="3" height="8" rx="1"/><rect x="10" y="1.5" width="3" height="10.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".4"/></svg>
-                  <svg viewBox="0 0 18 13"><path d="M9 11.6l1.7-2.1a2.2 2.2 0 00-3.4 0L9 11.6zM9 7a5 5 0 013.8 1.7l1.3-1.6A7 7 0 009 6a7 7 0 00-5.1 2.1l1.3 1.6A5 5 0 019 7zM9 2.5a9.5 9.5 0 016.9 3l1.2-1.5A11.5 11.5 0 009 1 11.5 11.5 0 00.9 4l1.2 1.5A9.5 9.5 0 019 2.5z"/></svg>
-                  <span class="bat"></span>
-                </span>
-              </div>
-              <div class="appbar">
-                <span class="brand"><svg viewBox="0 0 100 100"><use href="#logo-mark"/></svg> MyFakt<span class="dot">.</span></span>
-                <span class="av">€</span>
-              </div>
-              <div class="scr-stack">
-                <!-- Scan -->
-                <div class="scr active" data-scr="0">
-                  <div class="scr-title">Scanne ta facture</div>
-                  <div class="vf">
-                    <div class="bill">
-                      <div class="bill-doc" aria-hidden="true">
-                        <div class="bd-top">
-                          <div class="bd-logo" data-bd-logo>EDF</div>
-                          <div>
-                            <div class="bd-t" data-bd-t>Facture d'électricité</div>
-                            <div class="bd-s" data-bd-s>N° 2026-03-88412 · Mars 2026</div>
-                          </div>
-                        </div>
-                        <div class="bd-row"><span data-bd-r1>Abonnement</span><b data-bd-p1>13,60 €</b></div>
-                        <div class="bd-row"><span data-bd-r2>Consommation — 412 kWh</span><b data-bd-p2>68,40 €</b></div>
-                        <div class="bd-row"><span data-bd-r3>Taxes &amp; contributions</span><b data-bd-p3>12,30 €</b></div>
-                        <div class="bd-total"><span>Montant à payer</span><b data-bd-total>94,30 €</b></div>
-                        <div class="bd-foot" data-bd-foot>Prélèvement automatique le 15/04/2026</div>
-                      </div>
-                      <div class="scanline"></div>
-                      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-                    </div>
-                    <div class="vf-hint">Aligne les bords — capture automatique</div>
-                  </div>
+    <div class="phone-slot" id="slot">
+      <div class="float" id="f1" style="left:calc(100% - 3em);top:24%"><i></i>EDF · Tarif Bleu détecté</div>
+      <div class="float" id="f2" style="left:calc(100% - 2em);top:45%"><i style="background:var(--rose)"></i>Tu paies <b style="color:var(--rose)">+19 %</b></div>
+      <div class="float" id="f3" style="left:calc(100% - 3.5em);bottom:13%"><i></i><b>216 €</b>&nbsp;/ an à récupérer</div>
+      <div class="phone" id="phone" aria-hidden="true">
+        <div class="screen">
+          <div class="island"></div>
+          <div class="sbar"><span>9:41</span><span>●●● 5G</span></div>
+          <div class="apphd"><b><img src="logo.svg" alt="">myfakt</b><span class="step-pill" id="pill">1 / 4</span></div>
+          <div class="views">
+            <div class="v on">
+              <h4>Photographie ta facture</h4>
+              <div class="vf">
+                <div class="bill">
+                  <div class="bh"><span class="lg">EDF</span><div><div class="t">Facture d'électricité</div><div class="s">Mars 2026 · n° 88412</div></div></div>
+                  <div class="r"><span>Abonnement</span><b>13,60 €</b></div>
+                  <div class="r"><span>Conso — 412 kWh</span><b>68,40 €</b></div>
+                  <div class="r"><span>Taxes</span><b>12,30 €</b></div>
+                  <div class="tot"><span>À payer</span><b>94,30 €</b></div>
                 </div>
-                <!-- Analyse -->
-                <div class="scr" data-scr="1">
-                  <div class="scr-title">Analyse en cours</div>
-                  <div class="ana-prog"><div class="ana-bar"></div></div>
-                  <div class="ana-label"><span class="sp"></span> Lecture de ta facture…</div>
-                  <div class="ana">
-                    <div class="ana-row"><div class="ana-ic" data-ana-ic1>⚡</div><div><div class="ana-k" data-ana-k1>Fournisseur</div><div class="ana-v" data-ana-v1>EDF — Tarif Bleu</div></div></div>
-                    <div class="ana-row"><div class="ana-ic">💶</div><div><div class="ana-k">Montant</div><div class="ana-v" data-ana-v2>94,30 € / mois</div></div></div>
-                    <div class="ana-row"><div class="ana-ic" data-ana-ic3>📊</div><div><div class="ana-k" data-ana-k3>Conso</div><div class="ana-v" data-ana-v3>412 kWh</div></div></div>
-                    <div class="ana-row"><div class="ana-ic">📅</div><div><div class="ana-k">Période</div><div class="ana-v">Mars 2026</div></div></div>
-                  </div>
-                </div>
-                <!-- Résultat -->
-                <div class="scr" data-scr="2">
-                  <div class="res-cat" data-res-cat>⚡ Électricité · EDF</div>
-                  <div class="gauge-wrap">
-                    <div class="gauge">
-                      <svg width="148" height="148" viewBox="0 0 170 170">
-                        <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
-                        <circle class="ring-bg" cx="85" cy="85" r="75"/>
-                        <circle class="ring" cx="85" cy="85" r="75"/>
-                      </svg>
-                      <div class="gauge-c"><div class="gauge-pct" data-res-pct>−28%</div><div class="gauge-l">moins cher</div></div>
-                    </div>
-                    <div class="save-pill"><div class="s1">Économie estimée</div><div class="s2" data-res-save>216 € / an</div></div>
-                  </div>
-                  <button class="res-cta">Voir comment économiser →</button>
-                </div>
+                <span class="corner a"></span><span class="corner b"></span><span class="corner c"></span><span class="corner d"></span>
+                <div class="laser"></div><div class="flash"></div>
               </div>
-              <div class="scr-dots" id="scrDots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-              <div class="tabbar">
-                <span class="tab on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span>
-                <span class="tab"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
-                <span class="fab"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.3"/></svg></span>
-                <span class="tab"><svg viewBox="0 0 24 24"><path d="M3 17l3-9 4 5 2-7 2 7 4-5 3 9z"/></svg></span>
-                <span class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 13a7.6 7.6 0 000-2l1.8-1.4-2-3.4-2.1 1a7.6 7.6 0 00-1.7-1l-.3-2.2H10.9l-.3 2.2a7.6 7.6 0 00-1.7 1l-2.1-1-2 3.4L6.6 11a7.6 7.6 0 000 2l-1.8 1.4 2 3.4 2.1-1a7.6 7.6 0 001.7 1l.3 2.2h2.2l.3-2.2a7.6 7.6 0 001.7-1l2.1 1 2-3.4z"/></svg></span>
+              <p class="hint">Capture automatique, même froissée</p>
+            </div>
+            <div class="v">
+              <h4>MyFakt la lit pour toi</h4>
+              <div class="rows">
+                <div class="row" style="--d:.1s"><span class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div><small>Fournisseur</small><b>EDF · Tarif Bleu</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+                <div class="row" style="--d:.45s"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><div><small>Montant</small><b>94,30 € / mois</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+                <div class="row" style="--d:.8s"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span><div><small>Consommation</small><b>412 kWh</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+                <div class="row" style="--d:1.15s"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3.5 3.5 0 1 0 0 5M7.5 11h5M7.5 13.5h5"/></svg></span><div><small>Prix du kWh</small><b>0,166 €</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
               </div>
-              <div class="homebar"></div>
+            </div>
+            <div class="v">
+              <h4>Comparée aux prix publics</h4>
+              <div class="bars">
+                <div class="bar you"><small>Ce que tu paies <b>94 €</b></small><div class="track"><div class="fill"></div></div></div>
+                <div class="bar ref"><small>Prix de référence <b>76 €</b></small><div class="track"><div class="fill"></div></div></div>
+              </div>
+              <div class="gap"><b>−18 €</b><span>par mois avec une offre<br>équivalente du marché</span></div>
+              <p class="src">Source : tarifs publics CRE · exemple illustratif</p>
+            </div>
+            <div class="v">
+              <div class="save">
+                <span class="burst"></span><span class="burst b2"></span>
+                <small>Économie estimée</small>
+                <div class="big" id="big">216 €</div>
+                <div class="per">par an, sans changer tes habitudes</div>
+                <div class="act">Préparer ma lettre de résiliation</div>
+                <p class="ill">Exemple illustratif · changement sans frais (loi Hamon)</p>
+              </div>
             </div>
           </div>
+          <div class="tabs"><i></i><i></i><span class="fab"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.3"/></svg></span><i></i><i></i></div>
         </div>
       </div>
+    </div>
 
-      <div class="steps3">
-        <h2 class="skip-h" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Comment ça marche</h2>
-        <ol id="steps3">
-          <li class="on"><h3>Scanne</h3><p>Une photo de ta facture, recadrage automatique — même froissée.</p></li>
-          <li><h3>Analyse</h3><p>Fournisseur, montant, offre et consommation extraits en quelques secondes.</p></li>
-          <li><h3>Économise</h3><p>Le prix de référence pour ton profil, et combien tu peux récupérer.</p></li>
-        </ol>
-      </div>
+    <div class="rail">
+      <h2 class="sr">Comment ça marche</h2>
+      <ol id="rail">
+        <li class="on"><span>01</span>Photo<p>Ta facture en une photo, recadrée toute seule.</p></li>
+        <li><span>02</span>Lecture<p>Fournisseur, montant, conso et prix extraits en quelques secondes.</p></li>
+        <li><span>03</span>Comparaison<p>Face aux prix de référence publics, pour ton profil.</p></li>
+        <li><span>04</span>Économie<p>Ce que tu peux récupérer, et la lettre prête à envoyer.</p></li>
+      </ol>
+    </div>
 
-      <div class="name">
-        <button type="button" class="arrow-btn" id="prevBtn" aria-label="Type de facture précédent">‹</button>
-        <p aria-live="off" id="nameLive"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)" id="nameSr">Énergie</span><span class="chars" id="nameChars" aria-hidden="true"></span></p>
-        <button type="button" class="arrow-btn" id="nextBtn" aria-label="Type de facture suivant">›</button>
-      </div>
-      <p class="meta" id="meta"></p>
+    <div class="cta"><a href="__APPSTORE_URL__" class="store" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span><small>Télécharger dans l'</small><b>App Store</b></span></a>
+        <a href="liste-attente.html" class="android">Android bientôt — être prévenu</a></div>
 
-      <div class="foot">
-        <div class="dots" id="dots"></div>
-        <nav class="legal" aria-label="Informations">
-          <span>© <span id="year"></span> MyFakt</span>
-          <a href="confidentialite.html">Confidentialité</a>
-          <a href="cgu.html">CGU</a>
-          <a href="suppression-compte.html">Suppression de compte</a>
-          <a href="support.html">Support</a>
-        </nav>
-      </div>
-    </section>
+    <footer class="foot">
+      <button type="button" class="pause" id="pause" aria-label="Mettre l'animation en pause" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button>
+      <span>© <span id="year"></span> MyFakt</span>
+      <nav aria-label="Informations" style="display:contents">
+        <a href="confidentialite.html">Confidentialité</a>
+        <a href="cgu.html">CGU</a>
+        <a href="suppression-compte.html">Suppression de compte</a>
+        <a href="support.html">Support</a>
+      </nav>
+    </footer>
   </main>
 
   <script>
-    const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById('year').textContent = new Date().getFullYear();
+    const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const stage = document.getElementById('stage');
+    document.getElementById('year').textContent = new Date().getFullYear();
     if(!RM) stage.classList.add('motion');
 
-    // Exemples illustratifs (écarts de prix publics observés), une scène par type de facture.
-    const SCENES = [
-      { word:'Énergie', color:'#34D399', save:'216 €', src:'CRE', chip:'−216 €/an',
-        supplier:'EDF — Tarif Bleu', amount:'94,30 € / mois', metric:'412 kWh', metricLabel:'Conso', metricIc:'📊', icon:'⚡',
-        resCat:'⚡ Électricité · EDF', pct:'−28%', resSave:'216 € / an',
-        bill:{logo:'EDF', t:"Facture d'électricité", s:'N° 2026-03-88412 · Mars 2026',
-          rows:[['Abonnement','13,60 €'],['Consommation — 412 kWh','68,40 €'],['Taxes & contributions','12,30 €']],
-          total:'94,30 €', foot:'Prélèvement automatique le 15/04/2026'} },
-      { word:'Télécom', color:'#22D3EE', save:'360 €', src:'ARCEP', chip:'−360 €/an',
-        supplier:'Forfait 100 Go + box', amount:'59 € / mois', metric:'100 Go + fibre', metricLabel:'Offre', metricIc:'📶', icon:'📶',
-        resCat:'📶 Mobile + Internet', pct:'−51%', resSave:'360 € / an',
-        bill:{logo:'BOX', t:'Facture mobile + box', s:'N° 2026-03-11207 · Mars 2026',
-          rows:[['Forfait mobile 100 Go','34,00 €'],['Box fibre','25,00 €'],['Options & services','0,00 €']],
-          total:'59,00 €', foot:'Prélèvement automatique le 05/04/2026'} },
-      { word:'Assurance', color:'#A78BFA', save:'74 €', src:'ACPR', chip:'−74 €/an',
-        supplier:'Habitation T3', amount:'26,00 € / mois', metric:'Multirisque', metricLabel:'Garanties', metricIc:'🛡️', icon:'🛡️',
-        resCat:'🛡️ Assurance habitation', pct:'−24%', resSave:'74 € / an',
-        bill:{logo:'MRH', t:"Avis d'échéance habitation", s:'Contrat T3 locataire · 2026',
-          rows:[['Cotisation multirisque','19,80 €'],['Garanties optionnelles','4,10 €'],['Taxes & attentats','2,10 €']],
-          total:'26,00 €', foot:'Échéance annuelle : 312 € — reconduction tacite'} },
-    ];
-    const SUB_MS = 2000;                 // durée d'un écran du téléphone (scan, analyse, résultat)
-    const SCENE_MS = SUB_MS * 3;
-    stage.style.setProperty('--scene-ms', SCENE_MS + 'ms');
-
-    const $ = (s) => document.querySelector(s);
-    const scrs = [...document.querySelectorAll('.phone .scr')];
-    const phoneDots = [...document.querySelectorAll('#scrDots i')];
-    const steps = [...document.querySelectorAll('#steps3 li')];
-    const dotsBox = document.getElementById('dots');
-    let scene = 0, sub = 0, paused = false, hover = false, timer = 0;
-
-    // Pastilles de scène + bouton pause
-    SCENES.forEach((s, i) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.setAttribute('aria-label', 'Afficher : ' + s.word);
-      b.innerHTML = '<i></i>'; b.addEventListener('click', () => go(i));
-      dotsBox.appendChild(b);
-    });
-    const pauseBtn = document.createElement('button');
-    pauseBtn.type = 'button'; pauseBtn.className = 'pause';
-    if(!RM){
-      dotsBox.appendChild(pauseBtn);
-      pauseBtn.addEventListener('click', () => { paused = !paused; render(false); schedule(); });
-    }
-    const sceneDots = [...dotsBox.querySelectorAll('button:not(.pause)')];
-
-    function showSub(i){
-      sub = i;
-      scrs.forEach((s, k) => { s.classList.toggle('active', k === i); s.classList.toggle('prev', k < i); });
-      phoneDots.forEach((d, k) => d.classList.toggle('on', k === i));
-      steps.forEach((li, k) => li.classList.toggle('on', k === i));
-    }
-
-    function fillPhone(d){
-      const set = (sel, v) => { const el = $(sel); if(el) el.textContent = v; };
-      set('[data-ana-v1]', d.supplier); set('[data-ana-v2]', d.amount); set('[data-ana-v3]', d.metric);
-      set('[data-ana-k3]', d.metricLabel); set('[data-ana-ic3]', d.metricIc); set('[data-ana-ic1]', d.icon);
-      set('[data-res-cat]', d.resCat); set('[data-res-pct]', d.pct); set('[data-res-save]', d.resSave); set('[data-chip3]', d.chip);
-      const b = d.bill;
-      set('[data-bd-logo]', b.logo); set('[data-bd-t]', b.t); set('[data-bd-s]', b.s);
-      b.rows.forEach((r, i) => { set('[data-bd-r' + (i + 1) + ']', r[0]); set('[data-bd-p' + (i + 1) + ']', r[1]); });
-      set('[data-bd-total]', b.total); set('[data-bd-foot]', b.foot);
-    }
-
-    const running = () => !RM && !paused && !hover;
-
-    function render(newScene){
-      const d = SCENES[scene];
-      stage.style.setProperty('--cat', d.color);
-      if(newScene){
-        fillPhone(d);
-        $('#marq').textContent = (d.word + ' · ').repeat(8);
-        $('#nameSr').textContent = d.word;
-        $('#nameChars').innerHTML = [...d.word].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('');
-        $('#meta').innerHTML = `<span>≈ <b>${d.save}</b> / an récupérés</span><small>Exemple illustratif · source : ${d.src}</small>`;
-        // relance les animations CSS (mot, fond défilant, ligne d'infos)
-        for(const el of [$('#marq'), $('#meta')]){ el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
-      }
-      $('#nameLive').setAttribute('aria-live', running() ? 'off' : 'polite');
-      sceneDots.forEach((b, i) => {
-        if(i === scene) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
-        const bar = b.firstChild; bar.classList.remove('run');
-        if(i === scene && running()){ void bar.offsetWidth; bar.classList.add('run'); }
-      });
-      pauseBtn.innerHTML = '<span aria-hidden="true">' + (paused ? '▶' : 'Ⅱ') + '</span>';
-      pauseBtn.setAttribute('aria-label', paused ? 'Relancer le défilement' : 'Mettre le défilement en pause');
-      pauseBtn.setAttribute('aria-pressed', paused);
-    }
-
-    // Une minuterie par écran du téléphone ; après « résultat », scène suivante.
-    function schedule(){
-      clearTimeout(timer);
-      if(!running()) return;
-      timer = setTimeout(() => {
-        if(sub < 2) showSub(sub + 1);
-        else { scene = (scene + 1) % SCENES.length; showSub(0); render(true); }
-        schedule();
-      }, SUB_MS);
-    }
-
-    function go(i){
-      scene = (i + SCENES.length) % SCENES.length;
-      showSub(RM ? 2 : 0); render(true); schedule();
-    }
-    document.getElementById('prevBtn').addEventListener('click', () => go(scene - 1));
-    document.getElementById('nextBtn').addEventListener('click', () => go(scene + 1));
-    stage.addEventListener('pointerenter', (e) => { if(e.pointerType === 'mouse'){ hover = true; render(false); schedule(); } });
-    stage.addEventListener('pointerleave', () => { if(hover){ hover = false; render(false); schedule(); } });
-
-    // Le téléphone (606 px de haut) est réduit pour tenir dans la place qui lui reste.
-    const slot = document.getElementById('phoneSlot');
+    // Taille du téléphone : la hauteur libre de son emplacement (le dessin est en em).
+    const slot = document.getElementById('slot'), phone = document.getElementById('phone');
     const fit = () => {
-      const h = slot.clientHeight;
-      stage.style.setProperty('--pz', Math.max(.4, Math.min(1, (h - 10) / 616)).toFixed(3));
+      const desk = innerWidth >= 1024;
+      const h = Math.min(slot.clientHeight, 820), w = desk ? innerWidth * .3 : slot.clientWidth;
+      const ph = Math.max(300, Math.min(h, w / .485));
+      phone.style.height = ph + 'px';
+      phone.style.setProperty('--ph-px', ph + 'px');
     };
     new ResizeObserver(fit).observe(slot); fit();
 
-    go(0);
+    // Boucle en quatre temps : photo → lecture → comparaison → économie, puis on recommence.
+    const BEAT = 2600;
+    const views = [...document.querySelectorAll('.v')];
+    const rail = [...document.querySelectorAll('#rail li')];
+    const floats = ['f1', 'f2', 'f3'].map((id) => document.getElementById(id));
+    const pill = document.getElementById('pill'), big = document.getElementById('big');
+    const pauseBtn = document.getElementById('pause');
+    let beat = 0, timer = 0, paused = RM;
+    if(RM) pauseBtn.hidden = true;
+
+    function countUp(){
+      if(RM){ big.textContent = '216 €'; return; }
+      const t0 = performance.now(), d = 1100;
+      const tick = (t) => { const p = Math.min(1, (t - t0) / d); big.textContent = Math.round(216 * (1 - Math.pow(1 - p, 3))) + ' €'; if(p < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }
+
+    function show(i){
+      beat = i;
+      views.forEach((v, k) => v.classList.toggle('on', k === i));
+      rail.forEach((li, k) => {
+        li.classList.toggle('on', k === i); li.classList.toggle('done', k < i);
+        li.classList.remove('run'); if(k === i && !paused){ void li.offsetWidth; li.classList.add('run'); }
+      });
+      floats[0].classList.toggle('on', i >= 1);
+      floats[1].classList.toggle('on', i >= 2);
+      floats[2].classList.toggle('on', i >= 3);
+      pill.textContent = (i + 1) + ' / 4';
+      if(i === 3) countUp();
+    }
+    function schedule(){
+      clearTimeout(timer);
+      if(paused) return;
+      timer = setTimeout(() => { show((beat + 1) % 4); schedule(); }, beat === 3 ? BEAT + 900 : BEAT);
+    }
+    pauseBtn.addEventListener('click', () => {
+      paused = !paused;
+      pauseBtn.setAttribute('aria-pressed', paused);
+      pauseBtn.setAttribute('aria-label', paused ? "Relancer l'animation" : "Mettre l'animation en pause");
+      pauseBtn.firstElementChild.textContent = paused ? '▶' : 'Ⅱ';
+      show(beat); schedule();
+    });
+    // Mouvement réduit : on montre directement le résultat, sans boucle.
+    show(RM ? 3 : 0); schedule();
   </script>
 </body>
 </html>
