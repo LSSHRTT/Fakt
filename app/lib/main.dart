@@ -7,6 +7,7 @@ import 'config.dart';
 import 'screens/auth_gate.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/mascot.dart';
 
 /// Démarrage volontairement minimal : une seule étape (Supabase), bornée dans
 /// le temps. Aucune erreur ne peut laisser un écran noir ou figé : tout
@@ -76,11 +77,11 @@ class StartupProblemApp extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.cloud_off_rounded, size: 44, color: AppColors.green),
+                const Mascot(mood: MascotMood.sad, size: 72),
                 const SizedBox(height: 20),
                 const Text(
                   'MyFakt n’a pas pu démarrer',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 22, letterSpacing: -1.0, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 const Text(

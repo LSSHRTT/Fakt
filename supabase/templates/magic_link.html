@@ -1,55 +1,111 @@
 <!--
-  Template e-mail MyFakt — code de connexion à 6 chiffres.
-  À coller dans : Supabase Dashboard → Authentication → Email Templates →
-  « Magic Link ». La variable {{ .Token }} affiche le code OTP.
-  (Le sujet conseillé : « Ton code de connexion MyFakt »)
+  E-mail MyFakt — code de connexion à 6 chiffres.
+  Installé automatiquement par le workflow « Supabase — déploiement »
+  (modèles Magic Link + Confirmation). {{ .Token }} = le code.
+  Compatible clients mail : tableaux + styles en ligne, pas de CSS externe.
 -->
 <!DOCTYPE html>
 <html lang="fr">
-  <body style="margin:0;padding:0;background:#0B0F14;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0B0F14;padding:32px 16px;">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="supported-color-schemes" content="dark">
+    <title>Ton code MyFakt</title>
+  </head>
+  <body style="margin:0;padding:0;background:#020504;-webkit-text-size-adjust:100%;">
+    <!-- Aperçu affiché dans la liste des e-mails -->
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#060B09;">
+      Ton code : {{ .Token }} — valable 1 heure.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;
+    </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#020504;background-image:linear-gradient(150deg,#010302 0%,#06331A 30%,#0B5A24 42%,#03140B 58%,#010302 100%);">
       <tr>
-        <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#151B23;border:1px solid #232C37;border-radius:20px;overflow:hidden;">
-            <!-- En-tête / marque -->
+        <td align="center" style="padding:40px 16px 32px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+
+          <!-- Mascotte -->
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0">
             <tr>
-              <td style="padding:32px 32px 8px;text-align:center;">
-                <span style="display:inline-block;font-size:26px;font-weight:800;color:#E7EDF3;letter-spacing:-0.5px;">
-                  My<span style="color:#34D399;">Fakt</span><span style="color:#34D399;">.</span>
-                </span>
-              </td>
-            </tr>
-            <!-- Titre -->
-            <tr>
-              <td style="padding:8px 32px 0;text-align:center;">
-                <h1 style="margin:0;font-size:20px;font-weight:700;color:#E7EDF3;">Ton code de connexion</h1>
-                <p style="margin:10px 0 0;font-size:15px;line-height:1.5;color:#93A1B0;">
-                  Entre ce code dans l'application pour te connecter. Il expire dans 1 heure.
-                </p>
-              </td>
-            </tr>
-            <!-- Le code -->
-            <tr>
-              <td style="padding:28px 32px;text-align:center;">
-                <div style="display:inline-block;background:#0B0F14;border:1px solid #232C37;border-radius:14px;padding:18px 28px;">
-                  <span style="font-size:38px;font-weight:800;letter-spacing:12px;color:#34D399;">{{ .Token }}</span>
-                </div>
-              </td>
-            </tr>
-            <!-- Sécurité -->
-            <tr>
-              <td style="padding:0 32px 32px;text-align:center;">
-                <p style="margin:0;font-size:13px;line-height:1.6;color:#93A1B0;">
-                  Si tu n'es pas à l'origine de cette demande, ignore cet e-mail —
-                  ton compte reste protégé.
-                </p>
+              <td align="center" style="padding-bottom:20px;">
+                <img src="https://www.myfakt.fr/favicon.png" width="76" height="76" alt="MyFakt"
+                     style="display:block;border:0;border-radius:22px;box-shadow:0 10px 40px rgba(52,211,153,.35);">
               </td>
             </tr>
           </table>
-          <!-- Pied -->
-          <p style="margin:20px 0 0;font-size:12px;color:#5b6675;">
-            MyFakt — Scan&nbsp;→&nbsp;Analyse&nbsp;→&nbsp;Économie
-          </p>
+
+          <!-- Carte -->
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                 style="max-width:460px;background:#0E1714;border:1px solid #1F2E29;border-radius:28px;">
+            <tr>
+              <td style="height:4px;line-height:4px;font-size:0;border-radius:28px 28px 0 0;background:#34D399;background-image:linear-gradient(90deg,#059669,#34D399,#4ADE80);">&nbsp;</td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:34px 32px 6px;">
+                <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#34D399;">Connexion</div>
+                <h1 style="margin:10px 0 0;font-size:26px;line-height:1.2;font-weight:800;color:#F4FFF9;letter-spacing:-.5px;">
+                  Voici ton code&nbsp;✨
+                </h1>
+                <p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#8FA39B;">
+                  Tape-le dans l’app MyFakt pour te connecter.
+                </p>
+              </td>
+            </tr>
+
+            <!-- Le code -->
+            <tr>
+              <td align="center" style="padding:26px 20px 10px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="background:#060B09;border:1px solid #2A4A3E;border-radius:18px;padding:18px 22px;">
+                      <span style="font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace;font-size:40px;line-height:1;font-weight:800;letter-spacing:14px;color:#4ADE80;">{{ .Token }}</span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:6px 32px 28px;">
+                <span style="display:inline-block;font-size:13px;color:#8FA39B;background:#15211D;border-radius:999px;padding:7px 14px;">
+                  ⏱&nbsp; Valable 1 heure · usage unique
+                </span>
+              </td>
+            </tr>
+
+            <!-- Rappel de la promesse -->
+            <tr>
+              <td style="padding:0 28px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #1F2E29;">
+                  <tr>
+                    <td width="33%" align="center" style="padding:22px 4px 26px;font-size:13px;line-height:1.4;color:#F4FFF9;">
+                      <div style="font-size:22px;padding-bottom:6px;">📸</div>Scanne
+                    </td>
+                    <td width="34%" align="center" style="padding:22px 4px 26px;font-size:13px;line-height:1.4;color:#F4FFF9;">
+                      <div style="font-size:22px;padding-bottom:6px;">🔍</div>Compare
+                    </td>
+                    <td width="33%" align="center" style="padding:22px 4px 26px;font-size:13px;line-height:1.4;color:#F4FFF9;">
+                      <div style="font-size:22px;padding-bottom:6px;">💸</div>Économise
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+
+          <!-- Sécurité + pied -->
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:460px;">
+            <tr>
+              <td align="center" style="padding:22px 24px 0;font-size:12px;line-height:1.6;color:#5F756C;">
+                Tu n’as rien demandé ? Ignore simplement cet e-mail, ton compte reste protégé.
+                Ne partage jamais ce code, même avec l’équipe MyFakt.
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:18px 24px 0;font-size:12px;color:#5F756C;">
+                <a href="https://www.myfakt.fr" style="color:#34D399;text-decoration:none;font-weight:700;">myfakt.fr</a>
+                &nbsp;·&nbsp; Tu paies trop. On te dit combien.
+              </td>
+            </tr>
+          </table>
+
         </td>
       </tr>
     </table>

@@ -1,15 +1,60 @@
+
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:flutter/services.dart';
 
 import '../models.dart';
 import '../services/bill_service.dart';
+import '../services/scan_service.dart';
 import '../theme.dart';
+import '../ui/liquid_glass.dart';
+import '../ui/motion.dart';
 import '../widgets.dart';
 import 'account_screen.dart';
 import 'analysis_screen.dart';
+import 'history_tab.dart';
+import 'home_tab.dart';
 import 'result_screen.dart';
+import 'savings_tab.dart';
+import '../ui/app_icons.dart';
+import '../ui/mascot.dart';
 
-/// Structure principale : Accueil · Historique · Compte.
+/// Données partagées par les onglets : factures + économies détectées +
+/// compteur d'analyses. Les factures en cours de suppression (« Annuler »
+/// encore possible) sont masquées via [hidden].
+class Dashboard {
+  const Dashboard({
+    required List<Bill> bills,
+    required Map<String, double> savings,
+    this.usage,
+    this.hidden = const {},
+  })  : _bills = bills,
+        _savings = savings;
+
+  final List<Bill> _bills;
+  final Map<String, double> _savings;
+  final ScanUsage? usage;
+  final Set<String> hidden;
+
+  List<Bill> get bills => [for (final b in _bills) if (!hidden.contains(b.id)) b];
+  Map<String, double> get savings => {
+        for (final e in _savings.entries)
+          if (!hidden.contains(e.key)) e.key: e.value,
+      };
+
+  double get totalSavings => savings.values.fold(0, (a, b) => a + b);
+
+  static Future<Dashboard> load([Set<String> hidden = const {}]) async {
+    final service = BillService.instance;
+    final bills = service.list();
+    final savings = service.savingsByBill().catchError((_) => <String, double>{});
+    // Compteur indisponible (migration pas encore passée…) : on le masque.
+    final usage = service.usage().then<ScanUsage?>((u) => u).catchError((_) => null);
+    return Dashboard(bills: await bills, savings: await savings, usage: await usage, hidden: hidden);
+  }
+}
+
+/// Structure principale : 4 onglets + bouton scanner central, dans une barre
+/// de verre flottante. Les onglets se croisent en fondu.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -19,131 +64,178 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
-  // Incrémenté après chaque analyse : force le rechargement des listes.
-  int _refresh = 0;
+  final Set<String> _hidden = {};
+  late Future<Dashboard> _data = Dashboard.load(_hidden);
 
-  Future<void> _scan(ImageSource source) async {
-    final XFile? photo;
-    try {
-      // image_picker convertit en JPEG redimensionné (HEIC compris).
-      photo = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 2000,
-        maxHeight: 2000,
-        imageQuality: 85,
+  Future<void> _reload() async {
+    final next = Dashboard.load(_hidden);
+    setState(() => _data = next);
+    await next.catchError((_) => const Dashboard(bills: [], savings: {}));
+  }
+
+  Future<void> _openScanner() async {
+    // Plus d'analyse ce mois-ci : on le dit avant d'ouvrir l'appareil photo.
+    final usage = (await _data.then<Dashboard?>((d) => d).catchError((_) => null))?.usage;
+    if (!mounted) return;
+    if (usage != null && usage.exhausted) {
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(alpha: .55),
+        isScrollControlled: true,
+        builder: (context) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: LiquidGlass(
+              radius: 32,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: ProblemView(
+                kind: ProblemKind.quota,
+                compact: true,
+                message: 'Tu as utilisé tes ${usage.limit} analyses gratuites. '
+                    'Elles reviennent ${firstOfMonthLabel(usage.resetsOn)}.',
+                onBack: () => Navigator.of(context).pop(),
+                backLabel: 'Compris',
+              ),
+            ),
+          ),
+        ),
       );
-    } catch (e) {
-      if (mounted) {
-        showError(
-          context,
-          source == ImageSource.camera
-              ? 'Accès à l’appareil photo refusé. Autorise-le dans Réglages › MyFakt.'
-              : 'Accès aux photos refusé. Autorise-le dans Réglages › MyFakt.',
-        );
-      }
       return;
     }
-    if (photo == null || !mounted) return;
-    final bytes = await photo.readAsBytes();
     if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => AnalysisScreen(bytes: bytes)),
+    final choice = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: .55),
+      isScrollControlled: true,
+      builder: (_) => const ScanSheet(),
     );
-    if (mounted) setState(() => _refresh++);
+    if (choice == null || !mounted) return;
+    Uint8List? bytes;
+    try {
+      bytes = await ScanService.capture(fromGallery: choice);
+    } catch (e) {
+      if (mounted) showError(context, e);
+      return;
+    }
+    if (bytes == null || !mounted) return;
+    await Navigator.of(context).push(smoothRoute<void>(AnalysisScreen(bytes: bytes, onDelete: _deleteBill, onScanAnother: _openScanner)));
+    if (mounted) _reload();
+  }
+
+  Future<void> _openBill(Bill bill) async {
+    await Navigator.of(context).push(smoothRoute<void>(
+      ResultScreen(billId: bill.id, onDelete: _deleteBill, onScanAnother: _openScanner),
+    ));
+    if (mounted) _reload();
+  }
+
+  /// Supprime avec un filet de sécurité : la facture disparaît tout de suite,
+  /// mais on ne la supprime vraiment qu'après 4 s sans « Annuler ».
+  void _deleteBill(Bill bill) {
+    HapticFeedback.mediumImpact();
+    setState(() => _hidden.add(bill.id));
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final name = (bill.provider ?? '').trim();
+    messenger
+        .showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, tabBarClearance - 18),
+            duration: const Duration(seconds: 4),
+            backgroundColor: AppColors.surfaceHigh,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            content: Row(
+              children: [
+                const AppIcon(AppIcons.delete, size: 20, color: AppColors.muted),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    name.isEmpty ? 'Facture supprimée' : 'Facture $name supprimée',
+                    style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+            action: SnackBarAction(label: 'Annuler', textColor: AppColors.greenLight, onPressed: () {}),
+          ),
+        )
+        .closed
+        .then((reason) async {
+      if (reason == SnackBarClosedReason.action) {
+        HapticFeedback.selectionClick();
+        if (mounted) setState(() => _hidden.remove(bill.id));
+        return;
+      }
+      try {
+        await BillService.instance.deleteBill(bill.id);
+        if (mounted) _reload();
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _hidden.remove(bill.id));
+        showError(context, e);
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      _HomeTab(key: ValueKey('home$_refresh'), onScan: _scan, onSeeAll: () => setState(() => _tab = 1)),
-      _HistoryTab(key: ValueKey('history$_refresh')),
+    final pages = <Widget>[
+      HomeTab(
+        data: _data,
+        onRefresh: _reload,
+        onScan: _openScanner,
+        onOpenBill: _openBill,
+        onSeeAll: () => setState(() => _tab = 1),
+        onOpenAccount: () => setState(() => _tab = 3),
+      ),
+      HistoryTab(
+        data: _data,
+        onRefresh: _reload,
+        onOpenBill: _openBill,
+        onScan: _openScanner,
+        onDeleteBill: _deleteBill,
+      ),
+      SavingsTab(data: _data, onRefresh: _reload, onOpenBill: _openBill, onScan: _openScanner),
       const AccountScreen(),
     ];
     return Scaffold(
-      body: IndexedStack(index: _tab, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Accueil'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long_rounded), label: 'Historique'),
-          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Compte'),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────── Accueil ───────────────────────────
-
-class _HomeTab extends StatefulWidget {
-  const _HomeTab({super.key, required this.onScan, required this.onSeeAll});
-
-  final Future<void> Function(ImageSource) onScan;
-  final VoidCallback onSeeAll;
-
-  @override
-  State<_HomeTab> createState() => _HomeTabState();
-}
-
-class _HomeTabState extends State<_HomeTab> {
-  late Future<List<Bill>> _bills = BillService.instance.list(limit: 3);
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: () async {
-          setState(() => _bills = BillService.instance.list(limit: 3));
-          await _bills.catchError((_) => <Bill>[]);
-        },
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      extendBody: true,
+      body: AuroraBackground(
+        intensity: .55,
+        child: Stack(
           children: [
-            const Row(
-              children: [
-                AppLogo(size: 36),
-                SizedBox(width: 10),
-                Text('MyFakt', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-              ],
-            ),
-            const SizedBox(height: 22),
-            _ScanCard(onScan: widget.onScan),
-            const SizedBox(height: 18),
-            const _StepsCard(),
-            const SizedBox(height: 26),
-            Row(
-              children: [
-                const Expanded(child: SectionTitle('Dernières factures')),
-                TextButton(onPressed: widget.onSeeAll, child: const Text('Tout voir')),
-              ],
-            ),
-            FutureBuilder<List<Bill>>(
-              future: _bills,
-              builder: (context, snap) {
-                if (snap.connectionState != ConnectionState.done) {
-                  return const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                if (snap.hasError) {
-                  return Text(friendlyError(snap.error!), style: const TextStyle(color: AppColors.muted));
-                }
-                final bills = snap.data ?? const <Bill>[];
-                if (bills.isEmpty) {
-                  return const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(20),
-                      child: Text(
-                        'Aucune facture pour l’instant. Scanne ta première facture d’électricité, de box ou d’assurance.',
-                        style: TextStyle(color: AppColors.muted, height: 1.4),
-                      ),
+            for (var i = 0; i < pages.length; i++)
+              Positioned.fill(
+                child: IgnorePointer(
+                  ignoring: i != _tab,
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOut,
+                    opacity: i == _tab ? 1 : 0,
+                    child: AnimatedSlide(
+                      duration: const Duration(milliseconds: 380),
+                      curve: Curves.easeOutCubic,
+                      offset: Offset(0, i == _tab ? 0 : .015),
+                      child: TickerMode(enabled: i == _tab, child: pages[i]),
                     ),
-                  );
-                }
-                return Column(children: [for (final b in bills) BillTile(bill: b)]);
-              },
+                  ),
+                ),
+              ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: GlassTabBar(
+                index: _tab,
+                onChanged: (i) => setState(() => _tab = i),
+                tabs: const [
+                  GlassTab(icon: AppIcons.home, label: 'Accueil'),
+                  GlassTab(icon: AppIcons.bills, label: 'Factures'),
+                  GlassTab(icon: AppIcons.savings, label: 'Économies'),
+                  GlassTab(icon: AppIcons.account, label: 'Compte'),
+                ],
+                center: _ScanFab(onTap: _openScanner),
+              ),
             ),
           ],
         ),
@@ -152,190 +244,358 @@ class _HomeTabState extends State<_HomeTab> {
   }
 }
 
-class _ScanCard extends StatelessWidget {
-  const _ScanCard({required this.onScan});
+/// Bouton scanner central : disque vert qui dépasse de la barre, avec ondes.
+class _ScanFab extends StatelessWidget {
+  const _ScanFab({required this.onTap});
 
-  final Future<void> Function(ImageSource) onScan;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0F2A20), Color(0xFF0A1712)],
+    return Transform.translate(
+      offset: const Offset(0, -14),
+      child: PulseRings(
+        size: 96,
+        child: Pressable(
+          onTap: onTap,
+          scale: .9,
+          child: Container(
+            width: 62,
+            height: 62,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppGradients.primary,
+              border: Border.all(color: Colors.white.withValues(alpha: .35), width: 1.5),
+              boxShadow: [
+                BoxShadow(color: AppColors.green.withValues(alpha: .55), blurRadius: 26, offset: const Offset(0, 8)),
+              ],
+            ),
+            child: const AppIcon(AppIcons.scan, color: AppColors.background, size: 28),
+          ),
         ),
-        border: Border.all(color: AppColors.green.withValues(alpha: .35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Combien tu pourrais économiser ?',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.2),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Prends ta facture en photo : on la lit et on la compare aux prix du marché.',
-            style: TextStyle(color: AppColors.muted, height: 1.4),
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: () => onScan(ImageSource.camera),
-            icon: const Icon(Icons.document_scanner_rounded),
-            label: const Text('Scanner une facture'),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () => onScan(ImageSource.gallery),
-            icon: const Icon(Icons.photo_library_outlined),
-            label: const Text('Choisir une photo'),
-          ),
-        ],
       ),
     );
   }
 }
 
-class _StepsCard extends StatelessWidget {
-  const _StepsCard();
+// ─────────────────────────── Feuille « Scanner » ───────────────────────────
+
+/// Feuille de choix avant le scan : renvoie false (caméra) ou true (photos).
+class ScanSheet extends StatelessWidget {
+  const ScanSheet({super.key});
 
   @override
   Widget build(BuildContext context) {
-    Widget step(IconData icon, String title, String text) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Container(
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, MediaQuery.paddingOf(context).bottom + 12),
+      child: LiquidGlass(
+        radius: 34,
+        padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
                 width: 40,
-                height: 40,
+                height: 5,
                 decoration: BoxDecoration(
-                  color: AppColors.green.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(12),
+                  color: Colors.white.withValues(alpha: .25),
+                  borderRadius: BorderRadius.circular(3),
                 ),
-                child: Icon(icon, color: AppColors.green, size: 22),
               ),
-              const SizedBox(width: 14),
-              Expanded(
+            ),
+            const SizedBox(height: 18),
+            const Reveal(child: Center(child: ScanIllustration(size: 150))),
+            const SizedBox(height: 18),
+            const Reveal(
+              index: 1,
+              child: Text(
+                'Scanne ta facture',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.6),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Reveal(
+              index: 2,
+              child: Text(
+                'Le scanner détecte la page tout seul, la redresse et déclenche quand c’est net.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.muted, height: 1.4),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Reveal(
+              index: 3,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _Tip(icon: AppIcons.sun, label: 'Bonne lumière'),
+                  SizedBox(width: 8),
+                  _Tip(icon: AppIcons.crop, label: 'Page entière'),
+                  SizedBox(width: 8),
+                  _Tip(icon: AppIcons.euro, label: 'Montant visible'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Reveal(
+              index: 4,
+              child: GradientButton(
+                label: 'Ouvrir le scanner',
+                icon: AppIcons.scan,
+                onTap: () => Navigator.of(context).pop(false),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Reveal(
+              index: 5,
+              child: GlassButton(
+                label: 'Importer depuis Photos',
+                icon: AppIcons.gallery,
+                onTap: () => Navigator.of(context).pop(true),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Tip extends StatelessWidget {
+  const _Tip({required this.icon, required this.label});
+
+  final AppIconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Flexible(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .05),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            AppIcon(icon, size: 18, color: AppColors.green),
+            const SizedBox(height: 4),
+            Text(label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.muted)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Facture stylisée avec un faisceau laser qui la balaie et des coins de
+/// cadrage qui « respirent ».
+class ScanIllustration extends StatefulWidget {
+  const ScanIllustration({super.key, this.size = 160});
+
+  final double size;
+
+  @override
+  State<ScanIllustration> createState() => _ScanIllustrationState();
+}
+
+class _ScanIllustrationState extends State<ScanIllustration> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.size * .72, h = widget.size;
+    return SizedBox(
+      width: widget.size,
+      height: h,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final t = Curves.easeInOut.transform(_controller.value);
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              // La facture.
+              Container(
+                width: w,
+                height: h * .9,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF7F3),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .4), blurRadius: 20)],
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text(text, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                    _line(.45, AppColors.greenDark),
+                    const SizedBox(height: 8),
+                    for (final f in const [.9, .7, .8, .55]) ...[_line(f, const Color(0xFFB9C9C1)), const SizedBox(height: 6)],
+                    const Spacer(),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _line(.3, const Color(0xFFB9C9C1), width: w),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('84,90 €',
+                                style: TextStyle(
+                                    fontSize: w * .11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -w * .004,
+                                    color: const Color(0xFF0B1C16))),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
+              // Coins de cadrage.
+              SizedBox(
+                width: w + 18 + 6 * t,
+                height: h * .9 + 18 + 6 * t,
+                child: CustomPaint(painter: _CornersPainter()),
+              ),
+              // Faisceau.
+              Positioned(
+                top: h * .05 + (h * .85) * t,
+                child: Container(
+                  width: w + 10,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(2),
+                    color: AppColors.greenLight,
+                    boxShadow: [
+                      BoxShadow(color: AppColors.green.withValues(alpha: .9), blurRadius: 14, spreadRadius: 2),
+                    ],
+                  ),
+                ),
+              ),
             ],
-          ),
-        );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        child: Column(
-          children: [
-            step(Icons.photo_camera_outlined, 'Photo', 'Ta facture, bien à plat, montant visible'),
-            step(Icons.auto_awesome_outlined, 'Lecture', 'Fournisseur, montant, période, consommation'),
-            step(Icons.savings_outlined, 'Économie', 'Comparée aux prix publics de ta région'),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────── Historique ───────────────────────────
-
-class _HistoryTab extends StatefulWidget {
-  const _HistoryTab({super.key});
-
-  @override
-  State<_HistoryTab> createState() => _HistoryTabState();
-}
-
-class _HistoryTabState extends State<_HistoryTab> {
-  late Future<List<Bill>> _bills = BillService.instance.list();
-
-  void _reload() => setState(() => _bills = BillService.instance.list());
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Historique')),
-      body: FutureBuilder<List<Bill>>(
-        future: _bills,
-        builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snap.hasError) {
-            return MessageView(
-              icon: Icons.wifi_off_rounded,
-              title: 'Chargement impossible',
-              body: friendlyError(snap.error!),
-              actionLabel: 'Réessayer',
-              onAction: _reload,
-            );
-          }
-          final bills = snap.data ?? const <Bill>[];
-          if (bills.isEmpty) {
-            return const MessageView(
-              icon: Icons.receipt_long_outlined,
-              title: 'Aucune facture',
-              body: 'Tes factures scannées apparaîtront ici.',
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async {
-              _reload();
-              await _bills.catchError((_) => <Bill>[]);
-            },
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-              itemCount: bills.length,
-              itemBuilder: (_, i) => BillTile(bill: bills[i]),
-            ),
           );
         },
       ),
     );
   }
+
+  Widget _line(double fraction, Color color, {double? width}) => FractionallySizedBox(
+        widthFactor: width == null ? fraction : null,
+        child: Container(
+          width: width == null ? null : width * fraction,
+          height: 6,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+        ),
+      );
 }
 
-/// Ligne de facture (accueil + historique) → écran résultat.
+class _CornersPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.green
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    const l = 22.0;
+    final w = size.width, h = size.height;
+    final path = Path()
+      ..moveTo(0, l)
+      ..lineTo(0, 0)
+      ..lineTo(l, 0)
+      ..moveTo(w - l, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, l)
+      ..moveTo(w, h - l)
+      ..lineTo(w, h)
+      ..lineTo(w - l, h)
+      ..moveTo(l, h)
+      ..lineTo(0, h)
+      ..lineTo(0, h - l);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// ─────────────────────────── Ligne de facture ───────────────────────────
+
+/// Ligne de facture (accueil, historique, économies).
 class BillTile extends StatelessWidget {
-  const BillTile({super.key, required this.bill});
+  const BillTile({super.key, required this.bill, required this.onTap, this.savings});
 
   final Bill bill;
+  final double? savings;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final saving = savings ?? 0;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          leading: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(categoryIcon(bill.category), color: AppColors.green),
-          ),
-          title: Text(bill.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(categoryLabel(bill.category), style: const TextStyle(color: AppColors.muted)),
-          trailing: Text(
-            bill.total != null ? euros(bill.total!) : '—',
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => ResultScreen(billId: bill.id)),
+      child: Pressable(
+        onTap: onTap,
+        scale: .97,
+        child: LiquidGlass(
+          radius: 22,
+          shadow: false,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Row(
+            children: [
+              CategoryBadge(category: bill.category),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(bill.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                    const SizedBox(height: 2),
+                    Text(
+                      [categoryLabel(bill.category), if (bill.createdAt != null) _shortDate(bill.createdAt!)]
+                          .join(' · '),
+                      style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(bill.total != null ? euros(bill.total!) : '—',
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  if (saving >= 1) ...[
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.green.withValues(alpha: .16),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text('−${euros(saving, decimals: 0)}/an',
+                          style: const TextStyle(color: AppColors.greenLight, fontSize: 11, fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -343,28 +603,122 @@ class BillTile extends StatelessWidget {
   }
 }
 
-IconData categoryIcon(String category) {
+String _shortDate(DateTime d) {
+  const months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  final local = d.toLocal();
+  return '${local.day} ${months[local.month - 1]}';
+}
+
+/// Pastille colorée de la catégorie.
+class CategoryBadge extends StatelessWidget {
+  const CategoryBadge({super.key, required this.category, this.size = 44});
+
+  final String category;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = categoryColor(category);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * .32),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [color.withValues(alpha: .35), color.withValues(alpha: .12)],
+        ),
+        border: Border.all(color: color.withValues(alpha: .35)),
+      ),
+      child: AppIcon(categoryIcon(category), color: color, size: size * .5),
+    );
+  }
+}
+
+Color categoryColor(String category) {
   switch (category) {
     case 'electricite':
     case 'energie_duale':
-      return Icons.bolt_rounded;
+      return const Color(0xFFFACC15);
     case 'gaz':
-      return Icons.local_fire_department_outlined;
+      return const Color(0xFFFB923C);
     case 'telecom_mobile':
-      return Icons.smartphone_rounded;
+      return const Color(0xFFA78BFA);
     case 'telecom_internet':
-      return Icons.wifi_rounded;
+      return const Color(0xFF38BDF8);
     case 'assurance_auto':
-      return Icons.directions_car_outlined;
     case 'assurance_habitation':
-      return Icons.home_outlined;
     case 'assurance_sante':
-      return Icons.health_and_safety_outlined;
-    case 'banque':
-      return Icons.account_balance_outlined;
+      return const Color(0xFFF472B6);
     case 'eau':
-      return Icons.water_drop_outlined;
+      return const Color(0xFF22D3EE);
+    case 'banque':
+      return const Color(0xFF94A3B8);
     default:
-      return Icons.receipt_long_outlined;
+      return AppColors.green;
   }
 }
+
+AppIconData categoryIcon(String category) {
+  switch (category) {
+    case 'electricite':
+    case 'energie_duale':
+      return AppIcons.energy;
+    case 'gaz':
+      return AppIcons.gas;
+    case 'telecom_mobile':
+      return AppIcons.mobile;
+    case 'telecom_internet':
+      return AppIcons.internet;
+    case 'assurance_auto':
+      return AppIcons.car;
+    case 'assurance_habitation':
+      return AppIcons.home;
+    case 'assurance_sante':
+      return AppIcons.health;
+    case 'banque':
+      return AppIcons.bank;
+    case 'eau':
+      return AppIcons.water;
+    default:
+      return AppIcons.bills;
+  }
+}
+
+/// Titre de page (grand, façon iOS).
+class PageHeader extends StatelessWidget {
+  const PageHeader({super.key, required this.title, this.subtitle, this.trailing});
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (subtitle != null)
+                  Text(subtitle!, style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+                Text(title, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: -1)),
+              ],
+            ),
+          ),
+          if (trailing != null) trailing!,
+        ],
+      ),
+    );
+  }
+}
+
+/// Espace à laisser sous les listes pour la barre d'onglets flottante.
+const double tabBarClearance = 130;
+
+void lightTap() => HapticFeedback.selectionClick();

@@ -54,13 +54,13 @@ class AuthService {
     return cp.isNotEmpty;
   }
 
-  Future<void> saveProfile({String? firstName, required String postalCode}) async {
+  Future<void> saveProfile({String? firstName, String? postalCode}) async {
     final uid = user?.id;
     if (uid == null) throw StateError('Non connecté');
     await _db.from('profiles').upsert({
       'id': uid,
       if (firstName != null) 'full_name': firstName.trim(),
-      'postal_code': postalCode.trim(),
+      if (postalCode != null) 'postal_code': postalCode.trim(),
     });
   }
 

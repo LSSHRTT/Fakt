@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'theme.dart';
+import 'ui/app_icons.dart';
 
 /// Remplace l'écran sombre muet de Flutter quand un widget plante.
 class ErrorPanel extends StatelessWidget {
@@ -93,7 +94,7 @@ class MessageView extends StatelessWidget {
     this.onAction,
   });
 
-  final IconData icon;
+  final AppIconData icon;
   final String title;
   final String? body;
   final String? actionLabel;
@@ -107,7 +108,7 @@ class MessageView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 44, color: AppColors.green),
+            AppIcon(icon, size: 44, color: AppColors.green),
             const SizedBox(height: 16),
             Text(
               title,
@@ -163,3 +164,11 @@ String friendlyError(Object error) {
   }
   return text.replaceFirst('Exception: ', '');
 }
+
+const frenchMonths = [
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+];
+
+/// « le 1er janvier »
+String firstOfMonthLabel(DateTime d) => 'le 1er ${frenchMonths[d.month - 1]}';

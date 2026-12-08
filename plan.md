@@ -1549,3 +1549,35 @@ L'ancien projet `oekfkpqxacliyzxzisbm` n'existe plus (le domaine ne répond plus
 - Migration `0008_stock_products` renommée `0025_…` (deux migrations portaient le numéro 0008, ce qui bloque `supabase db push`).
 - Nouvelle migration `0026_bills_bucket.sql` : le bucket privé `bills` est créé par migration.
 - URLs du cron (0021, cron_setup.sql) et de la liste d'attente du site mises sur le nouveau projet.
+
+## 39. Refonte visuelle « aurore boréale + Liquid Glass » (2026-12-08)
+
+- **Direction artistique** : nuit presque noire, voiles verts en diagonale qui ondulent, léger voile blanc, étoiles qui scintillent (`AuroraBackground`, `app/lib/ui/motion.dart`).
+- **Liquid Glass** façon iOS 26, inspiré de Glisse (github.com/0kzh/glisse, lib React — non utilisable en Flutter, effet réécrit) : `app/lib/ui/liquid_glass.dart` — flou + saturation du fond, reflet sur le bord, barre d'onglets flottante avec goutte qui glisse.
+- **Scanner natif** de retour : `cunning_document_scanner` 3.x (caméra « Documents » d'iOS, bords détectés, page redressée) + import Photos par le même plugin ; photo réduite à 2000 px dans un isolate (`image`). `image_picker` retiré.
+- **Navigation** : Accueil · Factures · [Scanner] · Économies · Compte. Nouvel onglet Économies (anneau animé, répartition par catégorie, meilleures pistes) alimenté par `savings_actions`.
+- **Animations partout** : connexion (mascotte flottante, carte de verre qui glisse, code en 6 cases avec secousse si faux, compte à rebours de renvoi), onboarding en 2 pages, compteurs qui défilent, squelettes de chargement, faisceau laser sur la facture pendant l'analyse, confettis quand une économie est trouvée.
+- **E-mail du code** redessiné (mascotte, carte, code mis en avant, rappel Scanne · Compare · Économise), fond aurore.
+
+## 40. Finitions « app premium » (2026-12-08)
+
+D'après la vidéo « 8 règles pour une app premium » (règles 1, 2, 4, 5, 6, 7) :
+
+- **Jamais de doute (règle 1)** : supprimer une facture (glisser vers la gauche dans Factures, ou corbeille sur l'écran Résultat) la masque tout de suite avec un bandeau « Annuler » ; la vraie suppression part après 4 s. On supprime le `documents` (cascade vers `bills` et `savings_actions`), donc rescanner la même photo refonctionne. Carte « Et maintenant ? » sur le résultat : les étapes pour changer d'offre, ou « Scanner une autre facture ».
+- **Retour immédiat (règle 2)** : `GradientButton(success: true)` se transforme en coche (envoi du code, fin de l'onboarding).
+- **Icônes homogènes (règle 4)** : une seule famille, Hugeicons « stroke rounded » (`hugeicons` 4.4), via `app/lib/ui/app_icons.dart` (`AppIcons`, `AppIcon`). L'onglet actif garde la même icône, trait plus épais et vert.
+- **Cohérence (règle 5)** : compteur d'analyses sur l'accueil (« 2/3 restantes ce mois-ci », « Analyses épuisées · retour le 1er janvier »). Nouveau compteur serveur `scan_usage` (migration 0028) : une ligne par analyse, jamais supprimée par l'utilisateur, donc supprimer une facture ne rend pas d'analyse. extract-bill compte dans `scan_usage` et renvoie en 402 `used`, `limit`, `resets_at` et un message clair. Quota épuisé : on le dit avant d'ouvrir l'appareil photo.
+- **Mascotte avec humeurs (règle 6)** : `app/lib/ui/mascot.dart`, `Mascot(mood: happy | sad | searching | celebrate | sleepy)`, animée (flotte, penche, saute, loupe qui tourne, « z »). Remplace les émojis des états vides (`EmptyState`).
+- **Écrans de panne soignés (règle 7)** : `ProblemView` (hors ligne, facture illisible, quota, appareil photo bloqué, serveur, autre) : mascotte, liste « À vérifier », Réessayer / Retour et « Contacter le support ». Utilisé au démarrage, sur l'accueil, Factures, Économies, l'analyse et le résultat. `UserFacingError.kind` porte la famille de panne.
+- **À déployer** : lancer « Supabase deploy » (migration 0028 + extract-bill), puis le build iOS.
+
+## 39. Refonte « Pépite » — aurore boréale, Liquid Glass, Sora (2026-12-08)
+
+Retour de Valentin sur la piste « Rayons X » (branche `design/rayons-x`, abandonnée) : couleurs pas fidèles (il veut vert et noir façon aurore boréale), pas de Liquid Glass dans l'app, police serif qui ne vend pas, site pas assez « page fixe + motion design ». Cette refonte part de `app-v3` (aurore + Liquid Glass + mascotte) et la pousse plus loin.
+
+- **Outils** : skill UI/UX Pro Max installé dans le dépôt (`.claude/skills/ui-ux-pro-max`, licence MIT) ; GSAP 3.15 + SplitText hébergés sur le site (`landing/js/`, CSP `script-src 'self'` respectée).
+- **Police** : Sora (géométrique, très grasse, OFL), auto-hébergée sur le site (`landing/fonts/`) et embarquée dans l'app (`app/assets/fonts/`). Grands titres en 800 avec interlettrage serré.
+- **Couleurs** : noir `#000302`, vert aurore `#19FF8C`, émeraude `#10B981`, menthe `#7CFFC4`, cyan `#2EE6D6`.
+- **Site (`landing/index.html`, réécrit)** : une seule page fixe plein écran. Ciel = aurore boréale en WebGL (rideaux qui ondulent, rayons verticaux, étoiles ; l'aurore s'intensifie à la scène « économie »). iPhone 3D qui suit la souris et pivote à chaque scène. Cinq scènes enchaînées automatiquement (MyFakt → Photo → Lecture → Marché → Économie) : titres découpés lettre à lettre (SplitText) qui s'envolent et reviennent de la profondeur, teintés en dégradé d'aurore ; écran du téléphone animé (facture qui tombe dans le viseur, laser, flash ; lignes lues ; barres de comparaison ; économie qui défile + anneaux) ; puces en verre autour du téléphone. Navigation : molette, flèches, glisser, boutons d'étapes ; pause/lecture ; `prefers-reduced-motion` respecté (aucune animation automatique). Liquid Glass CSS partout (flou + saturation, liseré spéculaire, reflet qui suit le pointeur). Vérifié 375 → 1440 px, 0 erreur console.
+- **App** : `shaders/aurora.frag` — le même ciel que le site, dessiné par le GPU (FragmentProgram) ; l'ancien dessin reste en secours si le shader ne charge pas ; figé si « Réduire les animations ». `LiquidGlass` plus profond (flou 22, saturation ×2, reflet spéculaire, liseré menthe). Palette alignée sur le site, Sora partout (`ThemeData.fontFamily`). Débordement corrigé sur l'illustration de scan (montant dans un `FittedBox`).
+- Vérifié : `flutter analyze` 0 problème, 8 tests ✅, rendus Flutter des écrans (connexion, accueil, résultat).
