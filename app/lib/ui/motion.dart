@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../theme.dart';
@@ -11,7 +13,9 @@ import 'app_icons.dart';
 
 // ─────────────────────────── Fond aurore ───────────────────────────
 
-/// Fond sombre traversé de halos verts qui dérivent lentement.
+/// Aurore boréale : de vrais rideaux de lumière verte, dessinés par le GPU
+/// (shaders/aurora.frag, le même dessin que le ciel du site). Si le shader
+/// ne se charge pas, on garde l'ancien dessin en voiles flous.
 class AuroraBackground extends StatefulWidget {
   const AuroraBackground({super.key, required this.child, this.intensity = 1});
 
@@ -22,29 +26,93 @@ class AuroraBackground extends StatefulWidget {
   State<AuroraBackground> createState() => _AuroraBackgroundState();
 }
 
-class _AuroraBackgroundState extends State<AuroraBackground> with SingleTickerProviderStateMixin {
+class _AuroraBackgroundState extends State<AuroraBackground> with TickerProviderStateMixin {
+  static Future<ui.FragmentProgram?>? _program;
+
   late final AnimationController _controller =
       AnimationController(vsync: this, duration: const Duration(seconds: 40))..repeat();
+  late final Ticker _ticker;
+  final ValueNotifier<double> _time = ValueNotifier(12);
+  ui.FragmentShader? _shader;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker((elapsed) => _time.value = 12 + elapsed.inMilliseconds / 1000);
+    _program ??= ui.FragmentProgram.fromAsset('shaders/aurora.frag').then<ui.FragmentProgram?>((p) => p).catchError((_) => null);
+    _program!.then((p) {
+      if (!mounted || p == null) return;
+      setState(() => _shader = p.fragmentShader());
+      _syncMotion();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncMotion();
+  }
+
+  /// « Réduire les animations » : l'aurore se fige.
+  void _syncMotion() {
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (still) {
+      if (_ticker.isActive) _ticker.stop();
+      _controller.stop();
+    } else {
+      if (_shader != null && !_ticker.isActive) _ticker.start();
+      if (_shader == null && !_controller.isAnimating) _controller.repeat();
+      if (_shader != null) _controller.stop();
+    }
+  }
 
   @override
   void dispose() {
+    _ticker.dispose();
     _controller.dispose();
+    _shader?.dispose();
+    _time.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final shader = _shader;
     return Stack(
       children: [
+        const Positioned.fill(child: ColoredBox(color: AppColors.background)),
         Positioned.fill(
           child: RepaintBoundary(
-            child: CustomPaint(painter: _AuroraPainter(_controller, widget.intensity)),
+            child: shader != null
+                ? CustomPaint(painter: _AuroraShaderPainter(shader, _time, widget.intensity))
+                : CustomPaint(painter: _AuroraPainter(_controller, widget.intensity)),
           ),
         ),
         widget.child,
       ],
     );
   }
+}
+
+class _AuroraShaderPainter extends CustomPainter {
+  _AuroraShaderPainter(this.shader, this.time, this.intensity) : super(repaint: time);
+
+  final ui.FragmentShader shader;
+  final ValueNotifier<double> time;
+  final double intensity;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    shader
+      ..setFloat(0, size.width)
+      ..setFloat(1, size.height)
+      ..setFloat(2, time.value)
+      ..setFloat(3, intensity);
+    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
+  }
+
+  @override
+  bool shouldRepaint(covariant _AuroraShaderPainter old) => old.shader != shader || old.intensity != intensity;
 }
 
 /// Aurore boréale : nuit presque noire, voiles verts en diagonale qui

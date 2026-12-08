@@ -131,7 +131,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.next,
                         onSubmitted: (_) => _next(),
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontSize: 20, letterSpacing: -0.9, fontWeight: FontWeight.w700),
                         decoration: InputDecoration(
                           hintText: 'Ton prénom (facultatif)',
                           fillColor: Colors.white.withValues(alpha: .05),
@@ -277,7 +277,7 @@ class _WaveState extends State<_Wave> with SingleTickerProviderStateMixin {
           border: Border.all(color: AppColors.green.withValues(alpha: .3)),
         ),
         alignment: Alignment.center,
-        child: Text(widget.emoji, style: const TextStyle(fontSize: 52)),
+        child: Text(widget.emoji, style: const TextStyle(fontSize: 52, letterSpacing: -2.3)),
       ),
     );
   }

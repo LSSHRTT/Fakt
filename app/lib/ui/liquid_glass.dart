@@ -40,7 +40,7 @@ class LiquidGlass extends StatelessWidget {
   final Color? tint;
   final bool shadow;
 
-  static final _saturate = ui.ColorFilter.matrix(_saturationMatrix(1.8));
+  static final _saturate = ui.ColorFilter.matrix(_saturationMatrix(2.0));
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +68,7 @@ class LiquidGlass extends StatelessWidget {
         child: BackdropFilter(
           filter: ui.ImageFilter.compose(
             outer: _saturate,
-            inner: ui.ImageFilter.blur(sigmaX: clear ? 6 : 16, sigmaY: clear ? 6 : 16),
+            inner: ui.ImageFilter.blur(sigmaX: clear ? 8 : 22, sigmaY: clear ? 8 : 22),
           ),
           child: CustomPaint(
             foregroundPainter: _RimPainter(radius: radius, strength: clear ? .8 : 1),
@@ -121,11 +121,24 @@ class _RimPainter extends CustomPainter {
             Colors.white.withValues(alpha: .55 * strength),
             Colors.white.withValues(alpha: .06 * strength),
             Colors.white.withValues(alpha: .04 * strength),
-            Colors.white.withValues(alpha: .28 * strength),
+            const Color(0xFF7CFFC4).withValues(alpha: .45 * strength),
           ],
           stops: const [0, .35, .7, 1],
         ).createShader(rect),
     );
+    // Reflet spéculaire : la lumière accroche le coin haut-gauche du verre.
+    canvas.save();
+    canvas.clipRRect(rrect);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-.85, -1.1),
+          radius: 1.1,
+          colors: [Colors.white.withValues(alpha: .20 * strength), Colors.white.withValues(alpha: 0)],
+        ).createShader(rect),
+    );
+    canvas.restore();
     // Second liseré intérieur, très fin : donne l'épaisseur du verre.
     canvas.drawRRect(
       rrect.deflate(1.4),

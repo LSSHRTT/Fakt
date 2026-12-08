@@ -31,6 +31,14 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/
+  # Aurore boréale dessinée par le GPU (même rendu que le site).
+  shaders:
+    - shaders/aurora.frag
+  # Police de la marque (OFL, fichier local : rien n'est téléchargé au lancement).
+  fonts:
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/Sora.ttf
 
 # Icône (mascotte MyFakt). Générée par le workflow iOS :
 #   dart run flutter_launcher_icons

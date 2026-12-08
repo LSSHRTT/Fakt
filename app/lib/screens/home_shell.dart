@@ -448,9 +448,17 @@ class _ScanIllustrationState extends State<ScanIllustration> with SingleTickerPr
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         _line(.3, const Color(0xFFB9C9C1), width: w),
-                        Text('84,90 €',
-                            style: TextStyle(
-                                fontSize: w * .11, fontWeight: FontWeight.w900, color: const Color(0xFF0B1C16))),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('84,90 €',
+                                style: TextStyle(
+                                    fontSize: w * .11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -w * .004,
+                                    color: const Color(0xFF0B1C16))),
+                          ),
+                        ),
                       ],
                     ),
                   ],

@@ -138,7 +138,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         alignment: Alignment.center,
                         child: Text(
                           display.isEmpty ? '?' : display.characters.first.toUpperCase(),
-                          style: const TextStyle(color: AppColors.background, fontWeight: FontWeight.w900, fontSize: 26),
+                          style: const TextStyle(color: AppColors.background, fontWeight: FontWeight.w900, fontSize: 26, letterSpacing: -1.2),
                         ),
                       ),
                       const SizedBox(width: 16),

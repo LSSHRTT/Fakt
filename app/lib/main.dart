@@ -81,7 +81,7 @@ class StartupProblemApp extends StatelessWidget {
                 const SizedBox(height: 20),
                 const Text(
                   'MyFakt n’a pas pu démarrer',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 22, letterSpacing: -1.0, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 const Text(

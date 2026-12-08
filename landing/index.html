@@ -2,12 +2,11 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MyFakt — Scanne tes factures, paie moins cher</title>
-  <meta name="description" content="MyFakt analyse tes factures (énergie, télécom, assurance) en quelques secondes et te montre comment économiser. Scan → Analyse → Économie. 3 scans gratuits par mois sur l'App Store." />
-  <meta name="theme-color" content="#060B09" />
+  <meta name="description" content="MyFakt lit tes factures (énergie, box, mobile, assurance) en quelques secondes, les compare aux prix de référence publics et te montre combien tu peux économiser. 3 scans offerts chaque mois sur l'App Store." />
+  <meta name="theme-color" content="#000302" />
   <link rel="canonical" href="https://myfakt.fr/" />
-  <!-- Données structurées (SEO) — pas de note/avis tant qu'aucun chiffre réel n'est disponible -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -36,549 +35,650 @@
     "email": "contact@myfakt.fr"
   }
   </script>
-  <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://myfakt.fr/" />
-  <meta property="og:title" content="MyFakt — Scanne tes factures, paie moins cher" />
-  <meta property="og:description" content="Disponible sur l'App Store. Énergie, télécom, assurance… MyFakt lit ta facture, la compare au marché et te dit exactement quoi faire pour payer moins cher." />
+  <meta property="og:title" content="MyFakt — Tu paies trop. On te dit combien." />
+  <meta property="og:description" content="Une photo de ta facture, dix secondes, et tu sais combien tu peux récupérer. Énergie, box, mobile, assurance." />
   <meta property="og:locale" content="fr_FR" />
   <meta property="og:image" content="https://myfakt.fr/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="MyFakt — scanne tes factures et vois combien tu économises." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="MyFakt — Scanne tes factures, paie moins cher" />
-  <meta name="twitter:description" content="Disponible sur l'App Store. Scan → Analyse → Économie. Le Photomath de tes factures." />
+  <meta name="twitter:title" content="MyFakt — Tu paies trop. On te dit combien." />
+  <meta name="twitter:description" content="Une photo de ta facture, dix secondes, et tu sais combien tu peux récupérer." />
   <meta name="twitter:image" content="https://myfakt.fr/og.png" />
-  <meta name="twitter:image:alt" content="MyFakt — scanne tes factures et vois combien tu économises." />
-  <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="logo.svg" />
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="favicon.png" />
   <link rel="manifest" href="site.webmanifest" />
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="preload" href="fonts/Sora.ttf" as="font" type="font/ttf" crossorigin>
   <style>
+    @font-face{font-family:"Sora";src:url("fonts/Sora.ttf") format("truetype");font-weight:100 800;font-display:swap}
     :root{
-      --bg:#060B09; --bg2:#0A1410; --surface:#0F1C17; --line:rgba(180,255,220,.10); --line2:rgba(180,255,220,.18);
-      --text:#ECFDF5; --muted:#9DB5AA; --faint:#647A70;
-      --green:#34D399; --green2:#4ADE80; --deep:#065F46; --mint:#A7F3D0; --rose:#FB7185;
-      --grad:linear-gradient(120deg,#4ADE80,#34D399 45%,#2DD4BF);
-      --ease:cubic-bezier(.2,.8,.25,1); --maxw:1240px;
-      --beat:2600ms;
+      --black:#000302; --ink:#F2FFF8; --mute:rgba(226,255,240,.64); --faint:rgba(226,255,240,.40);
+      --aurora:#19FF8C; --emerald:#10B981; --mint:#7CFFC4; --cyan:#2EE6D6; --rose:#FF6B8A;
+      --aurora-grad:linear-gradient(100deg,#C8FFE4 0%,#19FF8C 28%,#10D98A 52%,#2EE6D6 78%,#C8FFE4 100%);
+      --ease:cubic-bezier(.16,1,.3,1);
+      --font:"Sora",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
     }
     *{box-sizing:border-box;margin:0;padding:0}
-    html,body{height:100%}
-    body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);
-      -webkit-font-smoothing:antialiased;letter-spacing:-.011em;overflow-x:hidden}
+    html,body{height:100%;background:var(--black);color:var(--ink);overflow:hidden;overscroll-behavior:none}
+    body{font:400 16px/1.5 var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
     a{color:inherit;text-decoration:none}
-    h1,h2,h3,.disp{font-family:"Space Grotesk","Inter",sans-serif;letter-spacing:-.035em}
-    ::selection{background:rgba(52,211,153,.3)}
-    a:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:10px}
+    button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+    :focus-visible{outline:2px solid var(--aurora);outline-offset:4px;border-radius:12px}
     .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-    .skip{position:absolute;left:12px;top:-64px;z-index:300;background:var(--green);color:#03150D;padding:.7rem 1.1rem;border-radius:12px;font-weight:700}
+    .skip{position:fixed;left:12px;top:-80px;z-index:999;background:var(--aurora);color:#00140A;padding:.8rem 1.1rem;border-radius:12px;font-weight:700}
     .skip:focus{top:12px}
 
-    /* ===== Scène : un seul écran ===== */
-    .stage{position:relative;isolation:isolate;overflow:hidden;height:100vh;height:100svh;min-height:620px;
-      display:grid;grid-template:"top" auto "copy" auto "phone" minmax(0,1fr) "cap" auto "cta" auto "foot" auto / minmax(0,1fr);
-      justify-items:center;row-gap:10px;padding:14px 20px 10px}
-    /* Fond : grille qui défile, halo vert qui respire, grand « € » en contour qui tourne */
-    .bg{position:absolute;inset:0;z-index:-3;background:radial-gradient(120% 80% at 50% 0%,#0B1F17 0%,var(--bg) 60%)}
-    .grid{position:absolute;inset:-60px;z-index:-2;opacity:.55;
-      background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
-      background-size:60px 60px;mask-image:radial-gradient(70% 60% at 50% 50%,#000 30%,transparent 80%)}
-    .motion .grid{animation:gridmove 12s linear infinite}
-    @keyframes gridmove{to{transform:translate(60px,60px)}}
-    .halo{position:absolute;left:50%;top:52%;width:min(110vmin,980px);aspect-ratio:1;translate:-50% -50%;z-index:-2;border-radius:50%;
-      background:radial-gradient(closest-side,rgba(52,211,153,.30),rgba(45,212,191,.10) 55%,transparent);filter:blur(10px)}
-    .motion .halo{animation:breathe 7s ease-in-out infinite}
-    @keyframes breathe{50%{transform:scale(1.12);opacity:.75}}
-    .euro{position:absolute;left:50%;top:50%;z-index:-1;translate:-50% -52%;pointer-events:none;user-select:none;
-      font:700 min(120vmin,1100px)/1 "Space Grotesk",sans-serif;color:transparent;-webkit-text-stroke:1.5px rgba(52,211,153,.10)}
-    .motion .euro{animation:sway 18s ease-in-out infinite}
-    @keyframes sway{50%{rotate:-8deg;scale:1.04}}
+    /* ═════════ Ciel : aurore boréale WebGL ═════════ */
+    #sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+    .sky-fallback{position:fixed;inset:0;z-index:0;background:
+      radial-gradient(60% 40% at 30% 18%,rgba(25,255,140,.35),transparent 70%),
+      radial-gradient(50% 35% at 75% 25%,rgba(46,230,214,.22),transparent 70%),var(--black)}
+    .veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(transparent 60%,rgba(0,3,2,.8))}
 
-    /* ===== Haut ===== */
-    .top{grid-area:top;width:100%;max-width:var(--maxw);display:flex;align-items:center;justify-content:space-between;gap:12px}
-    .brand{display:flex;align-items:center;gap:10px;font:700 1.35rem/1 "Space Grotesk",sans-serif;letter-spacing:-.04em}
-    .brand img{width:36px;height:36px;border-radius:10px;display:block}
-    .brand i{font-style:normal;color:var(--green)}
-    .top-cta{display:none;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;font-size:.9rem;
-      color:#03150D;background:var(--grad);box-shadow:0 6px 24px rgba(52,211,153,.35);transition:transform .2s var(--ease),box-shadow .2s}
-    .top-cta:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(52,211,153,.5)}
+    /* ═════════ Liquid glass ═════════ */
+    .glass{position:relative;isolation:isolate;overflow:hidden;
+      background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.035) 45%,rgba(255,255,255,.07));
+      -webkit-backdrop-filter:blur(22px) saturate(190%) brightness(1.08);backdrop-filter:blur(22px) saturate(190%) brightness(1.08);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.10),
+        inset 0 12px 24px -12px rgba(255,255,255,.25),0 24px 60px -18px rgba(0,0,0,.65)}
+    .glass::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+      background:radial-gradient(160px circle at var(--gx,25%) var(--gy,0%),rgba(255,255,255,.30),transparent 60%)}
+    .glass::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1px;
+      background:linear-gradient(140deg,rgba(255,255,255,.75),rgba(255,255,255,.05) 35%,rgba(255,255,255,0) 60%,rgba(124,255,196,.45));
+      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+    .glass.green{background:linear-gradient(135deg,rgba(25,255,140,.45),rgba(16,185,129,.2) 55%,rgba(46,230,214,.3))}
 
-    /* ===== Texte ===== */
-    .copy{grid-area:copy;max-width:36rem;text-align:center}
-    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:clamp(.66rem,2.9vw,.78rem);font-weight:700;letter-spacing:clamp(.06em,.5vw,.14em);white-space:nowrap;text-transform:uppercase;color:var(--mint)}
-    .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(52,211,153,.6)}
-    .motion .eyebrow::before{animation:ping 2s infinite}
-    @keyframes ping{70%{box-shadow:0 0 0 10px rgba(52,211,153,0)}}
-    .copy h1{margin-top:10px;font-size:clamp(2.1rem,8.4vw,4.9rem);line-height:.98;font-weight:700}
-    .copy h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-    .copy h1 .ln{display:block;overflow:clip;padding-bottom:.06em}
-    .copy h1 .ln>span{display:inline-block}
-    .motion .copy h1 .ln>span{animation:lineup 1s var(--ease) backwards}
-    .motion .copy h1 .ln:nth-child(2)>span{animation-delay:.12s}
-    @keyframes lineup{from{transform:translateY(110%)}}
-    .lead{display:none;margin-top:18px;color:var(--muted);font-size:1.12rem;line-height:1.55;max-width:31rem}
-    .proof{display:none;gap:18px;flex-wrap:wrap;margin-top:22px;color:var(--faint);font-size:.86rem}
-    .proof span{display:inline-flex;align-items:center;gap:7px}
-    .proof svg{width:16px;height:16px;color:var(--green)}
+    /* ═════════ Scène fixe ═════════ */
+    .stage{position:fixed;inset:0;z-index:2;display:grid;
+      grid-template:"top top" auto "copy phone" minmax(0,1fr) "bar bar" auto / minmax(0,1.05fr) minmax(0,.95fr);
+      padding:max(18px,env(safe-area-inset-top)) clamp(18px,4vw,64px) max(14px,env(safe-area-inset-bottom));column-gap:3vw}
+    .top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.3rem;letter-spacing:-.04em}
+    .brand img{width:34px;height:34px;border-radius:10px}
+    .brand b{font-weight:700;color:var(--aurora);text-shadow:0 0 18px rgba(25,255,140,.5)}
+    .dl{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;font-weight:600;font-size:.92rem;transition:scale .5s var(--ease)}
+    .dl:hover{scale:1.04}
+    .dl svg{width:18px;height:18px;fill:currentColor}
 
-    /* ===== Appels à l'action (sous le téléphone sur mobile, sous le texte au bureau) ===== */
-    .cta{grid-area:cta;display:flex;flex-direction:column;align-items:center;gap:6px}
-    .store{display:inline-flex;align-items:center;gap:12px;height:58px;padding:0 22px;border-radius:16px;background:#000;color:#fff;
-      border:1px solid rgba(255,255,255,.22);transition:transform .2s var(--ease),box-shadow .2s,border-color .2s;position:relative}
-    .store:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.45);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+    .copy{grid-area:copy;align-self:center;max-width:46rem;position:relative}
+    .kick{display:inline-flex;align-items:center;gap:10px;height:34px;padding:0 14px 0 10px;border-radius:999px;font-size:.82rem;color:var(--mute);font-weight:500}
+    .kick i{width:8px;height:8px;border-radius:50%;background:var(--aurora);box-shadow:0 0 14px var(--aurora)}
+    .head{position:relative;margin-top:22px;height:1.95em;font-size:clamp(3rem,7.4vw,7.6rem);perspective:900px}
+    .h{position:absolute;left:0;bottom:0;width:100%;font-weight:800;font-size:1em;line-height:.95;letter-spacing:-.055em;visibility:hidden}
+    .h.on{visibility:visible}
+    .h .char,.h .word{display:inline-block;transform-origin:50% 100%}
+    .h .fill{background:var(--aurora-grad);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 9s linear infinite}
+    .h .char{text-shadow:0 0 .35em rgba(25,255,140,.28)}
+    @keyframes flow{to{background-position:-220% 0}}
+    .sub{position:relative;margin-top:22px;height:4.8em;max-width:31rem;font-size:clamp(1rem,1.35vw,1.2rem);color:var(--mute);line-height:1.55}
+    .s{position:absolute;inset:0 0 auto 0;opacity:0}
+    .s.on{opacity:1}
+    .ctas{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:10px}
+    .store{white-space:nowrap;display:inline-flex;align-items:center;gap:12px;height:62px;padding:0 26px 0 22px;border-radius:20px;color:#fff;font-weight:700;transition:scale .5s var(--ease),translate .5s var(--ease);text-shadow:0 1px 10px rgba(0,40,20,.45)}
+    .store:hover{translate:0 -2px;scale:1.02}
     .store svg{width:26px;height:26px;fill:currentColor}
     .store span{display:flex;flex-direction:column;line-height:1.05;text-align:left}
-    .store small{font-size:.66rem;opacity:.85}
-    .store b{font:700 1.2rem "Space Grotesk",sans-serif;letter-spacing:-.01em}
-    .motion .store::after{content:"";position:absolute;inset:-1px;border-radius:17px;animation:ring 3.2s ease-in-out infinite;pointer-events:none}
-    @keyframes ring{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}60%,100%{box-shadow:0 0 0 14px rgba(52,211,153,0)}}
-    .android{font-size:.85rem;color:var(--muted);min-height:32px;display:inline-flex;align-items:center}
-    .android:hover{color:var(--text);text-decoration:underline}
+    .store small{font-size:.66rem;font-weight:500;opacity:.85}
+    .store b{font-size:1.2rem;letter-spacing:-.02em}
+    .alt{font-size:.88rem;color:var(--mute);min-height:44px;display:inline-flex;align-items:center;border-bottom:1px solid rgba(255,255,255,.2)}
+    .alt:hover{color:var(--ink)}
 
-    /* ===== Téléphone (dessiné en CSS, tout en em : une seule variable --ph fixe sa taille) ===== */
-    .phone-slot{grid-area:phone;position:relative;width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;perspective:1700px;touch-action:none}
-    .rig{position:relative;transform-style:preserve-3d}
-    .motion .rig{animation:float 6s ease-in-out infinite}
-    @keyframes float{50%{transform:translateY(-1.4%)}}
-    /* iPhone : cadre titane, verre noir, tranche épaisse (couches en Z) et boutons latéraux */
-    .phone{--ry:-16deg;--rx:5deg;--mx:0;--my:0;position:relative;height:600px;aspect-ratio:.485;font-size:calc(var(--ph-px,600px)/56);
-      border-radius:3.5em;padding:.3em;transform-style:preserve-3d;
-      transform:rotateY(calc(var(--ry) + var(--mx) * 7deg)) rotateX(calc(var(--rx) - var(--my) * 6deg));
-      transition:transform 1s var(--ease);
-      background:linear-gradient(140deg,#C9D8D0,#6F857A 14%,#2A3832 34%,#1A2420 60%,#7E968A 86%,#D6E4DC)}
-    .layer{position:absolute;inset:0;border-radius:3.5em;background:linear-gradient(90deg,#4D6157,#A3B8AD 18%,#34443D 50%,#A3B8AD 82%,#4D6157)}
-    .phone .back{background:linear-gradient(150deg,#21302A,#0E1613);box-shadow:0 4em 7em -1em rgba(0,0,0,.85),0 0 6em rgba(52,211,153,.22)}
-    .btn{position:absolute;width:.5em;border-radius:.3em;background:linear-gradient(90deg,#5B7066,#B8CBC1,#5B7066)}
-    .btn.l{left:-.32em}.btn.r{right:-.32em}
-    .glare{position:absolute;inset:.3em;border-radius:3.2em;pointer-events:none;z-index:30;mix-blend-mode:screen;
-      background:linear-gradient(calc(115deg + var(--mx) * 20deg),transparent 30%,rgba(255,255,255,.10) 45%,transparent 60%)}
-    .screen{position:relative;height:100%;border-radius:3.2em;overflow:hidden;background:#07110D;border:.42em solid #010302;transform:translateZ(.01px)}
-    .island{position:absolute;top:.6em;left:50%;translate:-50% 0;width:7.4em;height:2.1em;border-radius:1.2em;background:#000;z-index:20}
-    .sbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:.85em 2em 0;font-size:.95em;font-weight:700;z-index:19}
-    .apphd{position:absolute;top:4.2em;left:1.6em;right:1.6em;display:flex;align-items:center;justify-content:space-between;z-index:5}
-    .apphd b{display:flex;align-items:center;gap:.5em;font:700 1.25em "Space Grotesk",sans-serif;letter-spacing:-.04em}
-    .apphd img{width:1.6em;height:1.6em;border-radius:.45em}
-    .step-pill{font-size:.85em;font-weight:700;color:var(--mint);background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.25);padding:.35em .8em;border-radius:99em}
-    .views{position:absolute;inset:7.2em 1.4em 5.2em}
-    .v{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;transform:translateY(4%) scale(.98);transition:opacity .5s var(--ease),transform .6s var(--ease)}
-    .v.on{opacity:1;transform:none}
-    .views.back .v:not(.on){transform:translateY(-4%) scale(.98)}
-    .v h4{font:700 1.65em/1.1 "Space Grotesk",sans-serif;letter-spacing:-.03em;margin-bottom:.7em}
-    .tabs{position:absolute;left:0;right:0;bottom:0;height:4.6em;display:flex;align-items:center;justify-content:space-around;padding:0 1.6em .8em;
-      background:linear-gradient(transparent,rgba(7,17,13,.95) 30%)}
-    .tabs i{width:1.6em;height:.28em;border-radius:1em;background:#20352B}
-    .tabs .fab{width:3.6em;height:3.6em;border-radius:50%;background:var(--grad);display:grid;place-items:center;box-shadow:0 .6em 1.6em rgba(52,211,153,.45);margin-top:-1.6em}
-    .tabs .fab svg{width:1.6em;height:1.6em;stroke:#03150D;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+    /* ═════════ iPhone ═════════ */
+    .phone-slot{grid-area:phone;position:relative;display:grid;place-items:center;min-height:0;perspective:1800px}
+    .rig{position:relative;transform-style:preserve-3d;will-change:transform}
+    .phone{position:relative;height:var(--ph,620px);aspect-ratio:.49;font-size:calc(var(--ph,620px)/56);border-radius:3.6em;padding:.34em;transform-style:preserve-3d;
+      background:linear-gradient(145deg,#E9FFF4 0%,#8FA79B 12%,#2B3A34 30%,#121A17 55%,#5E7A6D 82%,#DFF7EA 100%);
+      box-shadow:0 5em 9em -2em rgba(0,0,0,.9),0 0 10em -1em rgba(25,255,140,.4)}
+    .btn{position:absolute;width:.42em;border-radius:.3em;background:linear-gradient(90deg,#5B7066,#C8DED2,#5B7066)}
+    .screen{position:relative;height:100%;border-radius:3.26em;overflow:hidden;background:#000;border:.38em solid #000;font-family:var(--font)}
+    .scr-sky{position:absolute;inset:0;background:radial-gradient(90% 55% at 30% 0%,rgba(25,255,140,.55),transparent 70%),radial-gradient(70% 45% at 90% 10%,rgba(46,230,214,.35),transparent 70%),#000}
+    .glare{position:absolute;inset:.34em;border-radius:3.26em;pointer-events:none;z-index:40;mix-blend-mode:screen;
+      background:linear-gradient(calc(118deg + var(--mx,0) * 18deg),transparent 32%,rgba(255,255,255,.14) 46%,transparent 60%)}
+    .island{position:absolute;top:.62em;left:50%;translate:-50% 0;width:7.6em;height:2.2em;border-radius:1.2em;background:#000;z-index:30}
+    .sbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:.95em 2.2em 0;font-size:.95em;font-weight:600;z-index:29}
+    .view{position:absolute;inset:0;padding:5em 1.5em 2em;display:flex;flex-direction:column;opacity:0;visibility:hidden}
+    .view.on{opacity:1;visibility:visible}
+    .view h5{font-size:1.9em;font-weight:800;letter-spacing:-.05em;line-height:1.02;margin:.4em 0 .6em}
+    .view p.t{font-size:.95em;color:var(--mute)}
+    .g{border-radius:1.4em}
+    .tabbar{position:absolute;left:1.4em;right:1.4em;bottom:1.3em;height:4.4em;border-radius:2.2em;display:flex;align-items:center;justify-content:space-around;z-index:20}
+    .tabbar i{width:1.9em;height:1.9em;border-radius:.6em;background:rgba(255,255,255,.18)}
+    .tabbar i.on{background:var(--aurora);box-shadow:0 0 1em rgba(25,255,140,.7)}
 
-    /* Vue 1 : photo de la facture */
-    .vf{position:relative;flex:1;border-radius:1.4em;overflow:hidden;background:radial-gradient(90% 70% at 50% 40%,#16271F,#06100C)}
-    .bill{position:absolute;left:12%;right:12%;top:8%;bottom:12%;background:#F7FAF8;border-radius:.6em;color:#1E2B25;padding:1.2em 1.1em;
-      font-size:.82em;box-shadow:0 1.5em 3em rgba(0,0,0,.5);transform:rotate(-4deg)}
-    .v.on .bill{animation:settle 1.2s var(--ease) both}
-    @keyframes settle{from{transform:rotate(-12deg) translateY(12%) scale(1.06)}}
-    .bill .bh{display:flex;align-items:center;gap:.6em;margin-bottom:1em}
-    .bill .lg{width:2.4em;height:2.4em;border-radius:.5em;background:#123A5C;color:#fff;display:grid;place-items:center;font-weight:800;font-size:.75em}
-    .bill .t{font-weight:800;font-size:1.05em}.bill .s{font-size:.75em;color:#6B7F75}
-    .bill .r{display:flex;justify-content:space-between;padding:.5em 0;border-bottom:1px dashed #CFE0D7}
-    .bill .tot{display:flex;justify-content:space-between;align-items:center;margin-top:.9em;padding:.6em .7em;border-radius:.5em;background:#E8FBF2;border:2px solid var(--green);font-weight:800}
-    .bill .tot b{font:700 1.3em "Space Grotesk",sans-serif}
-    .corner{position:absolute;width:2em;height:2em;border:.3em solid var(--green)}
-    .corner.a{top:5%;left:7%;border-right:0;border-bottom:0;border-radius:.6em 0 0 0}.corner.b{top:5%;right:7%;border-left:0;border-bottom:0;border-radius:0 .6em 0 0}
-    .corner.c{bottom:9%;left:7%;border-right:0;border-top:0;border-radius:0 0 0 .6em}.corner.d{bottom:9%;right:7%;border-left:0;border-top:0;border-radius:0 0 .6em 0}
-    .laser{position:absolute;left:6%;right:6%;height:3.5em;top:6%;background:linear-gradient(transparent,rgba(52,211,153,.55),transparent);filter:drop-shadow(0 0 .8em rgba(52,211,153,.8))}
-    .v.on .laser{animation:sweep 1.6s ease-in-out .3s both}
-    @keyframes sweep{to{top:78%}}
-    .flash{position:absolute;inset:0;background:#fff;opacity:0}
-    .v.on .flash{animation:flash .5s ease-out 1.9s both}
-    @keyframes flash{0%{opacity:0}20%{opacity:.7}100%{opacity:0}}
-    .hint{margin-top:.8em;text-align:center;font-size:.9em;color:var(--muted)}
+    /* Vue 0 : accueil de l'app */
+    .v0 .hello{font-size:.9em;color:var(--mute);margin-top:.6em}
+    .v0 .big{margin-top:.6em;padding:1.4em;display:flex;flex-direction:column;gap:.9em}
+    .v0 .big b{font-size:1.5em;font-weight:800;letter-spacing:-.04em;line-height:1.05}
+    .v0 .cta{height:3.6em;border-radius:1.2em;display:flex;align-items:center;justify-content:center;gap:.6em;font-weight:700;font-size:1em}
+    .v0 .cta svg{width:1.3em;height:1.3em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .v0 .row{margin-top:.8em;padding:1em 1.1em;display:flex;align-items:center;gap:.9em}
+    .v0 .row .ic,.v2 .r .ic{width:2.6em;height:2.6em;border-radius:.9em;display:grid;place-items:center;background:rgba(25,255,140,.18);flex:none}
+    .v0 .row .ic svg,.v2 .r .ic svg{width:1.3em;height:1.3em;stroke:var(--aurora);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .v0 .row div{flex:1;font-size:.95em;font-weight:600}
+    .v0 .row small{display:block;color:var(--faint);font-weight:400;font-size:.85em}
+    .v0 .row em{font-style:normal;font-weight:700;color:var(--aurora);font-size:.95em}
+
+    /* Vue 1 : viseur */
+    .v1{padding:0}
+    .finder{position:absolute;inset:0;background:radial-gradient(80% 60% at 50% 45%,#16241E,#020504)}
+    .paper{position:absolute;left:14%;right:14%;top:17%;height:55%;background:#F6F8F5;border-radius:.7em;color:#14201B;padding:1.3em 1.2em;font-size:.82em;box-shadow:0 2em 4em rgba(0,0,0,.7);transform:rotate(-3deg)}
+    .paper .ph{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:.9em;border-bottom:2px solid #14201B;margin-bottom:.6em}
+    .paper .ph b{font-size:1.25em;font-weight:800;letter-spacing:-.04em}
+    .paper .ph small{font-size:.7em;opacity:.55;text-align:right}
+    .paper .l{display:flex;justify-content:space-between;padding:.62em 0;border-bottom:1px dashed #C9D6CF;font-size:.95em}
+    .paper .l b{font-weight:700}
+    .paper .tt{display:flex;justify-content:space-between;align-items:baseline;margin-top:.9em}
+    .paper .tt span{font-size:.75em;font-weight:700}
+    .paper .tt b{font-size:2em;font-weight:800;letter-spacing:-.05em}
+    .crn{position:absolute;width:2.4em;height:2.4em;border:.32em solid var(--aurora);filter:drop-shadow(0 0 .5em var(--aurora))}
+    .crn.a{top:14%;left:9%;border-right:0;border-bottom:0;border-radius:.8em 0 0 0}.crn.b{top:14%;right:9%;border-left:0;border-bottom:0;border-radius:0 .8em 0 0}
+    .crn.c{top:75%;left:9%;border-right:0;border-top:0;border-radius:0 0 0 .8em}.crn.d{top:75%;right:9%;border-left:0;border-top:0;border-radius:0 0 .8em 0}
+    .laser{position:absolute;left:7%;right:7%;top:15%;height:.25em;border-radius:1em;background:var(--aurora);opacity:0;box-shadow:0 0 1.2em .3em rgba(25,255,140,.9),0 0 5em 1.4em rgba(25,255,140,.35)}
+    .laser::after{content:"";position:absolute;left:0;right:0;bottom:.25em;height:6em;background:linear-gradient(transparent,rgba(25,255,140,.22))}
+    .flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:5}
+    .shutter{position:absolute;left:50%;bottom:3.2em;translate:-50% 0;width:5.2em;height:5.2em;border-radius:50%;display:grid;place-items:center}
+    .shutter i{width:3.9em;height:3.9em;border-radius:50%;background:#fff}
+    .chipcam{position:absolute;top:5.2em;left:50%;translate:-50% 0;padding:.55em 1em;border-radius:99em;font-size:.82em;font-weight:600;white-space:nowrap;display:flex;gap:.5em;align-items:center}
+    .chipcam i{width:.55em;height:.55em;border-radius:50%;background:var(--aurora);box-shadow:0 0 .6em var(--aurora)}
 
     /* Vue 2 : lecture */
-    .rows{display:flex;flex-direction:column;gap:.7em}
-    .row{display:flex;align-items:center;gap:.8em;padding:.85em 1em;border-radius:1em;background:rgba(255,255,255,.035);border:1px solid var(--line)}
-    .row .ic{width:2.4em;height:2.4em;border-radius:.7em;background:rgba(52,211,153,.14);display:grid;place-items:center}
-    .row .ic svg{width:1.3em;height:1.3em;stroke:var(--green);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-    .row small{display:block;font-size:.72em;color:var(--faint);text-transform:uppercase;letter-spacing:.08em}
-    .row b{font-size:1.02em}
-    .row .ok{margin-left:auto;width:1.5em;height:1.5em;border-radius:50%;background:var(--green);display:grid;place-items:center;transform:scale(0)}
-    .row .ok svg{width:.9em;height:.9em;stroke:#03150D;fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-    .v.on .row{animation:rowin .5s var(--ease) both}
-    .v.on .row .ok{animation:pop .4s var(--ease) both}
-    .v.on .row:nth-child(1),.v.on .row:nth-child(1) .ok{animation-delay:.1s}
-    .v.on .row:nth-child(2),.v.on .row:nth-child(2) .ok{animation-delay:.45s}
-    .v.on .row:nth-child(3),.v.on .row:nth-child(3) .ok{animation-delay:.8s}
-    .v.on .row:nth-child(4),.v.on .row:nth-child(4) .ok{animation-delay:1.15s}
-    .v.on .row .ok{animation-delay:calc(var(--d,0s) + .35s)}
-    @keyframes rowin{from{opacity:0;transform:translateX(-8%)}}
-    @keyframes pop{to{transform:scale(1)}}
+    .v2 .rows{display:flex;flex-direction:column;gap:.7em}
+    .v2 .r{display:flex;align-items:center;gap:.9em;padding:.95em 1em}
+    .v2 .r div{flex:1}
+    .v2 .r small{display:block;font-size:.72em;color:var(--faint);font-weight:500}
+    .v2 .r b{font-size:1em;font-weight:700;letter-spacing:-.02em}
+    .v2 .ok{width:1.6em;height:1.6em;border-radius:50%;background:var(--aurora);display:grid;place-items:center;box-shadow:0 0 1em rgba(25,255,140,.6);flex:none}
+    .v2 .ok svg{width:.95em;height:.95em;stroke:#00140A;fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 
     /* Vue 3 : comparaison */
-    .bars{display:flex;flex-direction:column;gap:1.3em;margin-top:.4em}
-    .bar small{display:flex;justify-content:space-between;font-size:.9em;color:var(--muted);margin-bottom:.45em}
-    .bar small b{color:var(--text);font:700 1.25em "Space Grotesk",sans-serif}
-    .track{height:2.6em;border-radius:.9em;background:#12241C;overflow:hidden}
-    .fill{height:100%;border-radius:.9em;width:0}
-    .bar.you .fill{background:linear-gradient(90deg,#F43F5E,#FB7185);--w:100%}
-    .bar.ref .fill{background:var(--grad);--w:81%}
-    .v.on .fill{animation:grow 1.1s var(--ease) both}
-    .v.on .bar.ref .fill{animation-delay:.35s}
-    @keyframes grow{to{width:var(--w)}}
-    .gap{margin-top:1.5em;display:flex;align-items:center;gap:.8em;padding:1em;border-radius:1em;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.25)}
-    .gap b{font:700 2em "Space Grotesk",sans-serif;color:var(--green)}
-    .gap span{font-size:.9em;color:var(--muted);line-height:1.35}
-    .v.on .gap{animation:rowin .6s var(--ease) 1s both}
-    .src{margin-top:auto;font-size:.78em;color:var(--faint)}
+    .v3 .card{padding:1.3em}
+    .v3 .bar{margin-bottom:1.2em}
+    .v3 .bar small{display:flex;justify-content:space-between;font-size:.85em;color:var(--mute);margin-bottom:.5em}
+    .v3 .bar small b{color:var(--ink);font-size:1.25em;font-weight:800;letter-spacing:-.03em}
+    .v3 .tr{height:2.4em;border-radius:1.2em;background:rgba(255,255,255,.07);overflow:hidden}
+    .v3 .fi{height:100%;border-radius:1.2em;width:var(--w)}
+    .v3 .you .fi{background:linear-gradient(90deg,#FF4D73,#FF8FA8);box-shadow:0 0 1.5em rgba(255,77,115,.5)}
+    .v3 .ref .fi{background:linear-gradient(90deg,#10B981,#19FF8C);box-shadow:0 0 1.5em rgba(25,255,140,.5)}
+    .v3 .gap{margin-top:.8em;padding:1.1em 1.2em;display:flex;align-items:center;gap:.9em}
+    .v3 .gap b{white-space:nowrap;font-size:2.2em;font-weight:800;letter-spacing:-.05em;color:var(--aurora);text-shadow:0 0 1em rgba(25,255,140,.5)}
+    .v3 .gap span{font-size:.85em;color:var(--mute);line-height:1.35}
+    .v3 .src{margin-top:auto;margin-bottom:5em;font-size:.72em;color:var(--faint)}
 
     /* Vue 4 : économie */
-    .save{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-    .save small{font-size:.9em;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
-    .save .big{font:700 5.6em/1 "Space Grotesk",sans-serif;letter-spacing:-.05em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin:.1em 0}
-    .save .per{font-size:1.1em;color:var(--text);font-weight:600}
-    .burst{position:absolute;left:50%;top:38%;width:16em;height:16em;translate:-50% -50%;border-radius:50%;border:.15em solid rgba(52,211,153,.5);opacity:0;pointer-events:none}
-    .v.on .burst{animation:burst 1.4s var(--ease) .2s both}
-    .v.on .burst.b2{animation-delay:.5s}
-    @keyframes burst{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
-    .act{margin-top:1.6em;width:100%;padding:1em;border-radius:1em;background:var(--grad);color:#03150D;font-weight:800;font-size:1em;text-align:center}
-    .v.on .act{animation:rowin .5s var(--ease) .9s both}
-    .ill{margin-top:.8em;font-size:.75em;color:var(--faint)}
+    .v4{align-items:center;justify-content:center;text-align:center;padding-bottom:6em}
+    .v4 small{font-size:.9em;color:var(--mute);font-weight:500}
+    .v4 .num{font-size:6.2em;font-weight:800;letter-spacing:-.07em;line-height:1;margin:.12em 0;background:var(--aurora-grad);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+    .v4 .per{font-size:1.15em;font-weight:600}
+    .v4 .ring{position:absolute;left:50%;top:42%;width:14em;height:14em;margin:-7em 0 0 -7em;border-radius:50%;border:.16em solid rgba(25,255,140,.6);opacity:0}
+    .v4 .go{margin-top:1.6em;width:100%;height:3.8em;border-radius:1.3em;display:grid;place-items:center;font-weight:700}
 
-    /* Cartes qui flottent autour du téléphone (bureau) */
-    .float{position:absolute;z-index:3;display:none;align-items:center;gap:.55em;padding:.6em .85em;border-radius:.9em;font-size:.8rem;font-weight:600;white-space:nowrap;
-      background:rgba(15,28,23,.85);border:1px solid var(--line2);backdrop-filter:blur(10px);box-shadow:0 1.2em 2.4em rgba(0,0,0,.45);
-      opacity:0;transform:translateY(12px) scale(.96);transition:opacity .5s var(--ease),transform .6s var(--ease)}
-    .float.on{opacity:1;transform:none}
-    .float i{width:.6em;height:.6em;border-radius:50%;background:var(--green)}
-    .float b{font-family:"Space Grotesk";color:var(--green)}
+    /* Puces de verre autour du téléphone */
+    .chip{position:absolute;z-index:5;display:flex;align-items:center;gap:.6em;padding:.75em 1.05em;border-radius:1.2em;font-size:clamp(.72rem,.95vw,.9rem);font-weight:600;white-space:nowrap;opacity:0;pointer-events:none}
+    .chip i{width:.6em;height:.6em;border-radius:50%;background:var(--aurora);box-shadow:0 0 .8em var(--aurora);flex:none}
+    .chip i.bad{background:var(--rose);box-shadow:0 0 .8em var(--rose)}
+    .chip b{font-weight:800;color:var(--aurora)}
+    .chip b.bad{color:var(--rose)}
 
-    /* Rail des étapes */
-    .rail{grid-area:cap;width:100%;max-width:26rem}
-    .rail ol{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-    .rail li{position:relative;padding-top:12px;font-size:.78rem;color:var(--faint);font-weight:600;transition:color .4s}
-    .rail li::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:2px;background:var(--line2)}
-    .rail li::after{content:"";position:absolute;left:0;top:0;height:3px;width:100%;border-radius:2px;background:var(--green);transform:scaleX(0);transform-origin:left}
-    .rail li.done::after{transform:none}
-    .rail li.on{color:var(--text)}
-    .rail li.on::after{transform:none}
-    .motion .rail li.on.run::after{animation:railfill var(--beat) linear both}
-    @keyframes railfill{from{transform:scaleX(0)}}
-    .rail li span{display:block;font-family:"Space Grotesk";font-size:.72rem;color:var(--green)}
-    .rail p{display:none}
-    .rail button{all:unset;display:block;cursor:pointer;width:100%;box-sizing:border-box}
-    .rail button:focus-visible{outline:2px solid var(--green);outline-offset:4px;border-radius:4px}
-    .rail li:not(.on) button:hover{color:var(--muted)}
-    .navhint{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:.74rem;color:var(--faint)}
-    .navhint svg{width:16px;height:16px;flex:none;stroke:var(--green);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-    .navhint .k{display:none}
-    .motion .navhint svg .wheel{animation:wheel 1.6s ease-in-out infinite}
-    @keyframes wheel{50%{transform:translateY(3px);opacity:.3}}
+    /* ═════════ Navigation des scènes ═════════ */
+    .navbar{grid-area:bar;display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding-top:10px}
+    .steps{display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px}
+    .steps button{position:relative;height:38px;padding:0 14px;border-radius:999px;font-size:.8rem;font-weight:600;color:var(--mute);overflow:hidden;transition:color .4s,background .4s}
+    .steps button[aria-current="step"]{color:var(--ink);background:rgba(255,255,255,.08)}
+    .steps button .p{position:absolute;left:12px;right:12px;bottom:6px;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+    .steps button .p i{position:absolute;inset:0;background:var(--aurora);transform-origin:left;transform:scaleX(0);box-shadow:0 0 8px var(--aurora)}
+    .steps .play{width:38px;padding:0;display:grid;place-items:center;color:var(--ink)}
+    .steps .play svg{width:14px;height:14px;fill:currentColor}
+    .legal{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:.78rem;color:var(--faint)}
+    .legal a{min-height:32px;display:inline-flex;align-items:center}
+    .legal a:hover{color:var(--ink)}
+    .mcta{display:none}
 
-    /* Pied : bandeau défilant, pause, liens */
-    .foot{grid-area:foot;width:100%;max-width:var(--maxw);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 16px;font-size:.8rem;color:var(--faint)}
-    .foot a{display:inline-flex;align-items:center;min-height:28px;color:var(--muted)}
-    .foot a:hover{color:var(--text);text-decoration:underline}
-    .pause{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line2);color:var(--text);cursor:pointer;font-size:.75rem}
-    .ticker{position:absolute;left:0;right:0;bottom:46px;z-index:-1;overflow:hidden;white-space:nowrap;pointer-events:none;opacity:.07;
-      font:700 clamp(60px,9vw,130px)/1 "Space Grotesk",sans-serif;letter-spacing:-.04em;display:none}
-    .ticker span{display:inline-block}
-    .motion .ticker span{animation:tick 30s linear infinite}
-    @keyframes tick{to{transform:translateX(-50%)}}
-
-    /* Entrées */
-    .motion .eyebrow,.motion .lead,.motion .proof,.motion .cta,.motion .rail{animation:fadeup .9s var(--ease) .35s backwards}
-    .motion .phone-slot{animation:phonein 1.2s var(--ease) .15s backwards}
-    @keyframes fadeup{from{opacity:0;transform:translateY(16px)}}
-    @keyframes phonein{from{opacity:0;transform:translateY(6%) scale(.96)}}
-
-    @media(max-height:700px) and (max-width:1023px){
-      .eyebrow{display:none}
-      .navhint{display:none}
-      .copy h1{font-size:2rem}
-      .store{height:52px}
-      .android{display:none}
+    /* ═════════ Mobile ═════════ */
+    @media (max-width:900px){
+      .stage{grid-template:"top" auto "copy" auto "phone" minmax(0,1fr) "bar" auto / minmax(0,1fr);row-gap:4px}
+      .copy{align-self:start;text-align:center;margin:0 auto;width:100%}
+      .kick{display:none}
+      .head{margin-top:4px;font-size:clamp(2.4rem,12vw,4.4rem);height:1.05em}
+      .h{line-height:1}
+      .sub{margin:6px auto 0;height:4.4em;font-size:.9rem;line-height:1.45;max-width:24rem}
+      .copy .ctas{display:none}
+      .dl{height:42px;padding:0 16px}
+      .chip{display:none}
+      .navbar{justify-content:center}
+      .steps button{padding:0 9px;font-size:.72rem;height:36px}
+      .legal{justify-content:center;font-size:.7rem;gap:0 12px}
+      .legal a{min-height:28px}
+      .mcta{display:inline-flex;position:absolute;left:50%;bottom:3%;transform:translateX(-50%);z-index:8;opacity:0;visibility:hidden;height:56px}
     }
-    @media(min-width:1024px){
-      .stage{grid-template:"top top top" auto "copy phone cap" minmax(0,1fr) "foot foot foot" auto / minmax(0,1fr) auto minmax(0,1fr);
-        column-gap:4vw;row-gap:14px;padding:22px max(32px,calc((100% - var(--maxw))/2)) 14px;align-items:center}
-      .copy{justify-self:start;text-align:left}
-      .lead,.proof{display:flex}
-      .lead{display:block}
-      .cta{display:none}
-      .copy .cta-in{display:flex}
-      .rail{justify-self:end;max-width:280px}
-      .rail ol{grid-template-columns:1fr;gap:22px}
-      .rail li{padding:0 0 0 18px;font-size:1.05rem}
-      .rail li::before,.rail li::after{top:0;bottom:0;left:0;right:auto;width:3px;height:auto}
-      .rail li::after{transform:scaleY(0);transform-origin:top}
-      .rail li.done::after,.rail li.on::after{transform:none}
-      .motion .rail li.on.run::after{animation:railfillv var(--beat) linear both}
-      @keyframes railfillv{from{transform:scaleY(0)}}
-      .rail li span{font-size:.8rem;margin-bottom:2px}
-      .navhint{justify-content:flex-start;margin-top:26px;font-size:.82rem}
-      .navhint .k{display:inline}.navhint .t{display:none}
-      .rail p{display:block;font-size:.9rem;font-weight:400;color:var(--faint);line-height:1.45;margin-top:4px;max-height:0;overflow:hidden;opacity:0;transition:max-height .5s,opacity .5s}
-      .rail li.on p{max-height:5em;opacity:1;color:var(--muted)}
-      .float{display:flex}
-      .top-cta{display:inline-flex}
-      .ticker{display:block}
-      .foot{justify-content:space-between}
-    }
-    @media(min-width:1024px) and (max-height:860px){
-      .copy h1{font-size:clamp(2.6rem,8.2vh,4.9rem)}
-      .lead{font-size:1rem;margin-top:14px}
-      .proof{margin-top:14px}
-      .cta-in{margin-top:18px!important}
-      .ticker{display:none}
-    }
-    @media(max-width:420px){.rail li{font-size:.7rem}}
-    .cta-in{display:none;flex-direction:column;align-items:flex-start;gap:6px;margin-top:26px}
-    @media(prefers-reduced-motion:reduce){
-      *,*::before,*::after{animation:none!important;transition:none!important}
-      .fill{width:var(--w)}.row .ok{transform:none}
-    }
+    @media (max-width:900px) and (max-height:700px){.sub{display:none}}
+    @media (prefers-reduced-motion:reduce){.h .fill{animation:none}}
   </style>
 </head>
 <body>
   <a href="#stage" class="skip">Aller au contenu</a>
-  <main class="stage" id="stage" tabindex="-1">
-    <div class="bg" aria-hidden="true"></div>
-    <div class="grid" aria-hidden="true"></div>
-    <div class="halo" aria-hidden="true"></div>
-    <div class="euro" aria-hidden="true">€</div>
-    <div class="ticker" aria-hidden="true"><span>Scanne · Compare · Économise · Scanne · Compare · Économise · Scanne · Compare · Économise · Scanne · Compare · Économise · </span></div>
+  <div class="sky-fallback" aria-hidden="true"></div>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
 
+  <main class="stage" id="stage" tabindex="-1">
     <header class="top">
-      <a href="/" class="brand" aria-label="MyFakt, accueil"><img src="logo.svg" width="36" height="36" alt=""><span>myfakt<i>.</i></span></a>
-      <a href="__APPSTORE_URL__" class="top-cta" target="_blank" rel="noopener">Télécharger</a>
+      <a href="/" class="brand" aria-label="MyFakt, accueil"><img src="logo.svg" width="34" height="34" alt=""><span>my<b>fakt</b></span></a>
+      <a href="__APPSTORE_URL__" class="dl glass" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg>Télécharger</a>
     </header>
 
     <div class="copy">
-      <p class="eyebrow">Sur iPhone · 3 scans offerts chaque mois</p>
-      <h1><span class="ln"><span>Tu paies trop.</span></span><span class="ln"><span><em>On te dit combien.</em></span></span></h1>
-      <p class="lead">Une photo de ta facture d'énergie, de box ou d'assurance. MyFakt la compare aux prix de référence publics et te prépare la démarche pour payer moins.</p>
-      <div class="proof">
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Prix sourcés CRE &amp; ARCEP</span>
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Données chiffrées</span>
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Sans engagement</span>
+      <p class="kick glass"><i></i>Sur iPhone · 3 scans offerts chaque mois</p>
+      <h1 class="sr">MyFakt — scanne tes factures, paie moins cher</h1>
+      <div class="head" aria-live="polite">
+        <p class="h on"><span class="fill">Tu paies trop.</span></p>
+        <p class="h"><span class="fill">Une photo.</span></p>
+        <p class="h"><span class="fill">Dix secondes.</span></p>
+        <p class="h"><span class="fill">Face au marché.</span></p>
+        <p class="h"><span class="fill">216 € par an.</span></p>
       </div>
-      <div class="cta-in"><a href="__APPSTORE_URL__" class="store" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span><small>Télécharger dans l'</small><b>App Store</b></span></a>
-        <a href="liste-attente.html" class="android">Android bientôt — être prévenu</a></div>
+      <div class="sub">
+        <p class="s on">MyFakt lit tes factures et te dit combien tu peux récupérer. Énergie, box, mobile, assurance.</p>
+        <p class="s">Ta facture d'électricité, de box ou d'assurance. Même froissée, même de travers.</p>
+        <p class="s">Fournisseur, offre, consommation, prix au kWh : MyFakt lit tout pour toi.</p>
+        <p class="s">Comparée aux prix de référence publics de la CRE et de l'ARCEP, pour ton profil.</p>
+        <p class="s">Ce que tu pourrais récupérer en changeant d'offre, sans changer tes habitudes. Exemple illustratif.</p>
+      </div>
+      <div class="ctas">
+        <a href="__APPSTORE_URL__" class="store glass green" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span><small>Télécharger dans l'</small><b>App Store</b></span></a>
+        <a href="liste-attente.html" class="alt">Android bientôt — être prévenu</a>
+      </div>
     </div>
 
     <div class="phone-slot" id="slot">
-      <div class="float" id="f1" style="left:calc(100% - 2.6em);top:21%"><i></i>EDF · Tarif Bleu détecté</div>
-      <div class="float" id="f2" style="left:calc(100% - 1.6em);top:45%"><i style="background:var(--rose)"></i>Tu paies <b style="color:var(--rose)">+19 %</b></div>
-      <div class="float" id="f3" style="left:calc(100% - 3em);bottom:15%"><i></i><b>216 €</b>&nbsp;/ an à récupérer</div>
-      <div class="rig">
-      <div class="phone" id="phone" aria-hidden="true">
-        <div class="layer back" style="transform:translateZ(-1.5em)"></div>
-        <span id="layers"></span>
-        <i class="btn l" style="top:15%;height:2.6em;transform:translateZ(-.75em)"></i>
-        <i class="btn l" style="top:23%;height:4.6em;transform:translateZ(-.75em)"></i>
-        <i class="btn l" style="top:33%;height:4.6em;transform:translateZ(-.75em)"></i>
-        <i class="btn r" style="top:26%;height:7em;transform:translateZ(-.75em)"></i>
-        <div class="glare"></div>
-        <div class="screen">
-          <div class="island"></div>
-          <div class="sbar"><span>9:41</span><span>●●● 5G</span></div>
-          <div class="apphd"><b><img src="logo.svg" alt="">myfakt</b><span class="step-pill" id="pill">1 / 4</span></div>
-          <div class="views">
-            <div class="v on">
-              <h4>Photographie ta facture</h4>
-              <div class="vf">
-                <div class="bill">
-                  <div class="bh"><span class="lg">EDF</span><div><div class="t">Facture d'électricité</div><div class="s">Mars 2026 · n° 88412</div></div></div>
-                  <div class="r"><span>Abonnement</span><b>13,60 €</b></div>
-                  <div class="r"><span>Conso — 412 kWh</span><b>68,40 €</b></div>
-                  <div class="r"><span>Taxes</span><b>12,30 €</b></div>
-                  <div class="tot"><span>À payer</span><b>94,30 €</b></div>
-                </div>
-                <span class="corner a"></span><span class="corner b"></span><span class="corner c"></span><span class="corner d"></span>
-                <div class="laser"></div><div class="flash"></div>
+      <div class="chip glass" data-s="1" style="left:2%;top:22%"><i></i>Facture détectée</div>
+      <div class="chip glass" data-s="1" style="right:2%;top:62%"><i></i>Recadrée automatiquement</div>
+      <div class="chip glass" data-s="2" style="right:0;top:18%"><i></i>Électricité · Tarif Bleu</div>
+      <div class="chip glass" data-s="2" style="left:0;top:58%"><i></i><b>412 kWh</b>&nbsp;lus</div>
+      <div class="chip glass" data-s="3" style="right:-2%;top:30%"><i class="bad"></i>Tu paies <b class="bad">+19 %</b></div>
+      <div class="chip glass" data-s="3" style="left:-2%;top:64%"><i></i>Source CRE</div>
+      <div class="chip glass" data-s="4" style="right:0;top:22%"><i></i><b>18 €</b>&nbsp;de moins chaque mois</div>
+      <div class="chip glass" data-s="4" style="left:0;top:66%"><i></i>Sans engagement</div>
+
+      <div class="rig" id="rig">
+        <div class="phone" id="phone" aria-hidden="true">
+          <i class="btn" style="left:-.3em;top:16%;height:2.6em"></i>
+          <i class="btn" style="left:-.3em;top:24%;height:4.6em"></i>
+          <i class="btn" style="left:-.3em;top:34%;height:4.6em"></i>
+          <i class="btn" style="right:-.3em;top:27%;height:7em"></i>
+          <div class="glare"></div>
+          <div class="screen">
+            <div class="scr-sky"></div>
+            <div class="island"></div>
+            <div class="sbar"><span>9:41</span><span>5G</span></div>
+
+            <div class="view v0 on">
+              <p class="hello">Bonjour Léa</p>
+              <h5>Combien tu pourrais économiser ?</h5>
+              <div class="big glass g">
+                <b>Scanne ta facture,<br>on fait le reste.</b>
+                <div class="cta glass green"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scanner une facture</div>
               </div>
-              <p class="hint">Capture automatique, même froissée</p>
+              <div class="row glass g"><span class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div>Électricité<small>Mars 2026</small></div><em>−18 €</em></div>
+              <div class="row glass g"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14 0M8.5 16a6 6 0 0 1 7 0M2 8.8a16 16 0 0 1 20 0"/></svg></span><div>Box internet<small>Février 2026</small></div><em>−9 €</em></div>
             </div>
-            <div class="v">
-              <h4>MyFakt la lit pour toi</h4>
+
+            <div class="view v1">
+              <div class="finder"></div>
+              <div class="chipcam glass"><i></i>Cadre ta facture</div>
+              <div class="paper" id="paper">
+                <div class="ph"><b>Électricité</b><small>N° 88412<br>Mars 2026</small></div>
+                <div class="l"><span>Abonnement</span><b>17,70 €</b></div>
+                <div class="l"><span>Conso 412 kWh</span><b>68,40 €</b></div>
+                <div class="l"><span>Taxes</span><b>8,20 €</b></div>
+                <div class="tt"><span>À PAYER</span><b>94,30 €</b></div>
+              </div>
+              <span class="crn a"></span><span class="crn b"></span><span class="crn c"></span><span class="crn d"></span>
+              <div class="laser" id="laser"></div>
+              <div class="shutter glass"><i></i></div>
+              <div class="flash" id="flash"></div>
+            </div>
+
+            <div class="view v2">
+              <p class="t">Analyse terminée</p>
+              <h5>Ta facture, ligne à ligne</h5>
               <div class="rows">
-                <div class="row" style="--d:.1s"><span class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div><small>Fournisseur</small><b>EDF · Tarif Bleu</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
-                <div class="row" style="--d:.45s"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><div><small>Montant</small><b>94,30 € / mois</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
-                <div class="row" style="--d:.8s"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span><div><small>Consommation</small><b>412 kWh</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
-                <div class="row" style="--d:1.15s"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3.5 3.5 0 1 0 0 5M7.5 11h5M7.5 13.5h5"/></svg></span><div><small>Prix du kWh</small><b>0,166 €</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+                <div class="r glass g"><span class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div><small>Fournisseur</small><b>Électricité · Tarif Bleu</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+                <div class="r glass g"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><div><small>Montant</small><b>94,30 € / mois</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+                <div class="r glass g"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span><div><small>Consommation</small><b>412 kWh</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+                <div class="r glass g"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3.5 3.5 0 1 0 0 5M7.5 11h5M7.5 13.5h5"/></svg></span><div><small>Prix du kWh</small><b>0,166 €</b></div><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div>
               </div>
             </div>
-            <div class="v">
-              <h4>Comparée aux prix publics</h4>
-              <div class="bars">
-                <div class="bar you"><small>Ce que tu paies <b>94 €</b></small><div class="track"><div class="fill"></div></div></div>
-                <div class="bar ref"><small>Prix de référence <b>76 €</b></small><div class="track"><div class="fill"></div></div></div>
+
+            <div class="view v3">
+              <p class="t">Comparaison</p>
+              <h5>Tu paies plus que le marché</h5>
+              <div class="card glass g">
+                <div class="bar you"><small>Ce que tu paies <b>94 €</b></small><div class="tr"><div class="fi" style="--w:100%"></div></div></div>
+                <div class="bar ref" style="margin-bottom:0"><small>Prix de référence <b>76 €</b></small><div class="tr"><div class="fi" style="--w:81%"></div></div></div>
               </div>
-              <div class="gap"><b>−18 €</b><span>par mois avec une offre<br>équivalente du marché</span></div>
-              <p class="src">Source : tarifs publics CRE · exemple illustratif</p>
+              <div class="gap glass g"><b>−18 €</b><span>par mois avec une offre équivalente</span></div>
+              <p class="src">Tarifs publics CRE · exemple illustratif</p>
             </div>
-            <div class="v">
-              <div class="save">
-                <span class="burst"></span><span class="burst b2"></span>
-                <small>Économie estimée</small>
-                <div class="big" id="big">216 €</div>
-                <div class="per">par an, sans changer tes habitudes</div>
-                <div class="act">Préparer ma lettre de résiliation</div>
-                <p class="ill">Exemple illustratif · changement sans frais (loi Hamon)</p>
-              </div>
+
+            <div class="view v4">
+              <span class="ring"></span><span class="ring"></span><span class="ring"></span>
+              <small>Économie possible</small>
+              <div class="num" id="num">216 €</div>
+              <div class="per">par an</div>
+              <div class="go glass green">Voir les offres moins chères</div>
             </div>
+
+            <div class="tabbar glass"><i class="on"></i><i></i><i></i></div>
           </div>
-          <div class="tabs"><i></i><i></i><span class="fab"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.3"/></svg></span><i></i><i></i></div>
         </div>
       </div>
+      <a href="__APPSTORE_URL__" class="store glass green mcta" id="mcta" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span><small>Télécharger dans l'</small><b>App Store</b></span></a>
+    </div>
+
+    <nav class="navbar" aria-label="Étapes">
+      <div class="steps glass" id="steps">
+        <button type="button" data-go="0" aria-current="step">MyFakt<span class="p"><i></i></span></button>
+        <button type="button" data-go="1">Photo<span class="p"><i></i></span></button>
+        <button type="button" data-go="2">Lecture<span class="p"><i></i></span></button>
+        <button type="button" data-go="3">Marché<span class="p"><i></i></span></button>
+        <button type="button" data-go="4">Économie<span class="p"><i></i></span></button>
+        <button type="button" class="play" id="play" aria-label="Mettre en pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
       </div>
-    </div>
-
-    <div class="rail">
-      <h2 class="sr">Comment ça marche</h2>
-      <ol id="rail">
-        <li class="on"><button type="button" aria-label="Étape 1 : Photo"><span>01</span>Photo<p>Ta facture en une photo, recadrée toute seule.</p></button></li>
-        <li><button type="button" aria-label="Étape 2 : Lecture"><span>02</span>Lecture<p>Fournisseur, montant, conso et prix extraits en quelques secondes.</p></button></li>
-        <li><button type="button" aria-label="Étape 3 : Comparaison"><span>03</span>Comparaison<p>Face aux prix de référence publics, pour ton profil.</p></button></li>
-        <li><button type="button" aria-label="Étape 4 : Économie"><span>04</span>Économie<p>Ce que tu peux récupérer, et la lettre prête à envoyer.</p></button></li>
-      </ol>
-      <div class="navhint"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5"/><path class="wheel" d="M12 7v3"/></svg><span class="t">Glisse pour changer d'étape</span><span class="k">Molette, flèches ou clic pour changer d'étape</span></div>
-    </div>
-
-    <div class="cta"><a href="__APPSTORE_URL__" class="store" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span><small>Télécharger dans l'</small><b>App Store</b></span></a>
-        <a href="liste-attente.html" class="android">Android bientôt — être prévenu</a></div>
-
-    <footer class="foot">
-      <button type="button" class="pause" id="pause" aria-label="Mettre l'animation en pause" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button>
-      <span>© <span id="year"></span> MyFakt</span>
-      <nav aria-label="Informations" style="display:contents">
+      <div class="legal">
+        <span>© <span id="year"></span> MyFakt</span>
         <a href="confidentialite.html">Confidentialité</a>
         <a href="cgu.html">CGU</a>
         <a href="suppression-compte.html">Suppression de compte</a>
         <a href="support.html">Support</a>
-      </nav>
-    </footer>
+      </div>
+    </nav>
   </main>
 
+  <script src="js/gsap.min.js"></script>
+  <script src="js/SplitText.min.js"></script>
   <script>
+  (() => {
     const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const stage = document.getElementById('stage');
-    document.getElementById('year').textContent = new Date().getFullYear();
-    if(!RM) stage.classList.add('motion');
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    $('#year').textContent = new Date().getFullYear();
+    const hasGsap = typeof gsap !== 'undefined';
 
-    // Taille du téléphone : la hauteur libre de son emplacement (le dessin est en em).
-    const slot = document.getElementById('slot'), phone = document.getElementById('phone');
+    /* ───────── Aurore boréale (WebGL) : rideaux de lumière, rayons verticaux, étoiles ───────── */
+    const sky = { boost: 1, target: 1, mx: 0 };
+    (function aurora() {
+      const cv = $('#sky');
+      const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+      if (!gl) { cv.remove(); return; }
+      const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+      const fs = `precision highp float;
+        uniform vec2 r;uniform float t;uniform float b;uniform float m;
+        float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+          return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+        float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
+        void main(){
+          vec2 uv=gl_FragCoord.xy/r;float as=r.x/r.y;vec2 p=vec2(uv.x*as,uv.y);
+          vec3 col=vec3(0.);
+          for(int i=0;i<4;i++){
+            float fi=float(i);
+            float sp=t*(.018+.006*fi);
+            float base=.66-.085*fi+.16*(fbm(vec2(p.x*.55+sp+fi*4.1+m*.06,t*.04+fi*1.7))-.5)+.05*sin(p.x*1.3+t*.12+fi);
+            float d=uv.y-base;
+            float edge=smoothstep(-.012,.004,d);
+            float tail=exp(-max(d,0.)*(3.+fi*1.1));
+            float rays=.35+.65*pow(n(vec2(p.x*34.+fi*13.,t*.25+fi)),1.6);
+            rays*=.55+.45*n(vec2(p.x*6.+t*.15,fi));
+            float a=edge*tail*rays;
+            vec3 c=mix(vec3(.10,1.,.55),vec3(.18,.90,.84),clamp(d*3.2,0.,1.));
+            c=mix(c,vec3(.02,.62,.38),fi*.22);
+            col+=c*a*(1.05-fi*.2);
+            col+=vec3(.45,1.,.75)*edge*exp(-abs(d)*90.)*rays*.35*(1.-fi*.2);
+          }
+          float st=step(.9975,h(floor(gl_FragCoord.xy/1.6)))*smoothstep(.25,.9,uv.y);
+          col+=vec3(st)*(.5+.5*sin(t*2.+h(floor(gl_FragCoord.xy))*40.))*.7;
+          col+=vec3(0.,.16,.09)*pow(1.-uv.y,2.5)*.5;
+          col*=b;
+          col*=smoothstep(1.35,.25,length((uv-vec2(.5,.62))*vec2(1.,1.2)));
+          col=1.-exp(-col*1.25);
+          gl_FragColor=vec4(col,1.);
+        }`;
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { cv.remove(); return; }
+      gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const U = (k) => gl.getUniformLocation(pr, k);
+      const ur = U('r'), ut = U('t'), ub = U('b'), um = U('m');
+      const scale = .6;
+      const size = () => { cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); gl.viewport(0, 0, cv.width, cv.height); };
+      size();
+      const t0 = performance.now();
+      let raf = 0;
+      const draw = (now) => {
+        sky.boost += (sky.target - sky.boost) * .03;
+        gl.uniform2f(ur, cv.width, cv.height);
+        gl.uniform1f(ut, RM ? 20 : (now - t0) / 1000);
+        gl.uniform1f(ub, RM ? sky.target : sky.boost);
+        gl.uniform1f(um, sky.mx);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (!RM) raf = requestAnimationFrame(draw);
+      };
+      raf = requestAnimationFrame(draw);
+      addEventListener('resize', () => { size(); if (RM) requestAnimationFrame(draw); });
+      document.addEventListener('visibilitychange', () => {
+        cancelAnimationFrame(raf);
+        if (!document.hidden && !RM) raf = requestAnimationFrame(draw);
+      });
+      sky.redraw = () => requestAnimationFrame(draw);
+    })();
+
+    /* ───────── Taille de l'iPhone ───────── */
+    const slot = $('#slot'), phone = $('#phone'), rig = $('#rig');
+    const isMob = () => innerWidth <= 900;
     const fit = () => {
-      const desk = innerWidth >= 1024;
-      const h = Math.min(slot.clientHeight, 820), w = desk ? innerWidth * .3 : slot.clientWidth;
-      const ph = Math.max(300, Math.min(h, w / .485));
-      phone.style.height = ph + 'px';
-      phone.style.setProperty('--ph-px', ph + 'px');
+      const mob = isMob();
+      const h = slot.clientHeight * (mob ? .96 : .92), w = slot.clientWidth * (mob ? .9 : .7);
+      const ph = Math.max(250, Math.min(h, w / .49, 780));
+      phone.style.setProperty('--ph', ph + 'px');
     };
     new ResizeObserver(fit).observe(slot); fit();
-    // Tranche de l'iPhone : fines couches empilées en profondeur.
-    const layers = document.getElementById('layers');
-    for(let k = 1; k <= 13; k++){ const d = document.createElement('i'); d.className = 'layer'; d.style.transform = 'translateZ(' + (-k * .11).toFixed(2) + 'em)'; layers.appendChild(d); }
-    // L'iPhone tourne un peu à chaque étape, et suit la souris sur ordinateur.
-    const TILT = [[-18, 6], [-7, 3], [9, 4], [17, 2]];
-    const fine = matchMedia('(pointer: fine)').matches;
-    if(fine && !RM) stage.addEventListener('pointermove', (e) => {
-      phone.style.setProperty('--mx', (e.clientX / innerWidth * 2 - 1).toFixed(3));
-      phone.style.setProperty('--my', (e.clientY / innerHeight * 2 - 1).toFixed(3));
-    });
 
-    // Boucle en quatre temps : photo → lecture → comparaison → économie, puis on recommence.
-    const BEAT = 2600;
-    const views = [...document.querySelectorAll('.v')];
-    const rail = [...document.querySelectorAll('#rail li')];
-    const floats = ['f1', 'f2', 'f3'].map((id) => document.getElementById(id));
-    const pill = document.getElementById('pill'), big = document.getElementById('big');
-    const pauseBtn = document.getElementById('pause');
-    let beat = 0, timer = 0, paused = RM;
-    if(RM) pauseBtn.hidden = true;
-
-    function countUp(){
-      if(RM){ big.textContent = '216 €'; return; }
-      const t0 = performance.now(), d = 1100;
-      const tick = (t) => { const p = Math.min(1, (t - t0) / d); big.textContent = Math.round(216 * (1 - Math.pow(1 - p, 3))) + ' €'; if(p < 1) requestAnimationFrame(tick); };
-      requestAnimationFrame(tick);
-    }
-
-    const viewsBox = document.querySelector('.views');
-    function show(i, back){
-      viewsBox.classList.toggle('back', !!back);
-      beat = i;
-      const sc = innerWidth < 1024 ? .55 : 1;
-      phone.style.setProperty('--ry', TILT[i][0] * sc + 'deg');
-      phone.style.setProperty('--rx', TILT[i][1] + 'deg');
-      views.forEach((v, k) => v.classList.toggle('on', k === i));
-      rail.forEach((li, k) => {
-        li.classList.toggle('on', k === i); li.classList.toggle('done', k < i);
-        li.classList.remove('run'); if(k === i && !paused){ void li.offsetWidth; li.classList.add('run'); }
+    /* ───────── Le verre s'éclaire là où passe le pointeur ───────── */
+    const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (fine && !RM) addEventListener('pointermove', (e) => {
+      const x = e.clientX / innerWidth, y = e.clientY / innerHeight;
+      sky.mx = x * 2 - 1;
+      phone.style.setProperty('--mx', (x * 2 - 1).toFixed(3));
+      if (hasGsap) gsap.to(rig, { rotateY: (x - .5) * 14, rotateX: (.5 - y) * 10, duration: 1.2, ease: 'power3.out', overwrite: 'auto' });
+      $$('.glass').forEach((g) => {
+        const r = g.getBoundingClientRect();
+        if (!r.width) return;
+        g.style.setProperty('--gx', (e.clientX - r.left) + 'px');
+        g.style.setProperty('--gy', (e.clientY - r.top) + 'px');
       });
-      floats[0].classList.toggle('on', i >= 1);
-      floats[1].classList.toggle('on', i >= 2);
-      floats[2].classList.toggle('on', i >= 3);
-      pill.textContent = (i + 1) + ' / 4';
-      if(i === 3) countUp();
+    }, { passive: true });
+
+    /* ───────── Chorégraphie des cinq scènes ───────── */
+    const N = 5, HOLD = [4200, 4600, 4400, 4600, 6200];
+    const heads = $$('.h'), subs = $$('.s'), views = $$('.view'), chips = $$('.chip');
+    const stepBtns = $$('#steps [data-go]'), bars = stepBtns.map((b) => $('.p i', b));
+    const playBtn = $('#play'), mcta = $('#mcta'), num = $('#num');
+    const TILT = [[-20, 6], [-4, 2], [14, 4], [-12, 3], [0, 0]];
+    let cur = 0, busy = false, paused = RM, timer = null, progress = null;
+
+    // Titres découpés en lettres ; chaque lettre reçoit sa teinte d'aurore selon sa position.
+    const STOPS = [[200, 255, 228], [25, 255, 140], [16, 217, 138], [46, 230, 214]];
+    const tint = (t) => {
+      const s = Math.min(STOPS.length - 1.001, Math.max(0, t * (STOPS.length - 1)));
+      const i = Math.floor(s), f = s - i, a = STOPS[i], b = STOPS[i + 1];
+      return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',')})`;
+    };
+    let splits = null;
+    if (hasGsap && typeof SplitText !== 'undefined') {
+      gsap.registerPlugin(SplitText);
+      splits = heads.map((h) => {
+        const fill = $('.fill', h); fill.classList.remove('fill');
+        const sp = new SplitText(fill, { type: 'words,chars', charsClass: 'char', wordsClass: 'word' });
+        sp.chars.forEach((c, k) => { c.style.color = tint(k / Math.max(1, sp.chars.length - 1)); });
+        return sp;
+      });
     }
-    function schedule(){
-      clearTimeout(timer);
-      if(paused) return;
-      timer = setTimeout(() => { show((beat + 1) % 4); schedule(); }, beat === 3 ? BEAT + 900 : BEAT);
+
+    function sceneIn(i) {
+      if (!hasGsap || RM) return;
+      const v = views[i];
+      const tl = gsap.timeline();
+      if (i === 0) {
+        tl.fromTo($$('.v0 .glass', v), { y: 30, opacity: 0, scale: .96 }, { y: 0, opacity: 1, scale: 1, duration: .8, stagger: .1, ease: 'expo.out' });
+      } else if (i === 1) {
+        tl.fromTo('#paper', { yPercent: -150, rotate: -18, scale: 1.15 }, { yPercent: 0, rotate: -3, scale: 1, duration: 1, ease: 'expo.out' })
+          .fromTo('.v1 .crn', { scale: 1.3, opacity: 0 }, { scale: 1, opacity: 1, duration: .6, stagger: .06, ease: 'back.out(2)' }, .2)
+          .fromTo('#laser', { top: '15%', opacity: 0 }, { opacity: 1, duration: .2 }, .8)
+          .to('#laser', { top: '74%', duration: 1.3, ease: 'sine.inOut' })
+          .to('#laser', { opacity: 0, duration: .2 })
+          .fromTo('#flash', { opacity: 0 }, { opacity: .85, duration: .08, yoyo: true, repeat: 1 }, '-=.1');
+      } else if (i === 2) {
+        tl.fromTo($$('.r', v), { x: -40, opacity: 0, filter: 'blur(8px)' }, { x: 0, opacity: 1, filter: 'blur(0px)', duration: .7, stagger: .18, ease: 'expo.out' })
+          .fromTo($$('.ok', v), { scale: 0 }, { scale: 1, duration: .5, stagger: .18, ease: 'back.out(3)' }, .3);
+      } else if (i === 3) {
+        tl.fromTo('.v3 .card', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .7, ease: 'expo.out' })
+          .fromTo('.v3 .fi', { width: '0%' }, { width: (k, el) => el.style.getPropertyValue('--w'), duration: 1.2, stagger: .3, ease: 'expo.out' }, '-=.3')
+          .fromTo('.v3 .gap', { scale: .85, opacity: 0 }, { scale: 1, opacity: 1, duration: .7, ease: 'back.out(2)' }, '-=.5');
+      } else if (i === 4) {
+        const o = { v: 0 };
+        tl.fromTo('.v4 .num', { scale: .6, opacity: 0, filter: 'blur(12px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: .9, ease: 'expo.out' })
+          .to(o, { v: 216, duration: 1.6, ease: 'expo.out', onUpdate: () => { num.textContent = Math.round(o.v) + ' €'; } }, 0)
+          .fromTo('.v4 .ring', { scale: .3, opacity: .9 }, { scale: 1.7, opacity: 0, duration: 1.8, stagger: .3, ease: 'expo.out' }, .2)
+          .fromTo('.v4 .go', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'expo.out' }, .8);
+        if (isMob()) tl.fromTo(mcta, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .7, ease: 'expo.out' }, 1);
+      }
+      return tl;
     }
-    pauseBtn.addEventListener('click', () => {
-      const p = !paused;
-      if(!p && beat === 3){ setPaused(false); show(0); schedule(); return; }
-      setPaused(p); show(beat); schedule();
-    });
-    function setPaused(p){
+
+    // Le bloc titre prend la hauteur du titre affiché (une ou deux lignes).
+    const headBox = $('.head');
+    const sizeHead = (anim) => {
+      const hh = heads[cur].offsetHeight;
+      if (anim && hasGsap && !RM) gsap.to(headBox, { height: hh, duration: .9, ease: 'expo.inOut' });
+      else headBox.style.height = hh + 'px';
+    };
+    addEventListener('resize', () => sizeHead(false));
+    if (document.fonts) document.fonts.ready.then(() => sizeHead(false));
+
+    function markSteps() {
+      stepBtns.forEach((b, k) => k === cur ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+      bars.forEach((b, k) => { b.style.transform = `scaleX(${k < cur ? 1 : 0})`; });
+    }
+
+    function go(next, dir = 1) {
+      next = (next + N) % N;
+      if (next === cur || busy) return;
+      busy = true;
+      const prev = cur; cur = next;
+      markSteps();
+      sizeHead(true);
+      sky.target = cur === 4 ? 1.6 : cur === 3 ? 1.15 : 1;
+
+      if (!hasGsap || RM || !splits) {
+        heads.forEach((h, k) => h.classList.toggle('on', k === cur));
+        subs.forEach((s, k) => s.classList.toggle('on', k === cur));
+        views.forEach((v, k) => v.classList.toggle('on', k === cur));
+        chips.forEach((c) => { c.style.opacity = +c.dataset.s === cur ? 1 : 0; });
+        if (mcta) mcta.style.cssText = cur === 4 ? 'opacity:1;visibility:visible' : '';
+        num.textContent = '216 €';
+        sky.redraw && sky.redraw();
+        busy = false; schedule(); return;
+      }
+
+      const tl = gsap.timeline({ onComplete: () => { busy = false; schedule(); } });
+      const pc = splits[prev].chars, nc = splits[cur].chars;
+      // Sortie : les lettres s'envolent et se brouillent
+      tl.to(pc, { yPercent: -110 * dir, opacity: 0, filter: 'blur(10px)', rotateX: 50 * dir, duration: .55, stagger: .012, ease: 'power3.in' }, 0)
+        .to(subs[prev], { opacity: 0, y: -12 * dir, filter: 'blur(6px)', duration: .4, ease: 'power2.in' }, 0)
+        .to(chips.filter((c) => +c.dataset.s === prev), { opacity: 0, scale: .8, y: -20, duration: .35, ease: 'power2.in' }, 0)
+        .to(views[prev], { opacity: 0, scale: .94, filter: 'blur(10px)', duration: .45, ease: 'power2.in' }, .05)
+        .to(mcta, { autoAlpha: 0, duration: .3 }, 0)
+        .add(() => {
+          heads.forEach((h, k) => h.classList.toggle('on', k === cur));
+          views[prev].classList.remove('on');
+          subs[prev].classList.remove('on');
+        })
+        // L'iPhone pivote vers sa nouvelle pose
+        .to(phone, { rotateY: TILT[cur][0] * (isMob() ? .5 : 1), rotateX: TILT[cur][1], duration: 1.4, ease: 'expo.inOut' }, .1)
+        // Entrée : les lettres montent de la profondeur
+        .fromTo(nc, { yPercent: 110 * dir, opacity: 0, filter: 'blur(14px)', rotateX: -70 * dir },
+          { yPercent: 0, opacity: 1, filter: 'blur(0px)', rotateX: 0, duration: 1.1, stagger: .028, ease: 'expo.out' }, .5)
+        .fromTo(subs[cur], { opacity: 0, y: 16 * dir, filter: 'blur(6px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .8, ease: 'expo.out', onStart: () => subs[cur].classList.add('on') }, .75)
+        .fromTo(views[cur], { opacity: 0, scale: 1.06, filter: 'blur(12px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: .8, ease: 'expo.out', onStart: () => { views[cur].classList.add('on'); sceneIn(cur); } }, .5)
+        .fromTo(chips.filter((c) => +c.dataset.s === cur), { opacity: 0, scale: .7, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: .9, stagger: .25, ease: 'back.out(1.8)' }, 1.1);
+    }
+
+    function schedule() {
+      clearTimeout(timer); if (progress) progress.kill();
+      if (paused || !hasGsap) return;
+      progress = gsap.fromTo(bars[cur], { scaleX: 0 }, { scaleX: 1, duration: HOLD[cur] / 1000, ease: 'none' });
+      timer = setTimeout(() => go(cur + 1), HOLD[cur]);
+    }
+
+    function setPaused(p) {
       paused = p;
-      pauseBtn.setAttribute('aria-pressed', paused);
-      pauseBtn.setAttribute('aria-label', paused ? "Relancer l'animation" : "Mettre l'animation en pause");
-      pauseBtn.firstElementChild.textContent = paused ? '▶' : 'Ⅱ';
+      playBtn.setAttribute('aria-label', p ? 'Relancer' : 'Mettre en pause');
+      playBtn.innerHTML = p
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+      if (p) { clearTimeout(timer); if (progress) progress.pause(); } else schedule();
     }
-    // Navigation à la main : dès qu'on touche aux étapes, la lecture auto s'arrête (▶ pour la relancer).
-    function go(dir){
-      if(!RM) setPaused(true);
-      show((beat + dir + 4) % 4, dir < 0); schedule();
-    }
-    rail.forEach((li, k) => li.querySelector('button').addEventListener('click', () => { if(!RM) setPaused(true); show(k, k < beat); schedule(); }));
-    // Molette / pavé tactile : un cran = une étape (vers le bas ou la droite = suivante).
+    playBtn.addEventListener('click', () => setPaused(!paused));
+    if (RM) playBtn.hidden = true;
+    // Toucher aux étapes à la main arrête la lecture automatique (▶ pour la relancer).
+    const manual = (k, d) => { if (!paused) setPaused(true); go(k, d); };
+    stepBtns.forEach((b) => b.addEventListener('click', () => { const k = +b.dataset.go; manual(k, k < cur ? -1 : 1); }));
+
     let acc = 0, lock = 0;
     addEventListener('wheel', (e) => {
-      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      const now = performance.now();
-      if(now < lock){ acc = 0; return; }
-      acc += d;
-      if(Math.abs(acc) > 30){ go(acc > 0 ? 1 : -1); acc = 0; lock = now + 700; }
+      const now = performance.now(); if (now < lock) return;
+      acc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (Math.abs(acc) > 40) { const d = acc > 0 ? 1 : -1; manual(cur + d, d); acc = 0; lock = now + 1200; }
     }, { passive: true });
-    // Clavier : ↓ → suivante, ↑ ← précédente.
     addEventListener('keydown', (e) => {
-      if(e.altKey || e.ctrlKey || e.metaKey) return;
-      const t = e.target.tagName;
-      if(['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)){ e.preventDefault(); go(1); }
-      else if(['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)){ e.preventDefault(); go(-1); }
-      else if(e.key === ' ' && t !== 'BUTTON' && t !== 'A'){ e.preventDefault(); go(e.shiftKey ? -1 : 1); }
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); manual(cur + 1, 1); }
+      if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); manual(cur - 1, -1); }
     });
-    // Glisser au doigt, dans les quatre sens.
-    let tx = 0, ty = 0, tt = 0;
-    stage.addEventListener('touchstart', (e) => { const p = e.touches[0]; tx = p.clientX; ty = p.clientY; tt = 1; }, { passive: true });
-    stage.addEventListener('touchend', (e) => {
-      if(!tt) return; tt = 0;
-      const p = e.changedTouches[0], dx = p.clientX - tx, dy = p.clientY - ty;
-      if(Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
-      go(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : (dy < 0 ? 1 : -1));
+    let tx = 0, ty = 0;
+    addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+    addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 45) return;
+      const d = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : (dy < 0 ? 1 : -1);
+      manual(cur + d, d);
     }, { passive: true });
-    // Mouvement réduit : on montre directement le résultat, sans boucle.
-    show(RM ? 3 : 0); schedule();
+
+    /* ───────── Ouverture : une seule séquence orchestrée ───────── */
+    markSteps(); sizeHead(false);
+    if (hasGsap && !RM && splits) {
+      gsap.set(phone, { rotateY: TILT[0][0] * (isMob() ? .5 : 1), rotateX: TILT[0][1] });
+      const intro = gsap.timeline({ delay: .15, onComplete: schedule });
+      intro.from('#sky', { opacity: 0, duration: 2.6, ease: 'power2.out' }, 0)
+        .from('.top > *', { y: -20, opacity: 0, duration: 1, stagger: .1, ease: 'expo.out' }, .3)
+        .from('.kick', { y: 20, opacity: 0, filter: 'blur(8px)', duration: 1, ease: 'expo.out' }, .5)
+        .from(splits[0].chars, { yPercent: 120, opacity: 0, rotateX: -80, filter: 'blur(16px)', duration: 1.4, stagger: .045, ease: 'expo.out' }, .6)
+        .from(subs[0], { y: 20, opacity: 0, filter: 'blur(6px)', duration: 1, ease: 'expo.out' }, 1.1)
+        .from('.copy .ctas > *', { y: 20, opacity: 0, duration: .9, stagger: .1, ease: 'expo.out' }, 1.25)
+        .from(rig, { y: 180, opacity: 0, rotateY: -50, rotateZ: 8, scale: .82, duration: 2.1, ease: 'expo.out' }, .45)
+        .add(() => sceneIn(0), 1.3)
+        .from('.navbar > *', { y: 20, opacity: 0, duration: .8, stagger: .1, ease: 'expo.out' }, 1.4);
+      gsap.to(phone, { y: -10, duration: 3.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    }
+  })();
   </script>
 </body>
 </html>

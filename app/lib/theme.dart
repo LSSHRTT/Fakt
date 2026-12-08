@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 
 /// Couleurs MyFakt (mêmes que le site myfakt.fr).
 class AppColors {
-  static const background = Color(0xFF020504);
-  static const surface = Color(0xFF0E1714);
-  static const surfaceHigh = Color(0xFF15211D);
-  static const border = Color(0xFF1F2E29);
-  static const green = Color(0xFF34D399);
-  static const greenLight = Color(0xFF4ADE80);
-  static const greenDark = Color(0xFF059669);
-  static const text = Color(0xFFF4FFF9);
-  static const muted = Color(0xFF8FA39B);
+  static const background = Color(0xFF000302);
+  static const surface = Color(0xFF07130E);
+  static const surfaceHigh = Color(0xFF0E1E17);
+  static const border = Color(0xFF1A3328);
+  static const green = Color(0xFF19FF8C); // vert aurore
+  static const greenLight = Color(0xFF7CFFC4);
+  static const greenDark = Color(0xFF10B981);
+  static const text = Color(0xFFF2FFF8);
+  static const muted = Color(0xFF9DB8AC);
   static const danger = Color(0xFFF87171);
-  static const cyan = Color(0xFF22D3EE);
+  static const cyan = Color(0xFF2EE6D6);
   static const gold = Color(0xFFFDE68A);
 }
 
@@ -20,7 +20,7 @@ class AppGradients {
   static const primary = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF4ADE80), Color(0xFF34D399), Color(0xFF10B981)],
+    colors: [Color(0xFF7CFFC4), Color(0xFF19FF8C), Color(0xFF10B981)],
   );
 
   static const hero = LinearGradient(
@@ -50,6 +50,17 @@ ThemeData buildTheme() {
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
+    // Sora : géométrique et grasse, la police de la marque (site + app).
+    fontFamily: 'Sora',
+    textTheme: const TextTheme(
+      displayLarge: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -2),
+      displayMedium: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -1.6),
+      headlineLarge: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -1.2),
+      headlineMedium: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -1),
+      titleLarge: TextStyle(fontWeight: FontWeight.w700, letterSpacing: -.6),
+      bodyLarge: TextStyle(letterSpacing: -.2),
+      bodyMedium: TextStyle(letterSpacing: -.15),
+    ),
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
     appBarTheme: const AppBarTheme(

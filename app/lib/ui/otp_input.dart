@@ -143,7 +143,7 @@ class _Box extends StatelessWidget {
             ? Text(
                 char!,
                 key: ValueKey(char),
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.text),
+                style: const TextStyle(fontSize: 28, letterSpacing: -1.3, fontWeight: FontWeight.w800, color: AppColors.text),
               )
             : active
                 ? const _Caret(key: ValueKey('caret'))
