@@ -259,7 +259,8 @@ class _ScannedDocumentState extends State<_ScannedDocument> with SingleTickerPro
   @override
   Widget build(BuildContext context) {
     final accent = widget.failed ? AppColors.danger : AppColors.green;
-    return TweenAnimationBuilder<double>(
+    return RepaintBoundary(
+      child: TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 900),
       curve: Curves.easeOutBack,
@@ -349,6 +350,7 @@ class _ScannedDocumentState extends State<_ScannedDocument> with SingleTickerPro
           ),
         ),
       ),
+    ),
     );
   }
 }

@@ -53,7 +53,8 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
-    return Semantics(
+    return RepaintBoundary(
+      child: Semantics(
       label: 'Mascotte MyFakt',
       child: SizedBox(
         width: s * 1.7,
@@ -135,6 +136,7 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
           },
         ),
       ),
+    ),
     );
   }
 

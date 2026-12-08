@@ -1603,3 +1603,18 @@ Visuels générés par l'utilisateur avec GPT Image 2 (prompts fournis par Claud
   - `sleepy` : endormi assis ;
   - `ok` : pouce levé et clin d'œil. C'est une nouvelle humeur, utilisée pour « Tu es bien placé » dans `result_screen.dart`.
 - **Code** : la désaturation, la goutte animée et la loupe orbitale sont retirées, car elles sont déjà dans les poses. Les étincelles, les étoiles dorées et les « z » sont conservés. La vue de face neutre reste `fakto.png` (site et repli).
+
+## 42. Fluidité de l'app (2026-12-08)
+
+Retour de Valentin : « c'est pas fluide du tout ». Causes trouvées et corrigées :
+
+- **Aurore** : le shader plein écran tournait à la fréquence de l'écran (120 Hz sur iPhone Pro) et en pleine résolution. Chaque image obligeait aussi tous les verres à refaire leur flou.
+  - Il est maintenant calculé dans une image à la **résolution logique** (environ 9 fois moins de pixels), à **30 i/s** au plus, puis étiré.
+  - Il se **fige pendant un défilement** et repart 150 ms après.
+- **Verres** : `BackdropGroup` + `BackdropFilter.grouped` partagent une seule lecture du fond par écran.
+  - La barre d'onglets et les pastilles flottantes gardent leur propre flou, pour flouter la liste qui défile dessous.
+  - La goutte de l'onglet actif n'est plus un second flou posé sur la barre.
+- **Animations en boucle** (mascotte, ondes du bouton scanner, squelettes, bouton dégradé, bordure tournante, flottement, illustrations) : chacune est isolée dans un `RepaintBoundary` et ne redessine plus tout l'écran.
+- **Reveal** : `FadeTransition` + `Transform`, sans reconstruire le contenu. Ne se rejoue plus quand une ligne revient à l'écran pendant un défilement. Immobile si « Réduire les animations » est activé.
+- **Transitions de pages** : `CupertinoPageRoute` (glissement natif d'iOS + retour par glissé du bord gauche) au lieu d'un fondu plein écran, qui recomposait deux aurores et tous les verres.
+- **Onglets** : les onglets cachés sont `Offstage` (ni mis en page ni dessinés, état conservé). Le nouvel onglet monte de 14 px, sans fondu.

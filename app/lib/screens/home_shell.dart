@@ -62,8 +62,18 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMixin {
   int _tab = 0;
+
+  /// Montée du nouvel onglet (un seul contrôleur pour toute la coque).
+  late final AnimationController _tabIn =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 320), value: 1);
+
+  void _selectTab(int i) {
+    if (i == _tab) return;
+    setState(() => _tab = i);
+    if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) _tabIn.forward(from: 0);
+  }
   final Set<String> _hidden = {};
   late Future<Dashboard> _data = Dashboard.load(_hidden);
 
@@ -180,6 +190,12 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   @override
+  void dispose() {
+    _tabIn.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
       HomeTab(
@@ -187,8 +203,8 @@ class _HomeShellState extends State<HomeShell> {
         onRefresh: _reload,
         onScan: _openScanner,
         onOpenBill: _openBill,
-        onSeeAll: () => setState(() => _tab = 1),
-        onOpenAccount: () => setState(() => _tab = 3),
+        onSeeAll: () => _selectTab(1),
+        onOpenAccount: () => _selectTab(3),
       ),
       HistoryTab(
         data: _data,
@@ -206,19 +222,20 @@ class _HomeShellState extends State<HomeShell> {
         intensity: .55,
         child: Stack(
           children: [
+            // Onglets gardés en mémoire (défilement conservé), mais seul
+            // l'onglet visible est mis en page et dessiné. Le nouvel onglet
+            // monte de quelques pixels : pas de fondu, qui obligerait à
+            // recomposer tous les verres de la page.
             for (var i = 0; i < pages.length; i++)
               Positioned.fill(
-                child: IgnorePointer(
-                  ignoring: i != _tab,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 280),
-                    curve: Curves.easeOut,
-                    opacity: i == _tab ? 1 : 0,
-                    child: AnimatedSlide(
-                      duration: const Duration(milliseconds: 380),
-                      curve: Curves.easeOutCubic,
-                      offset: Offset(0, i == _tab ? 0 : .015),
-                      child: TickerMode(enabled: i == _tab, child: pages[i]),
+                child: Offstage(
+                  offstage: i != _tab,
+                  child: AnimatedBuilder(
+                    animation: _tabIn,
+                    child: TickerMode(enabled: i == _tab, child: pages[i]),
+                    builder: (context, child) => Transform.translate(
+                      offset: Offset(0, i == _tab ? 14 * (1 - Curves.easeOutCubic.transform(_tabIn.value)) : 0),
+                      child: child,
                     ),
                   ),
                 ),
@@ -227,7 +244,7 @@ class _HomeShellState extends State<HomeShell> {
               alignment: Alignment.bottomCenter,
               child: GlassTabBar(
                 index: _tab,
-                onChanged: (i) => setState(() => _tab = i),
+                onChanged: _selectTab,
                 tabs: const [
                   GlassTab(icon: AppIcons.home, label: 'Accueil'),
                   GlassTab(icon: AppIcons.bills, label: 'Factures'),
@@ -417,7 +434,8 @@ class _ScanIllustrationState extends State<ScanIllustration> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final w = widget.size * .72, h = widget.size;
-    return SizedBox(
+    return RepaintBoundary(
+      child: SizedBox(
       width: widget.size,
       height: h,
       child: AnimatedBuilder(
@@ -489,6 +507,7 @@ class _ScanIllustrationState extends State<ScanIllustration> with SingleTickerPr
           );
         },
       ),
+    ),
     );
   }
 
