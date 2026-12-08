@@ -15,26 +15,41 @@ import 'history_tab.dart';
 import 'home_tab.dart';
 import 'result_screen.dart';
 import 'savings_tab.dart';
+import '../ui/app_icons.dart';
+import '../ui/mascot.dart';
 
-/// Données partagées par les onglets : factures + économies détectées.
+/// Données partagées par les onglets : factures + économies détectées +
+/// compteur d'analyses. Les factures en cours de suppression (« Annuler »
+/// encore possible) sont masquées via [hidden].
 class Dashboard {
-  const Dashboard({required this.bills, required this.savings});
+  const Dashboard({
+    required List<Bill> bills,
+    required Map<String, double> savings,
+    this.usage,
+    this.hidden = const {},
+  })  : _bills = bills,
+        _savings = savings;
 
-  final List<Bill> bills;
-  final Map<String, double> savings;
+  final List<Bill> _bills;
+  final Map<String, double> _savings;
+  final ScanUsage? usage;
+  final Set<String> hidden;
+
+  List<Bill> get bills => [for (final b in _bills) if (!hidden.contains(b.id)) b];
+  Map<String, double> get savings => {
+        for (final e in _savings.entries)
+          if (!hidden.contains(e.key)) e.key: e.value,
+      };
 
   double get totalSavings => savings.values.fold(0, (a, b) => a + b);
 
-  static Future<Dashboard> load() async {
+  static Future<Dashboard> load([Set<String> hidden = const {}]) async {
     final service = BillService.instance;
-    final results = await Future.wait([
-      service.list(),
-      service.savingsByBill().catchError((_) => <String, double>{}),
-    ]);
-    return Dashboard(
-      bills: results[0] as List<Bill>,
-      savings: results[1] as Map<String, double>,
-    );
+    final bills = service.list();
+    final savings = service.savingsByBill().catchError((_) => <String, double>{});
+    // Compteur indisponible (migration pas encore passée…) : on le masque.
+    final usage = service.usage().then<ScanUsage?>((u) => u).catchError((_) => null);
+    return Dashboard(bills: await bills, savings: await savings, usage: await usage, hidden: hidden);
   }
 }
 
@@ -49,15 +64,46 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
-  late Future<Dashboard> _data = Dashboard.load();
+  final Set<String> _hidden = {};
+  late Future<Dashboard> _data = Dashboard.load(_hidden);
 
   Future<void> _reload() async {
-    final next = Dashboard.load();
+    final next = Dashboard.load(_hidden);
     setState(() => _data = next);
     await next.catchError((_) => const Dashboard(bills: [], savings: {}));
   }
 
   Future<void> _openScanner() async {
+    // Plus d'analyse ce mois-ci : on le dit avant d'ouvrir l'appareil photo.
+    final usage = (await _data.then<Dashboard?>((d) => d).catchError((_) => null))?.usage;
+    if (!mounted) return;
+    if (usage != null && usage.exhausted) {
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(alpha: .55),
+        isScrollControlled: true,
+        builder: (context) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: LiquidGlass(
+              radius: 32,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: ProblemView(
+                kind: ProblemKind.quota,
+                compact: true,
+                message: 'Tu as utilisé tes ${usage.limit} analyses gratuites. '
+                    'Elles reviennent ${firstOfMonthLabel(usage.resetsOn)}.',
+                onBack: () => Navigator.of(context).pop(),
+                backLabel: 'Compris',
+              ),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
     final choice = await showModalBottomSheet<bool>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -74,13 +120,63 @@ class _HomeShellState extends State<HomeShell> {
       return;
     }
     if (bytes == null || !mounted) return;
-    await Navigator.of(context).push(smoothRoute<void>(AnalysisScreen(bytes: bytes)));
+    await Navigator.of(context).push(smoothRoute<void>(AnalysisScreen(bytes: bytes, onDelete: _deleteBill, onScanAnother: _openScanner)));
     if (mounted) _reload();
   }
 
   Future<void> _openBill(Bill bill) async {
-    await Navigator.of(context).push(smoothRoute<void>(ResultScreen(billId: bill.id)));
+    await Navigator.of(context).push(smoothRoute<void>(
+      ResultScreen(billId: bill.id, onDelete: _deleteBill, onScanAnother: _openScanner),
+    ));
     if (mounted) _reload();
+  }
+
+  /// Supprime avec un filet de sécurité : la facture disparaît tout de suite,
+  /// mais on ne la supprime vraiment qu'après 4 s sans « Annuler ».
+  void _deleteBill(Bill bill) {
+    HapticFeedback.mediumImpact();
+    setState(() => _hidden.add(bill.id));
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final name = (bill.provider ?? '').trim();
+    messenger
+        .showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, tabBarClearance - 18),
+            duration: const Duration(seconds: 4),
+            backgroundColor: AppColors.surfaceHigh,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            content: Row(
+              children: [
+                const AppIcon(AppIcons.delete, size: 20, color: AppColors.muted),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    name.isEmpty ? 'Facture supprimée' : 'Facture $name supprimée',
+                    style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+            action: SnackBarAction(label: 'Annuler', textColor: AppColors.greenLight, onPressed: () {}),
+          ),
+        )
+        .closed
+        .then((reason) async {
+      if (reason == SnackBarClosedReason.action) {
+        HapticFeedback.selectionClick();
+        if (mounted) setState(() => _hidden.remove(bill.id));
+        return;
+      }
+      try {
+        await BillService.instance.deleteBill(bill.id);
+        if (mounted) _reload();
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _hidden.remove(bill.id));
+        showError(context, e);
+      }
+    });
   }
 
   @override
@@ -94,7 +190,13 @@ class _HomeShellState extends State<HomeShell> {
         onSeeAll: () => setState(() => _tab = 1),
         onOpenAccount: () => setState(() => _tab = 3),
       ),
-      HistoryTab(data: _data, onRefresh: _reload, onOpenBill: _openBill, onScan: _openScanner),
+      HistoryTab(
+        data: _data,
+        onRefresh: _reload,
+        onOpenBill: _openBill,
+        onScan: _openScanner,
+        onDeleteBill: _deleteBill,
+      ),
       SavingsTab(data: _data, onRefresh: _reload, onOpenBill: _openBill, onScan: _openScanner),
       const AccountScreen(),
     ];
@@ -127,11 +229,10 @@ class _HomeShellState extends State<HomeShell> {
                 index: _tab,
                 onChanged: (i) => setState(() => _tab = i),
                 tabs: const [
-                  GlassTab(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Accueil'),
-                  GlassTab(
-                      icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long_rounded, label: 'Factures'),
-                  GlassTab(icon: Icons.savings_outlined, activeIcon: Icons.savings_rounded, label: 'Économies'),
-                  GlassTab(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: 'Compte'),
+                  GlassTab(icon: AppIcons.home, label: 'Accueil'),
+                  GlassTab(icon: AppIcons.bills, label: 'Factures'),
+                  GlassTab(icon: AppIcons.savings, label: 'Économies'),
+                  GlassTab(icon: AppIcons.account, label: 'Compte'),
                 ],
                 center: _ScanFab(onTap: _openScanner),
               ),
@@ -169,7 +270,7 @@ class _ScanFab extends StatelessWidget {
                 BoxShadow(color: AppColors.green.withValues(alpha: .55), blurRadius: 26, offset: const Offset(0, 8)),
               ],
             ),
-            child: const Icon(Icons.document_scanner_rounded, color: AppColors.background, size: 28),
+            child: const AppIcon(AppIcons.scan, color: AppColors.background, size: 28),
           ),
         ),
       ),
@@ -230,11 +331,11 @@ class ScanSheet extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _Tip(icon: Icons.light_mode_outlined, label: 'Bonne lumière'),
+                  _Tip(icon: AppIcons.sun, label: 'Bonne lumière'),
                   SizedBox(width: 8),
-                  _Tip(icon: Icons.crop_free_rounded, label: 'Page entière'),
+                  _Tip(icon: AppIcons.crop, label: 'Page entière'),
                   SizedBox(width: 8),
-                  _Tip(icon: Icons.euro_rounded, label: 'Montant visible'),
+                  _Tip(icon: AppIcons.euro, label: 'Montant visible'),
                 ],
               ),
             ),
@@ -243,7 +344,7 @@ class ScanSheet extends StatelessWidget {
               index: 4,
               child: GradientButton(
                 label: 'Ouvrir le scanner',
-                icon: Icons.document_scanner_rounded,
+                icon: AppIcons.scan,
                 onTap: () => Navigator.of(context).pop(false),
               ),
             ),
@@ -252,7 +353,7 @@ class ScanSheet extends StatelessWidget {
               index: 5,
               child: GlassButton(
                 label: 'Importer depuis Photos',
-                icon: Icons.photo_library_outlined,
+                icon: AppIcons.gallery,
                 onTap: () => Navigator.of(context).pop(true),
               ),
             ),
@@ -266,7 +367,7 @@ class ScanSheet extends StatelessWidget {
 class _Tip extends StatelessWidget {
   const _Tip({required this.icon, required this.label});
 
-  final IconData icon;
+  final AppIconData icon;
   final String label;
 
   @override
@@ -280,7 +381,7 @@ class _Tip extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Icon(icon, size: 18, color: AppColors.green),
+            AppIcon(icon, size: 18, color: AppColors.green),
             const SizedBox(height: 4),
             Text(label,
                 textAlign: TextAlign.center,
@@ -522,7 +623,7 @@ class CategoryBadge extends StatelessWidget {
         ),
         border: Border.all(color: color.withValues(alpha: .35)),
       ),
-      child: Icon(categoryIcon(category), color: color, size: size * .5),
+      child: AppIcon(categoryIcon(category), color: color, size: size * .5),
     );
   }
 }
@@ -551,29 +652,29 @@ Color categoryColor(String category) {
   }
 }
 
-IconData categoryIcon(String category) {
+AppIconData categoryIcon(String category) {
   switch (category) {
     case 'electricite':
     case 'energie_duale':
-      return Icons.bolt_rounded;
+      return AppIcons.energy;
     case 'gaz':
-      return Icons.local_fire_department_rounded;
+      return AppIcons.gas;
     case 'telecom_mobile':
-      return Icons.smartphone_rounded;
+      return AppIcons.mobile;
     case 'telecom_internet':
-      return Icons.wifi_rounded;
+      return AppIcons.internet;
     case 'assurance_auto':
-      return Icons.directions_car_rounded;
+      return AppIcons.car;
     case 'assurance_habitation':
-      return Icons.home_rounded;
+      return AppIcons.home;
     case 'assurance_sante':
-      return Icons.health_and_safety_rounded;
+      return AppIcons.health;
     case 'banque':
-      return Icons.account_balance_rounded;
+      return AppIcons.bank;
     case 'eau':
-      return Icons.water_drop_rounded;
+      return AppIcons.water;
     default:
-      return Icons.receipt_long_rounded;
+      return AppIcons.bills;
   }
 }
 

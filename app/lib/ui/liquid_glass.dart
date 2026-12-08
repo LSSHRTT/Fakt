@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../theme.dart';
 import 'motion.dart' show Pressable;
+import 'app_icons.dart';
 
 /// « Liquid Glass » d'iOS 26, à la manière de Glisse (github.com/0kzh/glisse),
 /// réécrit en Flutter : le verre floute ET sature ce qui passe dessous,
@@ -166,7 +167,7 @@ class GlassButton extends StatelessWidget {
 
   final String label;
   final VoidCallback? onTap;
-  final IconData? icon;
+  final AppIconData? icon;
   final double height;
 
   @override
@@ -182,7 +183,7 @@ class GlassButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 20, color: AppColors.text),
+                AppIcon(icon!, size: 20, color: AppColors.text),
                 const SizedBox(width: 10),
               ],
               Text(
@@ -201,7 +202,7 @@ class GlassButton extends StatelessWidget {
 class GlassIconButton extends StatelessWidget {
   const GlassIconButton({super.key, required this.icon, required this.onTap, this.size = 44, this.tooltip});
 
-  final IconData icon;
+  final AppIconData icon;
   final VoidCallback? onTap;
   final double size;
   final String? tooltip;
@@ -213,7 +214,7 @@ class GlassIconButton extends StatelessWidget {
       child: LiquidGlass(
         radius: size / 2,
         shadow: false,
-        child: SizedBox(width: size, height: size, child: Icon(icon, size: size * .48, color: AppColors.text)),
+        child: SizedBox(width: size, height: size, child: AppIcon(icon, size: size * .48, color: AppColors.text)),
       ),
     );
     return tooltip == null ? button : Semantics(label: tooltip, button: true, child: button);
@@ -223,10 +224,9 @@ class GlassIconButton extends StatelessWidget {
 // ─────────────────────────── Barre d'onglets ───────────────────────────
 
 class GlassTab {
-  const GlassTab({required this.icon, required this.activeIcon, required this.label});
+  const GlassTab({required this.icon, required this.label});
 
-  final IconData icon;
-  final IconData activeIcon;
+  final AppIconData icon;
   final String label;
 }
 
@@ -346,8 +346,9 @@ class _TabItem extends StatelessWidget {
                 curve: Curves.elasticOut,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
-                  child: Icon(
-                    selected ? tab.activeIcon : tab.icon,
+                  child: AppIcon(
+                    tab.icon,
+                    strokeWidth: selected ? 2.3 : 1.6,
                     key: ValueKey(selected),
                     color: selected ? AppColors.greenLight : color,
                     size: 25,

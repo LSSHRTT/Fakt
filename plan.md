@@ -1558,3 +1558,15 @@ L'ancien projet `oekfkpqxacliyzxzisbm` n'existe plus (le domaine ne répond plus
 - **Navigation** : Accueil · Factures · [Scanner] · Économies · Compte. Nouvel onglet Économies (anneau animé, répartition par catégorie, meilleures pistes) alimenté par `savings_actions`.
 - **Animations partout** : connexion (mascotte flottante, carte de verre qui glisse, code en 6 cases avec secousse si faux, compte à rebours de renvoi), onboarding en 2 pages, compteurs qui défilent, squelettes de chargement, faisceau laser sur la facture pendant l'analyse, confettis quand une économie est trouvée.
 - **E-mail du code** redessiné (mascotte, carte, code mis en avant, rappel Scanne · Compare · Économise), fond aurore.
+
+## 40. Finitions « app premium » (2026-12-08)
+
+D'après la vidéo « 8 règles pour une app premium » (règles 1, 2, 4, 5, 6, 7) :
+
+- **Jamais de doute (règle 1)** : supprimer une facture (glisser vers la gauche dans Factures, ou corbeille sur l'écran Résultat) la masque tout de suite avec un bandeau « Annuler » ; la vraie suppression part après 4 s. On supprime le `documents` (cascade vers `bills` et `savings_actions`), donc rescanner la même photo refonctionne. Carte « Et maintenant ? » sur le résultat : les étapes pour changer d'offre, ou « Scanner une autre facture ».
+- **Retour immédiat (règle 2)** : `GradientButton(success: true)` se transforme en coche (envoi du code, fin de l'onboarding).
+- **Icônes homogènes (règle 4)** : une seule famille, Hugeicons « stroke rounded » (`hugeicons` 4.4), via `app/lib/ui/app_icons.dart` (`AppIcons`, `AppIcon`). L'onglet actif garde la même icône, trait plus épais et vert.
+- **Cohérence (règle 5)** : compteur d'analyses sur l'accueil (« 2/3 restantes ce mois-ci », « Analyses épuisées · retour le 1er janvier »). Nouveau compteur serveur `scan_usage` (migration 0028) : une ligne par analyse, jamais supprimée par l'utilisateur, donc supprimer une facture ne rend pas d'analyse. extract-bill compte dans `scan_usage` et renvoie en 402 `used`, `limit`, `resets_at` et un message clair. Quota épuisé : on le dit avant d'ouvrir l'appareil photo.
+- **Mascotte avec humeurs (règle 6)** : `app/lib/ui/mascot.dart`, `Mascot(mood: happy | sad | searching | celebrate | sleepy)`, animée (flotte, penche, saute, loupe qui tourne, « z »). Remplace les émojis des états vides (`EmptyState`).
+- **Écrans de panne soignés (règle 7)** : `ProblemView` (hors ligne, facture illisible, quota, appareil photo bloqué, serveur, autre) : mascotte, liste « À vérifier », Réessayer / Retour et « Contacter le support ». Utilisé au démarrage, sur l'accueil, Factures, Économies, l'analyse et le résultat. `UserFacingError.kind` porte la famille de panne.
+- **À déployer** : lancer « Supabase deploy » (migration 0028 + extract-bill), puis le build iOS.

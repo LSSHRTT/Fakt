@@ -7,6 +7,9 @@ import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart';
+import '../ui/app_icons.dart';
+import '../ui/mascot.dart';
+import '../services/bill_service.dart' show ScanUsage;
 
 /// Accueil : bonjour, compteur d'économies, grand bouton scanner, catégories,
 /// dernières factures.
@@ -52,7 +55,7 @@ class _HomeTabState extends State<HomeTab> {
             FutureBuilder<Dashboard>(
               future: widget.data,
               builder: (context, snap) {
-                final loading = snap.connectionState != ConnectionState.done;
+                final loading = !snap.hasData && !snap.hasError;
                 final data = snap.data;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,7 +67,7 @@ class _HomeTabState extends State<HomeTab> {
                           : _SavingsHero(data: data, error: snap.hasError),
                     ),
                     const SizedBox(height: 16),
-                    Reveal(index: 2, child: _ScanCard(onScan: widget.onScan)),
+                    Reveal(index: 2, child: _ScanCard(onScan: widget.onScan, usage: data?.usage)),
                     const SizedBox(height: 26),
                     const Reveal(index: 3, child: SectionTitle('On compare')),
                     const Reveal(index: 4, child: _CategoryStrip()),
@@ -83,13 +86,7 @@ class _HomeTabState extends State<HomeTab> {
                       for (var i = 0; i < 3; i++)
                         const Padding(padding: EdgeInsets.only(bottom: 10), child: Skeleton(height: 70))
                     else if (snap.hasError)
-                      MessageView(
-                        icon: Icons.wifi_off_rounded,
-                        title: 'Chargement impossible',
-                        body: friendlyError(snap.error!),
-                        actionLabel: 'Réessayer',
-                        onAction: widget.onRefresh,
-                      )
+                      ProblemView.fromError(snap.error!, onRetry: widget.onRefresh, compact: true)
                     else if (data!.bills.isEmpty)
                       Reveal(index: 6, child: _EmptyBills(onScan: widget.onScan))
                     else
@@ -278,9 +275,10 @@ class _ProgressBar extends StatelessWidget {
 
 /// Grande carte d'appel au scan, avec l'illustration animée.
 class _ScanCard extends StatelessWidget {
-  const _ScanCard({required this.onScan});
+  const _ScanCard({required this.onScan, this.usage});
 
   final VoidCallback onScan;
+  final ScanUsage? usage;
 
   @override
   Widget build(BuildContext context) {
@@ -301,6 +299,10 @@ class _ScanCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   const Text('Électricité, box, mobile, assurance… Résultat en 20 secondes.',
                       style: TextStyle(color: AppColors.muted, height: 1.35, fontSize: 13.5)),
+                  if (usage != null) ...[
+                    const SizedBox(height: 12),
+                    _QuotaMeter(usage: usage!),
+                  ],
                   const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
@@ -311,7 +313,7 @@ class _ScanCard extends StatelessWidget {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.document_scanner_rounded, size: 18, color: AppColors.background),
+                        AppIcon(AppIcons.scan, size: 18, color: AppColors.background),
                         SizedBox(width: 8),
                         Text('Scanner',
                             style: TextStyle(color: AppColors.background, fontWeight: FontWeight.w900)),
@@ -386,17 +388,74 @@ class _EmptyBills extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: Row(
         children: [
-          const Text('🧾', style: TextStyle(fontSize: 36)),
-          const SizedBox(width: 14),
+          const Mascot(mood: MascotMood.sleepy, size: 40),
+          const SizedBox(width: 6),
           const Expanded(
             child: Text(
-              'Aucune facture pour l’instant. La première prend 20 secondes.',
+              'Je m’ennuie un peu… Ta première facture prend 20 secondes.',
               style: TextStyle(color: AppColors.muted, height: 1.4),
             ),
           ),
-          GlassIconButton(icon: Icons.add_rounded, onTap: onScan, tooltip: 'Scanner'),
+          GlassIconButton(icon: AppIcons.add, onTap: onScan, tooltip: 'Scanner'),
         ],
       ),
+    );
+  }
+}
+
+/// Compteur d'analyses du mois : « 2/3 restantes · retour le 1er janvier ».
+class _QuotaMeter extends StatelessWidget {
+  const _QuotaMeter({required this.usage});
+
+  final ScanUsage usage;
+
+  @override
+  Widget build(BuildContext context) {
+    if (usage.unlimited) {
+      return const Row(
+        children: [
+          AppIcon(AppIcons.magic, size: 15, color: AppColors.gold),
+          SizedBox(width: 6),
+          Text('Analyses illimitées', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gold)),
+        ],
+      );
+    }
+    final limit = usage.limit!;
+    final label = usage.exhausted
+        ? 'Analyses épuisées · retour ${firstOfMonthLabel(usage.resetsOn)}'
+        : '${usage.left}/$limit restante${usage.left > 1 ? 's' : ''} ce mois-ci';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            for (var i = 0; i < limit; i++)
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: i < usage.left ? 1 : 0),
+                duration: Duration(milliseconds: 500 + 120 * i),
+                curve: Curves.easeOutBack,
+                builder: (context, v, _) => Container(
+                  width: 22,
+                  height: 6,
+                  margin: const EdgeInsets.only(right: 5),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(4),
+                    color: Color.lerp(Colors.white.withValues(alpha: .12), AppColors.greenLight, v.clamp(0.0, 1.0)),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: usage.exhausted ? AppColors.gold : AppColors.muted,
+          ),
+        ),
+      ],
     );
   }
 }

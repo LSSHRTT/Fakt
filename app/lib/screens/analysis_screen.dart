@@ -4,19 +4,24 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models.dart';
 import '../services/bill_service.dart';
 import '../services/scan_service.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import 'result_screen.dart';
+import '../ui/app_icons.dart';
+import '../ui/mascot.dart';
 
 /// Préparation → envoi → lecture IA → comparaison. La facture scannée est
 /// balayée par un faisceau pendant que les étapes s'allument une à une.
 class AnalysisScreen extends StatefulWidget {
-  const AnalysisScreen({super.key, required this.bytes});
+  const AnalysisScreen({super.key, required this.bytes, this.onDelete, this.onScanAnother});
 
   final Uint8List bytes;
+  final ValueChanged<Bill>? onDelete;
+  final VoidCallback? onScanAnother;
 
   @override
   State<AnalysisScreen> createState() => _AnalysisScreenState();
@@ -24,9 +29,9 @@ class AnalysisScreen extends StatefulWidget {
 
 class _AnalysisScreenState extends State<AnalysisScreen> {
   static const _steps = [
-    ('Envoi sécurisé', Icons.cloud_upload_rounded),
-    ('Lecture de la facture', Icons.auto_awesome_rounded),
-    ('Comparaison au marché', Icons.query_stats_rounded),
+    ('Envoi sécurisé', AppIcons.upload),
+    ('Lecture de la facture', AppIcons.magic),
+    ('Comparaison au marché', AppIcons.stats),
   ];
 
   static const _tips = [
@@ -82,12 +87,23 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       await Future<void>.delayed(const Duration(milliseconds: 650));
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        smoothRoute<void>(ResultScreen(billId: billId, bill: bill, comparison: comparison)),
+        smoothRoute<void>(ResultScreen(
+          billId: billId,
+          bill: bill,
+          comparison: comparison,
+          onDelete: widget.onDelete,
+          onScanAnother: widget.onScanAnother,
+        )),
       );
     } on UserFacingError catch (e) {
       if (mounted) setState(() => _error = e);
     } catch (e) {
-      if (mounted) setState(() => _error = UserFacingError('Une erreur est survenue : $e'));
+      if (!mounted) return;
+      final kind = problemKindOf(e);
+      setState(() => _error = UserFacingError(
+            kind == ProblemKind.offline ? 'La connexion a été coupée pendant l’analyse.' : 'Une erreur est survenue : $e',
+            kind: kind,
+          ));
     }
   }
 
@@ -106,7 +122,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
               children: [
                 Row(
                   children: [
-                    GlassIconButton(icon: Icons.close_rounded, size: 42, onTap: () => Navigator.of(context).pop()),
+                    GlassIconButton(icon: AppIcons.close, size: 42, onTap: () => Navigator.of(context).pop()),
                     const Spacer(),
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 300),
@@ -126,79 +142,80 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                 ),
                 const SizedBox(height: 18),
                 Expanded(
-                  child: Center(
-                    child: _ScannedDocument(
-                      bytes: widget.bytes,
-                      scanning: error == null && !done,
-                      done: done,
-                      failed: error != null,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                LiquidGlass(
-                  radius: 28,
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < _steps.length; i++)
-                        _StepRow(
-                          label: _steps[i].$1,
-                          icon: _steps[i].$2,
-                          state: _stateFor(i),
-                          last: i == _steps.length - 1,
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 400),
-                  child: error != null
-                      ? Column(
-                          key: const ValueKey('error'),
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              error.message,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 15, height: 1.4),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 450),
+                    switchInCurve: Curves.easeOutCubic,
+                    child: error != null
+                        ? SingleChildScrollView(
+                            key: const ValueKey('problem'),
+                            physics: const BouncingScrollPhysics(),
+                            child: ProblemView.fromError(
+                              error,
+                              onRetry: _run,
+                              onBack: () => Navigator.of(context).pop(),
                             ),
-                            const SizedBox(height: 14),
-                            if (!error.quota)
-                              GradientButton(label: 'Réessayer', icon: Icons.refresh_rounded, onTap: _run),
-                            const SizedBox(height: 10),
-                            GlassButton(label: 'Retour', onTap: () => Navigator.of(context).pop()),
-                          ],
-                        )
-                      : SizedBox(
-                          key: const ValueKey('tips'),
-                          height: 64,
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 500),
-                            transitionBuilder: (child, animation) => FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position:
-                                    Tween<Offset>(begin: const Offset(0, .3), end: Offset.zero).animate(animation),
-                                child: child,
-                              ),
-                            ),
-                            child: Row(
-                              key: ValueKey(_tip),
-                              children: [
-                                const Text('💡', style: TextStyle(fontSize: 22)),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    _tips[_tip],
-                                    style: const TextStyle(color: AppColors.muted, fontSize: 13.5, height: 1.4),
+                          )
+                        : Column(
+                            key: const ValueKey('progress'),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: Center(
+                                  child: _ScannedDocument(
+                                    bytes: widget.bytes,
+                                    scanning: !done,
+                                    done: done,
+                                    failed: false,
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(height: 18),
+                              LiquidGlass(
+                                radius: 28,
+                                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                                child: Column(
+                                  children: [
+                                    for (var i = 0; i < _steps.length; i++)
+                                      _StepRow(
+                                        label: _steps[i].$1,
+                                        icon: _steps[i].$2,
+                                        state: _stateFor(i),
+                                        last: i == _steps.length - 1,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              SizedBox(
+                                height: 64,
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 500),
+                                  transitionBuilder: (child, animation) => FadeTransition(
+                                    opacity: animation,
+                                    child: SlideTransition(
+                                      position: Tween<Offset>(begin: const Offset(0, .3), end: Offset.zero)
+                                          .animate(animation),
+                                      child: child,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    key: ValueKey(_tip),
+                                    children: [
+                                      const AppIcon(AppIcons.idea, size: 22, color: AppColors.gold),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          _tips[_tip],
+                                          style: const TextStyle(color: AppColors.muted, fontSize: 13.5, height: 1.4),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
+                  ),
                 ),
               ],
             ),
@@ -323,7 +340,7 @@ class _ScannedDocumentState extends State<_ScannedDocument> with SingleTickerPro
                       scale: widget.done ? 1 : .3,
                       duration: const Duration(milliseconds: 600),
                       curve: Curves.elasticOut,
-                      child: const Icon(Icons.check_circle_rounded, color: AppColors.green, size: 84),
+                      child: const AppIcon(AppIcons.checkCircle, color: AppColors.green, size: 84),
                     ),
                   ),
                 ),
@@ -362,7 +379,7 @@ class _StepRow extends StatelessWidget {
   const _StepRow({required this.label, required this.icon, required this.state, required this.last});
 
   final String label;
-  final IconData icon;
+  final AppIconData icon;
   final _StepState state;
   final bool last;
 
@@ -393,15 +410,15 @@ class _StepRow extends StatelessWidget {
                   duration: const Duration(milliseconds: 300),
                   transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
                   child: switch (state) {
-                    _StepState.done => const Icon(Icons.check_rounded, key: ValueKey('d'), size: 18, color: AppColors.green),
+                    _StepState.done => const AppIcon(AppIcons.check, key: ValueKey('d'), size: 18, color: AppColors.green),
                     _StepState.failed =>
-                      const Icon(Icons.close_rounded, key: ValueKey('f'), size: 18, color: AppColors.danger),
+                      const AppIcon(AppIcons.close, key: ValueKey('f'), size: 18, color: AppColors.danger),
                     _StepState.running => const Padding(
                         key: ValueKey('r'),
                         padding: EdgeInsets.all(8),
                         child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.greenLight),
                       ),
-                    _StepState.waiting => Icon(icon, key: const ValueKey('w'), size: 16, color: color),
+                    _StepState.waiting => AppIcon(icon, key: const ValueKey('w'), size: 16, color: color),
                   },
                 ),
               ),

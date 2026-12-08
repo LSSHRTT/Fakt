@@ -8,6 +8,8 @@ import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart';
+import '../ui/app_icons.dart';
+import '../ui/mascot.dart';
 
 /// Économies : total détecté, anneau animé, répartition par catégorie et
 /// meilleures pistes.
@@ -37,7 +39,7 @@ class SavingsTab extends StatelessWidget {
           future: data,
           builder: (context, snap) {
             final d = snap.data;
-            final loading = snap.connectionState != ConnectionState.done;
+            final loading = !snap.hasData && !snap.hasError;
             final byBill = d == null
                 ? <Bill>[]
                 : (d.bills.where((b) => (d.savings[b.id] ?? 0) >= 1).toList()
@@ -56,13 +58,7 @@ class SavingsTab extends StatelessWidget {
                 if (loading)
                   const Skeleton(height: 260, radius: 30)
                 else if (snap.hasError)
-                  MessageView(
-                    icon: Icons.wifi_off_rounded,
-                    title: 'Chargement impossible',
-                    body: friendlyError(snap.error!),
-                    actionLabel: 'Réessayer',
-                    onAction: onRefresh,
-                  )
+                  ProblemView.fromError(snap.error!, onRetry: onRefresh, compact: true)
                 else ...[
                   Reveal(index: 1, child: _RingCard(total: total, found: byBill.length, scanned: d!.bills.length)),
                   const SizedBox(height: 22),
@@ -72,21 +68,27 @@ class SavingsTab extends StatelessWidget {
                       child: LiquidGlass(
                         radius: 24,
                         shadow: false,
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          children: [
-                            Text(
-                              d.bills.isEmpty
-                                  ? 'Scanne une facture pour voir apparaître tes premières économies.'
-                                  : 'Aucune économie détectée pour l’instant : tes contrats sont bien placés. '
-                                      'Scanne-en d’autres pour vérifier.',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(color: AppColors.muted, height: 1.45),
-                            ),
-                            const SizedBox(height: 16),
-                            GradientButton(label: 'Scanner une facture', icon: Icons.document_scanner_rounded, onTap: onScan),
-                          ],
-                        ),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                        child: d.bills.isEmpty
+                            ? EmptyState(
+                                mood: MascotMood.searching,
+                                mascotSize: 80,
+                                title: 'Ta tirelire t’attend',
+                                body: 'Scanne une facture : je cherche tout de suite combien tu peux récupérer.',
+                                actionLabel: 'Scanner une facture',
+                                actionIcon: AppIcons.scan,
+                                onAction: onScan,
+                              )
+                            : EmptyState(
+                                mood: MascotMood.happy,
+                                mascotSize: 80,
+                                title: 'Bien joué, tes contrats sont au top',
+                                body: 'Je n’ai rien trouvé de moins cher pour l’instant. '
+                                    'Scanne une autre facture pour vérifier le reste.',
+                                actionLabel: 'Scanner une autre facture',
+                                actionIcon: AppIcons.scan,
+                                onAction: onScan,
+                              ),
                       ),
                     )
                   else ...[

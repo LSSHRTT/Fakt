@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
+import '../ui/app_icons.dart';
 
 /// Premier lancement, en deux pages animées : prénom, puis code postal
 /// (pour comparer aux prix de la région).
@@ -27,6 +28,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _page = 0;
   int _shake = 0;
   bool _busy = false;
+  bool _done = false;
 
   @override
   void dispose() {
@@ -55,6 +57,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         postalCode: cp,
       );
       HapticFeedback.heavyImpact();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _done = true;
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 700));
       widget.onDone();
     } catch (e) {
       if (mounted) showError(context, e);
@@ -78,7 +86,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       duration: const Duration(milliseconds: 250),
                       opacity: _page > 0 ? 1 : 0,
                       child: GlassIconButton(
-                        icon: Icons.arrow_back_rounded,
+                        icon: AppIcons.back,
                         size: 40,
                         onTap: _page > 0
                             ? () => _pages.previousPage(
@@ -129,7 +137,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           fillColor: Colors.white.withValues(alpha: .05),
                         ),
                       ),
-                      button: GradientButton(label: 'Continuer', icon: Icons.arrow_forward_rounded, onTap: _next),
+                      button: GradientButton(label: 'Continuer', icon: AppIcons.forward, onTap: _next),
                     ),
                     _Page(
                       emoji: '📍',
@@ -155,8 +163,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                       button: GradientButton(
                         label: 'C’est parti',
-                        icon: Icons.rocket_launch_rounded,
+                        icon: AppIcons.rocket,
                         busy: _busy,
+                        success: _done,
                         onTap: _save,
                       ),
                     ),

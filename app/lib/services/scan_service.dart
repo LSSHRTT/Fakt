@@ -5,7 +5,7 @@ import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:image/image.dart' as img;
 
-import 'bill_service.dart' show UserFacingError;
+import 'bill_service.dart' show ProblemKind, UserFacingError;
 
 /// Scanner de documents natif : sur iPhone, c'est la caméra « Documents »
 /// d'iOS (bords détectés, page redressée, déclenchement automatique).
@@ -30,6 +30,7 @@ class ScanService {
       if (e.code == 'permission_denied') {
         throw const UserFacingError(
           'MyFakt n’a pas accès à l’appareil photo. Autorise-le dans Réglages › MyFakt.',
+          kind: ProblemKind.permission,
         );
       }
       throw UserFacingError('Le scanner n’a pas pu s’ouvrir (${e.message}).');

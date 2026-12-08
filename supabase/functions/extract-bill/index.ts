@@ -351,12 +351,18 @@ Deno.serve(async (req) => {
       const now = new Date();
       const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
       const { count } = await admin
-        .from("bills").select("id", { count: "exact", head: true })
+        .from("scan_usage").select("id", { count: "exact", head: true })
         .eq("user_id", userId).gte("created_at", monthStart);
       if ((count ?? 0) >= FREE_SCANS_PER_MONTH) {
+        const resetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+        const mois = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
+          "août", "septembre", "octobre", "novembre", "décembre"][resetsAt.getUTCMonth()];
         return json({
           error: "quota_free_exceeded",
-          message: `Quota gratuit atteint (${FREE_SCANS_PER_MONTH} analyses/mois). Passe Premium pour continuer.`,
+          used: count ?? 0,
+          limit: FREE_SCANS_PER_MONTH,
+          resets_at: resetsAt.toISOString(),
+          message: `Tu as utilisé tes ${FREE_SCANS_PER_MONTH} analyses gratuites ce mois-ci. Elles reviennent le 1er ${mois}.`,
         }, 402);
       }
     }
@@ -416,6 +422,9 @@ Deno.serve(async (req) => {
       raw_extraction: bill, // JSON brut conservé pour re-traitement futur
     }).select("id").single();
     if (insErr) throw new Error(`insert bills: ${insErr.message}`);
+
+    // Compteur du quota (indépendant de `bills`, que l'utilisateur peut supprimer).
+    await admin.from("scan_usage").insert({ user_id: userId, bill_id: inserted.id });
 
     // Lignes de détail
     if (bill.line_items.length) {

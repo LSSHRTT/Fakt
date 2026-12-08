@@ -7,15 +7,28 @@ import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart' show CategoryBadge;
+import '../ui/app_icons.dart';
+import '../ui/mascot.dart';
 
 /// Résultat d'une facture : verdict animé (confettis si économie), duel
 /// « toi vs marché », détails lus et offres.
 class ResultScreen extends StatefulWidget {
-  const ResultScreen({super.key, required this.billId, this.bill, this.comparison});
+  const ResultScreen({
+    super.key,
+    required this.billId,
+    this.bill,
+    this.comparison,
+    this.onDelete,
+    this.onScanAnother,
+  });
 
   final String billId;
   final Bill? bill;
   final Comparison? comparison;
+
+  /// Appelés après la fermeture de l'écran (la suppression propose « Annuler »).
+  final ValueChanged<Bill>? onDelete;
+  final VoidCallback? onScanAnother;
 
   @override
   State<ResultScreen> createState() => _ResultScreenState();
@@ -53,12 +66,30 @@ class _ResultScreenState extends State<ResultScreen> {
                         child: Row(
                           children: [
                             GlassIconButton(
-                              icon: Icons.arrow_back_rounded,
+                              icon: AppIcons.back,
                               size: 42,
                               onTap: () => Navigator.of(context).pop(),
                             ),
                             const SizedBox(width: 12),
-                            const Text('Résultat', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                            const Expanded(
+                              child: Text('Résultat', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                            ),
+                            AnimatedOpacity(
+                              duration: const Duration(milliseconds: 300),
+                              opacity: ready && widget.onDelete != null ? 1 : 0,
+                              child: GlassIconButton(
+                                icon: AppIcons.delete,
+                                size: 42,
+                                tooltip: 'Supprimer la facture',
+                                onTap: ready && widget.onDelete != null
+                                    ? () {
+                                        final bill = snap.data!.$1;
+                                        Navigator.of(context).pop();
+                                        widget.onDelete!(bill);
+                                      }
+                                    : null,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -76,7 +107,7 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 
   Widget _body(AsyncSnapshot<(Bill, Comparison)> snap) {
-    if (snap.connectionState != ConnectionState.done) {
+    if (!snap.hasData && !snap.hasError) {
       return ListView(
         padding: const EdgeInsets.all(20),
         children: const [
@@ -89,12 +120,13 @@ class _ResultScreenState extends State<ResultScreen> {
       );
     }
     if (snap.hasError) {
-      return MessageView(
-        icon: Icons.wifi_off_rounded,
-        title: 'Chargement impossible',
-        body: friendlyError(snap.error!),
-        actionLabel: 'Réessayer',
-        onAction: () => setState(() => _data = _load()),
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: ProblemView.fromError(
+          snap.error!,
+          onRetry: () => setState(() => _data = _load()),
+          onBack: () => Navigator.of(context).pop(),
+        ),
       );
     }
     final (bill, comparison) = snap.data!;
@@ -112,6 +144,19 @@ class _ResultScreenState extends State<ResultScreen> {
             child: _Duel(user: comparison.annualUser!, market: comparison.marketAvgAnnual!),
           ),
         ],
+        const SizedBox(height: 16),
+        Reveal(
+          index: 3,
+          child: _NextSteps(
+            comparison: comparison,
+            onScanAnother: widget.onScanAnother == null
+                ? null
+                : () {
+                    Navigator.of(context).pop();
+                    widget.onScanAnother!();
+                  },
+          ),
+        ),
         const SizedBox(height: 16),
         Reveal(index: 3, child: _Details(bill: bill, comparison: comparison)),
         if (comparison.offers.isNotEmpty) ...[
@@ -225,11 +270,8 @@ class _Verdict extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       child: Row(
         children: [
-          Floating(
-            amplitude: 4,
-            child: Text(good ? '🏆' : '🔎', style: const TextStyle(fontSize: 46)),
-          ),
-          const SizedBox(width: 16),
+          Mascot(mood: good ? MascotMood.celebrate : MascotMood.searching, size: 50),
+          const SizedBox(width: 6),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -333,11 +375,11 @@ class _Details extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = <(IconData, String, String)>[
-      if (bill.total != null) (Icons.receipt_rounded, 'Montant de la facture', euros(bill.total!)),
-      if (bill.monthly != null) (Icons.calendar_month_rounded, 'Abonnement mensuel', euros(bill.monthly!)),
-      if (bill.planName != null && bill.planName!.trim().isNotEmpty) (Icons.sell_rounded, 'Offre', bill.planName!),
-      if (bill.period != null) (Icons.date_range_rounded, 'Période', bill.period!),
+    final rows = <(AppIconData, String, String)>[
+      if (bill.total != null) (AppIcons.receipt, 'Montant de la facture', euros(bill.total!)),
+      if (bill.monthly != null) (AppIcons.calendar, 'Abonnement mensuel', euros(bill.monthly!)),
+      if (bill.planName != null && bill.planName!.trim().isNotEmpty) (AppIcons.tag, 'Offre', bill.planName!),
+      if (bill.period != null) (AppIcons.calendar, 'Période', bill.period!),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
     return LiquidGlass(
@@ -352,7 +394,7 @@ class _Details extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 13),
               child: Row(
                 children: [
-                  Icon(rows[i].$1, size: 18, color: AppColors.green),
+                  AppIcon(rows[i].$1, size: 18, color: AppColors.green),
                   const SizedBox(width: 12),
                   Expanded(child: Text(rows[i].$2, style: const TextStyle(color: AppColors.muted))),
                   const SizedBox(width: 12),
@@ -427,11 +469,86 @@ class _OfferTile extends StatelessWidget {
                 Text('${euros(offer.monthlyPrice!)}/mois', style: const TextStyle(fontWeight: FontWeight.w900)),
               if (url != null) ...[
                 const SizedBox(width: 4),
-                const Icon(Icons.arrow_outward_rounded, color: AppColors.green, size: 20),
+                const AppIcon(AppIcons.outward, color: AppColors.green, size: 20),
               ],
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// « Et maintenant ? » : l'étape suivante, toujours claire.
+class _NextSteps extends StatelessWidget {
+  const _NextSteps({required this.comparison, this.onScanAnother});
+
+  final Comparison comparison;
+  final VoidCallback? onScanAnother;
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = comparison.hasSavings
+        ? const [
+            (AppIcons.search, 'Choisis une offre', 'Les offres moins chères sont juste en dessous.'),
+            (AppIcons.document, 'Souscris en ligne', 'Pour l’énergie et la box, le nouveau fournisseur s’occupe souvent de résilier l’ancien contrat.'),
+            (AppIcons.checkCircle, 'Vérifie l’économie', 'Scanne ta prochaine facture : on compare avant / après.'),
+          ]
+        : const [
+            (AppIcons.shield, 'Garde ton contrat', 'Il est bien placé. Rien à faire de ton côté.'),
+            (AppIcons.scan, 'Passe à la suivante', 'Box, mobile, assurance : une autre facture cache peut-être une économie.'),
+          ];
+    return LiquidGlass(
+      radius: 24,
+      shadow: false,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'ET MAINTENANT ?',
+            style: TextStyle(fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800, color: AppColors.green),
+          ),
+          const SizedBox(height: 12),
+          for (var i = 0; i < steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.green.withValues(alpha: .14),
+                      border: Border.all(color: AppColors.green.withValues(alpha: .35)),
+                    ),
+                    child: AppIcon(steps[i].$1, size: 17, color: AppColors.greenLight),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${i + 1}. ${steps[i].$2}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                        const SizedBox(height: 2),
+                        Text(steps[i].$3, style: const TextStyle(color: AppColors.muted, height: 1.35, fontSize: 13.5)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (onScanAnother != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: comparison.hasSavings
+                  ? GlassButton(label: 'Scanner une autre facture', icon: AppIcons.scan, onTap: onScanAnother)
+                  : GradientButton(label: 'Scanner une autre facture', icon: AppIcons.scan, onTap: onScanAnother),
+            ),
+        ],
       ),
     );
   }

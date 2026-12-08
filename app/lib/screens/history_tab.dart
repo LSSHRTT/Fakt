@@ -5,6 +5,8 @@ import '../theme.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart';
+import '../ui/app_icons.dart';
+import '../ui/mascot.dart';
 
 /// Toutes les factures, groupées par mois, filtrables par catégorie.
 class HistoryTab extends StatefulWidget {
@@ -14,12 +16,14 @@ class HistoryTab extends StatefulWidget {
     required this.onRefresh,
     required this.onOpenBill,
     required this.onScan,
+    required this.onDeleteBill,
   });
 
   final Future<Dashboard> data;
   final Future<void> Function() onRefresh;
   final ValueChanged<Bill> onOpenBill;
   final VoidCallback onScan;
+  final ValueChanged<Bill> onDeleteBill;
 
   @override
   State<HistoryTab> createState() => _HistoryTabState();
@@ -109,7 +113,7 @@ class _HistoryTabState extends State<HistoryTab> {
                         ),
                       ),
                       child: KeyedSubtree(
-                        key: ValueKey('${snap.connectionState}-$_filter-${bills.length}'),
+                        key: ValueKey('${snap.hasData}-${snap.hasError}-$_filter-${bills.isEmpty}'),
                         child: _content(snap, data, groups),
                       ),
                     ),
@@ -124,7 +128,7 @@ class _HistoryTabState extends State<HistoryTab> {
   }
 
   Widget _content(AsyncSnapshot<Dashboard> snap, Dashboard? data, Map<String, List<Bill>> groups) {
-    if (snap.connectionState != ConnectionState.done) {
+    if (!snap.hasData && !snap.hasError) {
       return Column(
         children: [
           for (var i = 0; i < 5; i++)
@@ -133,27 +137,18 @@ class _HistoryTabState extends State<HistoryTab> {
       );
     }
     if (snap.hasError) {
-      return MessageView(
-        icon: Icons.wifi_off_rounded,
-        title: 'Chargement impossible',
-        body: friendlyError(snap.error!),
-        actionLabel: 'Réessayer',
-        onAction: widget.onRefresh,
-      );
+      return ProblemView.fromError(snap.error!, onRetry: widget.onRefresh, compact: true);
     }
     if (data!.bills.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(top: 40),
-        child: Column(
-          children: [
-            const Floating(child: Text('🧾', style: TextStyle(fontSize: 64))),
-            const SizedBox(height: 14),
-            const Text('Aucune facture', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 6),
-            const Text('Tes factures scannées apparaîtront ici.', style: TextStyle(color: AppColors.muted)),
-            const SizedBox(height: 22),
-            GradientButton(label: 'Scanner ma première facture', icon: Icons.document_scanner_rounded, onTap: widget.onScan),
-          ],
+        child: EmptyState(
+          mood: MascotMood.sleepy,
+          title: 'Rien à ranger ici… pour l’instant',
+          body: 'Je m’ennuie un peu. Donne-moi une facture, je te dis en 20 secondes si tu paies trop.',
+          actionLabel: 'Scanner ma première facture',
+          actionIcon: AppIcons.scan,
+          onAction: widget.onScan,
         ),
       );
     }
@@ -166,7 +161,13 @@ class _HistoryTabState extends State<HistoryTab> {
           for (final b in entry.value)
             Reveal(
               index: index++,
-              child: BillTile(bill: b, savings: data.savings[b.id], onTap: () => widget.onOpenBill(b)),
+              child: Dismissible(
+                key: ValueKey('bill-${b.id}'),
+                direction: DismissDirection.endToStart,
+                onDismissed: (_) => widget.onDeleteBill(b),
+                background: const _DeleteBackground(),
+                child: BillTile(bill: b, savings: data.savings[b.id], onTap: () => widget.onOpenBill(b)),
+              ),
             ),
           const SizedBox(height: 10),
         ],
@@ -187,7 +188,7 @@ class _FilterChip extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final IconData? icon;
+  final AppIconData? icon;
   final Color color;
 
   @override
@@ -210,7 +211,7 @@ class _FilterChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 16, color: selected ? color : AppColors.muted),
+                AppIcon(icon!, size: 16, color: selected ? color : AppColors.muted),
                 const SizedBox(width: 6),
               ],
               Text(
@@ -229,3 +230,30 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
+/// Fond rouge révélé quand on fait glisser une facture vers la gauche.
+class _DeleteBackground extends StatelessWidget {
+  const _DeleteBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      alignment: Alignment.centerRight,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(right: 22),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          colors: [AppColors.danger.withValues(alpha: 0), AppColors.danger.withValues(alpha: .55)],
+        ),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Supprimer', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.text)),
+          SizedBox(width: 8),
+          AppIcon(AppIcons.delete, size: 22, color: AppColors.text),
+        ],
+      ),
+    );
+  }
+}

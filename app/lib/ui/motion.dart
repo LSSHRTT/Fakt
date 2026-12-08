@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme.dart';
+import 'app_icons.dart';
 
 /// Boîte à outils d'animation MyFakt : fond « aurore », boutons qui
 /// s'enfoncent, transitions de pages, compteurs, squelettes, confettis.
@@ -220,12 +221,16 @@ class GradientButton extends StatefulWidget {
     required this.onTap,
     this.icon,
     this.busy = false,
+    this.success = false,
   });
 
   final String label;
   final VoidCallback? onTap;
-  final IconData? icon;
+  final AppIconData? icon;
   final bool busy;
+
+  /// L'action a réussi : le contenu se transforme en coche (retour immédiat).
+  final bool success;
 
   @override
   State<GradientButton> createState() => _GradientButtonState();
@@ -243,7 +248,7 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final enabled = widget.onTap != null && !widget.busy;
+    final enabled = widget.onTap != null && !widget.busy && !widget.success;
     return Pressable(
       onTap: enabled ? widget.onTap : null,
       child: AnimatedOpacity(
@@ -299,8 +304,18 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
                 ),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),
+                  switchInCurve: Curves.elasticOut,
                   transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
-                  child: widget.busy
+                  child: widget.success
+                      ? Container(
+                          key: const ValueKey('success'),
+                          width: 34,
+                          height: 34,
+                          decoration: const BoxDecoration(color: AppColors.background, shape: BoxShape.circle),
+                          alignment: Alignment.center,
+                          child: const AppIcon(AppIcons.check, size: 20, color: AppColors.greenLight, strokeWidth: 2.6),
+                        )
+                      : widget.busy
                       ? const SizedBox(
                           key: ValueKey('busy'),
                           width: 24,
@@ -312,7 +327,7 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (widget.icon != null) ...[
-                              Icon(widget.icon, color: AppColors.background, size: 22),
+                              AppIcon(widget.icon!, color: AppColors.background, size: 22),
                               const SizedBox(width: 10),
                             ],
                             Text(

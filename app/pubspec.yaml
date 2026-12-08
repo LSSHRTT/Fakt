@@ -19,6 +19,7 @@ dependencies:
   image: ^4.2.0
   crypto: ^3.0.3
   url_launcher: ^6.3.0
+  hugeicons: ^4.4.0
 
 dev_dependencies:
   flutter_test:

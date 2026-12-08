@@ -10,6 +10,7 @@ import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../ui/otp_input.dart';
 import '../widgets.dart';
+import '../ui/app_icons.dart';
 
 /// Connexion en deux temps (e-mail, puis code à 6 chiffres), sur fond aurore,
 /// avec mascotte flottante et carte de verre qui change de contenu en glissant.
@@ -25,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _code = TextEditingController();
   bool _codeSent = false;
   bool _busy = false;
+  bool _sent = false;
   bool _codeError = false;
   bool _success = false;
   int _shake = 0;
@@ -66,7 +68,15 @@ class _LoginScreenState extends State<LoginScreen> {
       await AuthService.instance.sendCode(_email.text);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
+      // Le bouton devient une coche, puis on passe à la saisie du code.
       setState(() {
+        _busy = false;
+        _sent = true;
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+      if (!mounted) return;
+      setState(() {
+        _sent = false;
         _codeSent = true;
         _codeError = false;
         _code.clear();
@@ -217,12 +227,12 @@ class _LoginScreenState extends State<LoginScreen> {
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
           decoration: InputDecoration(
             hintText: 'ton@email.fr',
-            prefixIcon: const Icon(Icons.alternate_email_rounded, color: AppColors.muted),
+            prefixIcon: const AppIcon(AppIcons.mail, color: AppColors.muted),
             suffixIcon: AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
               transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
               child: _emailOk
-                  ? const Icon(Icons.check_circle_rounded, color: AppColors.green, key: ValueKey('ok'))
+                  ? const AppIcon(AppIcons.checkCircle, color: AppColors.green, key: ValueKey('ok'))
                   : const SizedBox.shrink(key: ValueKey('no')),
             ),
             fillColor: Colors.white.withValues(alpha: .05),
@@ -231,8 +241,9 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 16),
         GradientButton(
           label: 'Recevoir mon code',
-          icon: Icons.arrow_forward_rounded,
+          icon: AppIcons.forward,
           busy: _busy,
+          success: _sent,
           onTap: _sendCode,
         ),
       ],
@@ -253,7 +264,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 shape: BoxShape.circle,
                 color: AppColors.green.withValues(alpha: .15),
               ),
-              child: const Icon(Icons.mark_email_read_rounded, color: AppColors.green),
+              child: const AppIcon(AppIcons.mailOpen, color: AppColors.green),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -272,7 +283,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             GlassIconButton(
-              icon: Icons.edit_rounded,
+              icon: AppIcons.edit,
               size: 38,
               tooltip: 'Changer d’adresse',
               onTap: _busy
@@ -436,7 +447,7 @@ class _SuccessStep extends StatelessWidget {
           child: const Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.check_circle_rounded, color: AppColors.green, size: 64),
+              AppIcon(AppIcons.checkCircle, color: AppColors.green, size: 64),
               SizedBox(height: 10),
               Text('C’est bon, bienvenue !', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ],

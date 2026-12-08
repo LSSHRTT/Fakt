@@ -5,11 +5,15 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide toDouble;
 
 import '../models.dart';
 
+/// Famille de panne : choisit l'écran d'aide (quoi vérifier, quoi faire).
+enum ProblemKind { offline, unreadable, quota, permission, server, generic }
+
 /// Erreur présentable telle quelle à l'utilisateur.
 class UserFacingError implements Exception {
-  const UserFacingError(this.message, {this.quota = false});
+  const UserFacingError(this.message, {this.kind = ProblemKind.generic});
   final String message;
-  final bool quota;
+  final ProblemKind kind;
+  bool get quota => kind == ProblemKind.quota;
   @override
   String toString() => message;
 }
@@ -61,7 +65,7 @@ class BillService {
           .single();
       return doc['id'] as String;
     } on StorageException catch (e) {
-      throw UserFacingError('Envoi impossible (${e.message}). Vérifie ta connexion.');
+      throw UserFacingError('Envoi impossible (${e.message}).', kind: ProblemKind.offline);
     } on PostgrestException catch (e) {
       throw UserFacingError('Envoi impossible (${e.message}).');
     }
@@ -78,6 +82,7 @@ class BillService {
       final billId = data is Map ? data['bill_id'] as String? : null;
       if (billId == null) {
         throw const UserFacingError(
+          kind: ProblemKind.unreadable,
           'Impossible de lire cette facture. Reprends la photo bien à plat, avec le montant visible.',
         );
       }
@@ -88,11 +93,14 @@ class BillService {
       if (e.status == 402) {
         throw UserFacingError(
           message ?? 'Tu as utilisé tes analyses gratuites de ce mois-ci.',
-          quota: true,
+          kind: ProblemKind.quota,
         );
       }
       throw UserFacingError(
-        'La lecture a échoué (erreur ${e.status}). Réessaie dans un instant.',
+        e.status == 422
+            ? 'Cette facture est illisible. Reprends-la bien à plat, avec le montant visible.'
+            : 'La lecture a échoué (erreur ${e.status}). Réessaie dans un instant.',
+        kind: e.status == 422 ? ProblemKind.unreadable : ProblemKind.server,
       );
     }
   }
@@ -140,6 +148,35 @@ class BillService {
     return out;
   }
 
+  /// Analyses consommées ce mois-ci (mois UTC, comme le quota serveur).
+  Future<ScanUsage> usage() async {
+    final uid = _db.auth.currentUser?.id;
+    if (uid == null) return ScanUsage.free(0);
+    final profile = await _db.from('profiles').select('is_premium').eq('id', uid).maybeSingle();
+    if (profile?['is_premium'] == true) return const ScanUsage(used: 0, limit: null);
+    final now = DateTime.now().toUtc();
+    final start = DateTime.utc(now.year, now.month);
+    final res = await _db
+        .from('scan_usage')
+        .select('id')
+        .eq('user_id', uid)
+        .gte('created_at', start.toIso8601String())
+        .count(CountOption.exact);
+    return ScanUsage.free(res.count);
+  }
+
+  /// Supprime une facture : on supprime son document (la facture et ses
+  /// pistes d'économie suivent en cascade). Le quota du mois ne change pas.
+  Future<void> deleteBill(String billId) async {
+    final row = await _db.from('bills').select('document_id').eq('id', billId).maybeSingle();
+    final documentId = row?['document_id'] as String?;
+    if (documentId != null) {
+      await _db.from('documents').delete().eq('id', documentId);
+    }
+    // Facture sans document (ancienne) : suppression directe.
+    await _db.from('bills').delete().eq('id', billId);
+  }
+
   /// Réessaie les erreurs réseau passagères, pas les refus métier (4xx).
   Future<T> _retry<T>(Future<T> Function() op, {int attempts = 3}) async {
     for (var i = 1;; i++) {
@@ -152,5 +189,26 @@ class BillService {
       }
       await Future<void>.delayed(Duration(milliseconds: 600 * i));
     }
+  }
+}
+
+/// Compteur d'analyses du mois. `limit == null` : illimité (Premium).
+class ScanUsage {
+  const ScanUsage({required this.used, required this.limit});
+  factory ScanUsage.free(int used) => ScanUsage(used: used, limit: freeScansPerMonth);
+
+  static const freeScansPerMonth = 3;
+
+  final int used;
+  final int? limit;
+
+  bool get unlimited => limit == null;
+  int get left => limit == null ? 999 : (limit! - used).clamp(0, limit!);
+  bool get exhausted => limit != null && left == 0;
+
+  /// Le 1er du mois prochain.
+  DateTime get resetsOn {
+    final now = DateTime.now().toUtc();
+    return DateTime.utc(now.year, now.month + 1);
   }
 }

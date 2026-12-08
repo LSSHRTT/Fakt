@@ -7,6 +7,7 @@ import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart' show PageHeader, tabBarClearance;
+import '../ui/app_icons.dart';
 
 /// Compte : profil, liens utiles, déconnexion, suppression du compte.
 class AccountScreen extends StatefulWidget {
@@ -168,13 +169,13 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: _Group(
                   children: [
                     _Tile(
-                      icon: Icons.badge_outlined,
+                      icon: AppIcons.user,
                       title: 'Prénom',
                       value: name != null && name.isNotEmpty ? name : 'Ajouter',
                       onTap: () => _editName(name, postal),
                     ),
                     _Tile(
-                      icon: Icons.location_on_outlined,
+                      icon: AppIcons.location,
                       title: 'Code postal',
                       value: postal ?? '—',
                       onTap: () => _editPostalCode(postal),
@@ -189,17 +190,17 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: _Group(
                   children: [
                     _Tile(
-                      icon: Icons.help_outline_rounded,
+                      icon: AppIcons.support,
                       title: 'Support',
                       onTap: () => openLink(context, AppConfig.supportUrl),
                     ),
                     _Tile(
-                      icon: Icons.description_outlined,
+                      icon: AppIcons.document,
                       title: 'Conditions d’utilisation',
                       onTap: () => openLink(context, AppConfig.cguUrl),
                     ),
                     _Tile(
-                      icon: Icons.privacy_tip_outlined,
+                      icon: AppIcons.shield,
                       title: 'Confidentialité',
                       onTap: () => openLink(context, AppConfig.privacyUrl),
                     ),
@@ -211,7 +212,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 index: 6,
                 child: GlassButton(
                   label: 'Se déconnecter',
-                  icon: Icons.logout_rounded,
+                  icon: AppIcons.logout,
                   onTap: () => AuthService.instance.signOut(),
                 ),
               ),
@@ -256,7 +257,7 @@ class _Group extends StatelessWidget {
 class _Tile extends StatelessWidget {
   const _Tile({required this.icon, required this.title, this.value, required this.onTap});
 
-  final IconData icon;
+  final AppIconData icon;
   final String title;
   final String? value;
   final VoidCallback onTap;
@@ -277,13 +278,13 @@ class _Tile extends StatelessWidget {
                 color: AppColors.green.withValues(alpha: .15),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(icon, size: 17, color: AppColors.green),
+              child: AppIcon(icon, size: 17, color: AppColors.green),
             ),
             const SizedBox(width: 12),
             Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
             if (value != null) Text(value!, style: const TextStyle(color: AppColors.muted)),
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            const AppIcon(AppIcons.chevron, color: AppColors.muted),
           ],
         ),
       ),

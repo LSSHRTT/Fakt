@@ -7,6 +7,7 @@ import '../widgets.dart';
 import 'home_shell.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
+import '../ui/mascot.dart';
 
 /// Aiguillage : non connecté → connexion ; profil incomplet → onboarding ;
 /// sinon → app. Chaque bascule se fait en fondu enchaîné.
@@ -77,12 +78,13 @@ class _ProfileGateState extends State<_ProfileGate> {
           page = Scaffold(
             key: const ValueKey('error'),
             body: AuroraBackground(
-              child: MessageView(
-                icon: Icons.wifi_off_rounded,
-                title: 'Connexion impossible',
-                body: friendlyError(snap.error!),
-                actionLabel: 'Réessayer',
-                onAction: _reload,
+              child: SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: ProblemView.fromError(snap.error!, onRetry: _reload),
+                  ),
+                ),
               ),
             ),
           );
