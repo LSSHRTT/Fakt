@@ -1,15 +1,12 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'package:fakt/core/theme/app_theme.dart';
 import 'package:fakt/core/widgets/glass_pane.dart';
 import 'package:fakt/core/widgets/pressable.dart';
 import 'package:fakt/features/stock/data/stock_repository.dart';
-import 'package:fakt/features/stock/domain/product.dart';
 import 'package:fakt/features/stock/presentation/product_form_screen.dart';
 
 /// Écran de scan de codes-barres pour le stock.
@@ -29,7 +26,6 @@ class StockScanScreen extends StatefulWidget {
 class _StockScanScreenState extends State<StockScanScreen>
     with WidgetsBindingObserver {
   final _repo = StockRepository();
-  final _picker = ImagePicker();
   final MobileScannerController _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.normal,
     facing: CameraFacing.back,
@@ -185,10 +181,10 @@ class _StockScanScreenState extends State<StockScanScreen>
                   color: Colors.white.withValues(alpha: 0.9),
                   shape: BoxShape.circle,
                 ),
-                child: ValueListenableBuilder<TorchState>(
-                  valueListenable: _controller.torchState,
+                child: ValueListenableBuilder<MobileScannerState>(
+                  valueListenable: _controller,
                   builder: (_, state, __) => Icon(
-                    state == TorchState.on
+                    state.torchState == TorchState.on
                         ? Icons.flash_on_rounded
                         : Icons.flash_off_rounded,
                     color: const Color(0xFF1A2332),

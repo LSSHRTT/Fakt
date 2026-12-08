@@ -1,0 +1,150 @@
+# Build iOS MyFakt → App Store Connect / TestFlight, via GitHub Actions
+# (remplace la recette Codemagic `codemagic.yaml`, même logique de signature).
+#
+# ── À CONFIGURER UNE SEULE FOIS (GitHub → Settings → Secrets and variables → Actions) ──
+# Secrets :
+#   ASC_ISSUER_ID                 Issuer ID de la clé API App Store Connect
+#   ASC_KEY_ID                    Key ID de cette clé
+#   ASC_PRIVATE_KEY               contenu complet du fichier .p8
+#   IOS_DISTRIBUTION_PRIVATE_KEY  MÊME clé privée de distribution (base64) que dans
+#                                 Codemagic → Apple limite à 2 certificats de distribution.
+#   SUPABASE_URL                  https://<projet>.supabase.co
+#   SUPABASE_ANON_KEY             clé anon Supabase
+# Variable (onglet « Variables ») :
+#   BUILD_NUMBER_OFFSET           dernier numéro de build envoyé par Codemagic
+#                                 (Apple refuse un numéro inférieur ou égal).
+#
+# Lancement : onglet Actions → « iOS — TestFlight » → Run workflow.
+# ──────────────────────────────────────────────────────────────────────────────
+
+name: iOS — TestFlight
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  ios-release:
+    name: Build + envoi App Store Connect
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: flutter
+    env:
+      BUNDLE_ID: com.valentindelaunay.fakt
+      # Lues automatiquement par les outils `app-store-connect` (codemagic-cli-tools).
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Flutter (version épinglée, comme sur Codemagic)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.0
+          channel: stable
+          cache: true
+
+      - name: Installer les outils de signature (codemagic-cli-tools)
+        run: pip3 install --upgrade codemagic-cli-tools
+
+      - name: Créer le fichier .env (asset déclaré dans pubspec)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          cat > .env <<EOF
+          SUPABASE_URL=$SUPABASE_URL
+          SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+          EOF
+
+      - name: Dépendances Flutter
+        run: flutter pub get
+
+      - name: Générer le code (freezed / json_serializable)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Signature iOS (active Push + certificat/profil App Store)
+        env:
+          IOS_DISTRIBUTION_PRIVATE_KEY: ${{ secrets.IOS_DISTRIBUTION_PRIVATE_KEY }}
+        run: |
+          set -e
+          keychain initialize
+
+          count_ids() { python3 -c 'import json,sys; print(len(json.load(sys.stdin)))'; }
+          push_on() {
+            python3 -c '
+          import json, sys
+          caps = json.load(sys.stdin)
+          print("true" if any(c.get("attributes", {}).get("capabilityType") == "PUSH_NOTIFICATIONS" for c in caps) else "false")
+          '
+          }
+          list_ids() {
+            app-store-connect bundle-ids list \
+              --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --json
+          }
+
+          ids_json="$(list_ids)"
+          if [ "$(count_ids <<< "$ids_json")" -eq 0 ]; then
+            app-store-connect bundle-ids create "$BUNDLE_ID" || true
+            ids_json="$(list_ids)"
+          fi
+          bundle_resource_id="$(python3 -c '
+          import json, sys
+          items = json.load(sys.stdin)
+          print(items[0]["id"]) if len(items) == 1 else sys.exit(f"App ID attendu: 1, trouvé: {len(items)}")
+          ' <<< "$ids_json")"
+
+          # La cible Runner embarque aps-environment : Push doit être actif
+          # sur l'App ID AVANT la création du profil.
+          if [ "$(app-store-connect bundle-ids capabilities "$bundle_resource_id" --json | push_on)" = "true" ]; then
+            echo "Push Notifications déjà activé pour $BUNDLE_ID."
+          elif ! app-store-connect bundle-ids enable-capabilities "$bundle_resource_id" \
+              --capability "Push Notifications"; then
+            if [ "$(app-store-connect bundle-ids capabilities "$bundle_resource_id" --json | push_on)" != "true" ]; then
+              echo "Impossible d'activer Push Notifications pour $BUNDLE_ID." >&2
+              exit 1
+            fi
+          fi
+
+          # Clé privée de distribution FIXE → on retrouve toujours le même certificat.
+          echo "$IOS_DISTRIBUTION_PRIVATE_KEY" | base64 --decode > "$RUNNER_TEMP/dist_key.pem"
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key=@file:"$RUNNER_TEMP/dist_key.pem" \
+            --create \
+            --delete-stale-profiles
+          rm -f "$RUNNER_TEMP/dist_key.pem"
+          keychain add-certificates
+          xcode-project use-profiles --export-options-plist="$RUNNER_TEMP/export_options.plist"
+
+      - name: Build IPA (release, signé App Store)
+        env:
+          BUILD_NUMBER_OFFSET: ${{ vars.BUILD_NUMBER_OFFSET || '0' }}
+        run: |
+          BUILD_NUMBER=$(( BUILD_NUMBER_OFFSET + ${{ github.run_number }} ))
+          echo "Numéro de build : $BUILD_NUMBER"
+          flutter build ipa --release \
+            --build-number="$BUILD_NUMBER" \
+            --export-options-plist="$RUNNER_TEMP/export_options.plist"
+
+      - name: Envoyer sur App Store Connect (TestFlight interne)
+        run: app-store-connect publish --path "$(ls build/ios/ipa/*.ipa | head -1)"
+
+      - name: Garder l'IPA en artefact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: flutter/build/ios/ipa/*.ipa
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Nettoyer le trousseau
+        if: always()
+        run: keychain use-login || true

@@ -1492,3 +1492,34 @@ Décision de tarification, et correction du discours marketing (détail :
 - Revenu de référence : ~1,77 € net par abonné annuel et par mois, donc
   ~700 abonnés pour 1 000 € nets mensuels. L'affiliation (liens partenaires
   à obtenir, mention « offre partenaire ») est le second levier, non récurrent.
+
+### Migration Cloudflare → Vercel + Codemagic → GitHub Actions (maj 2026-12-08)
+- **Contexte** : panne DNS chez Cloudflare, le site vitrine myfakt.fr (Cloudflare
+  Pages, dossier `landing/`) ne répond plus. Les autres projets sont déjà passés
+  sur Vercel (team Redone).
+- **Site vitrine sur Vercel** : projet `fakt` relié au dépôt GitHub, dossier
+  racine `landing`, pas de framework ni de build. `landing/vercel.json` remplace
+  `_headers` (mêmes en-têtes de sécurité et cache 1 h, Cloudflare Insights retiré
+  de la CSP) et active `cleanUrls` (comme les « pretty URLs » de Cloudflare Pages).
+  `_headers` / `_redirects` restent mais ne servent plus.
+- **Domaine** : serveurs DNS de myfakt.fr encore chez Cloudflare. Avant de les
+  remettre chez Amen, recréer chez Amen le MX (`mail-fr.securemail.pro`, prio 10),
+  le SPF (`v=spf1 include:spf.webapps.net ~all`) et le TXT Brevo, puis les
+  enregistrements Vercel (A apex + CNAME www).
+- **Build iOS** : `.github/workflows/ios-release.yml` reprend la recette Codemagic
+  (même signature via `codemagic-cli-tools`, clé de distribution fixe), sur
+  `macos-15`, lancement manuel. Secrets GitHub à créer : `ASC_ISSUER_ID`,
+  `ASC_KEY_ID`, `ASC_PRIVATE_KEY`, `IOS_DISTRIBUTION_PRIVATE_KEY`, `SUPABASE_URL`,
+  `SUPABASE_ANON_KEY` ; variable `BUILD_NUMBER_OFFSET` = dernier numéro de build
+  Codemagic. `codemagic.yaml` conservé tant que le premier build GitHub n'a pas réussi.
+- **CI Flutter réparée (2026-12-08)** : `flutter analyze` échouait sur `main` depuis
+  octobre. Causes : la CI prenait la dernière Flutter stable (3.50, où
+  `material.dart` est déclaré obsolète → des dizaines d'avertissements) et de vraies
+  erreurs dans le code. `ci.yml` épingle maintenant Flutter **3.47.0** (comme le build
+  iOS). Corrections : import de `CupertinoPageTransitionsBuilder` depuis
+  `cupertino.dart` (déplacé en 3.47), `const` retirés dans `correction_screen`,
+  `Product` déclaré `abstract` (freezed 3), écran de scan stock adapté à
+  mobile_scanner 6 (`state.torchState`, imports et champ inutiles retirés),
+  `onStockScan` optionnel sur l'accueil, montant héros avec son propre nœud
+  d'accessibilité (`container: true`). `pubspec.lock` régénéré (il manquait
+  `mobile_scanner`). Résultat local : analyze 0 problème, 167 tests ✅.
