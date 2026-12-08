@@ -1,0 +1,168 @@
+/// Modèles et formatage, sans dépendance Flutter (testables en pur Dart).
+library;
+
+double? toDouble(Object? v) {
+  if (v == null) return null;
+  if (v is num) return v.toDouble();
+  return double.tryParse(v.toString());
+}
+
+const categoryLabels = <String, String>{
+  'electricite': 'Électricité',
+  'gaz': 'Gaz',
+  'energie_duale': 'Électricité + gaz',
+  'telecom_mobile': 'Forfait mobile',
+  'telecom_internet': 'Box internet',
+  'assurance_auto': 'Assurance auto',
+  'assurance_habitation': 'Assurance habitation',
+  'assurance_sante': 'Mutuelle santé',
+  'banque': 'Banque',
+  'eau': 'Eau',
+  'autre': 'Autre',
+};
+
+String categoryLabel(String? category) =>
+    categoryLabels[category] ?? 'Facture';
+
+/// 1234.5 → « 1 234,50 € » ; avec [decimals] = 0 → « 1 235 € ».
+String euros(double value, {int decimals = 2}) {
+  final negative = value < 0;
+  final fixed = value.abs().toStringAsFixed(decimals);
+  final parts = fixed.split('.');
+  final intPart = parts[0];
+  final buf = StringBuffer();
+  for (var i = 0; i < intPart.length; i++) {
+    final fromEnd = intPart.length - i;
+    buf.write(intPart[i]);
+    if (fromEnd > 1 && fromEnd % 3 == 1) buf.write(' ');
+  }
+  final dec = parts.length > 1 ? ',${parts[1]}' : '';
+  return '${negative ? '-' : ''}$buf$dec €';
+}
+
+/// « 2026-03-14 » → « 14/03/2026 ».
+String? frDate(String? iso) {
+  if (iso == null || iso.length < 10) return null;
+  final d = DateTime.tryParse(iso);
+  if (d == null) return null;
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(d.day)}/${two(d.month)}/${d.year}';
+}
+
+class Bill {
+  const Bill({
+    required this.id,
+    required this.category,
+    this.provider,
+    this.total,
+    this.monthly,
+    this.planName,
+    this.issueDate,
+    this.periodStart,
+    this.periodEnd,
+    this.createdAt,
+  });
+
+  final String id;
+  final String category;
+  final String? provider;
+  final double? total;
+  final double? monthly;
+  final String? planName;
+  final String? issueDate;
+  final String? periodStart;
+  final String? periodEnd;
+  final DateTime? createdAt;
+
+  factory Bill.fromRow(Map<String, dynamic> r) => Bill(
+        id: r['id'] as String,
+        category: (r['category'] as String?) ?? 'autre',
+        provider: r['provider_raw_name'] as String?,
+        total: toDouble(r['total_amount_incl_tax']),
+        monthly: toDouble(r['subscription_monthly']),
+        planName: r['plan_name'] as String?,
+        issueDate: r['issue_date'] as String?,
+        periodStart: r['period_start'] as String?,
+        periodEnd: r['period_end'] as String?,
+        createdAt: DateTime.tryParse((r['created_at'] as String?) ?? ''),
+      );
+
+  String get title =>
+      (provider != null && provider!.trim().isNotEmpty) ? provider! : categoryLabel(category);
+
+  String? get period {
+    final a = frDate(periodStart), b = frDate(periodEnd);
+    if (a != null && b != null) return 'du $a au $b';
+    return frDate(issueDate) != null ? 'émise le ${frDate(issueDate)}' : null;
+  }
+}
+
+class Offer {
+  const Offer({required this.name, this.url, this.label, this.monthlyPrice, this.highlight = false});
+
+  final String name;
+  final String? url;
+  final String? label;
+  final double? monthlyPrice;
+  final bool highlight;
+
+  factory Offer.fromJson(Map<String, dynamic> j) => Offer(
+        name: (j['name'] as String?) ?? 'Offre',
+        url: j['url'] as String?,
+        label: j['label'] as String?,
+        monthlyPrice: toDouble(j['monthly_price']),
+        highlight: j['highlight'] == true,
+      );
+}
+
+/// Réponse de l'Edge Function `compare-bill`.
+class Comparison {
+  const Comparison({
+    required this.available,
+    this.reason,
+    this.annualUser,
+    this.marketAvgAnnual,
+    this.savingsVsAvg,
+    this.savingsVsBest,
+    this.wellPositioned = false,
+    this.offers = const [],
+  });
+
+  final bool available;
+  final String? reason;
+  final double? annualUser;
+  final double? marketAvgAnnual;
+  final double? savingsVsAvg;
+  final double? savingsVsBest;
+  final bool wellPositioned;
+  final List<Offer> offers;
+
+  static const unavailable = Comparison(available: false);
+
+  factory Comparison.fromJson(Map<String, dynamic> j) {
+    final raw = j['best_offers'] ?? j['suggested_providers'];
+    final offers = raw is List
+        ? raw.whereType<Map>().map((m) => Offer.fromJson(Map<String, dynamic>.from(m))).toList()
+        : <Offer>[];
+    return Comparison(
+      available: j['comparison_available'] == true,
+      reason: j['reason'] as String?,
+      annualUser: toDouble(j['annual_cost_user']),
+      marketAvgAnnual: toDouble(j['market_avg_annual']),
+      savingsVsAvg: toDouble(j['savings_vs_avg']),
+      savingsVsBest: toDouble(j['savings_vs_best']),
+      wellPositioned: j['is_well_positioned'] == true,
+      offers: offers,
+    );
+  }
+
+  /// Plus grosse économie annuelle estimée (0 si aucune).
+  double get bestSavings {
+    final values = [savingsVsAvg, savingsVsBest].whereType<double>();
+    if (values.isEmpty) return 0;
+    final best = values.reduce((a, b) => a > b ? a : b);
+    return best > 0 ? best : 0;
+  }
+
+  bool get hasSavings => available && !wellPositioned && bestSavings >= 1;
+}

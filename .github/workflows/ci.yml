@@ -59,37 +59,7 @@ jobs:
           entitlement.test.ts referral.test.ts store_verify.test.ts
           water_prices.test.ts
 
-  # --- Qualité du code Flutter ---
-  flutter-analyze:
-    name: Flutter analyze + test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.47.0 # même version que le build iOS (ios-release.yml)
-          channel: stable
-
-      - name: Fichier .env (asset requis par pubspec — placeholders CI)
-        working-directory: flutter
-        run: cp .env.example .env
-
-      - name: Dépendances
-        working-directory: flutter
-        run: flutter pub get
-
-      - name: Génération du code (freezed/json)
-        working-directory: flutter
-        run: dart run build_runner build --delete-conflicting-outputs
-
-      - name: Analyse statique
-        working-directory: flutter
-        run: flutter analyze
-
-      - name: Tests unitaires
-        working-directory: flutter
-        run: flutter test
+  # L'app Flutter (dossier app/) est vérifiée par .github/workflows/app-check.yml.
 
   # --- Vérification du SQL (syntaxe via Postgres) ---
   sql-check:

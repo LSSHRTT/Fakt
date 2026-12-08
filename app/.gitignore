@@ -1,0 +1,11 @@
+# Généré par Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+pubspec.lock
+
+# Projet iOS : régénéré à chaque build par tool/prepare_ios.sh
+ios/
+android/

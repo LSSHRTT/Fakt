@@ -1,0 +1,38 @@
+# Vérification rapide de l'app (dossier app/) : compilation, analyse, tests.
+# Sur Linux, en ~2 minutes : on attrape les erreurs avant le build iOS (15 min).
+name: App — vérification
+
+on:
+  push:
+    paths:
+      - "app/**"
+      - ".github/workflows/app-check.yml"
+  pull_request:
+    paths:
+      - "app/**"
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: Analyse + tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.0
+          channel: stable
+          cache: true
+
+      - name: Dépendances
+        run: flutter pub get
+
+      - name: Analyse (erreurs et avertissements bloquants)
+        run: flutter analyze --no-fatal-infos
+
+      - name: Tests
+        run: flutter test

@@ -1529,3 +1529,23 @@ Décision de tarification, et correction du discours marketing (détail :
   désormais automatique : dernier build TestFlight lu via l'API App Store Connect
   (`get-latest-testflight-build-number`, app 6785421193) + 1. `BUILD_NUMBER_OFFSET`
   devient facultatif (minimum de secours).
+
+## 37. App réécrite de zéro — dossier `app/` (2026-12-08)
+
+L'ancienne app (`flutter/`) restait bloquée sur l'écran de lancement, puis sur un écran noir, sous TestFlight. À la demande de Valentin, elle est supprimée et réécrite de zéro dans `app/`, en gardant le même backend Supabase (tables, Storage `bills`, Edge Functions `extract-bill`, `compare-bill`, `delete-account`).
+
+- **Parcours** : connexion par code e-mail à 6 chiffres (compte démo App Review conservé) → code postal → accueil → photo (appareil ou galerie) → envoi, lecture IA, comparaison → résultat (économie/an, détails lus, offres du moment) → historique → compte (code postal, liens légaux, déconnexion, suppression du compte).
+- **Robustesse** : une seule étape au démarrage (Supabase, 15 s max), clés injectées au build via `--dart-define` (plus de `.env`), erreurs affichées en clair à l'écran (jamais d'écran noir muet).
+- **Peu de dépendances** : supabase_flutter, image_picker, crypto, url_launcher. Pas de codegen.
+- **Projet iOS régénéré à chaque build** (`app/tool/prepare_ios.sh` : `flutter create`, nom MyFakt, permissions caméra/photos, iPhone portrait, icône). `ios/` n'est plus versionné.
+- **CI** : `app-check.yml` (analyse + tests, Linux) ; `ios-release.yml` pointe sur `app/`.
+- **Pas encore repris** (v1 volontairement resserrée) : Premium/achats intégrés, notifications, surveillance des prix, parrainage, stock, lettres de résiliation, correction manuelle. Le quota gratuit serveur (402) est géré par un message.
+
+## 38. Nouveau projet Supabase `uwdmdgzjbkxhxyrwpjqe` (2026-12-08)
+
+L'ancien projet `oekfkpqxacliyzxzisbm` n'existe plus (le domaine ne répond plus) : c'est ce qui donnait « Connexion impossible ». Le nouveau projet était vide.
+
+- Workflow `supabase-deploy.yml` : lie le projet, applique toutes les migrations, déploie les Edge Functions, pose `GEMINI_API_KEY` et le modèle d'e-mail avec code à 6 chiffres. Secrets GitHub requis : `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `GEMINI_API_KEY`.
+- Migration `0008_stock_products` renommée `0025_…` (deux migrations portaient le numéro 0008, ce qui bloque `supabase db push`).
+- Nouvelle migration `0026_bills_bucket.sql` : le bucket privé `bills` est créé par migration.
+- URLs du cron (0021, cron_setup.sql) et de la liste d'attente du site mises sur le nouveau projet.
