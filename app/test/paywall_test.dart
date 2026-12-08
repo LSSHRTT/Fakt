@@ -8,11 +8,12 @@ const _offers = [
   PremiumOffer(id: BillingService.yearlyId, yearly: true, price: '24,99 €', rawPrice: 24.99, currencySymbol: '€', trialDays: 7),
 ];
 
-Widget _app({PaywallReason reason = PaywallReason.browse, double savings = 0, Future<PurchaseOutcome> Function(PremiumOffer)? purchase}) =>
+Widget _app({PaywallReason reason = PaywallReason.browse, double savings = 0, DateTime? resetsOn, Future<PurchaseOutcome> Function(PremiumOffer)? purchase}) =>
     MaterialApp(
       home: PaywallScreen(
         reason: reason,
         savingsFound: savings,
+        resetsOn: resetsOn,
         loadOffers: () async => _offers.toList(),
         purchase: purchase ?? (_) async => const PurchaseOutcome(PurchaseResult.cancelled),
         restore: () async => const PurchaseOutcome(PurchaseResult.nothingToRestore),
@@ -67,5 +68,33 @@ void main() {
     await t.tap(find.text('Essayer 7 jours gratuits'));
     await _settle(t);
     expect(find.text('Bienvenue dans Premium'), findsOneWidget);
+  });
+
+  testWidgets('quota : la date de retour des analyses est dite', (t) async {
+    await t.binding.setSurfaceSize(const Size(430, 1400));
+    await t.pumpWidget(_app(reason: PaywallReason.quota, resetsOn: DateTime(2027, 1, 1)));
+    await _settle(t);
+    expect(find.textContaining('Elles reviennent le 1er janvier'), findsOneWidget);
+  });
+
+  testWidgets('paiement refusé : quoi vérifier et support', (t) async {
+    await t.binding.setSurfaceSize(const Size(430, 1400));
+    await t.pumpWidget(_app(purchase: (_) async => const PurchaseOutcome(PurchaseResult.failed)));
+    await _settle(t);
+    await t.tap(find.text('Essayer 7 jours gratuits'));
+    await _settle(t);
+    expect(find.text('Le paiement n’a pas abouti'), findsOneWidget);
+    expect(find.text('Aucun montant n’a été débité.'), findsOneWidget);
+    expect(find.text('Contacter le support'), findsOneWidget);
+  });
+
+  testWidgets('payé mais pas encore validé : rassure et propose Restaurer', (t) async {
+    await t.binding.setSurfaceSize(const Size(430, 1400));
+    await t.pumpWidget(_app(purchase: (_) async => const PurchaseOutcome(PurchaseResult.unverified)));
+    await _settle(t);
+    await t.tap(find.text('Essayer 7 jours gratuits'));
+    await _settle(t);
+    expect(find.text('Paiement reçu, activation en cours'), findsOneWidget);
+    expect(find.text('Tu ne seras pas débité une seconde fois'), findsOneWidget);
   });
 }

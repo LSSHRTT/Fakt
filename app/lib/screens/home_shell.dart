@@ -105,6 +105,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
       reason: reason,
       savingsFound: d?.totalSavings ?? 0,
       freeLimit: d?.usage?.limit,
+      resetsOn: d?.usage?.resetsOn,
     );
     if (ok && mounted) await _reload();
     return ok;

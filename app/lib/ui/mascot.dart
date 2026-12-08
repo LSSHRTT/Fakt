@@ -360,6 +360,16 @@ class ProblemView extends StatelessWidget {
             'Ce n’est pas ta faute : nos serveurs ont trébuché',
             'Réessaie dans une minute',
           ]),
+        ProblemKind.payment => const _ProblemCopy(MascotMood.sad, 'Le paiement n’a pas abouti', [
+            'Ta connexion internet fonctionne',
+            'Un moyen de paiement valide est enregistré : Réglages › ton nom › Paiement et livraison',
+            'Les achats intégrés sont autorisés : Réglages › Temps d’écran › Restrictions',
+          ]),
+        ProblemKind.paymentPending => const _ProblemCopy(MascotMood.searching, 'Paiement reçu, activation en cours', [
+            'Tu ne seras pas débité une seconde fois',
+            'Touche « Restaurer » dans un instant pour activer Premium',
+            'Toujours rien ? Écris-nous : on active ton accès à la main',
+          ]),
         ProblemKind.generic => const _ProblemCopy(MascotMood.sad, 'Oups, ça n’a pas marché', [
             'Ta connexion internet fonctionne',
             'L’app est à jour (App Store)',

@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide toDouble;
 import '../models.dart';
 
 /// Famille de panne : choisit l'écran d'aide (quoi vérifier, quoi faire).
-enum ProblemKind { offline, unreadable, quota, permission, server, generic }
+enum ProblemKind { offline, unreadable, quota, permission, server, generic, payment, paymentPending }
 
 /// Erreur présentable telle quelle à l'utilisateur.
 class UserFacingError implements Exception {

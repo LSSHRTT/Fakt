@@ -43,7 +43,8 @@ class PremiumOffer {
 String formatMoney(double value, String symbol) =>
     '${value.toStringAsFixed(2).replaceAll('.', ',')} $symbol';
 
-enum PurchaseResult { success, cancelled, failed, nothingToRestore }
+/// `unverified` : l'App Store a encaissé, mais le serveur n'a pas encore validé.
+enum PurchaseResult { success, cancelled, failed, unverified, nothingToRestore }
 
 class PurchaseOutcome {
   const PurchaseOutcome(this.result, [this.message]);
@@ -186,11 +187,7 @@ class BillingService {
             _finish(const PurchaseOutcome(PurchaseResult.success));
           } catch (e) {
             // Transaction laissée ouverte : l'App Store la redonnera.
-            _finish(PurchaseOutcome(
-              PurchaseResult.failed,
-              'Paiement reçu, mais la vérification a échoué. Réessaie avec « Restaurer » '
-              'dans un instant : tu ne seras pas débité une seconde fois.',
-            ));
+            _finish(const PurchaseOutcome(PurchaseResult.unverified));
           }
         case PurchaseStatus.error:
           if (p.pendingCompletePurchase) await _iap.completePurchase(p);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../config.dart';
+import '../services/bill_service.dart' show ProblemKind;
 import '../services/billing_service.dart';
 import '../theme.dart';
 import '../ui/app_icons.dart';
@@ -25,10 +26,11 @@ Future<bool> showPaywall(
   PaywallReason reason = PaywallReason.browse,
   double savingsFound = 0,
   int? freeLimit,
+  DateTime? resetsOn,
 }) async {
   final ok = await Navigator.of(context).push<bool>(
     smoothRoute<bool>(
-      PaywallScreen(reason: reason, savingsFound: savingsFound, freeLimit: freeLimit),
+      PaywallScreen(reason: reason, savingsFound: savingsFound, freeLimit: freeLimit, resetsOn: resetsOn),
       fullscreenDialog: true,
     ),
   );
@@ -42,6 +44,7 @@ class PaywallScreen extends StatefulWidget {
     this.reason = PaywallReason.browse,
     this.savingsFound = 0,
     this.freeLimit,
+    this.resetsOn,
     this.loadOffers,
     this.purchase,
     this.restore,
@@ -52,6 +55,9 @@ class PaywallScreen extends StatefulWidget {
   /// Économies déjà trouvées (€/an), pour une accroche honnête.
   final double savingsFound;
   final int? freeLimit;
+
+  /// Date de retour des analyses gratuites (dite clairement, règle de cohérence).
+  final DateTime? resetsOn;
 
   /// Injectables pour les tests ; par défaut, l'App Store.
   final Future<List<PremiumOffer>> Function()? loadOffers;
@@ -81,6 +87,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
   Future<void> _buy(PremiumOffer offer) async {
     HapticFeedback.mediumImpact();
+    _currentOffer = offer;
     setState(() => _buying = true);
     final outcome = await (widget.purchase ?? BillingService.instance.buy)(offer);
     if (!mounted) return;
@@ -94,10 +101,6 @@ class _PaywallScreenState extends State<PaywallScreen> {
     final outcome = await (widget.restore ?? BillingService.instance.restore)();
     if (!mounted) return;
     setState(() => _restoring = false);
-    if (outcome.result == PurchaseResult.nothingToRestore) {
-      _toast('Aucun abonnement à restaurer sur ce compte Apple.');
-      return;
-    }
     _handle(outcome);
   }
 
@@ -109,9 +112,53 @@ class _PaywallScreenState extends State<PaywallScreen> {
       case PurchaseResult.cancelled:
         break;
       case PurchaseResult.failed:
+        HapticFeedback.heavyImpact();
+        _problem(ProblemKind.payment, retryLabel: 'Réessayer', message: 'Aucun montant n’a été débité.', onRetry: () {
+          final offer = _currentOffer;
+          if (offer != null) _buy(offer);
+        });
+      case PurchaseResult.unverified:
+        HapticFeedback.mediumImpact();
+        _problem(ProblemKind.paymentPending, retryLabel: 'Restaurer', onRetry: _restore);
       case PurchaseResult.nothingToRestore:
-        _toast(outcome.message ?? 'L’achat n’a pas abouti. Aucun montant n’a été débité.');
+        _toast('Aucun abonnement à restaurer sur ce compte Apple.');
     }
+  }
+
+  PremiumOffer? _currentOffer;
+
+  /// Le pire moment (un paiement qui échoue) : ce qu'il faut vérifier, une
+  /// action pour réessayer et le support à portée de main.
+  Future<void> _problem(ProblemKind kind, {required String retryLabel, required VoidCallback onRetry, String? message}) {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: .55),
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: LiquidGlass(
+            radius: 32,
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+            child: SingleChildScrollView(
+              child: ProblemView(
+                kind: kind,
+                compact: true,
+                message: message,
+                retryLabel: retryLabel,
+                onRetry: () {
+                  Navigator.of(sheet).pop();
+                  onRetry();
+                },
+                onBack: () => Navigator.of(sheet).pop(),
+                backLabel: 'Fermer',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _toast(String text) {
@@ -162,7 +209,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 children: [
                   // Offres au-dessus de la ligne de flottaison, même sur iPhone SE.
                   Reveal(child: Center(child: Mascot(mood: MascotMood.celebrate, size: compact ? 66 : 100))),
-                  Reveal(index: 1, child: _Headline(reason: widget.reason, savings: widget.savingsFound, freeLimit: widget.freeLimit)),
+                  Reveal(index: 1, child: _Headline(reason: widget.reason, savings: widget.savingsFound, freeLimit: widget.freeLimit, resetsOn: widget.resetsOn)),
                   SizedBox(height: compact ? 16 : 22),
                   if (snap.hasError)
                     _Unavailable(onRetry: () => setState(() => _offers = _load()))
@@ -242,21 +289,23 @@ class _TopBar extends StatelessWidget {
 }
 
 class _Headline extends StatelessWidget {
-  const _Headline({required this.reason, required this.savings, this.freeLimit});
+  const _Headline({required this.reason, required this.savings, this.freeLimit, this.resetsOn});
 
   final PaywallReason reason;
   final double savings;
   final int? freeLimit;
+  final DateTime? resetsOn;
 
   @override
   Widget build(BuildContext context) {
     final found = savings >= 1;
     final euros = '${savings.round()} €';
+    final back = resetsOn != null ? ' Elles reviennent ${firstOfMonthLabel(resetsOn!)}.' : '';
     final sub = switch (reason) {
       PaywallReason.quota when found =>
-        'Tes ${freeLimit ?? 3} analyses du mois sont utilisées, et tu as déjà repéré $euros d’économies par an. '
-            'Continue sur toutes tes factures.',
-      PaywallReason.quota => 'Tes ${freeLimit ?? 3} analyses gratuites du mois sont utilisées. '
+        'Tes ${freeLimit ?? 3} analyses du mois sont utilisées.$back '
+            'Tu as déjà repéré $euros d’économies par an : continue tout de suite.',
+      PaywallReason.quota => 'Tes ${freeLimit ?? 3} analyses gratuites du mois sont utilisées.$back '
           'Avec Premium, continue tout de suite.',
       PaywallReason.browse when found =>
         'Tu as déjà repéré $euros d’économies par an. Passe chaque facture au crible, sans compter.',
@@ -549,7 +598,16 @@ class _Unavailable extends StatelessWidget {
             style: TextStyle(color: AppColors.muted, height: 1.4),
           ),
           const SizedBox(height: 10),
-          TextButton(onPressed: onRetry, child: const Text('Réessayer')),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              TextButton(onPressed: onRetry, child: const Text('Réessayer')),
+              TextButton(
+                onPressed: () => openLink(context, AppConfig.supportUrl),
+                child: const Text('Contacter le support'),
+              ),
+            ],
+          ),
         ],
       ),
     );

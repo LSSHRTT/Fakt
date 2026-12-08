@@ -1651,3 +1651,21 @@ L'app réécrite (section 37) n'avait pas repris l'abonnement. Prix validés par
 - **À faire par Valentin** :
   - mettre les prix dans App Store Connect à 2,99 € et 24,99 €, avec l'offre d'introduction de 7 jours gratuits sur les deux ;
   - ajouter le secret GitHub `APPLE_SHARED_SECRET`, puis lancer « Supabase deploy ».
+
+## 44. Passe « 8 règles pour une app premium » (2026-12-08)
+
+Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec les corrections apportées :
+
+1. **Jamais de doute** : déjà en place (« Annuler » à la suppression, bouton → coche, « Restauration… »).
+2. **Mouvement** : déjà en place (Fakto, confettis, transitions natives).
+3. **Vibrations** : ajout d'un tapotement léger à chaque chiffre du code de connexion (`otp_input.dart`). Le reste était déjà dosé : léger sur les boutons, sélection sur les onglets et les offres, moyen au lancement d'un achat, fort sur le succès ou l'échec.
+4. **Icônes** : déjà en place (une seule famille Hugeicons, onglet actif plus épais).
+5. **Cohérence** : le paywall « quota épuisé » dit maintenant quand les analyses reviennent (« Elles reviennent le 1er janvier »), comme le compteur de l'accueil.
+6. **Personnalité** : déjà en place (Fakto dans les états vides et le paywall).
+7. **Pires moments** : un paiement qui échoue ouvre une feuille `ProblemView`, au lieu d'un simple message éphémère.
+   - `ProblemKind.payment` : « Aucun montant n'a été débité », puis à vérifier : connexion, moyen de paiement Apple, achats intégrés autorisés dans Temps d'écran. Boutons Réessayer, Fermer et Contacter le support.
+   - `ProblemKind.paymentPending` (payé, validation serveur en attente) : « tu ne seras pas débité une seconde fois », bouton Restaurer, support.
+   - « Offres indisponibles » propose aussi le support.
+8. **Goût** : rien à coder.
+
+`PurchaseResult.unverified` est ajouté dans `billing_service.dart`. **15 tests ✅**, `flutter analyze` 0 problème.
