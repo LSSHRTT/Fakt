@@ -1581,3 +1581,18 @@ Retour de Valentin sur la piste « Rayons X » (branche `design/rayons-x`, aband
 - **Site (`landing/index.html`, réécrit)** : une seule page fixe plein écran. Ciel = aurore boréale en WebGL (rideaux qui ondulent, rayons verticaux, étoiles ; l'aurore s'intensifie à la scène « économie »). iPhone 3D qui suit la souris et pivote à chaque scène. Cinq scènes enchaînées automatiquement (MyFakt → Photo → Lecture → Marché → Économie) : titres découpés lettre à lettre (SplitText) qui s'envolent et reviennent de la profondeur, teintés en dégradé d'aurore ; écran du téléphone animé (facture qui tombe dans le viseur, laser, flash ; lignes lues ; barres de comparaison ; économie qui défile + anneaux) ; puces en verre autour du téléphone. Navigation : molette, flèches, glisser, boutons d'étapes ; pause/lecture ; `prefers-reduced-motion` respecté (aucune animation automatique). Liquid Glass CSS partout (flou + saturation, liseré spéculaire, reflet qui suit le pointeur). Vérifié 375 → 1440 px, 0 erreur console.
 - **App** : `shaders/aurora.frag` — le même ciel que le site, dessiné par le GPU (FragmentProgram) ; l'ancien dessin reste en secours si le shader ne charge pas ; figé si « Réduire les animations ». `LiquidGlass` plus profond (flou 22, saturation ×2, reflet spéculaire, liseré menthe). Palette alignée sur le site, Sora partout (`ThemeData.fontFamily`). Débordement corrigé sur l'illustration de scan (montant dans un `FittedBox`).
 - Vérifié : `flutter analyze` 0 problème, 8 tests ✅, rendus Flutter des écrans (connexion, accueil, résultat).
+
+## 40. Identité visuelle : logo et mascotte Fakto (2026-12-08)
+
+Visuels générés par l'utilisateur avec GPT Image 2 (prompts fournis par Claude), puis intégrés.
+
+- **Icône d'app** : reçu en verre liquide avec une aurore à l'intérieur → `app/assets/icon/app_icon.png` (1024 px, opaque, fond noir). Les icônes iOS sont régénérées par le workflow (`flutter_launcher_icons`).
+- **Mascotte Fakto** : vue de face détourée (fond transparent, lueur conservée) → `app/assets/mascot/fakto.png`. `Mascot` (`lib/ui/mascot.dart`) l'affiche à la place du logo ; animations, halos et désaturation par humeur inchangés.
+- **Site** :
+  - `logo-mark.png` (marque dans l'en-tête, avec une lueur verte) ;
+  - `favicon.png` (192 px) et `apple-touch-icon.png` (180 px) sur toutes les pages ;
+  - `logo.png` (512 px, JSON-LD et manifest) ;
+  - `og.png` refait (wordmark + Fakto) ;
+  - `fakto.png` prêt à l'emploi ;
+  - l'ancien `logo.svg` est supprimé.
+- **À venir** : les 6 poses de Fakto (une par humeur) remplaceront la vue de face unique, une image par `MascotMood`.
