@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../models.dart';
 import '../services/bill_service.dart';
+import '../services/billing_service.dart';
 import '../services/scan_service.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
@@ -12,11 +13,11 @@ import '../widgets.dart';
 import 'account_screen.dart';
 import 'analysis_screen.dart';
 import 'history_tab.dart';
+import 'paywall_screen.dart';
 import 'home_tab.dart';
 import 'result_screen.dart';
 import 'savings_tab.dart';
 import '../ui/app_icons.dart';
-import '../ui/mascot.dart';
 
 /// Données partagées par les onglets : factures + économies détectées +
 /// compteur d'analyses. Les factures en cours de suppression (« Annuler »
@@ -83,35 +84,39 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     await next.catchError((_) => const Dashboard(bills: [], savings: {}));
   }
 
+  @override
+  void initState() {
+    super.initState();
+    // Écoute les achats dès la connexion (dont ceux restés à valider).
+    BillingService.instance.start().catchError((_) {});
+    BillingService.instance.premiumGranted.addListener(_onPremium);
+  }
+
+  void _onPremium() {
+    if (mounted && BillingService.instance.premiumGranted.value) _reload();
+  }
+
+  /// Ouvre le paywall ; recharge le compteur si l'abonnement est validé.
+  Future<bool> _goPremium({PaywallReason reason = PaywallReason.browse}) async {
+    final d = await _data.then<Dashboard?>((d) => d).catchError((_) => null);
+    if (!mounted) return false;
+    final ok = await showPaywall(
+      context,
+      reason: reason,
+      savingsFound: d?.totalSavings ?? 0,
+      freeLimit: d?.usage?.limit,
+    );
+    if (ok && mounted) await _reload();
+    return ok;
+  }
+
   Future<void> _openScanner() async {
-    // Plus d'analyse ce mois-ci : on le dit avant d'ouvrir l'appareil photo.
+    // Plus d'analyse ce mois-ci : Premium, avant d'ouvrir l'appareil photo.
     final usage = (await _data.then<Dashboard?>((d) => d).catchError((_) => null))?.usage;
     if (!mounted) return;
     if (usage != null && usage.exhausted) {
-      await showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: Colors.transparent,
-        barrierColor: Colors.black.withValues(alpha: .55),
-        isScrollControlled: true,
-        builder: (context) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: LiquidGlass(
-              radius: 32,
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: ProblemView(
-                kind: ProblemKind.quota,
-                compact: true,
-                message: 'Tu as utilisé tes ${usage.limit} analyses gratuites. '
-                    'Elles reviennent ${firstOfMonthLabel(usage.resetsOn)}.',
-                onBack: () => Navigator.of(context).pop(),
-                backLabel: 'Compris',
-              ),
-            ),
-          ),
-        ),
-      );
-      return;
+      final ok = await _goPremium(reason: PaywallReason.quota);
+      if (!ok || !mounted) return;
     }
     if (!mounted) return;
     final choice = await showModalBottomSheet<bool>(
@@ -191,6 +196,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
 
   @override
   void dispose() {
+    BillingService.instance.premiumGranted.removeListener(_onPremium);
     _tabIn.dispose();
     super.dispose();
   }
@@ -205,6 +211,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
         onOpenBill: _openBill,
         onSeeAll: () => _selectTab(1),
         onOpenAccount: () => _selectTab(3),
+        onGoPremium: _goPremium,
       ),
       HistoryTab(
         data: _data,
@@ -214,7 +221,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
         onDeleteBill: _deleteBill,
       ),
       SavingsTab(data: _data, onRefresh: _reload, onOpenBill: _openBill, onScan: _openScanner),
-      const AccountScreen(),
+      AccountScreen(onGoPremium: _goPremium),
     ];
     return Scaffold(
       extendBody: true,

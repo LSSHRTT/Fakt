@@ -43,7 +43,7 @@ class AuthService {
     if (uid == null) return null;
     return _db
         .from('profiles')
-        .select('full_name, postal_code')
+        .select('full_name, postal_code, is_premium')
         .eq('id', uid)
         .maybeSingle();
   }

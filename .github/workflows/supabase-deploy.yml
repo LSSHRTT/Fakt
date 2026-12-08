@@ -64,6 +64,19 @@ jobs:
             supabase --yes secrets set --project-ref "$PROJECT_REF" GEMINI_API_KEY="$GEMINI_API_KEY"
           fi
 
+      # Abonnements Premium : validate-purchase vérifie le reçu Apple avec ce
+      # secret (App Store Connect › l'app › Informations sur l'app ›
+      # Secret partagé propre à l'app). Sans lui, aucun achat n'est validé.
+      - name: Secret achats intégrés (Apple)
+        env:
+          APPLE_SHARED_SECRET: ${{ secrets.APPLE_SHARED_SECRET }}
+        run: |
+          if [ -n "$APPLE_SHARED_SECRET" ]; then
+            supabase --yes secrets set --project-ref "$PROJECT_REF" APPLE_SHARED_SECRET="$APPLE_SHARED_SECRET"
+          else
+            echo "::warning::APPLE_SHARED_SECRET absent : les achats Premium ne seront pas validés."
+          fi
+
       # L'app demande un CODE à 6 chiffres : le modèle d'e-mail par défaut de
       # Supabase n'envoie qu'un lien. On n'envoie QUE ces réglages-là.
       - name: E-mails de connexion avec code

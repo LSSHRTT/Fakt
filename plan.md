@@ -1618,3 +1618,36 @@ Retour de Valentin : « c'est pas fluide du tout ». Causes trouvées et corrig�
 - **Reveal** : `FadeTransition` + `Transform`, sans reconstruire le contenu. Ne se rejoue plus quand une ligne revient à l'écran pendant un défilement. Immobile si « Réduire les animations » est activé.
 - **Transitions de pages** : `CupertinoPageRoute` (glissement natif d'iOS + retour par glissé du bord gauche) au lieu d'un fondu plein écran, qui recomposait deux aurores et tous les verres.
 - **Onglets** : les onglets cachés sont `Offstage` (ni mis en page ni dessinés, état conservé). Le nouvel onglet monte de 14 px, sans fondu.
+
+## 43. Paywall MyFakt Premium (2026-12-08)
+
+L'app réécrite (section 37) n'avait pas repris l'abonnement. Prix validés par Valentin : **2,99 €/mois** et **24,99 €/an**, **7 jours d'essai**. Le serveur était déjà prêt :
+- `validate-purchase` + `_shared/entitlement.ts` ;
+- le trigger `guard_premium_columns` (0011) ;
+- les produits App Store `myfakt_premium_monthly` et `myfakt_premium_yearly2`.
+
+- **Service** `app/lib/services/billing_service.dart` (`in_app_purchase` 3.3 + `in_app_purchase_storekit` 0.4) :
+  - **StoreKit 1**, car le serveur vérifie le reçu avec verifyReceipt ;
+  - offres lues dans l'App Store (prix localisé, essai gratuit lu dans l'offre d'introduction) ;
+  - achat et restauration, avec validation par `validate-purchase` puis `completePurchase`. Une transaction n'est terminée qu'après validation : en cas d'échec, l'App Store la redonne au prochain lancement ;
+  - « Restaurer » sans abonnement : message clair après 12 s.
+- **Écran** `app/lib/screens/paywall_screen.dart` (`showPaywall`, plein écran) :
+  - ✕ et « Restaurer » en haut ;
+  - Fakto en fête ;
+  - titre « Scanne sans limite », avec une accroche honnête selon le contexte : quota épuisé, et économies déjà repérées si elles existent ;
+  - **offres juste sous le titre**, visibles sans défiler sur iPhone SE : annuel par défaut, badge « Meilleure offre · −30 % » calculé à partir des prix réels, « soit 2,08 €/mois » ;
+  - avantages : analyses illimitées, toutes les factures, sans engagement ;
+  - bouton fixe en bas « Essayer 7 jours gratuits » avec le prix et la période juste dessous ;
+  - mentions Apple : débit, renouvellement automatique, annulation 24 h avant, gestion dans Réglages ;
+  - liens Conditions d'utilisation et Confidentialité ;
+  - états : chargement (squelettes), offres indisponibles + Réessayer, achat en cours, échec (message), succès (« Bienvenue dans Premium », Fakto et confettis).
+- **Points d'entrée** :
+  - scanner avec le quota épuisé : le paywall remplace l'ancienne feuille « Analyses épuisées », et le scan reprend après l'achat ;
+  - lien « Illimité avec Premium › » sous le compteur de l'accueil ;
+  - carte Premium dans Compte : « Passe à Premium », ou « Actif · analyses illimitées » + « Gérer » vers les abonnements Apple. `AuthService.profile()` lit maintenant `is_premium`.
+- **GradientButton** : hauteur minimale au lieu d'une hauteur fixe, libellé sur 2 lignes au besoin. Le bouton ne déborde plus en grand texte.
+- **Workflow** `supabase-deploy.yml` : pose `APPLE_SHARED_SECRET` s'il est présent dans les secrets GitHub, sinon avertissement.
+- **Tests** : `test/paywall_test.dart` (4 tests : prix, période, essai, Restaurer, liens, fermeture, changement d'offre, accroche quota, écran de bienvenue). `flutter analyze` 0 problème, **12 tests ✅**. Rendus vérifiés sur iPhone SE et Pro Max, texte normal et très grand (×1,6 et ×2). L'app n'existe qu'en mode sombre.
+- **À faire par Valentin** :
+  - mettre les prix dans App Store Connect à 2,99 € et 24,99 €, avec l'offre d'introduction de 7 jours gratuits sur les deux ;
+  - ajouter le secret GitHub `APPLE_SHARED_SECRET`, puis lancer « Supabase deploy ».

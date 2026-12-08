@@ -419,7 +419,8 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
         duration: const Duration(milliseconds: 200),
         opacity: widget.onTap == null ? .45 : 1,
         child: Container(
-          height: 58,
+          // Hauteur minimale : le bouton grandit avec la taille du texte.
+          constraints: const BoxConstraints(minHeight: 58),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             gradient: AppGradients.primary,
@@ -466,7 +467,9 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
                     );
                   },
                 ),
-                AnimatedSwitcher(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),
                   switchInCurve: Curves.elasticOut,
                   transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
@@ -494,17 +497,23 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
                               AppIcon(widget.icon!, color: AppColors.background, size: 22),
                               const SizedBox(width: 10),
                             ],
-                            Text(
-                              widget.label,
-                              style: const TextStyle(
-                                color: AppColors.background,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -.2,
+                            Flexible(
+                              child: Text(
+                                widget.label,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.background,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -.2,
+                                ),
                               ),
                             ),
                           ],
                         ),
+                ),
                 ),
               ],
             ),

@@ -1,0 +1,71 @@
+import 'package:fakt/screens/paywall_screen.dart';
+import 'package:fakt/services/billing_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _offers = [
+  PremiumOffer(id: BillingService.monthlyId, yearly: false, price: '2,99 €', rawPrice: 2.99, currencySymbol: '€', trialDays: 7),
+  PremiumOffer(id: BillingService.yearlyId, yearly: true, price: '24,99 €', rawPrice: 24.99, currencySymbol: '€', trialDays: 7),
+];
+
+Widget _app({PaywallReason reason = PaywallReason.browse, double savings = 0, Future<PurchaseOutcome> Function(PremiumOffer)? purchase}) =>
+    MaterialApp(
+      home: PaywallScreen(
+        reason: reason,
+        savingsFound: savings,
+        loadOffers: () async => _offers.toList(),
+        purchase: purchase ?? (_) async => const PurchaseOutcome(PurchaseResult.cancelled),
+        restore: () async => const PurchaseOutcome(PurchaseResult.nothingToRestore),
+      ),
+    );
+
+Future<void> _settle(WidgetTester t) async {
+  for (var i = 0; i < 12; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  testWidgets('prix, période, essai, restaurer, liens légaux et fermeture', (t) async {
+    await t.binding.setSurfaceSize(const Size(430, 1400));
+    await t.pumpWidget(_app());
+    await _settle(t);
+    expect(find.text('Annuel'), findsOneWidget);
+    expect(find.text('Mensuel'), findsOneWidget);
+    expect(find.textContaining('soit 2,08'), findsOneWidget);
+    expect(find.textContaining('Meilleure offre · −30'), findsOneWidget);
+    // L'annuel est choisi par défaut : prix et période sous le bouton.
+    expect(find.text('7 jours gratuits, puis 24,99 €/an. Sans engagement.'), findsOneWidget);
+    expect(find.text('Essayer 7 jours gratuits'), findsOneWidget);
+    expect(find.text('Restaurer'), findsOneWidget);
+    expect(find.text('Conditions d’utilisation'), findsOneWidget);
+    expect(find.text('Confidentialité'), findsOneWidget);
+    expect(find.bySemanticsLabel('Fermer'), findsOneWidget);
+  });
+
+  testWidgets('choisir le mensuel met à jour le prix sous le bouton', (t) async {
+    await t.binding.setSurfaceSize(const Size(430, 1400));
+    await t.pumpWidget(_app());
+    await _settle(t);
+    await t.tap(find.text('Mensuel'));
+    await _settle(t);
+    expect(find.text('7 jours gratuits, puis 2,99 €/mois. Sans engagement.'), findsOneWidget);
+  });
+
+  testWidgets('accroche honnête quand le quota est épuisé', (t) async {
+    await t.binding.setSurfaceSize(const Size(430, 1400));
+    await t.pumpWidget(_app(reason: PaywallReason.quota, savings: 216));
+    await _settle(t);
+    expect(find.textContaining('216'), findsOneWidget);
+    expect(find.textContaining('analyses du mois sont utilisées'), findsOneWidget);
+  });
+
+  testWidgets('achat validé : écran de bienvenue', (t) async {
+    await t.binding.setSurfaceSize(const Size(430, 1400));
+    await t.pumpWidget(_app(purchase: (_) async => const PurchaseOutcome(PurchaseResult.success)));
+    await _settle(t);
+    await t.tap(find.text('Essayer 7 jours gratuits'));
+    await _settle(t);
+    expect(find.text('Bienvenue dans Premium'), findsOneWidget);
+  });
+}
