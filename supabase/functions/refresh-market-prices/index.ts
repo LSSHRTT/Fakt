@@ -12,7 +12,9 @@
 //   • Fail-safe : source absente/illisible/aberrante -> on N'ÉCRIT RIEN
 //     (l'ancienne valeur, sourcée, reste en place).
 //
-// SECRETS (optionnels) :
+// SOURCES ÉNERGIE : fichiers Open Data officiels de la CRE, utilisés par défaut
+// (CRE_GAS_URL / CRE_ELEC_URL). Un secret permet de les remplacer si la CRE
+// déplace un fichier :
 //   GAS_PRICE_SOURCE_URL   -> URL du XLSX CRE (OPEN_DATA_GRDF.xlsx)
 //   ELEC_PRICE_SOURCE_URL  -> URL du CSV CRE (Option_Base.csv, TRVE résidentiel)
 //   REFRESH_CRON_SECRET    -> si défini, en-tête `x-cron-secret` requis.
@@ -80,6 +82,12 @@ function json(body: unknown, status = 200) {
 
 /// Gaz : parse le XLSX Open Data CRE. Feuille "Historique PRVG moyen",
 /// colonne C = "Prix repère moyen TTC (€/MWh)". Dernière valeur ÷ 1000 -> €/kWh.
+// Fichiers Open Data officiels de la CRE (pages « Construction du Prix Repère de
+// vente de gaz » et « Historique des TRVE résidentiels » sur cre.fr/documents/open-data).
+const CRE_OPEN_DATA = "https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail";
+const CRE_GAS_URL = `${CRE_OPEN_DATA}/OPEN_DATA_GRDF.xlsx`;
+const CRE_ELEC_URL = `${CRE_OPEN_DATA}/Option_Base.csv`;
+
 async function fetchGasFromCre(url: string | undefined): Promise<number | null> {
   if (!url) return null;
   try {
@@ -182,12 +190,12 @@ Deno.serve(async (req) => {
   const tasks: Array<{ category: string; value: number | null; source: string }> = [
     {
       category: "gaz",
-      value: await fetchGasFromCre(Deno.env.get("GAS_PRICE_SOURCE_URL")),
+      value: await fetchGasFromCre(Deno.env.get("GAS_PRICE_SOURCE_URL") || CRE_GAS_URL),
       source: `Prix repère gaz moyen TTC — Open Data CRE (auto, ${today})`,
     },
     {
       category: "electricite",
-      value: await fetchElecFromCre(Deno.env.get("ELEC_PRICE_SOURCE_URL")),
+      value: await fetchElecFromCre(Deno.env.get("ELEC_PRICE_SOURCE_URL") || CRE_ELEC_URL),
       source: `TRVE option Base 6 kVA (part variable TTC) — Open Data CRE (auto, ${today})`,
     },
   ];

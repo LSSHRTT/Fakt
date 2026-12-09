@@ -5,3 +5,15 @@ verify_jwt = false
 
 [functions.dispatch-alerts]
 verify_jwt = false
+
+# Appelées chaque mois / chaque semaine par pg_cron (0021_cron_jobs.sql) sans
+# jeton utilisateur. Sans ces lignes, Supabase refuse l'appel (401) et les prix
+# de référence ne se mettent plus à jour. refresh-market-prices ne lit que des
+# sources publiques (CRE, Hub'Eau) et n'écrit que des valeurs validées ;
+# watch-prices crée des alertes sans doublon (contrainte unique). Un secret
+# optionnel (REFRESH_CRON_SECRET / WATCH_CRON_SECRET) peut les verrouiller.
+[functions.refresh-market-prices]
+verify_jwt = false
+
+[functions.watch-prices]
+verify_jwt = false
