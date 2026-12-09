@@ -1862,3 +1862,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Promesses corrigées : « 20 secondes » (ce que dit l'app) au lieu de « 10 » ; plus de montants inventés (que des vrais scans filmés) ; formulation confidentialité alignée mot pour mot sur `landing/confidentialite.html`.
 - **Découverte** : l'app réécrite **ne génère plus de lettre de résiliation**, alors que l'ancien script V2 et `docs/09_plan_lancement_marketing.md` (message d'appui n°3) la promettent. Retiré des scripts ; `docs/09`, le kit presse et la fiche App Store sont à vérifier sur ce point.
 - Scripts V7 (import PDF depuis Fichiers) et V8 (série mensuelle) marqués « prochain build ».
+
+## 66. Instagram + référencement Google (9 déc.)
+- **Posts Instagram** : `marketing/instagram/make_posts.js` génère 9 posts (1080×1350) + 1 story (1080×1920) dans `marketing/instagram/posts/` (charte, captures App Store, Fakto). Légendes, hashtags et calendrier J-2 → J+7 : `marketing/instagram/legendes.md`.
+- **SEO du site** : canonical, og:url, JSON-LD et sitemap pointaient vers `myfakt.fr/...html`, adresses redirigées vers `www.myfakt.fr/...` → Google voyait des pages « redirigées ». Tout est aligné sur `https://www.myfakt.fr` (URL propres), sitemap régénéré, `robots.txt` → sitemap www, JSON-LD `WebSite` avec `alternateName` (« My Fakt », « Fakt ») pour la recherche « myfakt ».
+- **À faire par Valentin** : Google Search Console (propriété domaine `myfakt.fr`, enregistrement TXT DNS, envoi du sitemap, demande d'indexation de l'accueil). Le jour J : remplacer les 12 `__APPSTORE_URL__` du site par le lien App Store.

@@ -1,39 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://myfakt.fr/</loc>
-    <lastmod>2026-07-10</lastmod>
+    <loc>https://www.myfakt.fr/</loc>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://myfakt.fr/liste-attente.html</loc>
-    <lastmod>2026-07-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://myfakt.fr/support.html</loc>
-    <lastmod>2026-07-10</lastmod>
+    <loc>https://www.myfakt.fr/support</loc>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://myfakt.fr/confidentialite.html</loc>
-    <lastmod>2026-07-10</lastmod>
+    <loc>https://www.myfakt.fr/confidentialite</loc>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://myfakt.fr/cgu.html</loc>
-    <lastmod>2026-07-10</lastmod>
+    <loc>https://www.myfakt.fr/cgu</loc>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://myfakt.fr/suppression-compte.html</loc>
-    <lastmod>2026-07-10</lastmod>
+    <loc>https://www.myfakt.fr/suppression-compte</loc>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://www.myfakt.fr/liste-attente</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
   </url>
 </urlset>
