@@ -1,5 +1,7 @@
 > ⛔ **Remplissage automatique ARRÊTÉ le 9 déc.** : ne rien ajouter dans Buffer sans demande explicite de Valentin. Ne jamais réutiliser les vidéos H* (accroche + mêmes slides T2–T5) : jugées doublons et moches.
 
+> 🎬 **Style vidéo imposé** : toujours des vidéos animées image par image comme `make_motion.js` (textes qui arrivent, cartes, téléphone, Fakto, flash final), avec la musique originale de `make_music.py` calée sur les animations. Plus jamais de diaporama d'images fixes.
+
 # Remplissage quotidien de Buffer (Instagram + TikTok)
 
 Objectif : **10 publications programmées en permanence** sur chaque compte Buffer

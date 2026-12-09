@@ -141,6 +141,12 @@ window.render = (t) => {
   await browser.close();
   const out = path.join(OUT, 'VIDEO_sources_motion.mp4');
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(TMP, 'f%04d.jpg'),
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'slow', '-movflags', '+faststart', out]);
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'slow', path.join(TMP, 'silent.mp4')]);
+  // Musique originale + bruitages calés sur l'animation (voir make_music.py)
+  const wav = path.join(TMP, 'music.wav');
+  execFileSync('python3', [path.join(__dirname, 'make_music.py'), wav, String(DUR), '--whoosh', '2.9,8.5',
+    '--pop', '0.3,0.65,3.4,3.9,4.1,4.6,4.8,5.3,5.7,11.6,11.9,12.2', '--impact', '11.3']);
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(TMP, 'silent.mp4'), '-i', wav, '-map', '0:v', '-map', '1:a',
+    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-af', 'loudnorm=I=-13:TP=-1', '-shortest', '-movflags', '+faststart', out]);
   console.log(out, n, 'images');
 })();
