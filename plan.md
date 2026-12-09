@@ -1669,3 +1669,11 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 8. **Goût** : rien à coder.
 
 `PurchaseResult.unverified` est ajouté dans `billing_service.dart`. **15 tests ✅**, `flutter analyze` 0 problème.
+
+## 45. Barre d'onglets, icônes « On compare » et moins de vert sur vert
+
+- **Barre d'onglets façon iOS 26** : capsule de verre neutre pour les 4 onglets, pastille claire (plus verte) qui glisse sous l'onglet actif, icône et libellé blancs en Sora. Le scanner devient un bouton rond séparé à droite de la capsule (`ScanTabButton`), seule touche verte de la barre. Les ondes vertes autour du bouton sont retirées.
+- **Icônes de catégories** (`CategoryBadge`) : carré de verre neutre, icône blanche fine, lueur douce de la couleur de la catégorie en bas. Fini le dégradé coloré façon autocollant.
+- **Moins de vert** : liseré du verre neutre ; saturation du flou ramenée de ×2 à ×1,3 (le verre ne reprend plus le vert de l'aurore) ; aurore de l'app à 0,4 au lieu de 0,55 ; carte « Économies détectées » en dégradé graphite ; avatars, icônes des réglages, des avantages Premium, des étapes et du détail de facture en blanc ; titres de section en gris. Une teinte de verre déjà transparente garde son opacité.
+- **Le vert reste réservé** à ce qui compte : boutons d'action, montants économisés, barres de progression, bouton scanner.
+- **Paywall, essai annoncé une seule fois** : « 7 jours gratuits » apparaissait 4 fois (sous chaque offre, dans la phrase sous le bouton et sur le bouton). Il ne reste que sur le bouton « Essayer 7 jours gratuits » ; la phrase dessous dit seulement « Puis 24,99 €/an. Sans engagement. ». Les mentions légales d'Apple (renouvellement, fin de l'essai) restent inchangées.

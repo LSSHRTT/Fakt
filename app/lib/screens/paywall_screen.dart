@@ -353,11 +353,11 @@ class _Benefits extends StatelessWidget {
                   height: 38,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    color: AppColors.green.withValues(alpha: .12),
-                    border: Border.all(color: AppColors.green.withValues(alpha: .25)),
+                    color: Colors.white.withValues(alpha: .08),
+                    border: Border.all(color: Colors.white.withValues(alpha: .12)),
                   ),
                   alignment: Alignment.center,
-                  child: AppIcon(_items[i].$1, size: 19, color: AppColors.greenLight),
+                  child: AppIcon(_items[i].$1, size: 19, color: AppColors.text),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -413,7 +413,7 @@ class _PlanCard extends StatelessWidget {
           child: LiquidGlass(
             radius: 23,
             shadow: false,
-            tint: selected ? AppColors.green.withValues(alpha: .35) : null,
+            tint: selected ? AppColors.green.withValues(alpha: .16) : null,
             padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
             child: Row(
               children: [
@@ -438,11 +438,6 @@ class _PlanCard extends StatelessWidget {
                       ],
                       Text(offer.yearly ? 'Annuel' : 'Mensuel',
                           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-                      if (offer.trialDays != null) ...[
-                        const SizedBox(height: 2),
-                        Text('${offer.trialDays} jours gratuits',
-                            style: const TextStyle(color: AppColors.greenLight, fontWeight: FontWeight.w700, fontSize: 13)),
-                      ],
                     ],
                   ),
                 ),
@@ -508,7 +503,8 @@ class _CheckoutBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final trial = offer.trialDays;
     final terms = trial != null
-        ? '$trial jours gratuits, puis ${offer.price}/${offer.period}. Sans engagement.'
+        // L'essai est déjà annoncé sur le bouton : ici, seulement ce qui suit.
+        ? 'Puis ${offer.price}/${offer.period}. Sans engagement.'
         : '${offer.price}/${offer.period}, renouvelé automatiquement. Sans engagement.';
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 4, 22, 10),

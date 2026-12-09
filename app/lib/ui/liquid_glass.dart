@@ -51,7 +51,7 @@ class LiquidGlass extends StatelessWidget {
   /// seulement la teinte et le liseré (bien moins coûteux).
   final bool backdrop;
 
-  static final _saturate = ui.ColorFilter.matrix(_saturationMatrix(2.0));
+  static final _saturate = ui.ColorFilter.matrix(_saturationMatrix(1.3));
   static final _regularFilter = ui.ImageFilter.compose(
     outer: _saturate,
     inner: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
@@ -66,7 +66,9 @@ class LiquidGlass extends StatelessWidget {
     final shape = BorderRadius.circular(radius);
     final clear = variant == GlassVariant.clear;
     final fill = tint != null
-        ? tint!.withValues(alpha: clear ? .18 : .28)
+        // Une teinte déjà transparente garde son opacité ; une teinte pleine
+        // est ramenée à un voile léger.
+        ? (tint!.a < 1 ? tint! : tint!.withValues(alpha: clear ? .18 : .28))
         : Colors.white.withValues(alpha: clear ? .03 : .07);
     final filter = clear ? _clearFilter : _regularFilter;
 
@@ -135,7 +137,7 @@ class _RimPainter extends CustomPainter {
             Colors.white.withValues(alpha: .55 * strength),
             Colors.white.withValues(alpha: .06 * strength),
             Colors.white.withValues(alpha: .04 * strength),
-            const Color(0xFF7CFFC4).withValues(alpha: .45 * strength),
+            Colors.white.withValues(alpha: .22 * strength),
           ],
           stops: const [0, .35, .7, 1],
         ).createShader(rect),
@@ -258,80 +260,76 @@ class GlassTab {
   final String label;
 }
 
-/// Barre d'onglets flottante en verre, façon iOS 26 : une goutte de verre
-/// glisse d'un onglet à l'autre en s'étirant, et un bouton d'action central
-/// (le scanner) dépasse de la barre.
+/// Barre d'onglets flottante en verre, façon iOS 26 : une capsule neutre
+/// pour les 4 onglets (une pastille claire glisse sous l'onglet actif) et, à
+/// côté, un bouton rond séparé pour l'action principale (le scanner). C'est la
+/// seule touche de couleur de la barre : on la trouve sans la chercher.
 class GlassTabBar extends StatelessWidget {
   const GlassTabBar({
     super.key,
     required this.tabs,
     required this.index,
     required this.onChanged,
-    required this.center,
+    required this.action,
   });
 
-  /// 4 onglets : 2 à gauche du bouton central, 2 à droite.
   final List<GlassTab> tabs;
   final int index;
   final ValueChanged<int> onChanged;
-  final Widget center;
+  final Widget action;
+
+  static const height = 64.0;
 
   @override
   Widget build(BuildContext context) {
-    assert(tabs.length == 4);
-    const barHeight = 68.0;
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.paddingOf(context).bottom > 0 ? MediaQuery.paddingOf(context).bottom - 6 : 14),
+      padding: EdgeInsets.fromLTRB(14, 0, 14, bottom > 0 ? bottom - 8 : 14),
       child: SizedBox(
-        height: barHeight + 22,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.bottomCenter,
+        height: height,
+        child: Row(
           children: [
-            LiquidGlass(
-              radius: barHeight / 2,
-              grouped: false, // floute la liste qui défile dessous
-              child: SizedBox(
-                height: barHeight,
+            Expanded(
+              child: LiquidGlass(
+                radius: height / 2,
+                grouped: false, // floute la liste qui défile dessous
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final slot = constraints.maxWidth / 5;
-                    final visual = index < 2 ? index : index + 1; // saute la place centrale
+                    final slot = (constraints.maxWidth - 8) / tabs.length;
                     return Stack(
                       children: [
-                        // La goutte : glisse avec un rebond élastique.
+                        // La pastille : glisse avec un léger rebond.
                         AnimatedPositioned(
-                          duration: const Duration(milliseconds: 520),
+                          duration: const Duration(milliseconds: 460),
                           curve: Curves.easeOutBack,
-                          left: slot * visual + 6,
-                          top: 7,
-                          width: slot - 12,
-                          height: barHeight - 14,
-                          child: LiquidGlass(
-                            radius: (barHeight - 14) / 2,
-                            tint: AppColors.green,
-                            variant: GlassVariant.clear,
-                            shadow: false,
-                            backdrop: false, // déjà sur le verre de la barre
-                            child: const SizedBox.expand(),
+                          left: 4 + slot * index,
+                          top: 4,
+                          width: slot,
+                          height: height - 8,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .13),
+                              borderRadius: BorderRadius.circular((height - 8) / 2),
+                              border: Border.all(color: Colors.white.withValues(alpha: .10)),
+                            ),
                           ),
                         ),
-                        Row(
-                          children: [
-                            for (var v = 0; v < 5; v++)
-                              if (v == 2)
-                                SizedBox(width: slot)
-                              else
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Row(
+                            children: [
+                              for (var i = 0; i < tabs.length; i++)
                                 _TabItem(
                                   width: slot,
-                                  tab: tabs[v < 2 ? v : v - 1],
-                                  selected: (v < 2 ? v : v - 1) == index,
+                                  tab: tabs[i],
+                                  selected: i == index,
                                   onTap: () {
                                     HapticFeedback.selectionClick();
-                                    onChanged(v < 2 ? v : v - 1);
+                                    onChanged(i);
                                   },
                                 ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     );
@@ -339,8 +337,44 @@ class GlassTabBar extends StatelessWidget {
                 ),
               ),
             ),
-            Positioned(top: 0, child: center),
+            const SizedBox(width: 10),
+            action,
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bouton rond d'action à droite de la barre d'onglets (le scanner).
+class ScanTabButton extends StatelessWidget {
+  const ScanTabButton({super.key, required this.onTap, required this.icon, required this.label});
+
+  final VoidCallback onTap;
+  final AppIconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = GlassTabBar.height;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Pressable(
+        onTap: onTap,
+        scale: .9,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: AppGradients.primary,
+            border: Border.all(color: Colors.white.withValues(alpha: .28), width: 1),
+            boxShadow: [
+              BoxShadow(color: AppColors.green.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, 6)),
+            ],
+          ),
+          child: AppIcon(icon, color: AppColors.background, size: 26, strokeWidth: 2),
         ),
       ),
     );
@@ -371,29 +405,29 @@ class _TabItem extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedScale(
-                scale: selected ? 1.12 : 1,
-                duration: const Duration(milliseconds: 380),
-                curve: Curves.elasticOut,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  child: AppIcon(
-                    tab.icon,
-                    strokeWidth: selected ? 2.3 : 1.6,
-                    key: ValueKey(selected),
-                    color: selected ? AppColors.greenLight : color,
-                    size: 25,
-                  ),
+                scale: selected ? 1.06 : 1,
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutBack,
+                child: AppIcon(
+                  tab.icon,
+                  strokeWidth: selected ? 2.1 : 1.5,
+                  color: color,
+                  size: 23,
                 ),
               ),
               const SizedBox(height: 3),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 220),
+              Text(
+                tab.label,
+                maxLines: 1,
+                overflow: TextOverflow.fade,
+                softWrap: false,
                 style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  fontFamily: 'Sora',
+                  fontSize: 10.5,
+                  letterSpacing: -.1,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: color,
                 ),
-                child: Text(tab.label, maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
               ),
             ],
           ),

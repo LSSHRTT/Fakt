@@ -274,8 +274,8 @@ class _WaveState extends State<_Wave> with SingleTickerProviderStateMixin {
         height: 108,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.green.withValues(alpha: .12),
-          border: Border.all(color: AppColors.green.withValues(alpha: .3)),
+          color: Colors.white.withValues(alpha: .08),
+          border: Border.all(color: Colors.white.withValues(alpha: .14)),
         ),
         alignment: Alignment.center,
         child: Text(widget.emoji, style: const TextStyle(fontSize: 52, letterSpacing: -2.3)),

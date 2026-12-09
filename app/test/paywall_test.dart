@@ -36,7 +36,7 @@ void main() {
     expect(find.textContaining('soit 2,08'), findsOneWidget);
     expect(find.textContaining('Meilleure offre · −30'), findsOneWidget);
     // L'annuel est choisi par défaut : prix et période sous le bouton.
-    expect(find.text('7 jours gratuits, puis 24,99 €/an. Sans engagement.'), findsOneWidget);
+    expect(find.text('Puis 24,99 €/an. Sans engagement.'), findsOneWidget);
     expect(find.text('Essayer 7 jours gratuits'), findsOneWidget);
     expect(find.text('Restaurer'), findsOneWidget);
     expect(find.text('Conditions d’utilisation'), findsOneWidget);
@@ -50,7 +50,7 @@ void main() {
     await _settle(t);
     await t.tap(find.text('Mensuel'));
     await _settle(t);
-    expect(find.text('7 jours gratuits, puis 2,99 €/mois. Sans engagement.'), findsOneWidget);
+    expect(find.text('Puis 2,99 €/mois. Sans engagement.'), findsOneWidget);
   });
 
   testWidgets('accroche honnête quand le quota est épuisé', (t) async {
