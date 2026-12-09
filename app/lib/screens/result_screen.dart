@@ -332,6 +332,7 @@ class _Duel extends StatelessWidget {
                   curve: Curves.easeOutCubic,
                   builder: (context, v, _) => FractionallySizedBox(
                     widthFactor: v,
+                    heightFactor: 1,
                     child: DecoratedBox(decoration: BoxDecoration(gradient: gradient)),
                   ),
                 ),

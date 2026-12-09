@@ -1694,3 +1694,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 
 **Règle de travail (9 déc.)** : à la demande de l'utilisateur, chaque modification terminée et vérifiée est fusionnée directement dans `main` (mise en ligne du site par Vercel), sans attendre de validation.
 - **Essai masqué dans l'app (9 déc.)** : `BillingService.showTrial = false`. L'app n'affiche plus jamais « Essayer 7 jours gratuits », même si l'offre d'introduction existe encore dans App Store Connect : le bouton dit « Passer à Premium » sur l'annuel comme sur le mensuel. Tant que l'offre n'est pas supprimée dans App Store Connect, la feuille de paiement d'Apple peut encore proposer la semaine gratuite.
+
+## 47. Captures App Store + barres du résultat (9 déc.)
+- **Captures App Store** : 5 visuels iPhone 6,9 pouces (1320×2868, format accepté par App Store Connect) dans `store/screenshots/` : accueil, résultat, économies, factures (vrais écrans de l'app, données de démonstration) et un visuel Fakto « 3 analyses offertes chaque mois ». L'app est iPhone uniquement (`TARGETED_DEVICE_FAMILY = 1`) : pas de captures iPad à fournir.
+- **Correctif** : les barres « Toi vs le marché » de l'écran de résultat avaient une hauteur nulle (FractionallySizedBox sans `heightFactor` dans un Container aligné) et restaient invisibles. Ajout de `heightFactor: 1`.
+- **Refus App Store de la 1.0** (2.1 Performance : App Completeness) : message d'Apple à récupérer pour corriger ce qu'il vise. Penser à soumettre les deux abonnements avec la version.
