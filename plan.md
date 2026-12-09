@@ -1749,3 +1749,10 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Correctif : `supabase/functions/_shared/bill_normalize.ts` récupère les lignes sous d'autres noms (`description`, `libelle`, `montant`, `total`…, montants en texte « 12,34 € ») et ignore les lignes illisibles au lieu de tout faire échouer. Le modèle de réponse demandé à l'IA décrit maintenant la forme d'une ligne. Tests : `bill_normalize.test.ts` (4), 96 tests sur 96 OK.
   - Réponse inexploitable même après un nouvel essai : **422** (« facture illisible », non relancé par l'app) au lieu de 500.
   - Correctif déployé (workflow « Supabase — fonctions », exécution 2, succès). À revérifier par un nouveau scan sur le build 143.
+
+## 53. Idées de Valentin pour après la 1.0 (9 déc.)
+- **Import de PDF** (au lieu d'une photo seulement) : rendre la page du PDF en image sur le téléphone avant l'envoi (Groq ne lit que des images).
+- **Analyse d'un devis ou d'une offre** : même circuit que le scan de facture, avec un document de type « devis/offre » (papier, PDF, capture). L'app dit si l'offre proposée vaut le coup par rapport au contrat actuel et au marché : prix réel sur 12/24 mois, frais cachés, engagement, prix après promotion.
+- **Analyse de l'avis d'impôt** : repérer les pistes d'économies classiques (cases souvent oubliées : frais réels, dons, emploi à domicile, garde d'enfants, pension…), avec un rappel clair que ce n'est pas un conseil fiscal personnalisé. Données sensibles (numéro fiscal, revenus) : minimisation, suppression du document après lecture, mise à jour de la page Confidentialité et de la fiche App Store.
+- **Offres du marché à jour sans intervention** : vérifier sur le nouveau compte Supabase que les tâches planifiées (`refresh-market-prices`, `watch-prices`, migration `0021_cron_jobs.sql`) et les sources sont actives. L'IA ne va pas sur internet : ce sont ces fonctions qui récupèrent les prix officiels. Jamais de prix inventé.
+- **Téléphone + forfait au meilleur prix** (« iPhone 14 + forfait le moins cher avec X Go ») : nouvelle fonctionnalité, demande des sources fiables de prix des téléphones (version 1.2).
