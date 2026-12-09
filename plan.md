@@ -1724,3 +1724,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Plus aucun champ entre crochets sur ces deux pages. Roadmap : case « Champs juridiques » cochée.
 - Bandeau « Modèle à compléter avant publication… » retiré des deux pages (donnait l'impression d'un brouillon à l'équipe de vérification Apple). Hébergeur du site corrigé : **Vercel** (et non plus Cloudflare Pages).
 - SIRET ajouté à côté du SIREN sur les deux pages : **101 074 821 00014**.
+- Google Play retiré des CGU (distribution et abonnements : App Store seulement pour l'instant). Sous-traitant des notifications corrigé : **Apple Push Notification service** (l'app iOS n'utilise pas Firebase, réservé à une future version Android).
