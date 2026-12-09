@@ -1878,3 +1878,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **Reste programmé** : Instagram = carrousel 10 déc., posts 02 (12 déc.), 06 (14 déc.), 07 (16 déc.), 08 (18 déc.) + brouillon « C'est sorti » ; TikTok = carrousel 10 déc. + vidéo sources (14 déc.).
 - Les vidéos H* restent dans `marketing/tiktok/visuels/` mais ne doivent plus être publiées telles quelles.
 - **TikTok 14 déc.** : l'ancienne vidéo « sources » (diaporama) est supprimée de Buffer. Nouvelle vidéo animée image par image (`marketing/tiktok/make_motion.js` → `visuels/VIDEO_sources_motion.mp4`, 13,5 s) : « Comparé à quoi ? », cartes CRE / INSEE / SISPEA, « mis à jour chaque semaine », écran de l'app, fin avec Fakto. Validée par Valentin, avec musique originale générée (`make_music.py` : pop électro 120 BPM + bruitages calés sur l'animation, aucun droit d'auteur). **Programmée sur TikTok le 14 déc. à 18 h 30** (post 6b19ca0c…).
+
+## 70. HyperFrames (HeyGen) pour les vidéos
+- Installé dans le dépôt avec `npx skills add heygen-com/hyperframes --agent claude-code` : skills `hyperframes`, `hyperframes-cli`, `hyperframes-registry` (≈450 blocs : transitions, titres animés, sous-titres…), `media-use` (musique, bruitages, voix). Les 5 autres skills du paquet (figma, slideshow, reverse-any-video, style-sampling, remotion-to-hyperframes) ont été retirés pour ne pas alourdir les sessions.
+- CLI vérifiée : `npx hyperframes` 0.10.29, `hyperframes doctor` OK (ffmpeg, Chrome).
+- Les prochaines vidéos TikTok/Reels se feront avec HyperFrames ; `make_motion.js` + `make_music.py` restent en secours.
+- Site internet : refonte « motion design » abandonnée à la demande de Valentin.
