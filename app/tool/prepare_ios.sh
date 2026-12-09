@@ -25,9 +25,15 @@ pb "Add :UISupportedInterfaceOrientations array"
 pb "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait"
 sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' ios/Runner.xcodeproj/project.pbxproj
 
-# Écran de lancement : fond sombre MyFakt au lieu du blanc par défaut.
+# Écran de lancement : le même fond que l'app (AppColors.background, #000302)
+# et le logo MyFakt de 96 pt au centre. L'écran d'attente Flutter (SplashView)
+# reprend exactement ce logo à la même place : aucun saut au démarrage.
 STORYBOARD=ios/Runner/Base.lproj/LaunchScreen.storyboard
-sed -i '' 's/<color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"\/>/<color key="backgroundColor" red="0.0235" green="0.0431" blue="0.0353" alpha="1" colorSpace="custom" customColorSpace="sRGB"\/>/' "$STORYBOARD" || true
+sed -i '' 's/<color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"\/>/<color key="backgroundColor" red="0" green="0.0118" blue="0.0078" alpha="1" colorSpace="custom" customColorSpace="sRGB"\/>/' "$STORYBOARD" || true
+LAUNCH=ios/Runner/Assets.xcassets/LaunchImage.imageset
+sips -Z 96 assets/icon/logo_mark.png --out "$LAUNCH/LaunchImage.png" >/dev/null
+sips -Z 192 assets/icon/logo_mark.png --out "$LAUNCH/LaunchImage@2x.png" >/dev/null
+sips -Z 288 assets/icon/logo_mark.png --out "$LAUNCH/LaunchImage@3x.png" >/dev/null
 
 flutter pub get
 dart run flutter_launcher_icons
