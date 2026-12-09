@@ -227,7 +227,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     return Scaffold(
       extendBody: true,
       body: AuroraBackground(
-        intensity: .55,
+        intensity: .4,
         child: Stack(
           children: [
             // Onglets gardés en mémoire (défilement conservé), mais seul
@@ -259,44 +259,10 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
                   GlassTab(icon: AppIcons.savings, label: 'Économies'),
                   GlassTab(icon: AppIcons.account, label: 'Compte'),
                 ],
-                center: _ScanFab(onTap: _openScanner),
+                action: ScanTabButton(onTap: _openScanner, icon: AppIcons.scan, label: 'Scanner une facture'),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Bouton scanner central : disque vert qui dépasse de la barre, avec ondes.
-class _ScanFab extends StatelessWidget {
-  const _ScanFab({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.translate(
-      offset: const Offset(0, -14),
-      child: PulseRings(
-        size: 96,
-        child: Pressable(
-          onTap: onTap,
-          scale: .9,
-          child: Container(
-            width: 62,
-            height: 62,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppGradients.primary,
-              border: Border.all(color: Colors.white.withValues(alpha: .35), width: 1.5),
-              boxShadow: [
-                BoxShadow(color: AppColors.green.withValues(alpha: .55), blurRadius: 26, offset: const Offset(0, 8)),
-              ],
-            ),
-            child: const AppIcon(AppIcons.scan, color: AppColors.background, size: 28),
-          ),
         ),
       ),
     );
@@ -406,7 +372,7 @@ class _Tip extends StatelessWidget {
         ),
         child: Column(
           children: [
-            AppIcon(icon, size: 18, color: AppColors.green),
+            AppIcon(icon, size: 18, color: AppColors.text),
             const SizedBox(height: 4),
             Text(label,
                 textAlign: TextAlign.center,
@@ -636,7 +602,9 @@ String _shortDate(DateTime d) {
   return '${local.day} ${months[local.month - 1]}';
 }
 
-/// Pastille colorée de la catégorie.
+/// Pastille de catégorie : un carré de verre neutre, une icône blanche fine et
+/// une lueur douce de la couleur de la catégorie, qui la distingue sans
+/// transformer la liste en arc-en-ciel.
 class CategoryBadge extends StatelessWidget {
   const CategoryBadge({super.key, required this.category, this.size = 44});
 
@@ -646,19 +614,35 @@ class CategoryBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = categoryColor(category);
+    final radius = BorderRadius.circular(size * .3);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * .32),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: .35), color.withValues(alpha: .12)],
-        ),
-        border: Border.all(color: color.withValues(alpha: .35)),
+        borderRadius: radius,
+        color: Colors.white.withValues(alpha: .06),
+        border: Border.all(color: Colors.white.withValues(alpha: .10)),
       ),
-      child: AppIcon(categoryIcon(category), color: color, size: size * .5),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, .9),
+                    radius: .9,
+                    colors: [color.withValues(alpha: .38), color.withValues(alpha: 0)],
+                  ),
+                ),
+              ),
+            ),
+            AppIcon(categoryIcon(category), color: Colors.white, size: size * .46, strokeWidth: 1.6),
+          ],
+        ),
+      ),
     );
   }
 }

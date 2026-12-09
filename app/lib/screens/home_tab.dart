@@ -154,13 +154,13 @@ class _Greeting extends StatelessWidget {
                 height: 46,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: AppGradients.primary,
-                  border: Border.all(color: Colors.white.withValues(alpha: .3)),
+                  color: Colors.white.withValues(alpha: .10),
+                  border: Border.all(color: Colors.white.withValues(alpha: .18)),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   initial.isEmpty ? '?' : initial.characters.first.toUpperCase(),
-                  style: const TextStyle(color: AppColors.background, fontWeight: FontWeight.w900, fontSize: 19),
+                  style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w900, fontSize: 19),
                 ),
               ),
             ),
@@ -202,7 +202,7 @@ class _SavingsHero extends StatelessWidget {
                 const Text(
                   'ÉCONOMIES DÉTECTÉES',
                   style: TextStyle(
-                      color: AppColors.green, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800),
+                      color: AppColors.muted, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 10),
                 Row(

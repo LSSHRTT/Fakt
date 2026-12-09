@@ -353,11 +353,11 @@ class _Benefits extends StatelessWidget {
                   height: 38,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    color: AppColors.green.withValues(alpha: .12),
-                    border: Border.all(color: AppColors.green.withValues(alpha: .25)),
+                    color: Colors.white.withValues(alpha: .08),
+                    border: Border.all(color: Colors.white.withValues(alpha: .12)),
                   ),
                   alignment: Alignment.center,
-                  child: AppIcon(_items[i].$1, size: 19, color: AppColors.greenLight),
+                  child: AppIcon(_items[i].$1, size: 19, color: AppColors.text),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -413,7 +413,7 @@ class _PlanCard extends StatelessWidget {
           child: LiquidGlass(
             radius: 23,
             shadow: false,
-            tint: selected ? AppColors.green.withValues(alpha: .35) : null,
+            tint: selected ? AppColors.green.withValues(alpha: .16) : null,
             padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
             child: Row(
               children: [

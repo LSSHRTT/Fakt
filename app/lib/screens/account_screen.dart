@@ -134,14 +134,13 @@ class _AccountScreenState extends State<AccountScreen> {
                         height: 62,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: AppGradients.primary,
-                          border: Border.all(color: Colors.white.withValues(alpha: .35), width: 1.5),
-                          boxShadow: [BoxShadow(color: AppColors.green.withValues(alpha: .4), blurRadius: 20)],
+                          color: Colors.white.withValues(alpha: .10),
+                          border: Border.all(color: Colors.white.withValues(alpha: .18)),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           display.isEmpty ? '?' : display.characters.first.toUpperCase(),
-                          style: const TextStyle(color: AppColors.background, fontWeight: FontWeight.w900, fontSize: 26, letterSpacing: -1.2),
+                          style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w900, fontSize: 26, letterSpacing: -1.2),
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -289,10 +288,10 @@ class _Tile extends StatelessWidget {
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                color: AppColors.green.withValues(alpha: .15),
+                color: Colors.white.withValues(alpha: .08),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: AppIcon(icon, size: 17, color: AppColors.green),
+              child: AppIcon(icon, size: 17, color: AppColors.text),
             ),
             const SizedBox(width: 12),
             Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
@@ -319,7 +318,7 @@ class _PremiumCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = LiquidGlass(
       radius: 26,
-      tint: AppColors.green.withValues(alpha: premium ? .18 : .32),
+      tint: premium ? null : AppColors.green.withValues(alpha: .14),
       padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
       child: Row(
         children: [

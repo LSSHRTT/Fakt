@@ -227,7 +227,7 @@ class _Verdict extends StatelessWidget {
             children: [
               const Text('💸  ÉCONOMIE POSSIBLE',
                   style: TextStyle(
-                      color: AppColors.green, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+                      color: AppColors.muted, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -394,7 +394,7 @@ class _Details extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 13),
               child: Row(
                 children: [
-                  AppIcon(rows[i].$1, size: 18, color: AppColors.green),
+                  AppIcon(rows[i].$1, size: 18, color: AppColors.text),
                   const SizedBox(width: 12),
                   Expanded(child: Text(rows[i].$2, style: const TextStyle(color: AppColors.muted))),
                   const SizedBox(width: 12),
@@ -428,7 +428,7 @@ class _OfferTile extends StatelessWidget {
         child: LiquidGlass(
           radius: 22,
           shadow: false,
-          tint: offer.highlight ? AppColors.green : null,
+          tint: offer.highlight ? AppColors.green.withValues(alpha: .16) : null,
           variant: offer.highlight ? GlassVariant.clear : GlassVariant.regular,
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
           child: Row(
@@ -507,7 +507,7 @@ class _NextSteps extends StatelessWidget {
         children: [
           const Text(
             'ET MAINTENANT ?',
-            style: TextStyle(fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800, color: AppColors.green),
+            style: TextStyle(fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800, color: AppColors.muted),
           ),
           const SizedBox(height: 12),
           for (var i = 0; i < steps.length; i++)
@@ -522,10 +522,10 @@ class _NextSteps extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.green.withValues(alpha: .14),
-                      border: Border.all(color: AppColors.green.withValues(alpha: .35)),
+                      color: Colors.white.withValues(alpha: .08),
+                      border: Border.all(color: Colors.white.withValues(alpha: .14)),
                     ),
-                    child: AppIcon(steps[i].$1, size: 17, color: AppColors.greenLight),
+                    child: AppIcon(steps[i].$1, size: 17, color: AppColors.text),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
