@@ -1742,4 +1742,5 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Tests : `llm_retry.test.ts` (7 tests), `node --test` dans `supabase/functions` : 92 tests sur 92 OK.
 - Page Confidentialité : le sous-traitant IA devient **Groq** (États-Unis), photo non conservée et jamais utilisée pour l'entraînement.
 - Nouveau workflow `.github/workflows/supabase-functions.yml` (« Supabase — fonctions ») : redéploie seulement les Edge Functions (une seule si on la nomme), sans toucher aux secrets ni aux migrations, pour ne pas écraser `APPLE_SHARED_SECRET` posé à la main. `llm_retry.test.ts` ajouté à la CI.
-- À faire : redéployer `extract-bill` (workflow « Supabase — fonctions »), poser les 3 secrets, scanner une vraie facture sur le build 143.
+- `extract-bill` redéployé le 9 déc. (workflow « Supabase — fonctions », exécution 1, 2e essai ; le 1er avait échoué sur une limite de GitHub au téléchargement de l'outil Supabase, sans rapport avec le code).
+- À faire par Valentin : créer la clé Groq, désactiver la conservation des données (Data Controls), poser les 3 secrets, scanner une vraie facture sur le build 143.
