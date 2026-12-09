@@ -10,42 +10,20 @@ Ces valeurs sont des secrets : tu les crées toi-même et tu ne les envoies à p
 
 ---
 
-## Étape 1 : le secret partagé des tâches planifiées
+## Étapes 1 et 2 : le coffre-fort (Vault) — FAIT le 9 déc.
 
-Il sert à vérifier que c'est bien la tâche planifiée qui appelle les fonctions, et pas n'importe qui. La **même valeur** doit aller à deux endroits (étapes 2 et 3).
+Claude a créé dans le Vault, via le SQL Editor :
+- `project_url` = `https://uwdmdgzjbkxhxyrwpjqe.supabase.co` (pas un secret : c'est l'adresse publique du projet) ;
+- `smart_alerts_cron_secret` = une valeur aléatoire **tirée par la base elle-même** (`gen_random_bytes(32)`) : personne ne l'a vue ni tapée.
 
-Génère une valeur aléatoire dans PowerShell. La commande la copie directement dans le presse-papiers, sans l'afficher :
+## Étape 3 : recopier le secret partagé dans Edge Functions
 
-```powershell
--join ((48..57) + (65..90) + (97..122) | Get-Random -Count 48 | ForEach-Object { [char]$_ }) | Set-Clipboard
-```
-
-## Étape 2 : le coffre-fort (Vault) de la base
-
-Supabase → **SQL Editor** → nouvelle requête. Colle ceci, remplace `COLLE_ICI_LE_SECRET` par la valeur de l'étape 1, puis clique sur **Run** :
-
-```sql
-select vault.create_secret('https://uwdmdgzjbkxhxyrwpjqe.supabase.co', 'project_url');
-select vault.create_secret('COLLE_ICI_LE_SECRET', 'smart_alerts_cron_secret');
-```
-
-Pour vérifier (seuls les noms s'affichent, pas les valeurs) :
-
-```sql
-select name from vault.secrets order by name;
-```
-
-Tu dois voir `project_url` et `smart_alerts_cron_secret`.
-
-Ensuite, efface la requête de l'éditeur pour que le secret n'y reste pas enregistré.
-
-## Étape 3 : Edge Functions → Secrets
-
-Supabase → **Edge Functions** → **Secrets** → **Add new secret** :
+1. Supabase → **Integrations** → **Vault** → onglet **Secrets** → ligne `smart_alerts_cron_secret` → bouton pour **révéler** la valeur, puis copie-la.
+2. Supabase → **Edge Functions** → **Secrets** → **Add new secret** :
 
 | Nom | Valeur |
 |---|---|
-| `SMART_ALERTS_CRON_SECRET` | la **même** valeur qu'à l'étape 1 |
+| `SMART_ALERTS_CRON_SECRET` | la valeur copiée à l'étape 1, exactement la même |
 
 Avec les étapes 2 et 3, les alertes sont de nouveau **créées** (visibles dans l'app). Pour qu'elles arrivent aussi en **notification push sur l'iPhone**, il faut l'étape 4.
 
