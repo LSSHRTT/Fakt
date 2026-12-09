@@ -438,11 +438,6 @@ class _PlanCard extends StatelessWidget {
                       ],
                       Text(offer.yearly ? 'Annuel' : 'Mensuel',
                           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-                      if (offer.trialDays != null) ...[
-                        const SizedBox(height: 2),
-                        Text('${offer.trialDays} jours gratuits',
-                            style: const TextStyle(color: AppColors.greenLight, fontWeight: FontWeight.w700, fontSize: 13)),
-                      ],
                     ],
                   ),
                 ),
@@ -508,7 +503,8 @@ class _CheckoutBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final trial = offer.trialDays;
     final terms = trial != null
-        ? '$trial jours gratuits, puis ${offer.price}/${offer.period}. Sans engagement.'
+        // L'essai est déjà annoncé sur le bouton : ici, seulement ce qui suit.
+        ? 'Puis ${offer.price}/${offer.period}. Sans engagement.'
         : '${offer.price}/${offer.period}, renouvelé automatiquement. Sans engagement.';
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 4, 22, 10),
