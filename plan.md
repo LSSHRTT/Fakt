@@ -1741,4 +1741,5 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Si le moteur reste saturé après tout ça : réponse **503**. L'app (`bill_service.dart`) ne la relance plus elle-même et affiche « Beaucoup de factures sont en cours de lecture. Réessaie dans une minute. » (partie app active à partir du prochain build ; le build 143 profite déjà des nouvelles tentatives côté serveur).
 - Tests : `llm_retry.test.ts` (7 tests), `node --test` dans `supabase/functions` : 92 tests sur 92 OK.
 - Page Confidentialité : le sous-traitant IA devient **Groq** (États-Unis), photo non conservée et jamais utilisée pour l'entraînement.
-- À faire : redéployer `extract-bill` (workflow « Supabase — déploiement »), poser les 3 secrets, scanner une vraie facture sur le build 143.
+- Nouveau workflow `.github/workflows/supabase-functions.yml` (« Supabase — fonctions ») : redéploie seulement les Edge Functions (une seule si on la nomme), sans toucher aux secrets ni aux migrations, pour ne pas écraser `APPLE_SHARED_SECRET` posé à la main. `llm_retry.test.ts` ajouté à la CI.
+- À faire : redéployer `extract-bill` (workflow « Supabase — fonctions »), poser les 3 secrets, scanner une vraie facture sur le build 143.
