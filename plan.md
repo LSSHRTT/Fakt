@@ -1780,3 +1780,7 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - À faire par Valentin : ajouter dans Supabase → Edge Functions → Secrets `OPENAI_API_KEY_2` (et `OPENAI_API_KEY_3`) avec les clés des autres comptes. Rien d'autre à changer (même adresse, même modèle).
 - Déployé (workflow « Supabase — fonctions », exécution 4, succès). Avec une seule clé, rien ne change : la bascule s'active dès que `OPENAI_API_KEY_2` est ajoutée.
 - Vérifié le 9 déc. : `OPENAI_API_KEY`, `OPENAI_API_KEY_2` et `OPENAI_API_KEY_3` présentes dans Supabase, avec trois empreintes différentes (pas de doublon). Bascule active.
+
+## 56. Build 144 et soumission (9 déc., feu vert de Valentin)
+- Build 144 lancé (GitHub Actions « iOS — TestFlight », exécution 23).
+- **Bloquant pour la soumission** : les deux abonnements (mensuel et annuel) sont en « Finaliser avant soumission » parce qu'il manque la **capture d'écran pour l'équipe de vérification** (rubrique « Informations destinées à l'équipe de vérification » de chaque abonnement). Il faut une vraie capture iPhone du paywall avec les bons prix (2,99 € / 24,99 €), à envoyer par Valentin (l'outil navigateur ne peut pas envoyer de fichier). Les captures marketing de `store/screenshots/` ne conviennent pas.
