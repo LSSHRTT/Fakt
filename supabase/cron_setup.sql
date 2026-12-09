@@ -14,13 +14,13 @@
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
--- 2) (Ré)planifier le job mensuel : le 1er du mois à 06:00 UTC.
-select cron.unschedule('refresh-market-prices-monthly')
-  where exists (select 1 from cron.job where jobname = 'refresh-market-prices-monthly');
+-- 2) (Ré)planifier le job : chaque lundi à 06:00 UTC (cf. migration 0029).
+select cron.unschedule('refresh-market-prices-weekly')
+  where exists (select 1 from cron.job where jobname = 'refresh-market-prices-weekly');
 
 select cron.schedule(
-  'refresh-market-prices-monthly',
-  '0 6 1 * *',
+  'refresh-market-prices-weekly',
+  '0 6 * * 1',
   $$
   select net.http_post(
     url     := 'https://uwdmdgzjbkxhxyrwpjqe.supabase.co/functions/v1/refresh-market-prices',
