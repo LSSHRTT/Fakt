@@ -1725,3 +1725,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Bandeau « Modèle à compléter avant publication… » retiré des deux pages (donnait l'impression d'un brouillon à l'équipe de vérification Apple). Hébergeur du site corrigé : **Vercel** (et non plus Cloudflare Pages).
 - SIRET ajouté à côté du SIREN sur les deux pages : **101 074 821 00014**.
 - Google Play retiré des CGU (distribution et abonnements : App Store seulement pour l'instant). Sous-traitant des notifications corrigé : **Apple Push Notification service** (l'app iOS n'utilise pas Firebase, réservé à une future version Android).
+
+## 51. Vérifications avant soumission + build 143 (9 déc.)
+- **Essai et anciens prix vus dans TestFlight (build 142)** : rien à corriger. App Store Connect n'a aucune offre d'introduction sur les deux abonnements, prix France 2,99 € / 24,99 €, aucun compte bac à sable (TestFlight utilise le vrai compte Apple, en France). La feuille de paiement d'Apple et les prix du paywall viennent du cache des serveurs d'Apple, qui met plusieurs heures à se mettre à jour. Capture du paywall à prendre une fois les bons prix affichés.
+- **Accord des apps payantes** : actif. Reste à faire par Valentin dans App Store Connect → Business : mettre à jour l'adresse et le compte bancaire, compléter la rubrique DAC7 (ne bloque pas la soumission).
+- **Build 143** lancé depuis GitHub Actions (« iOS — TestFlight », exécution 22, succès en 5 min 50 s) : contient le nouvel écran de lancement (logo) et le nouvel écran de chargement. Envoyé sur App Store Connect, en cours de traitement par Apple.
