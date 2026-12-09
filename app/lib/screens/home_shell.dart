@@ -128,7 +128,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
       if (!ok || !mounted) return;
     }
     if (!mounted) return;
-    final choice = await showModalBottomSheet<bool>(
+    final choice = await showModalBottomSheet<ScanSource>(
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: .55),
@@ -138,7 +138,11 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     if (choice == null || !mounted) return;
     Uint8List? bytes;
     try {
-      bytes = await ScanService.capture(fromGallery: choice);
+      bytes = switch (choice) {
+        ScanSource.camera => await ScanService.capture(),
+        ScanSource.photos => await ScanService.capture(fromGallery: true),
+        ScanSource.files => await ScanService.pickFile(),
+      };
     } catch (e) {
       if (mounted) showError(context, e);
       return;
@@ -279,7 +283,10 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
 
 // ─────────────────────────── Feuille « Scanner » ───────────────────────────
 
-/// Feuille de choix avant le scan : renvoie false (caméra) ou true (photos).
+/// D'où vient la facture.
+enum ScanSource { camera, photos, files }
+
+/// Feuille de choix avant le scan : scanner, Photos ou Fichiers.
 class ScanSheet extends StatelessWidget {
   const ScanSheet({super.key});
 
@@ -346,16 +353,30 @@ class ScanSheet extends StatelessWidget {
               child: GradientButton(
                 label: 'Ouvrir le scanner',
                 icon: AppIcons.scan,
-                onTap: () => Navigator.of(context).pop(false),
+                onTap: () => Navigator.of(context).pop(ScanSource.camera),
               ),
             ),
             const SizedBox(height: 10),
             Reveal(
               index: 5,
-              child: GlassButton(
-                label: 'Importer depuis Photos',
-                icon: AppIcons.gallery,
-                onTap: () => Navigator.of(context).pop(true),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: GlassButton(
+                      label: 'Photos',
+                      icon: AppIcons.gallery,
+                      onTap: () => Navigator.of(context).pop(ScanSource.photos),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GlassButton(
+                      label: 'Fichiers',
+                      icon: AppIcons.document,
+                      onTap: () => Navigator.of(context).pop(ScanSource.files),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

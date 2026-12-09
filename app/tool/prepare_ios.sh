@@ -24,6 +24,11 @@ pb "Delete :UISupportedInterfaceOrientations" 2>/dev/null || true
 pb "Add :UISupportedInterfaceOrientations array"
 pb "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait"
 sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' ios/Runner.xcodeproj/project.pbxproj
+# iOS 14 minimum : exigé par file_picker (import depuis l'app Fichiers).
+sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/g' ios/Runner.xcodeproj/project.pbxproj
+if [ -f ios/Podfile ]; then
+  sed -i '' -E "s/^#? *platform :ios, '[0-9.]+'/platform :ios, '14.0'/" ios/Podfile
+fi
 
 # Écran de lancement : le même fond que l'app (AppColors.background, #000302)
 # et le logo MyFakt de 96 pt au centre. L'écran d'attente Flutter (SplashView)

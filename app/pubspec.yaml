@@ -15,6 +15,10 @@ dependencies:
   # Scanner de documents natif (VisionKit sur iOS) : détection des bords,
   # recadrage et redressement automatiques. Sert aussi à importer une photo.
   cunning_document_scanner: ^3.1.0
+  # Import depuis l'app Fichiers (images et PDF) : sélecteur de documents iOS.
+  file_picker: ^13.6.1
+  # Rendu de la 1re page d'un PDF en image (PDFKit sur iOS) : l'IA ne lit que des images.
+  pdfx: ^2.11.1
   # Réduction des photos avant envoi (pur Dart, dans un isolate).
   image: ^4.2.0
   crypto: ^3.0.3

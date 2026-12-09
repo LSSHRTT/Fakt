@@ -1808,3 +1808,11 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Accueil (`home_tab.dart`, `StreakCard`, sous la carte « Scanner », dès la 1re facture) : 12 cases (pleine = scanné, bouclier = joker, contour = mois en cours), pastille jokers, message encourageant, lien « Valider ce mois » si le mois n'est pas validé, points dorés des paliers. Série cassée : « Ta série s'est arrêtée, pas tes économies : X € détectés restent acquis. »
 - Tests : `app/test/streak_test.dart` (8 cas, logique vérifiée avec le SDK Dart). Partie Flutter non compilée ici (pas de SDK Flutter dans le conteneur) : à vérifier au prochain build.
 - Pas encore fait : rappel de fin de mois (l'app n'a pas encore de code push, cf. section 57) ; bouton d'engagement « Je m'engage à vérifier mes factures chaque mois » dans l'onboarding. Demande un nouveau build après la 1.0 en cours de vérification (build 144).
+
+## 59. Importer une facture depuis l'app Fichiers (9 déc.)
+- Demande de Valentin : sa facture est dans Fichiers (iCloud Drive, Sur mon iPhone), pas dans Photos ; l'app ne proposait que le scanner ou Photos.
+- Feuille « Scanne ta facture » : le bouton « Importer depuis Photos » devient deux boutons **Photos** et **Fichiers** (`ScanSource` dans `home_shell.dart`).
+- `ScanService.pickFile()` : sélecteur de documents iOS (`file_picker` ^13.6.1), formats PDF, JPEG, PNG, HEIC. Un PDF est converti en image (1re page, 2000 px, fond blanc) par `pdfx` ^2.11.1 car l'IA ne lit que des images ; HEIC décodé par iOS puis ré-encodé. PDF protégé par mot de passe : message clair (« fais plutôt une capture d'écran »).
+- `file_picker` exige **iOS 14 minimum** : `tool/prepare_ios.sh` règle `IPHONEOS_DEPLOYMENT_TARGET = 14.0` (et le Podfile s'il existe).
+- **Non compilé** (vérification Flutter interrompue) : à vérifier au prochain build, ainsi que la carte de série (section 58).
+- Idée en attente de la décision de Valentin : limite d'usage raisonnable pour Premium (ex. 10 scans/jour, 60/mois) dans `extract-bill`, pour qu'un abonné ne vide pas le quota gratuit Groq de tout le monde.
