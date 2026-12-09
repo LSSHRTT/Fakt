@@ -18,6 +18,9 @@ void main() {
     expect(find.text('Aucune IA ne s’entraîne sur ta facture'), findsOneWidget);
     expect(find.text('Lire la politique de confidentialité'), findsOneWidget);
 
+    // La fiche défile : on amène le bouton à l'écran avant de le toucher.
+    await t.ensureVisible(find.text('J’ai compris'));
+    await t.pumpAndSettle();
     await t.tap(find.text('J’ai compris'));
     await t.pumpAndSettle();
     expect(find.byType(PrivacyPromiseSheet), findsNothing);
