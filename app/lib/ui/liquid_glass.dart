@@ -260,125 +260,164 @@ class GlassTab {
   final String label;
 }
 
-/// Barre d'onglets flottante en verre, façon iOS 26 : une capsule neutre
-/// pour les 4 onglets (une pastille claire glisse sous l'onglet actif) et, à
-/// côté, un bouton rond séparé pour l'action principale (le scanner). C'est la
-/// seule touche de couleur de la barre : on la trouve sans la chercher.
+/// Barre d'onglets flottante en verre, façon iOS 26 : une capsule neutre, une
+/// pastille claire qui glisse sous l'onglet actif, et au centre le bouton
+/// d'action principal (le scanner), seule touche de couleur de la barre.
 class GlassTabBar extends StatelessWidget {
   const GlassTabBar({
     super.key,
     required this.tabs,
     required this.index,
     required this.onChanged,
-    required this.action,
+    required this.center,
   });
 
+  /// 4 onglets : 2 à gauche du bouton central, 2 à droite.
   final List<GlassTab> tabs;
   final int index;
   final ValueChanged<int> onChanged;
-  final Widget action;
+  final Widget center;
 
   static const height = 64.0;
+  static const _centerWidth = 68.0;
 
   @override
   Widget build(BuildContext context) {
+    assert(tabs.length == 4);
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(14, 0, 14, bottom > 0 ? bottom - 8 : 14),
-      child: SizedBox(
-        height: height,
-        child: Row(
-          children: [
-            Expanded(
-              child: LiquidGlass(
-                radius: height / 2,
-                grouped: false, // floute la liste qui défile dessous
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final slot = (constraints.maxWidth - 8) / tabs.length;
-                    return Stack(
+      child: LiquidGlass(
+        radius: height / 2,
+        grouped: false, // floute la liste qui défile dessous
+        child: SizedBox(
+          height: height,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final slot = (constraints.maxWidth - 8 - _centerWidth) / 4;
+              final left = 4 + slot * index + (index >= 2 ? _centerWidth : 0);
+              Widget tab(int i) => _TabItem(
+                    width: slot,
+                    tab: tabs[i],
+                    selected: i == index,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      onChanged(i);
+                    },
+                  );
+              return Stack(
+                children: [
+                  // La pastille : glisse avec un léger rebond.
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 460),
+                    curve: Curves.easeOutBack,
+                    left: left,
+                    top: 4,
+                    width: slot,
+                    height: height - 8,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .13),
+                        borderRadius: BorderRadius.circular((height - 8) / 2),
+                        border: Border.all(color: Colors.white.withValues(alpha: .10)),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(
                       children: [
-                        // La pastille : glisse avec un léger rebond.
-                        AnimatedPositioned(
-                          duration: const Duration(milliseconds: 460),
-                          curve: Curves.easeOutBack,
-                          left: 4 + slot * index,
-                          top: 4,
-                          width: slot,
-                          height: height - 8,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: .13),
-                              borderRadius: BorderRadius.circular((height - 8) / 2),
-                              border: Border.all(color: Colors.white.withValues(alpha: .10)),
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Row(
-                            children: [
-                              for (var i = 0; i < tabs.length; i++)
-                                _TabItem(
-                                  width: slot,
-                                  tab: tabs[i],
-                                  selected: i == index,
-                                  onTap: () {
-                                    HapticFeedback.selectionClick();
-                                    onChanged(i);
-                                  },
-                                ),
-                            ],
-                          ),
-                        ),
+                        tab(0),
+                        tab(1),
+                        SizedBox(width: _centerWidth, child: Center(child: center)),
+                        tab(2),
+                        tab(3),
                       ],
-                    );
-                  },
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            action,
-          ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 }
 
-/// Bouton rond d'action à droite de la barre d'onglets (le scanner).
+/// Bouton scanner au centre de la barre : disque vert doux et viseur dessiné.
 class ScanTabButton extends StatelessWidget {
-  const ScanTabButton({super.key, required this.onTap, required this.icon, required this.label});
+  const ScanTabButton({super.key, required this.onTap, this.label = 'Scanner une facture'});
 
   final VoidCallback onTap;
-  final AppIconData icon;
   final String label;
 
   @override
   Widget build(BuildContext context) {
-    const size = GlassTabBar.height;
     return Semantics(
       button: true,
       label: label,
       child: Pressable(
         onTap: onTap,
-        scale: .9,
+        scale: .88,
         child: Container(
-          width: size,
-          height: size,
+          width: 52,
+          height: 52,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: AppGradients.primary,
-            border: Border.all(color: Colors.white.withValues(alpha: .28), width: 1),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF5CFFAE), Color(0xFF12D877)],
+            ),
             boxShadow: [
-              BoxShadow(color: AppColors.green.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, 6)),
+              BoxShadow(color: AppColors.green.withValues(alpha: .30), blurRadius: 12, offset: const Offset(0, 3)),
             ],
           ),
-          child: AppIcon(icon, color: AppColors.background, size: 26, strokeWidth: 2),
+          child: const SizedBox(
+            width: 22,
+            height: 22,
+            child: CustomPaint(painter: _ViewfinderPainter(Color(0xFF02140B))),
+          ),
         ),
       ),
     );
   }
+}
+
+/// Viseur : quatre coins arrondis et une ligne de lecture au milieu.
+class _ViewfinderPainter extends CustomPainter {
+  const _ViewfinderPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final w = size.width, h = size.height, arm = w * .3, r = w * .14;
+    for (final (dx, dy) in const [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)]) {
+      final x = dx * w, y = dy * h;
+      final sx = dx == 0 ? 1 : -1, sy = dy == 0 ? 1 : -1;
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, y + sy * arm)
+          ..lineTo(x, y + sy * r)
+          ..quadraticBezierTo(x, y, x + sx * r, y)
+          ..lineTo(x + sx * arm, y),
+        paint,
+      );
+    }
+    canvas.drawLine(Offset(w * .24, h / 2), Offset(w * .76, h / 2), paint);
+  }
+
+  @override
+  bool shouldRepaint(_ViewfinderPainter old) => old.color != color;
 }
 
 class _TabItem extends StatelessWidget {

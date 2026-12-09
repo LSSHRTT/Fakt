@@ -259,7 +259,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
                   GlassTab(icon: AppIcons.savings, label: 'Économies'),
                   GlassTab(icon: AppIcons.account, label: 'Compte'),
                 ],
-                action: ScanTabButton(onTap: _openScanner, icon: AppIcons.scan, label: 'Scanner une facture'),
+                center: ScanTabButton(onTap: _openScanner),
               ),
             ),
           ],
