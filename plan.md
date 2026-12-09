@@ -1693,3 +1693,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **Vérifié** dans Chromium (Playwright) à 375×812 et 1440×900, requêtes Supabase interceptées (aucune vraie inscription). `index.html` n'est pas modifié.
 
 **Règle de travail (9 déc.)** : à la demande de l'utilisateur, chaque modification terminée et vérifiée est fusionnée directement dans `main` (mise en ligne du site par Vercel), sans attendre de validation.
+- **Essai masqué dans l'app (9 déc.)** : `BillingService.showTrial = false`. L'app n'affiche plus jamais « Essayer 7 jours gratuits », même si l'offre d'introduction existe encore dans App Store Connect : le bouton dit « Passer à Premium » sur l'annuel comme sur le mensuel. Tant que l'offre n'est pas supprimée dans App Store Connect, la feuille de paiement d'Apple peut encore proposer la semaine gratuite.

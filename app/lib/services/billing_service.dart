@@ -108,9 +108,15 @@ class BillingService {
     return offers;
   }
 
+  /// Décision produit (9 déc.) : pas d'essai gratuit. L'app n'en annonce
+  /// jamais, même si une offre d'introduction traîne encore dans App Store
+  /// Connect (à supprimer là-bas pour que la feuille de paiement d'Apple ne
+  /// la propose pas non plus).
+  static const showTrial = false;
+
   PremiumOffer _toOffer(ProductDetails p) {
     int? trial;
-    if (p is AppStoreProductDetails) {
+    if (showTrial && p is AppStoreProductDetails) {
       final intro = p.skProduct.introductoryPrice;
       if (intro != null && intro.paymentMode == SKProductDiscountPaymentMode.freeTrail) {
         final period = intro.subscriptionPeriod;
