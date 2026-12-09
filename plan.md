@@ -1769,4 +1769,5 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Lien vert avec bouclier dans la fenêtre « Scanne ta facture », avant d'ouvrir le scanner.
   - La ligne rassurante de l'écran d'analyse ouvre aussi cette fiche.
   - Tests : `app/test/privacy_promise_test.dart` (ouverture/fermeture, cible ≥ 44 pt, petit iPhone + texte ×2, aucune promesse « rien n'est enregistré »).
+  - Le test « petit iPhone + texte ×2 » a révélé deux débordements, corrigés : la fiche défile entièrement, et le libellé des boutons en verre (`GlassButton`, utilisé partout dans l'app) rétrécit au lieu de déborder.
 - **À prévoir avec l'analyse de l'avis d'impôt** (et du relevé bancaire) : message spécifique avant l'envoi : document très sensible, supprimé immédiatement après la lecture, seules les pistes d'économies sont gardées.

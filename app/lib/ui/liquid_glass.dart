@@ -215,9 +215,16 @@ class GlassButton extends StatelessWidget {
                 AppIcon(icon!, size: 20, color: AppColors.text),
                 const SizedBox(width: 10),
               ],
-              Text(
-                label,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text),
+              // Texte agrandi (Dynamic Type) : le libellé rétrécit au lieu de déborder.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text),
+                  ),
+                ),
               ),
             ],
           ),

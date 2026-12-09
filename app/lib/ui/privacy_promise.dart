@@ -127,21 +127,23 @@ class PrivacyPromiseSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              const AppIcon(AppIcons.shield, size: 44, color: AppColors.green),
-              const SizedBox(height: 12),
-              Semantics(
-                header: true,
-                child: const Text(
-                  PrivacyPromise.title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5),
-                ),
-              ),
-              const SizedBox(height: 16),
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const AppIcon(AppIcons.shield, size: 44, color: AppColors.green),
+                      const SizedBox(height: 12),
+                      Semantics(
+                        header: true,
+                        child: const Text(
+                          PrivacyPromise.title,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       for (final (icon, title, body) in PrivacyPromise.points)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 14),
@@ -165,19 +167,116 @@ class PrivacyPromiseSheet extends StatelessWidget {
                             ),
                           ),
                         ),
+                      const SizedBox(height: 4),
+                      GlassButton(label: 'J’ai compris', onTap: () => Navigator.of(context).pop()),
+                      const SizedBox(height: 6),
+                      TextButton(
+                        onPressed: () => openLink(context, AppConfig.privacyUrl),
+                        style: TextButton.styleFrom(foregroundColor: AppColors.muted, minimumSize: const Size(44, 44)),
+                        child: const Text(
+                          'Lire la politique de confidentialité',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(decoration: TextDecoration.underline, fontSize: 13),
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
-              GlassButton(label: 'J’ai compris', onTap: () => Navigator.of(context).pop()),
-              const SizedBox(height: 6),
-              TextButton(
-                onPressed: () => openLink(context, AppConfig.privacyUrl),
-                style: TextButton.styleFrom(foregroundColor: AppColors.muted, minimumSize: const Size(44, 44)),
-                child: const Text(
-                  'Lire la politique de confidentialité',
-                  style: TextStyle(decoration: TextDecoration.underline, fontSize: 13),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fiche détaillée des engagements de confidentialité.
+class PrivacyPromiseSheet extends StatelessWidget {
+  const PrivacyPromiseSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight = MediaQuery.sizeOf(context).height * .88;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, MediaQuery.paddingOf(context).bottom + 12),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: LiquidGlass(
+          radius: 34,
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .25),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                  const AppIcon(AppIcons.shield, size: 44, color: AppColors.green),
+                  const SizedBox(height: 12),
+                  Semantics(
+                    header: true,
+                    child: const Text(
+                      PrivacyPromise.title,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Column(
+                        children: [
+                          for (final (icon, title, body) in PrivacyPromise.points)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: MergeSemantics(
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    AppIcon(icon, size: 22, color: AppColors.green),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                                          const SizedBox(height: 2),
+                                          Text(body, style: const TextStyle(color: AppColors.muted, fontSize: 13.5, height: 1.4)),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                  ),
+                  const SizedBox(height: 4),
+                  GlassButton(label: 'J’ai compris', onTap: () => Navigator.of(context).pop()),
+                  const SizedBox(height: 6),
+                  TextButton(
+                    onPressed: () => openLink(context, AppConfig.privacyUrl),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.muted, minimumSize: const Size(44, 44)),
+                    child: const Text(
+                      'Lire la politique de confidentialité',
+                      style: TextStyle(decoration: TextDecoration.underline, fontSize: 13),
+                    ),
+                  ),
+                    ],
+                  ),
                 ),
               ),
             ],
