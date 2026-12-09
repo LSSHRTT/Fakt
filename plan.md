@@ -1723,3 +1723,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Sous-traitants (confidentialité) : le champ « diagnostics ([outil]) » remplacé par ce que l'app utilise vraiment : notifications (Apple, Google Firebase Cloud Messaging) et paiements (Apple App Store). Aucun outil de diagnostic n'est intégré à l'app.
 - Plus aucun champ entre crochets sur ces deux pages. Roadmap : case « Champs juridiques » cochée.
 - Bandeau « Modèle à compléter avant publication… » retiré des deux pages (donnait l'impression d'un brouillon à l'équipe de vérification Apple). Hébergeur du site corrigé : **Vercel** (et non plus Cloudflare Pages).
+- SIRET ajouté à côté du SIREN sur les deux pages : **101 074 821 00014**.
