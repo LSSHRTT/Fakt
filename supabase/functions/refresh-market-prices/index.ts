@@ -27,19 +27,11 @@
 //   ASSURANCE_AUTO_PRICE_SOURCE_URL, ASSURANCE_HAB_PRICE_SOURCE_URL,
 //   ASSURANCE_SANTE_PRICE_SOURCE_URL
 //
-// EAU (SISPEA via API publique Hub'Eau, sans clé) : prix €TTC/m³ PAR
-// DÉPARTEMENT = moyenne des services (D102.0 eau potable + D204.0
-// assainissement collectif) de la dernière année disponible. L'agrégation
-// (commune→département, moyennes, garde-fous) est PURE et testée
-// (_shared/water_prices.ts). La ligne nationale 'FR' (0014) n'est pas touchée.
+// EAU : plus ici. L'API Hub'Eau a fermé le 10 sept. 2026 ; les prix par
+// département viennent des fichiers SISPEA via .github/workflows/water-prices.yml.
 // ============================================================================
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import * as XLSX from "https://esm.sh/xlsx@0.18.5";
-import {
-  combineWaterPrices,
-  meanByDept,
-  type ServiceIndicatorRow,
-} from "../_shared/water_prices.ts";
 import { validatedValue, type Range } from "../_shared/price_sources.ts";
 import { bdmUrl, indexedSource, indexedValue, IPC_ANCHORS, parseBdmSdmx, type Series } from "../_shared/ipc_index.ts";
 
@@ -151,41 +143,6 @@ async function fetchElecFromCre(url: string | undefined): Promise<number | null>
   }
 }
 
-/// Récupère toutes les lignes d'un indicateur SISPEA pour une année (paginé).
-async function fetchHubeauIndicator(code: string, annee: number): Promise<ServiceIndicatorRow[]> {
-  const out: ServiceIndicatorRow[] = [];
-  for (let page = 1; page <= 10; page++) {
-    const url = "https://hubeau.eaufrance.fr/api/v0/indicateurs_services/indicateurs" +
-      `?code_indicateur=${encodeURIComponent(code)}&annee=${annee}&size=5000&page=${page}` +
-      "&fields=codes_commune,indicateur";
-    const res = await fetch(url);
-    if (!res.ok) break;
-    const j = await res.json() as { data?: ServiceIndicatorRow[] };
-    const data = j.data ?? [];
-    out.push(...data);
-    if (data.length < 5000) break;
-  }
-  return out;
-}
-
-/// Prix de l'eau par département (dernière année SISPEA suffisamment remplie).
-/// Renvoie null si aucune année exploitable (fail-safe : on n'écrit rien).
-async function fetchWaterByDept(): Promise<{ annee: number; prices: Record<string, number> } | null> {
-  const y = new Date().getFullYear();
-  for (const annee of [y - 2, y - 3, y - 4]) {
-    try {
-      const eau = await fetchHubeauIndicator("D102.0", annee);
-      if (eau.length < 2000) continue; // année pas encore consolidée
-      const assainissement = await fetchHubeauIndicator("D204.0", annee);
-      const prices = combineWaterPrices(meanByDept(eau), meanByDept(assainissement));
-      if (Object.keys(prices).length >= 50) return { annee, prices };
-    } catch {
-      // essaie l'année précédente
-    }
-  }
-  return null;
-}
-
 Deno.serve(async (req) => {
   const secret = Deno.env.get("REFRESH_CRON_SECRET");
   if (secret && req.headers.get("x-cron-secret") !== secret) {
@@ -259,36 +216,11 @@ Deno.serve(async (req) => {
     updated.push(`${m.category} -> ${value} €/mois`);
   }
 
-  // --- Eau : prix €/m³ par département (Hub'Eau/SISPEA) ---
-  // Remplace les lignes départementales en bloc ; la ligne nationale 'FR'
-  // (0014, rapport SISPEA officiel) reste intacte. Fail-safe : si l'API ne
-  // donne pas ≥ 50 départements fiables, on ne touche à rien.
-  const water = await fetchWaterByDept();
-  if (water) {
-    const src = `Hub'Eau/SISPEA — D102.0 + D204.0, exercice ${water.annee}, ` +
-      `moyenne des services du département (auto, ${today})`;
-    const rows = Object.entries(water.prices).map(([dept, price]) => ({
-      category: "eau",
-      region_code: dept,
-      metric: "unit_price_m3",
-      avg_value: price,
-      p25_value: null,
-      valid_from: today,
-      source: src,
-    }));
-    const { error: delErr } = await admin
-      .from("market_prices").delete()
-      .eq("category", "eau").eq("metric", "unit_price_m3").neq("region_code", "FR");
-    if (delErr) {
-      skipped.push(`eau: purge départements échouée (${delErr.message})`);
-    } else {
-      const { error: insErr } = await admin.from("market_prices").insert(rows);
-      if (insErr) skipped.push(`eau: écriture départements échouée (${insErr.message})`);
-      else updated.push(`eau -> ${rows.length} départements (exercice ${water.annee})`);
-    }
-  } else {
-    skipped.push("eau: Hub'Eau indisponible ou données insuffisantes -> rien d'écrit");
-  }
+  // --- Eau : prix €/m³ par département ---
+  // L'API Hub'Eau a fermé le 10 sept. 2026. Les prix de l'eau sont désormais
+  // calculés depuis les fichiers SISPEA par .github/workflows/water-prices.yml
+  // (supabase/scripts/refresh_water_prices.py), trop lourds pour cette fonction.
+
 
   // Signaler les références périmées (toujours, sans risque).
   const cutoff = new Date(Date.now() - STALE_DAYS * 86400_000).toISOString().slice(0, 10);

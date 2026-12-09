@@ -1,0 +1,28 @@
+name: Prix de l'eau (SISPEA)
+
+# Prix de l'eau par département depuis les fichiers officiels SISPEA (OFB).
+# Remplace l'API Hub'Eau fermée le 10 sept. 2026. Trop lourd pour une Edge
+# Function (~30 Mo d'Excel) : tourne ici, puis écrit en base via l'API Supabase.
+on:
+  schedule:
+    - cron: "23 5 3 * *"   # le 3 de chaque mois, 05:23 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: water-prices
+  cancel-in-progress: false
+
+jobs:
+  water:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_REF: uwdmdgzjbkxhxyrwpjqe
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install xlrd==2.0.1
+      - name: Calculer et écrire les prix
+        run: python3 supabase/scripts/refresh_water_prices.py
