@@ -2,7 +2,7 @@
 // Exécuter : node --test  (depuis supabase/functions)
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { isTransient, LlmHttpError, parseRetryAfter, stripReasoning, withRetry } from "./llm_retry.ts";
+import { collectKeys, isTransient, KeyRing, LlmHttpError, parseRetryAfter, stripReasoning, withRetry } from "./llm_retry.ts";
 
 const headers = (h: Record<string, string>) => ({ get: (n: string) => h[n.toLowerCase()] ?? null });
 const noJitter = () => 0;
@@ -71,4 +71,51 @@ test("stripReasoning retire le raisonnement avant le JSON", () => {
   assert.equal(stripReasoning('<think>je lis {la} facture</think>\n{"a":1}'), '{"a":1}');
   assert.equal(stripReasoning('raisonnement sans balise ouvrante</think>{"a":1}'), '{"a":1}');
   assert.equal(stripReasoning('{"a":1}'), '{"a":1}');
+});
+
+test("collectKeys lit OPENAI_API_KEY puis _2, _3, sans vides ni doublons", () => {
+  const env: Record<string, string> = { OPENAI_API_KEY: "a", OPENAI_API_KEY_2: " b ", OPENAI_API_KEY_3: "", OPENAI_API_KEY_4: "a", OPENAI_API_KEY_5: "c" };
+  assert.deepEqual(collectKeys((n) => env[n]), ["a", "b", "c"]);
+  assert.deepEqual(collectKeys(() => undefined), []);
+});
+
+test("KeyRing passe à la clé suivante dès qu'une clé est limitée (429)", async () => {
+  const ring = new KeyRing(["k1", "k2", "k3"], () => 0);
+  const seen: string[] = [];
+  const out = await ring.run(async (k) => {
+    seen.push(k);
+    if (k !== "k3") throw new LlmHttpError(429, "limite du jour", 3_600_000);
+    return `ok:${k}`;
+  });
+  assert.equal(out, "ok:k3");
+  assert.deepEqual(seen, ["k1", "k2", "k3"]);
+});
+
+test("KeyRing saute les clés en pause tant que leur délai court", async () => {
+  let now = 0;
+  const ring = new KeyRing(["k1", "k2"], () => now);
+  await ring.run(async (k) => { if (k === "k1") throw new LlmHttpError(429, "", 10_000); return k; });
+  const seen: string[] = [];
+  now = 5_000;
+  await ring.run(async (k) => { seen.push(k); return k; });
+  assert.deepEqual(seen, ["k2"]);
+  now = 11_000; // k1 de nouveau disponible, reprise dans l'ordre
+  seen.length = 0;
+  await ring.run(async (k) => { seen.push(k); return k; });
+  assert.deepEqual(seen, ["k1"]);
+});
+
+test("KeyRing : toutes limitées → l'erreur au plus petit délai remonte", async () => {
+  const ring = new KeyRing(["k1", "k2"], () => 0);
+  await assert.rejects(
+    ring.run(async (k) => { throw new LlmHttpError(429, "", k === "k1" ? 30_000 : 8_000); }),
+    (e) => e instanceof LlmHttpError && e.retryAfterMs === 8_000,
+  );
+});
+
+test("KeyRing ne bascule pas sur une autre erreur (clé invalide, panne)", async () => {
+  const ring = new KeyRing(["k1", "k2"], () => 0);
+  const seen: string[] = [];
+  await assert.rejects(ring.run(async (k) => { seen.push(k); throw new LlmHttpError(401, "clé invalide"); }));
+  assert.deepEqual(seen, ["k1"]);
 });

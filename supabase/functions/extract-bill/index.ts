@@ -3,7 +3,8 @@
 // Déploiement : supabase functions deploy extract-bill
 // Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY + UN des moteurs :
 //   • Compatible OpenAI (ex. kimchi.dev / autre passerelle) — prioritaire si défini :
-//       OPENAI_API_KEY  = clé du fournisseur
+//       OPENAI_API_KEY  = clé du fournisseur (clés de secours : OPENAI_API_KEY_2, _3…,
+//                         utilisées tour à tour quand une clé atteint sa limite)
 //       OPENAI_BASE_URL = ex. https://llm.kimchi.dev/openai/v1
 //       OPENAI_MODEL    = modèle VISION (ex. kimi-k2.7 ou minimax-m3)
 //   • Vertex AI (utilise les crédits Google Cloud, pas de réutilisation des données) :
@@ -21,7 +22,11 @@ import { z } from "https://esm.sh/zod@3.23.8";
 import { parseBearer } from "../_shared/account.ts";
 import { businessValidate } from "../_shared/validation.ts";
 import { normalizeBillJson } from "../_shared/bill_normalize.ts";
-import { isTransient, LlmHttpError, parseRetryAfter, stripReasoning, withRetry } from "../_shared/llm_retry.ts";
+import { collectKeys, isTransient, KeyRing, LlmHttpError, parseRetryAfter, stripReasoning, withRetry } from "../_shared/llm_retry.ts";
+
+// Clés du mode compatible OpenAI : OPENAI_API_KEY, puis OPENAI_API_KEY_2, _3…
+// Quand une clé atteint sa limite (429), on passe aussitôt à la suivante.
+const OPENAI_KEYS = new KeyRing(collectKeys((n) => Deno.env.get(n)));
 
 /// Quota serveur du palier gratuit (miroir du paywall « 3 analyses/mois »).
 /// Appliqué ICI (pas seulement dans l'app) : c'est la seule barrière réelle
@@ -219,7 +224,7 @@ async function getAccessToken(saJson: string): Promise<string> {
 
 // ---------- Dispatcher : OpenAI-compatible > Vertex > AI Studio ----------
 async function extractOnce(imageBase64: string, mediaType: string): Promise<Bill> {
-  if (Deno.env.get("OPENAI_API_KEY")) return extractOpenAICompatible(imageBase64, mediaType);
+  if (OPENAI_KEYS.size) return OPENAI_KEYS.run((key) => extractOpenAICompatible(imageBase64, mediaType, key));
   return extractGemini(imageBase64, mediaType);
 }
 
@@ -254,9 +259,8 @@ function extractJsonObject(text: string): string {
 }
 
 // ---------- Appel via une passerelle compatible OpenAI (chat/completions, vision) ----------
-async function extractOpenAICompatible(imageBase64: string, mediaType: string): Promise<Bill> {
+async function extractOpenAICompatible(imageBase64: string, mediaType: string, key: string): Promise<Bill> {
   const base = (Deno.env.get("OPENAI_BASE_URL") ?? "").replace(/\/$/, "");
-  const key = Deno.env.get("OPENAI_API_KEY")!;
   const model = Deno.env.get("OPENAI_MODEL") ?? "kimi-k2.7";
   if (!base) throw new Error("OPENAI_BASE_URL manquant (mode compatible OpenAI)");
   const res = await fetch(`${base}/chat/completions`, {

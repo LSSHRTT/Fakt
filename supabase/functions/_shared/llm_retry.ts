@@ -102,3 +102,55 @@ export async function withRetry<T>(op: () => Promise<T>, opts: RetryOptions = {}
 export function stripReasoning(text: string): string {
   return text.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*?<\/think>/i, "").trim();
 }
+
+/** Clés configurées : OPENAI_API_KEY puis OPENAI_API_KEY_2, _3… (vides ignorées). */
+export function collectKeys(get: (name: string) => string | undefined, base = "OPENAI_API_KEY", max = 10): string[] {
+  const keys: string[] = [];
+  for (let i = 1; i <= max; i++) {
+    const v = get(i === 1 ? base : `${base}_${i}`)?.trim();
+    if (v && !keys.includes(v)) keys.push(v);
+  }
+  return keys;
+}
+
+/**
+ * Bascule entre plusieurs clés : une clé refusée pour limite atteinte (429)
+ * est mise de côté jusqu'à la fin du délai annoncé, et on essaie aussitôt la
+ * suivante. Si toutes sont limitées, l'erreur remonte avec le plus petit délai
+ * (withRetry attend alors avant de relancer).
+ * L'état « clé en pause » vit le temps de l'instance de la fonction.
+ */
+export class KeyRing {
+  private readonly pausedUntil = new Map<string, number>();
+  private readonly keys: string[];
+  private readonly now: () => number;
+  constructor(keys: string[], now: () => number = Date.now) {
+    this.keys = keys;
+    this.now = now;
+  }
+
+  get size(): number {
+    return this.keys.length;
+  }
+
+  async run<T>(op: (key: string) => Promise<T>): Promise<T> {
+    if (!this.keys.length) throw new Error("Aucune clé d'IA configurée");
+    const t = this.now();
+    // Clés disponibles d'abord, dans l'ordre ; les clés en pause en dernier recours.
+    const ready = this.keys.filter((k) => (this.pausedUntil.get(k) ?? 0) <= t);
+    const order = ready.length ? ready : [...this.keys].sort((a, b) => (this.pausedUntil.get(a) ?? 0) - (this.pausedUntil.get(b) ?? 0));
+    let last: LlmHttpError | null = null;
+    for (const key of order) {
+      try {
+        const out = await op(key);
+        this.pausedUntil.delete(key);
+        return out;
+      } catch (err) {
+        if (!(err instanceof LlmHttpError) || err.status !== 429) throw err;
+        this.pausedUntil.set(key, this.now() + (err.retryAfterMs ?? 60_000));
+        if (!last || (err.retryAfterMs ?? Infinity) < (last.retryAfterMs ?? Infinity)) last = err;
+      }
+    }
+    throw last!;
+  }
+}

@@ -1772,3 +1772,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Le test « petit iPhone + texte ×2 » a révélé deux débordements, corrigés : la fiche défile entièrement, et le libellé des boutons en verre (`GlassButton`, utilisé partout dans l'app) rétrécit au lieu de déborder.
 - **À prévoir avec l'analyse de l'avis d'impôt** (et du relevé bancaire) : message spécifique avant l'envoi : document très sensible, supprimé immédiatement après la lecture, seules les pistes d'économies sont gardées.
 - Vérification de l'app (GitHub « App — vérification » n° 44) : analyse sans erreur, tous les tests OK. `extract-bill` redéployé (exécution 3). Prêt pour le build 144.
+
+## 55. Clés Groq de secours (9 déc.)
+- Demande de Valentin : l'offre payante de Groq (« Developer ») est fermée aux nouvelles inscriptions ; il crée des comptes Groq supplémentaires pour dépasser ~50 scans/jour. Risque signalé : les conditions de Groq interdisent sans doute ce cumul de comptes, et Groq peut bloquer tous les comptes liés. Décision de Valentin : on le fait quand même. À remplacer par une vraie solution dès que possible (offre payante Groq ou Gemini en secours).
+- `supabase/functions/_shared/llm_retry.ts` : `collectKeys` lit `OPENAI_API_KEY`, puis `OPENAI_API_KEY_2`, `OPENAI_API_KEY_3`… (vides et doublons ignorés) ; `KeyRing` essaie les clés dans l'ordre, met en pause une clé refusée pour limite atteinte (429) jusqu'à la fin du délai annoncé et passe aussitôt à la suivante. Si toutes sont limitées : attente puis nouvel essai (jusqu'à 60 s), sinon 503. Une autre erreur (clé invalide, panne) ne fait pas basculer.
+- `extract-bill` utilise ces clés. Tests : 5 nouveaux, 101 tests sur 101 OK.
+- À faire par Valentin : ajouter dans Supabase → Edge Functions → Secrets `OPENAI_API_KEY_2` (et `OPENAI_API_KEY_3`) avec les clés des autres comptes. Rien d'autre à changer (même adresse, même modèle).
