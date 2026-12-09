@@ -11,7 +11,7 @@ do $mig$
 begin
   if not exists (select 1 from pg_available_extensions where name = 'pg_cron')
      or not exists (select 1 from pg_available_extensions where name = 'pg_net') then
-    raise notice '0029: pg_cron/pg_net indisponibles - planification ignoree (environnement de test)';
+    raise notice '0031: pg_cron/pg_net indisponibles - planification ignoree (environnement de test)';
     return;
   end if;
   create extension if not exists pg_cron;

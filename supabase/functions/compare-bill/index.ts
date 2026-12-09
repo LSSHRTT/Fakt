@@ -127,7 +127,7 @@ async function recommendProvider(admin: any, category: string) {
 /// Fournisseurs de la catégorie (offres du moment). On renvoie les colonnes
 /// d'offre (label/prix/mise en avant) ; le tri/normalisation est pur (sortOffers).
 /// Catégories non switchables (eau) : aucun provider seedé -> liste vide.
-/// Seuls les fournisseurs proposables (`active`, migration 0030) : les marques
+/// Seuls les fournisseurs proposables (`active`, migration 0032) : les marques
 /// disparues et les banques traditionnelles restent en base sans être proposées.
 /// Pas de limite arbitraire à 12 : sortOffers trie, puis MAX_OFFERS coupe.
 async function listProviders(admin: any, category: string) {
@@ -135,7 +135,7 @@ async function listProviders(admin: any, category: string) {
   const { data, error } = await admin.from("providers")
     .select(columns).eq("category", category).eq("active", true).limit(100);
   if (!error) return data ?? [];
-  // Colonne `active` absente (migration 0030 pas encore passée) : ancien comportement.
+  // Colonne `active` absente (migration 0032 pas encore passée) : ancien comportement.
   const { data: all } = await admin.from("providers")
     .select(columns).eq("category", category).limit(100);
   return all ?? [];
