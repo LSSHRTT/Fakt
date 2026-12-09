@@ -54,6 +54,7 @@ function preferencesFrom(row: Record<string, unknown> | undefined): Notification
     quiet_hours_start: row.quiet_hours_start == null ? null : String(row.quiet_hours_start),
     quiet_hours_end: row.quiet_hours_end == null ? null : String(row.quiet_hours_end),
     timezone: String(row.timezone ?? "UTC"),
+    marketing_opt_in: row.marketing_opt_in === true,
   };
 }
 

@@ -8,6 +8,10 @@ export const SMART_ALERT_TYPES = [
   "monthly_digest",
   "letter_followup",
   "quota_reset",
+  // Rappels d’engagement (cf. engagement.ts) : relance commerciale vers Premium
+  // (uniquement avec accord explicite) et rappel de scan (utilitaire).
+  "premium_nudge",
+  "scan_reminder",
 ] as const;
 
 export type SmartAlertType = typeof SMART_ALERT_TYPES[number];
@@ -23,6 +27,8 @@ export interface NotificationPreferences {
   quiet_hours_start: string | null;
   quiet_hours_end: string | null;
   timezone: string;
+  /** Accord explicite pour les notifications commerciales (Apple 4.5.4). */
+  marketing_opt_in: boolean;
 }
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
@@ -35,6 +41,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   quiet_hours_start: null,
   quiet_hours_end: null,
   timezone: "UTC",
+  marketing_opt_in: false,
 };
 
 export interface AlertLike {
@@ -62,6 +69,10 @@ export function preferenceAllows(
   type: SmartAlertType,
   preferences: NotificationPreferences,
 ): boolean {
+  // Types d’engagement : pilotés par des réglages explicites, indépendamment de
+  // enabled_types (les lignes existantes ont été créées avant ces types).
+  if (type === "premium_nudge") return preferences.marketing_opt_in === true;
+  if (type === "scan_reminder") return preferences.scan_reminders_enabled;
   if (!preferences.enabled_types.includes(type)) return false;
   if (type === "contract_deadline" && !preferences.deadline_reminders_enabled) return false;
   if (type === "bill_expected" && !preferences.scan_reminders_enabled) return false;

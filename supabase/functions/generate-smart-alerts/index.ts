@@ -12,6 +12,7 @@ import {
   type RecurringBillRow,
   type SmartAlertType,
 } from "../_shared/smart_alerts.ts";
+import { type EngagementType, planEngagement } from "../_shared/engagement.ts";
 
 type AlertCandidate = {
   user_id: string;
@@ -90,6 +91,7 @@ function preferencesFrom(row: Record<string, unknown> | undefined): Notification
     quiet_hours_start: row.quiet_hours_start == null ? null : String(row.quiet_hours_start),
     quiet_hours_end: row.quiet_hours_end == null ? null : String(row.quiet_hours_end),
     timezone: String(row.timezone ?? "UTC"),
+    marketing_opt_in: row.marketing_opt_in === true,
   };
 }
 
@@ -322,6 +324,65 @@ Deno.serve(async (request) => {
     });
   }
 
+  // Rappels d’engagement (deux rythmes : gratuit / Premium). Hors digest.
+  const engagementSince = new Date(now.getTime() - 365 * 86_400_000).toISOString();
+  const [profilesResult, engagementResult] = await Promise.all([
+    allRows<{ id: string; is_premium: boolean | null; premium_expires_at: string | null; created_at: string }>(
+      (from, to) => admin.from("profiles").select("id,is_premium,premium_expires_at,created_at").range(from, to),
+    ),
+    allRows<{ user_id: string; type: EngagementType; created_at: string }>((from, to) =>
+      admin.from("alerts").select("user_id,type,created_at")
+        .in("type", ["premium_nudge", "scan_reminder"])
+        .gte("created_at", engagementSince).range(from, to)
+    ),
+  ]);
+  const engagementError = profilesResult.error ?? engagementResult.error;
+  if (engagementError) return json({ error: engagementError.message }, 500);
+
+  const lastScanByUser = new Map<string, string>();
+  for (const bill of bills) {
+    if (!bill.created_at) continue;
+    const previous = lastScanByUser.get(bill.user_id);
+    if (!previous || bill.created_at > previous) lastScanByUser.set(bill.user_id, bill.created_at);
+  }
+  const bestSavingByUser = new Map<string, number>();
+  for (const action of (actionsResult.data ?? []) as SavingsActionRow[]) {
+    const amount = Number(action.estimated_savings);
+    if (amount > (bestSavingByUser.get(action.user_id) ?? 0)) bestSavingByUser.set(action.user_id, amount);
+  }
+  const recentCutoff = now.getTime() - 14 * 86_400_000;
+  const engagementByUser = new Map<string, { recent: { type: EngagementType; at: string }[]; nudges: number }>();
+  for (const row of engagementResult.data ?? []) {
+    const entry = engagementByUser.get(row.user_id) ?? { recent: [], nudges: 0 };
+    if (row.type === "premium_nudge") entry.nudges++;
+    if (new Date(row.created_at).getTime() >= recentCutoff) entry.recent.push({ type: row.type, at: row.created_at });
+    engagementByUser.set(row.user_id, entry);
+  }
+
+  let engagementCreated = 0;
+  for (const profile of profilesResult.data ?? []) {
+    const preferences = getPreferences(profile.id);
+    const history = engagementByUser.get(profile.id) ?? { recent: [], nudges: 0 };
+    const isPremium = profile.is_premium === true &&
+      (!profile.premium_expires_at || new Date(profile.premium_expires_at).getTime() > now.getTime());
+    const candidate = planEngagement({
+      userId: profile.id,
+      isPremium,
+      signedUpAt: profile.created_at,
+      lastScanAt: lastScanByUser.get(profile.id) ?? null,
+      marketingOptIn: preferences.marketing_opt_in,
+      scanRemindersEnabled: preferences.scan_reminders_enabled,
+      timezone: preferences.timezone,
+      recent: history.recent,
+      nudgeCount: history.nudges,
+      bestAnnualSaving: bestSavingByUser.get(profile.id) ?? null,
+    }, now);
+    if (candidate) {
+      candidates.push(candidate);
+      engagementCreated++;
+    }
+  }
+
   let inserted = 0;
   if (candidates.length > 0) {
     // Uniformise les colonnes du bulk upsert : PostgREST ne doit jamais
@@ -345,6 +406,7 @@ Deno.serve(async (request) => {
     real_bills_scanned: bills.length,
     candidates: candidates.length,
     alerts_upserted: inserted,
+    engagement_candidates: engagementCreated,
     quota_reset_created: 0,
     quota_reset_note: "Aucune source de vérité de quota n'existe dans le schéma actuel.",
   });
