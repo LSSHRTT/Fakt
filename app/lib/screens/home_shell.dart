@@ -18,6 +18,7 @@ import 'home_tab.dart';
 import 'result_screen.dart';
 import 'savings_tab.dart';
 import '../ui/app_icons.dart';
+import '../ui/privacy_promise.dart';
 
 /// Données partagées par les onglets : factures + économies détectées +
 /// compteur d'analyses. Les factures en cours de suppression (« Annuler »
@@ -330,7 +331,9 @@ class ScanSheet extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
+            const Reveal(index: 3, child: PrivacyPromiseLink()),
+            const SizedBox(height: 8),
             Reveal(
               index: 4,
               child: GradientButton(

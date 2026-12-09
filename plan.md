@@ -1761,3 +1761,12 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - **Détection des hausses de prix** : à chaque nouvelle facture, comparer avec la précédente du même fournisseur et alerter si le prix a augmenté. Base existante : alerte `price_increase` (même fichier). À vérifier de bout en bout dans l'app actuelle.
   - **Lettre de résiliation toute prête** : courrier généré en un clic selon le cadre légal (loi Hamon, résiliation infra-annuelle, loi Chatel, énergie sans préavis), en PDF à envoyer. Modèles déjà rédigés dans `docs/05_lettres_resiliation.md` ; pas encore dans l'app actuelle (l'alerte `letter_followup` existe côté serveur).
   - **Abonnements oubliés** : l'utilisateur scanne son relevé bancaire ; l'IA repère les prélèvements récurrents (streaming, salle de sport, applis…) et les montre avec le total par an, pour décider quoi résilier. Relevé bancaire = données sensibles : suppression après lecture, page Confidentialité et fiche App Store à mettre à jour.
+
+## 54. Rassurer l'utilisateur sur ses données (9 déc.)
+- Demande de Valentin : que personne n'ait peur de scanner. Règle : rassurer **sans rien promettre de faux** (l'app garde bien l'historique des factures : on ne dit jamais « rien n'est enregistré »).
+- **Photo supprimée même quand la lecture échoue** (`extract-bill`, bloc d'erreur) : avant, elle restait stockée en cas d'échec. Côté app (`bill_service.dart`), si on renvoie la même photo après un échec, elle est renvoyée au serveur (sinon la nouvelle tentative échouait faute de photo). Le build 143 ne profite pas de ce second point.
+- **Fiche « Tes données sont protégées »** (`app/lib/ui/privacy_promise.dart`) : 6 engagements vérifiés (photo supprimée, seul l'essentiel gardé et visible par toi seul, aucune IA entraînée, rien de vendu ni de pub, hébergé en Europe (Supabase Irlande) et chiffré, suppression facture/compte dans l'app) + lien vers la politique de confidentialité.
+  - Lien vert avec bouclier dans la fenêtre « Scanne ta facture », avant d'ouvrir le scanner.
+  - La ligne rassurante de l'écran d'analyse ouvre aussi cette fiche.
+  - Tests : `app/test/privacy_promise_test.dart` (ouverture/fermeture, cible ≥ 44 pt, petit iPhone + texte ×2, aucune promesse « rien n'est enregistré »).
+- **À prévoir avec l'analyse de l'avis d'impôt** (et du relevé bancaire) : message spécifique avant l'envoi : document très sensible, supprimé immédiatement après la lecture, seules les pistes d'économies sont gardées.

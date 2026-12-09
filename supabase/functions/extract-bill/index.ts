@@ -322,6 +322,8 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
   let documentId: string | undefined;
+  // Chemin de la photo, pour la supprimer aussi quand la lecture échoue.
+  let storagePath: string | undefined;
   try {
     // 1. Identifier l'appelant par son JWT (jamais par le body). La fonction
     //    tourne en service_role : sans ce contrôle, n'importe qui pourrait
@@ -383,6 +385,7 @@ Deno.serve(async (req) => {
     }
 
     await admin.from("documents").update({ status: "processing" }).eq("id", documentId);
+    storagePath = doc.storage_path;
 
     // Télécharger l'image depuis Storage (bucket privé "bills")
     const { data: file, error: dlErr } = await admin.storage.from("bills").download(doc.storage_path);
@@ -470,6 +473,11 @@ Deno.serve(async (req) => {
     // Ne pas laisser le document bloqué en 'processing'.
     if (documentId) {
       await admin.from("documents").update({ status: "failed" }).eq("id", documentId);
+    }
+    // Promesse faite à l'utilisateur : la photo ne reste jamais stockée, même
+    // si la lecture échoue (il la reprendra au besoin). Best-effort.
+    if (storagePath) {
+      try { await admin.storage.from("bills").remove([storagePath]); } catch (_) { /* best-effort */ }
     }
     // Moteur saturé malgré les nouvelles tentatives : 503, que l'app ne relance
     // pas (le serveur a déjà attendu) et présente comme une simple attente.

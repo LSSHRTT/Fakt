@@ -41,18 +41,23 @@ class BillService {
       // Même photo déjà envoyée : on réutilise le document (pas de double coût IA).
       final existing = await _db
           .from('documents')
-          .select('id')
+          .select('id, status')
           .eq('user_id', uid)
           .eq('image_hash', hash)
           .maybeSingle();
-      if (existing != null) return existing['id'] as String;
-
       final path = '$uid/$hash.jpg';
-      await _db.storage.from(_bucket).uploadBinary(
+      Future<void> send() => _db.storage.from(_bucket).uploadBinary(
             path,
             bytes,
             fileOptions: const FileOptions(upsert: true, contentType: 'image/jpeg'),
           );
+      if (existing != null) {
+        // Lecture précédente ratée : le serveur a supprimé la photo, on la renvoie.
+        if (existing['status'] == 'failed') await send();
+        return existing['id'] as String;
+      }
+
+      await send();
       final doc = await _db
           .from('documents')
           .insert({

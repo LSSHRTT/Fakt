@@ -13,6 +13,7 @@ import '../ui/motion.dart';
 import 'result_screen.dart';
 import '../ui/app_icons.dart';
 import '../ui/mascot.dart';
+import '../ui/privacy_promise.dart';
 
 /// Préparation → envoi → lecture IA → comparaison. La facture scannée est
 /// balayée par un faisceau pendant que les étapes s'allument une à une.
@@ -389,8 +390,12 @@ class _PrivacyNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      container: true,
-      child: Row(
+      button: true,
+      label: '${_AnalysisScreenState.privacyNote} Voir le détail',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: () => PrivacyPromise.show(context),
+        child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
@@ -405,7 +410,13 @@ class _PrivacyNote extends StatelessWidget {
               style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4),
             ),
           ),
+          const SizedBox(width: 6),
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: AppIcon(AppIcons.chevron, size: 18, color: AppColors.muted),
+          ),
         ],
+        ),
       ),
     );
   }
