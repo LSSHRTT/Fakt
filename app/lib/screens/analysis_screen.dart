@@ -34,12 +34,16 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     ('Comparaison au marché', AppIcons.stats),
   ];
 
+  /// Message fixe sur la confidentialité, affiché pendant toute l'analyse.
+  static const privacyNote =
+      'Ta facture reste privée. Elle sert uniquement à ton analyse, la photo est supprimée juste après, '
+      'et rien n’est vendu ni utilisé pour entraîner une IA.';
+
   static const _tips = [
     'En moyenne, un foyer peut économiser plus de 300 € par an en renégociant ses contrats.',
     'Changer de fournisseur d’électricité est gratuit et sans coupure.',
     'La loi Hamon permet de résilier son assurance à tout moment après un an.',
     'Les box internet augmentent souvent leurs prix après la première année.',
-    'Ta facture n’est jamais partagée : elle sert uniquement à la comparaison.',
   ];
 
   int _step = 0;
@@ -185,7 +189,9 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 12),
+                              const _PrivacyNote(),
+                              const SizedBox(height: 12),
                               SizedBox(
                                 height: 64,
                                 child: AnimatedSwitcher(
@@ -376,6 +382,34 @@ class _GridPainter extends CustomPainter {
 }
 
 enum _StepState { waiting, running, done, failed }
+
+class _PrivacyNote extends StatelessWidget {
+  const _PrivacyNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: AppIcon(AppIcons.shield, size: 20, color: AppColors.green),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              _AnalysisScreenState.privacyNote,
+              key: const ValueKey('analysis-privacy-note'),
+              style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _StepRow extends StatelessWidget {
   const _StepRow({required this.label, required this.icon, required this.state, required this.last});
