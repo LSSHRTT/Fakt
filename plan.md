@@ -1694,3 +1694,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 
 **Règle de travail (9 déc.)** : à la demande de l'utilisateur, chaque modification terminée et vérifiée est fusionnée directement dans `main` (mise en ligne du site par Vercel), sans attendre de validation.
 - **Essai masqué dans l'app (9 déc.)** : `BillingService.showTrial = false`. L'app n'affiche plus jamais « Essayer 7 jours gratuits », même si l'offre d'introduction existe encore dans App Store Connect : le bouton dit « Passer à Premium » sur l'annuel comme sur le mensuel. Tant que l'offre n'est pas supprimée dans App Store Connect, la feuille de paiement d'Apple peut encore proposer la semaine gratuite.
+- **Textes sans essai (9 déc.)** : « 7 jours d'essai gratuit » retiré de la description App Store (`docs/07_fiche_app_store_aso.md` §5, à recopier dans App Store Connect), de `docs/14_prix_et_revenus.md` et du kit presse (`marketing/03_kit_presse.md`).

@@ -10,7 +10,8 @@
 | **Annuel** (principale) | **24,99 € / an** | 2,08 € | l'offre mise en avant, badge « Meilleure offre » |
 | Mensuel | **2,99 € / mois** | 2,99 € | tester sans engagement |
 
-- **7 jours offerts** sur les deux, puis facturation. Annulation en un geste.
+- **Pas d'essai gratuit** (décision du 9 déc. 2026) : les 3 scans gratuits par mois
+  servent d'essai. Facturation à l'achat, annulation en un geste.
 - L'annuel coûte **30 % de moins** que 12 mois au mensuel (35,88 €) : c'est ce
   qui justifie le badge, sans discours culpabilisant.
 - Gratuit : **3 scans et 1 lettre par mois**, sans limite de durée
