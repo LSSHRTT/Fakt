@@ -239,7 +239,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   const Reveal(index: 4, child: _Benefits()),
                   const SizedBox(height: 18),
                   const SizedBox(height: 8),
-                  const _Legal(),
+                  _Legal(trial: selected?.trialDays != null),
                 ],
               ),
             ),
@@ -528,15 +528,18 @@ class _CheckoutBar extends StatelessWidget {
 }
 
 class _Legal extends StatelessWidget {
-  const _Legal();
+  const _Legal({required this.trial});
+
+  /// Une offre d'essai est proposée : on précise quand le paiement tombe.
+  final bool trial;
 
   @override
   Widget build(BuildContext context) {
     const small = TextStyle(color: AppColors.muted, fontSize: 11.5, height: 1.45);
     return Column(
       children: [
-        const Text(
-          'Le paiement est débité sur ton compte Apple à la confirmation de l’achat, ou à la fin de l’essai gratuit. '
+        Text(
+          'Le paiement est débité sur ton compte Apple ${trial ? 'à la fin de l’essai gratuit' : 'à la confirmation de l’achat'}. '
           'L’abonnement se renouvelle automatiquement au même prix, sauf s’il est annulé au moins 24 heures avant '
           'la fin de la période en cours. Gère ou annule-le dans Réglages › ton nom › Abonnements.',
           textAlign: TextAlign.center,

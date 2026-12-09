@@ -8,13 +8,13 @@ const _offers = [
   PremiumOffer(id: BillingService.yearlyId, yearly: true, price: '24,99 €', rawPrice: 24.99, currencySymbol: '€', trialDays: 7),
 ];
 
-Widget _app({PaywallReason reason = PaywallReason.browse, double savings = 0, DateTime? resetsOn, Future<PurchaseOutcome> Function(PremiumOffer)? purchase}) =>
+Widget _app({List<PremiumOffer> offers = _offers, PaywallReason reason = PaywallReason.browse, double savings = 0, DateTime? resetsOn, Future<PurchaseOutcome> Function(PremiumOffer)? purchase}) =>
     MaterialApp(
       home: PaywallScreen(
         reason: reason,
         savingsFound: savings,
         resetsOn: resetsOn,
-        loadOffers: () async => _offers.toList(),
+        loadOffers: () async => offers.toList(),
         purchase: purchase ?? (_) async => const PurchaseOutcome(PurchaseResult.cancelled),
         restore: () async => const PurchaseOutcome(PurchaseResult.nothingToRestore),
       ),
@@ -42,6 +42,20 @@ void main() {
     expect(find.text('Conditions d’utilisation'), findsOneWidget);
     expect(find.text('Confidentialité'), findsOneWidget);
     expect(find.bySemanticsLabel('Fermer'), findsOneWidget);
+  });
+
+  testWidgets('sans essai dans l’App Store : aucune mention d’essai', (t) async {
+    await t.binding.setSurfaceSize(const Size(430, 1400));
+    const noTrial = [
+      PremiumOffer(id: BillingService.monthlyId, yearly: false, price: '2,99 €', rawPrice: 2.99, currencySymbol: '€'),
+      PremiumOffer(id: BillingService.yearlyId, yearly: true, price: '24,99 €', rawPrice: 24.99, currencySymbol: '€'),
+    ];
+    await t.pumpWidget(_app(offers: noTrial));
+    await _settle(t);
+    expect(find.text('Passer à Premium'), findsOneWidget);
+    expect(find.text('24,99 €/an, renouvelé automatiquement. Sans engagement.'), findsOneWidget);
+    expect(find.textContaining('gratuit'), findsNothing);
+    expect(find.textContaining('essai'), findsNothing);
   });
 
   testWidgets('choisir le mensuel met à jour le prix sous le bouton', (t) async {
