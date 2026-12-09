@@ -112,7 +112,8 @@ const posts = [
     ${brand}<div class="store">Lien en bio</div>`],
 ];
 
-(async () => {
+module.exports = { CSS, f, shot, fakto, brand, phone };
+if (require.main === module) (async () => {
   const browser = await chromium.launch();
   const render = async (name, html, W, H) => {
     const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
