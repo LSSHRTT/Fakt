@@ -1779,3 +1779,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - `extract-bill` utilise ces clés. Tests : 5 nouveaux, 101 tests sur 101 OK.
 - À faire par Valentin : ajouter dans Supabase → Edge Functions → Secrets `OPENAI_API_KEY_2` (et `OPENAI_API_KEY_3`) avec les clés des autres comptes. Rien d'autre à changer (même adresse, même modèle).
 - Déployé (workflow « Supabase — fonctions », exécution 4, succès). Avec une seule clé, rien ne change : la bascule s'active dès que `OPENAI_API_KEY_2` est ajoutée.
+- Vérifié le 9 déc. : `OPENAI_API_KEY`, `OPENAI_API_KEY_2` et `OPENAI_API_KEY_3` présentes dans Supabase, avec trois empreintes différentes (pas de doublon). Bascule active.
