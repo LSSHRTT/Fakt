@@ -2,7 +2,7 @@
 //
 // Deux rythmes, décidés par le statut Premium :
 //   • Gratuit + accord commercial : relances vendeuses vers Premium, au plus
-//     3 par semaine et jamais deux jours de suite (insistant, pas harcelant).
+//     une par jour du lundi au vendredi (5 par semaine), pause le week-end.
 //   • Gratuit sans accord commercial : seulement un rappel de scan utilitaire,
 //     au plus 1 par semaine, après 7 jours sans scan. Aucune mention de Premium.
 //   • Premium : un rappel discret, après 30 jours sans scan, au plus tous les
@@ -47,7 +47,9 @@ export const ENGAGEMENT_RULES = {
   sendHour: 18,
   firstAfterHours: 24,
   expiresAfterHours: 6,
-  free: { maxPerWeek: 3, minGapDays: 2 },
+  // minGapHours < 24 : la tâche horaire peut passer quelques minutes plus tôt
+  // que la veille. Fenêtre de 6,5 jours pour ne pas compter le lundi précédent.
+  free: { maxPerWeek: 5, minGapHours: 20, windowDays: 6.5, weekdaysOnly: true },
   freeReminder: { inactiveDays: 7, minGapDays: 7 },
   premium: { inactiveDays: 30, minGapDays: 14 },
   /** En dessous, un montant n'est pas assez parlant pour être mis en avant. */
@@ -81,6 +83,31 @@ export const PREMIUM_NUDGES: ReadonlyArray<{ title: string; body: string; deep_l
   {
     title: "Passe en Premium, scanne sans limite",
     body: "Toutes tes factures analysées, les hausses repérées, tes lettres de résiliation prêtes.",
+    deep_link: "/premium",
+  },
+  {
+    title: "Ton fournisseur compte sur ton oubli",
+    body: "Les hausses passent souvent inaperçues. MyFakt Premium les repère pour toi, facture après facture.",
+    deep_link: "/premium",
+  },
+  {
+    title: "Ta box te coûte peut-être trop cher",
+    body: "Les offres changent tous les mois. Scanne ta facture internet et vois si tu peux payer moins.",
+    deep_link: "/scan",
+  },
+  {
+    title: "Essaie Premium gratuitement",
+    body: "Une semaine offerte pour voir combien MyFakt peut te faire économiser.",
+    deep_link: "/premium",
+  },
+  {
+    title: "Ton forfait mobile est-il encore au bon prix ?",
+    body: "Scanne ta dernière facture : MyFakt compare avec les offres du moment en quelques secondes.",
+    deep_link: "/scan",
+  },
+  {
+    title: "Laisse MyFakt surveiller tes contrats",
+    body: "Hausses de prix, fins d'engagement, lettres de résiliation prêtes : tout est dans Premium.",
     deep_link: "/premium",
   },
 ];
@@ -121,6 +148,19 @@ function formatEuros(amount: number): string {
   return `${Math.floor(amount).toLocaleString("fr-FR").replace(/ | /g, " ")} €`;
 }
 
+/** Jour de la semaine local : 0 = dimanche … 6 = samedi. */
+export function localWeekday(now: Date, timezone: string): number {
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  try {
+    const name = new Intl.DateTimeFormat("en-US", { timeZone: timezone, weekday: "short" }).format(now);
+    const index = days.indexOf(name);
+    if (index >= 0) return index;
+  } catch {
+    // fuseau invalide : UTC
+  }
+  return now.getUTCDay();
+}
+
 /** Choisit au plus un rappel pour cet utilisateur maintenant, ou null. */
 export function planEngagement(user: EngagementUser, now: Date): EngagementCandidate | null {
   const nowMs = now.getTime();
@@ -134,7 +174,6 @@ export function planEngagement(user: EngagementUser, now: Date): EngagementCandi
     .filter((r): r is { type: EngagementType; at: number } => r.at != null && r.at <= nowMs);
   const last = recent.reduce<number | null>((max, r) => (max == null || r.at > max ? r.at : max), null);
   const daysSinceLast = last == null ? Infinity : (nowMs - last) / DAY;
-  const inLastWeek = recent.filter((r) => nowMs - r.at < 7 * DAY).length;
   const lastActivity = time(user.lastScanAt) ?? signedUp;
   const daysInactive = (nowMs - lastActivity) / DAY;
 
@@ -159,7 +198,10 @@ export function planEngagement(user: EngagementUser, now: Date): EngagementCandi
 
   if (user.marketingOptIn) {
     const rules = ENGAGEMENT_RULES.free;
-    if (inLastWeek >= rules.maxPerWeek || daysSinceLast < rules.minGapDays) return null;
+    const weekday = localWeekday(now, user.timezone);
+    if (rules.weekdaysOnly && (weekday === 0 || weekday === 6)) return null;
+    const inWindow = recent.filter((r) => nowMs - r.at < rules.windowDays * DAY).length;
+    if (inWindow >= rules.maxPerWeek || daysSinceLast * 24 < rules.minGapHours) return null;
     const saving = user.bestAnnualSaving;
     // Une relance sur trois met en avant l'économie réelle quand elle existe.
     if (saving != null && saving >= ENGAGEMENT_RULES.minSavingToShow && user.nudgeCount % 3 === 0) {

@@ -53,13 +53,31 @@ test("gratuit avec accord : relance Premium, à tour de rôle", () => {
   assert.equal(next?.title, PREMIUM_NUDGES[2].title);
 });
 
-test("gratuit avec accord : au plus 3 par semaine, jamais deux jours de suite", () => {
-  assert.equal(planEngagement(user({ recent: [{ type: "premium_nudge", at: daysAgo(1) }] }), NOW), null);
-  assert.ok(planEngagement(user({ recent: [{ type: "premium_nudge", at: daysAgo(2) }] }), NOW));
-  const three = [2, 4, 6].map((d) => ({ type: "premium_nudge" as const, at: daysAgo(d) }));
-  assert.equal(planEngagement(user({ recent: three }), NOW), null);
-  const old = [2.5, 4, 8].map((d) => ({ type: "premium_nudge" as const, at: daysAgo(d) }));
-  assert.ok(planEngagement(user({ recent: old }), NOW));
+test("gratuit avec accord : une par jour en semaine, 5 par semaine, pause le week-end", () => {
+  // NOW = jeudi 10 déc. 2026. La veille à la même heure : nouvelle relance permise.
+  assert.ok(planEngagement(user({ recent: [{ type: "premium_nudge", at: daysAgo(1) }] }), NOW));
+  // Une relance quelques minutes plus tôt que la veille ne bloque pas.
+  assert.ok(planEngagement(user({ recent: [{ type: "premium_nudge", at: daysAgo(0.98) }] }), NOW));
+  // Déjà une aujourd'hui : rien.
+  assert.equal(planEngagement(user({ recent: [{ type: "premium_nudge", at: daysAgo(0.2) }] }), NOW), null);
+  // 5 déjà envoyées dans la semaine glissante : rien.
+  const five = [1, 2, 3, 6, 6.2].map((d) => ({ type: "premium_nudge" as const, at: daysAgo(d) }));
+  assert.equal(planEngagement(user({ recent: five }), NOW), null);
+  // Lundi suivant : la relance du lundi précédent (7 jours) ne compte plus.
+  const monday = new Date("2026-12-14T17:20:00Z");
+  const lastWeek = [7, 6, 5, 4, 3].map((d) => ({
+    type: "premium_nudge" as const,
+    at: new Date(monday.getTime() - d * 86_400_000).toISOString(),
+  }));
+  assert.ok(planEngagement(user({ recent: lastWeek }), monday));
+  // Samedi et dimanche : jamais de relance commerciale.
+  assert.equal(planEngagement(user(), new Date("2026-12-12T17:20:00Z")), null);
+  assert.equal(planEngagement(user(), new Date("2026-12-13T17:20:00Z")), null);
+});
+
+test("10 messages différents : pas de répétition sur deux semaines", () => {
+  assert.equal(PREMIUM_NUDGES.length, 10);
+  assert.equal(new Set(PREMIUM_NUDGES.map((n) => n.title)).size, 10);
 });
 
 test("relance chiffrée seulement avec une économie réelle", () => {

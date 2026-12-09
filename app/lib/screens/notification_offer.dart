@@ -58,7 +58,7 @@ class _NotificationOfferSheetState extends State<NotificationOfferSheet> {
     final title = _askMarketing ? 'Et nos bons plans ?' : 'Ne rate plus une hausse de prix';
     final body = _askMarketing
         ? 'Des conseils pour payer moins cher et les offres MyFakt Premium, '
-            'quelques fois par semaine au plus. Tu peux arrêter quand tu veux dans Compte.'
+            'jusqu’à une fois par jour en semaine. Tu peux arrêter quand tu veux dans Compte.'
         : 'MyFakt te prévient quand un tarif augmente, quand un contrat arrive '
             'à échéance et quand il est temps de vérifier une facture.';
     return Padding(
