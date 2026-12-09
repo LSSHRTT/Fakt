@@ -188,12 +188,13 @@ class _SavingsHero extends StatelessWidget {
         decoration: const BoxDecoration(gradient: AppGradients.hero),
         child: Stack(
           children: [
+            // Entièrement dans la carte : rien n'est rogné par le bord.
             Positioned(
-              right: -10,
-              top: -6,
+              right: 0,
+              top: 0,
               child: Opacity(
-                opacity: .9,
-                child: Floating(amplitude: 5, child: const AppLogo(size: 64)),
+                opacity: .95,
+                child: Floating(amplitude: 4, child: const AppLogo(size: 56)),
               ),
             ),
             Column(

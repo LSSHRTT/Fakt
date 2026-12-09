@@ -39,10 +39,12 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Reçu détouré (sans le fond noir de l'icône) : il flotte sur n'importe
+    // quelle carte au lieu d'y poser un carré noir.
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * .24),
       child: Image.asset(
-        'assets/icon/app_icon.png',
+        'assets/icon/logo_mark.png',
         width: size,
         height: size,
         fit: BoxFit.cover,
