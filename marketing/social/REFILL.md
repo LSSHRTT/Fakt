@@ -1,3 +1,5 @@
+> ⛔ **Remplissage automatique ARRÊTÉ le 9 déc.** : ne rien ajouter dans Buffer sans demande explicite de Valentin. Ne jamais réutiliser les vidéos H* (accroche + mêmes slides T2–T5) : jugées doublons et moches.
+
 # Remplissage quotidien de Buffer (Instagram + TikTok)
 
 Objectif : **10 publications programmées en permanence** sur chaque compte Buffer

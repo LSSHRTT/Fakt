@@ -22,12 +22,20 @@ const hooks = [
   ['H5_box', hook('📶 Box internet', 'Arrête de payer<br>ta box<br><em>trop cher.</em>', 'Vérifie en 20 secondes.', 'searching')],
   ['H6_elec', hook('⚡ Facture d\'élec', 'Comparée au<br>tarif <em>officiel</em><br>de la CRE.', 'En une photo.', 'celebrate')],
   ['H8_mutuelle', hook('🩺 Mutuelle', 'Ta mutuelle,<br>tu l\'as comparée<br><em>récemment ?</em>', 'Une photo et c\'est fait.', 'ok')],
+  ['H9_gaz', hook('🔥 Facture de gaz', 'Ton gaz,<br>au prix du<br><em>marché ?</em>', 'Comparé au repère de la CRE.', 'searching')],
+  ['H10_eau', hook('💧 Facture d\'eau', 'Ta facture<br>d\'eau, trop<br><em>chère ?</em>', 'Comparée à ton département.', 'ok')],
+  ['H11_habitation', hook('🏠 Assurance habitation', 'Ton assurance<br>habitation,<br><em>trop chère ?</em>', 'Vérifie en 20 secondes.', 'sad')],
+  ['H12_quiz', hook('Vrai ou faux ?', 'Comparer ses<br>factures prend<br><em>des heures.</em>', 'Faux : 20 secondes.', 'celebrate')],
+  ['H13_findannee', hook('🎄 Avant janvier', 'Fais le point<br>sur tes factures<br><em>avant 2027.</em>', 'Une photo par facture.', 'happy')],
+  ['H14_sortie', hook('C\'est sorti 🎉', 'MyFakt est<br>sur l\'<em>App Store.</em>', 'Scanne ta facture en 20 secondes.', 'celebrate')],
   ['H7_fakto', hook('Fakto a une question', 'Tu as vérifié<br>tes factures<br><em>ce mois-ci ?</em>', 'Lui, il les lit pour toi.', 'sleepy')],
 ];
 
 (async () => {
+  const only = process.argv.slice(2);
+  const list = only.length ? hooks.filter(([n]) => only.includes(n)) : hooks;
   const browser = await chromium.launch();
-  for (const [name, html] of hooks) {
+  for (const [name, html] of list) {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
     const tmp = path.join(os.tmpdir(), `myfakt_h_${name}.html`);
     fs.writeFileSync(tmp, `<html><head><meta charset="utf-8"><style>${CSS.replace('W', '1080px').replace('H', '1920px')}${V}</style></head><body>${html}</body></html>`);
@@ -39,7 +47,7 @@ const hooks = [
   }
   await browser.close();
   const sec = 3, fade = 0.4, fps = 30;
-  for (const [name] of hooks) {
+  for (const [name] of list) {
     const imgs = [name, 'T2_scanne', 'T3_compare', 'T4_economise', 'T5_cta'];
     const args = ['-y'];
     imgs.forEach(i => args.push('-i', path.join(OUT, i + '.png')));

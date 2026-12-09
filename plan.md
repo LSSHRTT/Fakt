@@ -1871,3 +1871,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **Buffer connecté (9 déc.)** : comptes faktinapp Instagram (pro) + TikTok reliés à Buffer (offre gratuite, 10 publications en attente par compte). Programmés pour le **10 déc. 12 h 30** : carrousel Instagram « comment ça marche » (3 images) et carrousel TikTok T1–T5 (mention « contenu promotionnel »). Aussi programmés : Instagram « trop cher » 12 déc. 18 h 30, sources 14 déc., données 16 déc., Fakto 18 déc. ; TikTok vidéo « sources et données » 14 déc. 18 h 30. En brouillon (à publier le jour de la validation Apple) : Instagram « C'est sorti » et TikTok vidéo « comment ça marche ».
 - **Calendrier « à fond » (9 déc.)** : `marketing/tiktok/make_hooks.js` génère 7 vidéos TikTok à accroches différentes (mobile, assurance, créateur, tout, box, élec, Fakto). Files Buffer pleines (10/10 par compte) : TikTok 1 vidéo par jour du 12 au 20 déc. à 19 h (H8 mutuelle le 20) ; Instagram + 2 Reels (13 et 15 déc. 12 h 30) et 3 stories (13, 15, 17 déc. 19 h).
 - **Remplissage automatique quotidien** : règles dans `marketing/social/REFILL.md`. Une tâche programmée (chaque soir 21 h 13, heure de Paris) crée de nouveaux contenus et remet les files Buffer à 10/10 sur Instagram et TikTok.
+
+## 69. Ménage Buffer (9 déc., 22 h)
+- **Remplissage automatique annulé** (tâche quotidienne de 21 h 13 supprimée) à la demande de Valentin.
+- **14 publications supprimées** : les 13 vidéos « accroche » (H1–H13) étaient presque identiques (même Fakto, même grand vide, mêmes 4 slides T2–T5) et jugées moches ; le brouillon TikTok du jour J reprenait le carrousel du 10 déc.
+- **Reste programmé** : Instagram = carrousel 10 déc., posts 02 (12 déc.), 06 (14 déc.), 07 (16 déc.), 08 (18 déc.) + brouillon « C'est sorti » ; TikTok = carrousel 10 déc. + vidéo sources (14 déc.).
+- Les vidéos H* restent dans `marketing/tiktok/visuels/` mais ne doivent plus être publiées telles quelles.
