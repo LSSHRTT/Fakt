@@ -96,6 +96,12 @@ class BillService {
           kind: ProblemKind.quota,
         );
       }
+      if (e.status == 503) {
+        throw const UserFacingError(
+          'Beaucoup de factures sont en cours de lecture. Réessaie dans une minute.',
+          kind: ProblemKind.server,
+        );
+      }
       throw UserFacingError(
         e.status == 422
             ? 'Cette facture est illisible. Reprends-la bien à plat, avec le montant visible.'
@@ -183,7 +189,8 @@ class BillService {
       try {
         return await op();
       } on FunctionException catch (e) {
-        if (e.status < 500 || i >= attempts) rethrow;
+        // 503 : le serveur a déjà relancé l'IA lui-même, inutile d'insister.
+        if (e.status < 500 || e.status == 503 || i >= attempts) rethrow;
       } catch (_) {
         if (i >= attempts) rethrow;
       }

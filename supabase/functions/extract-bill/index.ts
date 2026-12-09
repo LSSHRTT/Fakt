@@ -20,6 +20,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { parseBearer } from "../_shared/account.ts";
 import { businessValidate } from "../_shared/validation.ts";
+import { isTransient, LlmHttpError, parseRetryAfter, stripReasoning, withRetry } from "../_shared/llm_retry.ts";
 
 /// Quota serveur du palier gratuit (miroir du paywall « 3 analyses/mois »).
 /// Appliqué ICI (pas seulement dans l'app) : c'est la seule barrière réelle
@@ -216,9 +217,18 @@ async function getAccessToken(saJson: string): Promise<string> {
 }
 
 // ---------- Dispatcher : OpenAI-compatible > Vertex > AI Studio ----------
-async function extractWithLLM(imageBase64: string, mediaType: string): Promise<Bill> {
+async function extractOnce(imageBase64: string, mediaType: string): Promise<Bill> {
   if (Deno.env.get("OPENAI_API_KEY")) return extractOpenAICompatible(imageBase64, mediaType);
   return extractGemini(imageBase64, mediaType);
+}
+
+// Refus passagers (429 limite de débit, 5xx, réseau) : on attend et on relance
+// sans rien montrer au client, dans la limite d'environ 60 s d'attente.
+function extractWithLLM(imageBase64: string, mediaType: string): Promise<Bill> {
+  return withRetry(() => extractOnce(imageBase64, mediaType), {
+    onRetry: (attempt, delayMs, err) =>
+      console.warn(`extract-bill: essai ${attempt} refusé (${(err as Error).message.slice(0, 120)}), relance dans ${delayMs} ms`),
+  });
 }
 
 // Structure JSON attendue (le mode OpenAI ne force pas le schéma : on la donne au prompt).
@@ -252,6 +262,8 @@ async function extractOpenAICompatible(imageBase64: string, mediaType: string): 
     body: JSON.stringify({
       model,
       temperature: 0,
+      // Borne la réponse : les limites gratuites comptent les jetons demandés.
+      max_tokens: 2000,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: `${SYSTEM_PROMPT}\n\n${JSON_TEMPLATE}` },
@@ -265,11 +277,11 @@ async function extractOpenAICompatible(imageBase64: string, mediaType: string): 
       ],
     }),
   });
-  if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${await res.text()}`);
+  if (!res.ok) throw new LlmHttpError(res.status, await res.text(), parseRetryAfter(res.headers));
   const data = await res.json();
   const text = data.choices?.[0]?.message?.content;
   if (!text) throw new Error("Réponse LLM vide");
-  return BillSchema.parse(JSON.parse(extractJsonObject(text)));
+  return BillSchema.parse(JSON.parse(extractJsonObject(stripReasoning(text))));
 }
 
 // ---------- Appel Gemini (Vertex AI si compte de service, sinon clé AI Studio) ----------
@@ -293,7 +305,7 @@ async function extractGemini(imageBase64: string, mediaType: string): Promise<Bi
   }
 
   const res = await fetch(url, { method: "POST", headers, body });
-  if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${await res.text()}`);
+  if (!res.ok) throw new LlmHttpError(res.status, await res.text(), parseRetryAfter(res.headers));
   const data = await res.json();
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error("Réponse LLM vide");
@@ -376,10 +388,14 @@ Deno.serve(async (req) => {
     const b64 = bytesToBase64(buf);
     const mediaType = file.type || "image/jpeg";
 
-    // Extraction (1 re-try à froid si le JSON est invalide)
+    // Extraction. Les refus passagers sont relancés dans extractWithLLM ;
+    // ici, 1 seul nouvel essai si la réponse était un JSON invalide.
     let bill: Bill;
     try { bill = await extractWithLLM(b64, mediaType); }
-    catch { bill = await extractWithLLM(b64, mediaType); }
+    catch (e) {
+      if (e instanceof LlmHttpError) throw e;
+      bill = await extractWithLLM(b64, mediaType);
+    }
 
     const { status, notes } = businessValidate(bill);
     const mergedNotes = [bill.extraction_notes, ...notes].filter(Boolean).join("; ") || null;
@@ -451,6 +467,11 @@ Deno.serve(async (req) => {
     // Ne pas laisser le document bloqué en 'processing'.
     if (documentId) {
       await admin.from("documents").update({ status: "failed" }).eq("id", documentId);
+    }
+    // Moteur saturé malgré les nouvelles tentatives : 503, que l'app ne relance
+    // pas (le serveur a déjà attendu) et présente comme une simple attente.
+    if (e instanceof LlmHttpError && isTransient(e)) {
+      return json({ error: "moteur de lecture momentanément saturé" }, 503);
     }
     return json({ error: String(e instanceof Error ? e.message : e) }, 500);
   }
