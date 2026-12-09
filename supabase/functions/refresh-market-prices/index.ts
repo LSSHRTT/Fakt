@@ -19,8 +19,10 @@
 //   ELEC_PRICE_SOURCE_URL  -> URL du CSV CRE (Option_Base.csv, TRVE résidentiel)
 //   REFRESH_CRON_SECRET    -> si défini, en-tête `x-cron-secret` requis.
 //
-// SOURCES MENSUELLES (optionnelles, télécom & assurances) : chaque URL renvoie
-// un nombre ou { "value": n } (€/mois TTC). Sans secret -> catégorie inchangée.
+// TÉLÉCOM & ASSURANCES : valeur de référence sourcée (ARCEP…) réindexée chaque
+// mois sur l'IPC officiel de l'INSEE (API BDM, gratuite, sans clé) — voir
+// _shared/ipc_index.ts. Une URL configurée ci-dessous a la priorité ; elle
+// renvoie un nombre ou { "value": n } (€/mois TTC).
 //   MOBILE_PRICE_SOURCE_URL, INTERNET_PRICE_SOURCE_URL,
 //   ASSURANCE_AUTO_PRICE_SOURCE_URL, ASSURANCE_HAB_PRICE_SOURCE_URL,
 //   ASSURANCE_SANTE_PRICE_SOURCE_URL
@@ -39,6 +41,7 @@ import {
   type ServiceIndicatorRow,
 } from "../_shared/water_prices.ts";
 import { validatedValue, type Range } from "../_shared/price_sources.ts";
+import { bdmUrl, indexedSource, indexedValue, IPC_ANCHORS, parseBdmSdmx, type Series } from "../_shared/ipc_index.ts";
 
 const RANGES: Record<string, { min: number; max: number }> = {
   electricite: { min: 0.10, max: 0.40 }, // €/kWh TTC
@@ -60,6 +63,17 @@ const MONTHLY_SOURCES: Array<{ category: string; env: string; range: Range }> = 
 
 /// Récupère et valide une valeur mensuelle depuis une URL source (JSON ou
 /// nombre brut). Renvoie null (fail-safe) si pas d'URL, réseau KO, ou hors bornes.
+/// Séries IPC de l'INSEE (une requête pour toutes les ancres). null si KO.
+async function fetchIpcSeries(): Promise<Record<string, Series> | null> {
+  try {
+    const res = await fetch(bdmUrl(), { headers: { accept: "application/xml" } });
+    if (!res.ok) return null;
+    return parseBdmSdmx(await res.text());
+  } catch {
+    return null;
+  }
+}
+
 async function fetchMonthly(url: string | undefined, range: Range): Promise<number | null> {
   if (!url) return null;
   try {
@@ -220,15 +234,26 @@ Deno.serve(async (req) => {
   // --- Télécom & assurances : métrique mensuelle depuis sources configurées ---
   // Fail-safe : sans secret d'URL, la catégorie n'est pas touchée (aucune
   // invention). La valeur doit passer la fourchette de plausibilité.
+  const ipc = await fetchIpcSeries();
   for (const m of MONTHLY_SOURCES) {
-    const value = await fetchMonthly(Deno.env.get(m.env), m.range);
+    let value = await fetchMonthly(Deno.env.get(m.env), m.range);
+    let source = `Source officielle configurée (auto, ${today})`;
+    if (value == null) {
+      // Pas d'URL configurée : réindexation sur l'IPC INSEE.
+      const anchor = IPC_ANCHORS.find((a) => a.category === m.category);
+      const r = anchor ? indexedValue(anchor, ipc?.[anchor.idbank]) : null;
+      if (anchor && r) {
+        value = r.value;
+        source = `${indexedSource(anchor, r)} (auto, ${today})`;
+      }
+    }
     if (value == null) {
       skipped.push(`${m.category}: pas de source/valeur exploitable -> inchangé`);
       continue;
     }
     const { error } = await admin
       .from("market_prices")
-      .update({ avg_value: value, valid_from: today, source: `Source officielle configurée (auto, ${today})` })
+      .update({ avg_value: value, valid_from: today, source })
       .eq("category", m.category).eq("region_code", "FR").eq("metric", "monthly_avg");
     if (error) { skipped.push(`${m.category}: écriture échouée (${error.message})`); continue; }
     updated.push(`${m.category} -> ${value} €/mois`);
