@@ -30,7 +30,7 @@
 ## 🧑‍💻 À TOI (ne nécessite pas de code)
 - [ ] **Tester l'extraction** sur 2-3 vraies factures (élec, mobile, assurance) → valider la qualité.
 - [ ] **Compte de démo OTP** pour l'App Review (boîte mail accessible — sinon rejet Apple). Voir [`docs/10` §7](docs/10_soumission_app_store.md).
-- [ ] **Champs juridiques** dans `confidentialite.html` / `cgu.html` (raison sociale, SIREN, adresse).
+- [x] **Champs juridiques** dans `confidentialite.html` / `cgu.html` (raison sociale, SIREN, adresse).
 - [ ] **E-mail de support réel** (remplacer `support@myfakt.app`).
 - [ ] **Captures d'écran** (textes prêts dans `docs/10` §8) + éventuelle vidéo App Preview.
 - [ ] **Cron prix** : activer pg_cron + pg_net (Dashboard) puis `supabase/cron_setup.sql` (si pas déjà fait).

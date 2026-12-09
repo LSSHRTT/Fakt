@@ -1717,3 +1717,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **Écran de chargement refait** (`SplashView`, `app/lib/screens/auth_gate.dart`) : plus d'anneaux qui pulsent autour du logo. Fond noir identique à l'écran natif, logo seul de 96 pt au centre qui flotte doucement, aurore qui apparaît en fondu, fine barre verte seulement si le chargement dure plus de 1,2 s. Logo immobile si « Réduire les animations » est activé.
 - **Écran de lancement natif iOS** (`app/tool/prepare_ios.sh`) : même fond que l'app (#000302 au lieu de #060B09) et le logo MyFakt au centre (images LaunchImage générées avec `sips` depuis `assets/icon/logo_mark.png`). Le passage de l'écran natif à l'écran Flutter se fait sans saut. L'« ancien logo » vu au lancement venait d'un ancien build installé (le nouveau build le remplace).
 - Test : `app/test/splash_test.dart` (logo 96 pt, pas d'anneaux, barre après 1,2 s, animations réduites). `flutter analyze` sans erreur, 18 tests sur 18 OK.
+
+## 50. Mentions légales du site complétées (9 déc.)
+- `landing/cgu.html` et `landing/confidentialite.html` : éditeur **Valentin Delaunay**, entrepreneur individuel (micro-entreprise), 8 rue du Général Leclerc, 49220 Le Lion-d'Angers, **SIREN 101 074 821**. Même nom comme directeur de la publication / responsable du traitement et dans la rubrique contact. Date de mise à jour : 9 décembre 2026.
+- Sous-traitants (confidentialité) : le champ « diagnostics ([outil]) » remplacé par ce que l'app utilise vraiment : notifications (Apple, Google Firebase Cloud Messaging) et paiements (Apple App Store). Aucun outil de diagnostic n'est intégré à l'app.
+- Plus aucun champ entre crochets sur ces deux pages. Roadmap : case « Champs juridiques » cochée.
