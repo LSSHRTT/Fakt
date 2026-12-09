@@ -1771,3 +1771,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Tests : `app/test/privacy_promise_test.dart` (ouverture/fermeture, cible ≥ 44 pt, petit iPhone + texte ×2, aucune promesse « rien n'est enregistré »).
   - Le test « petit iPhone + texte ×2 » a révélé deux débordements, corrigés : la fiche défile entièrement, et le libellé des boutons en verre (`GlassButton`, utilisé partout dans l'app) rétrécit au lieu de déborder.
 - **À prévoir avec l'analyse de l'avis d'impôt** (et du relevé bancaire) : message spécifique avant l'envoi : document très sensible, supprimé immédiatement après la lecture, seules les pistes d'économies sont gardées.
+- Vérification de l'app (GitHub « App — vérification » n° 44) : analyse sans erreur, tous les tests OK. `extract-bill` redéployé (exécution 3). Prêt pour le build 144.
