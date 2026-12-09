@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'notification_service.dart';
+
 /// Compte de démonstration pour l'App Review (Apple ne reçoit pas nos e-mails).
 /// Même compte que l'ancienne app (migration 0022), confiné par la RLS.
 const kDemoReviewEmail = 'demo@myfakt.fr';
@@ -64,7 +66,11 @@ class AuthService {
     });
   }
 
-  Future<void> signOut() => _db.auth.signOut();
+  Future<void> signOut() async {
+    // Cet iPhone ne doit plus recevoir les alertes du compte qui se déconnecte.
+    await NotificationService.instance.unregister();
+    await _db.auth.signOut();
+  }
 
   /// Suppression du compte et de toutes ses données (exigence Apple + RGPD).
   Future<void> deleteAccount() async {

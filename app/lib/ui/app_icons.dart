@@ -48,6 +48,7 @@ class AppIcons {
 
   // Formulaires et infos
   static const mail = HugeIcons.strokeRoundedMail01;
+  static const bell = HugeIcons.strokeRoundedNotification01;
   static const mailOpen = HugeIcons.strokeRoundedMailOpen;
   static const user = HugeIcons.strokeRoundedUser;
   static const location = HugeIcons.strokeRoundedLocation01;

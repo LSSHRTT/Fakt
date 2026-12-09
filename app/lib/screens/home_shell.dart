@@ -4,7 +4,10 @@ import 'package:flutter/services.dart';
 
 import '../models.dart';
 import '../services/bill_service.dart';
+import '../services/auth_service.dart';
 import '../services/billing_service.dart';
+import '../services/notification_links.dart';
+import '../services/notification_service.dart';
 import '../services/scan_service.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
@@ -15,6 +18,7 @@ import 'analysis_screen.dart';
 import 'history_tab.dart';
 import 'paywall_screen.dart';
 import 'home_tab.dart';
+import 'notification_offer.dart';
 import 'result_screen.dart';
 import 'savings_tab.dart';
 import '../ui/app_icons.dart';
@@ -91,6 +95,42 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     // Écoute les achats dès la connexion (dont ceux restés à valider).
     BillingService.instance.start().catchError((_) {});
     BillingService.instance.premiumGranted.addListener(_onPremium);
+    // Notifications : s'abonner aux notifications touchées AVANT de démarrer,
+    // pour ne pas manquer celle qui a ouvert l'app.
+    _taps = NotificationService.instance.taps.listen(_onNotificationTap);
+    NotificationService.instance.start();
+  }
+
+  StreamSubscription<NotificationTarget>? _taps;
+  bool _offeredNotifications = false;
+
+  void _onNotificationTap(NotificationTarget target) {
+    if (!mounted) return;
+    switch (target) {
+      case NotificationTarget.scan:
+        _openScanner();
+      case NotificationTarget.premium:
+        _goPremium();
+      case NotificationTarget.savings:
+        _selectTab(2);
+      case NotificationTarget.account:
+        _selectTab(3);
+      case NotificationTarget.home:
+        _selectTab(0);
+    }
+  }
+
+  /// Après un scan réussi, une fois par session, tant qu'iOS n'a jamais posé
+  /// la question : on explique d'abord ce que les notifications apportent.
+  Future<void> _maybeOfferNotifications() async {
+    if (_offeredNotifications) return;
+    final d = await _data.then<Dashboard?>((d) => d).catchError((_) => null);
+    if (d == null || d.bills.isEmpty || !mounted) return;
+    if (!await NotificationService.instance.canAsk() || !mounted) return;
+    _offeredNotifications = true;
+    final profile = await AuthService.instance.profile().catchError((_) => null);
+    if (!mounted) return;
+    await showNotificationOffer(context, isPremium: profile?['is_premium'] == true);
   }
 
   void _onPremium() {
@@ -138,7 +178,9 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     }
     if (bytes == null || !mounted) return;
     await Navigator.of(context).push(smoothRoute<void>(AnalysisScreen(bytes: bytes, onDelete: _deleteBill, onScanAnother: _openScanner)));
-    if (mounted) _reload();
+    if (!mounted) return;
+    await _reload();
+    await _maybeOfferNotifications();
   }
 
   Future<void> _openBill(Bill bill) async {
@@ -199,6 +241,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
   @override
   void dispose() {
     BillingService.instance.premiumGranted.removeListener(_onPremium);
+    _taps?.cancel();
     _tabIn.dispose();
     super.dispose();
   }

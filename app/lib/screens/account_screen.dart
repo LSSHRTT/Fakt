@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../services/auth_service.dart';
+import '../services/notification_service.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
@@ -197,6 +198,9 @@ class _AccountScreenState extends State<AccountScreen> {
                 ),
               ),
               const SizedBox(height: 24),
+              const Reveal(index: 4, child: SectionTitle('Notifications')),
+              const Reveal(index: 4, child: _NotificationsGroup()),
+              const SizedBox(height: 24),
               const Reveal(index: 4, child: SectionTitle('Aide et informations')),
               Reveal(
                 index: 5,
@@ -355,5 +359,166 @@ class _PremiumCard extends StatelessWidget {
       ),
     );
     return premium ? card : Pressable(onTap: onUpgrade, scale: .98, child: card);
+  }
+}
+
+/// Notifications : autorisation iOS, alertes utiles, conseils et offres.
+/// Les conseils et offres ne partent qu'avec un accord explicite (Apple 4.5.4).
+class _NotificationsGroup extends StatefulWidget {
+  const _NotificationsGroup();
+
+  @override
+  State<_NotificationsGroup> createState() => _NotificationsGroupState();
+}
+
+class _NotificationsGroupState extends State<_NotificationsGroup> with WidgetsBindingObserver {
+  bool? _authorized;
+  bool _reminders = true;
+  bool _marketing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Retour depuis les Réglages d'iOS : l'autorisation a pu changer.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _load();
+  }
+
+  Future<void> _load() async {
+    final service = NotificationService.instance;
+    final authorized = await service.isAuthorized();
+    final prefs = await service.loadPrefs().catchError(
+      (_) => const NotificationPrefs(reminders: true, marketing: false),
+    );
+    if (!mounted) return;
+    setState(() {
+      _authorized = authorized;
+      _reminders = prefs.reminders;
+      _marketing = prefs.marketing;
+    });
+  }
+
+  Future<void> _enable() async {
+    final service = NotificationService.instance;
+    if (await service.canAsk()) {
+      await service.requestPermission().catchError((_) => false);
+      await _load();
+    } else if (mounted) {
+      // Déjà refusé : seul iOS peut réactiver, depuis les Réglages de l'app.
+      await openLink(context, 'app-settings:');
+    }
+  }
+
+  Future<void> _save({bool? reminders, bool? marketing}) async {
+    final before = (_reminders, _marketing);
+    setState(() {
+      _reminders = reminders ?? _reminders;
+      _marketing = marketing ?? _marketing;
+    });
+    try {
+      await NotificationService.instance.savePrefs(reminders: reminders, marketing: marketing);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _reminders = before.$1;
+        _marketing = before.$2;
+      });
+      showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _Group(
+      children: [
+        if (_authorized == false)
+          _Tile(
+            icon: AppIcons.bell,
+            title: 'Activer les notifications',
+            value: 'Désactivées',
+            onTap: _enable,
+          ),
+        _SwitchTile(
+          icon: AppIcons.clock,
+          title: 'Alertes et rappels',
+          subtitle: 'Hausses de prix, échéances, factures à vérifier',
+          value: _reminders,
+          onChanged: (v) => _save(reminders: v),
+        ),
+        _SwitchTile(
+          icon: AppIcons.idea,
+          title: 'Conseils et offres',
+          subtitle: 'Astuces pour payer moins cher et offres Premium',
+          value: _marketing,
+          onChanged: (v) => _save(marketing: v),
+        ),
+      ],
+    );
+  }
+}
+
+class _SwitchTile extends StatelessWidget {
+  const _SwitchTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final AppIconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .08),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: AppIcon(icon, size: 17, color: AppColors.text),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: const TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.3)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Switch.adaptive(
+              value: value,
+              activeTrackColor: AppColors.green,
+              onChanged: onChanged,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
