@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../models.dart';
 import '../services/bill_service.dart';
+import '../services/billing_service.dart';
 import '../services/scan_service.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
@@ -12,11 +13,11 @@ import '../widgets.dart';
 import 'account_screen.dart';
 import 'analysis_screen.dart';
 import 'history_tab.dart';
+import 'paywall_screen.dart';
 import 'home_tab.dart';
 import 'result_screen.dart';
 import 'savings_tab.dart';
 import '../ui/app_icons.dart';
-import '../ui/mascot.dart';
 
 /// Données partagées par les onglets : factures + économies détectées +
 /// compteur d'analyses. Les factures en cours de suppression (« Annuler »
@@ -62,8 +63,18 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMixin {
   int _tab = 0;
+
+  /// Montée du nouvel onglet (un seul contrôleur pour toute la coque).
+  late final AnimationController _tabIn =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 320), value: 1);
+
+  void _selectTab(int i) {
+    if (i == _tab) return;
+    setState(() => _tab = i);
+    if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) _tabIn.forward(from: 0);
+  }
   final Set<String> _hidden = {};
   late Future<Dashboard> _data = Dashboard.load(_hidden);
 
@@ -73,35 +84,40 @@ class _HomeShellState extends State<HomeShell> {
     await next.catchError((_) => const Dashboard(bills: [], savings: {}));
   }
 
+  @override
+  void initState() {
+    super.initState();
+    // Écoute les achats dès la connexion (dont ceux restés à valider).
+    BillingService.instance.start().catchError((_) {});
+    BillingService.instance.premiumGranted.addListener(_onPremium);
+  }
+
+  void _onPremium() {
+    if (mounted && BillingService.instance.premiumGranted.value) _reload();
+  }
+
+  /// Ouvre le paywall ; recharge le compteur si l'abonnement est validé.
+  Future<bool> _goPremium({PaywallReason reason = PaywallReason.browse}) async {
+    final d = await _data.then<Dashboard?>((d) => d).catchError((_) => null);
+    if (!mounted) return false;
+    final ok = await showPaywall(
+      context,
+      reason: reason,
+      savingsFound: d?.totalSavings ?? 0,
+      freeLimit: d?.usage?.limit,
+      resetsOn: d?.usage?.resetsOn,
+    );
+    if (ok && mounted) await _reload();
+    return ok;
+  }
+
   Future<void> _openScanner() async {
-    // Plus d'analyse ce mois-ci : on le dit avant d'ouvrir l'appareil photo.
+    // Plus d'analyse ce mois-ci : Premium, avant d'ouvrir l'appareil photo.
     final usage = (await _data.then<Dashboard?>((d) => d).catchError((_) => null))?.usage;
     if (!mounted) return;
     if (usage != null && usage.exhausted) {
-      await showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: Colors.transparent,
-        barrierColor: Colors.black.withValues(alpha: .55),
-        isScrollControlled: true,
-        builder: (context) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: LiquidGlass(
-              radius: 32,
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: ProblemView(
-                kind: ProblemKind.quota,
-                compact: true,
-                message: 'Tu as utilisé tes ${usage.limit} analyses gratuites. '
-                    'Elles reviennent ${firstOfMonthLabel(usage.resetsOn)}.',
-                onBack: () => Navigator.of(context).pop(),
-                backLabel: 'Compris',
-              ),
-            ),
-          ),
-        ),
-      );
-      return;
+      final ok = await _goPremium(reason: PaywallReason.quota);
+      if (!ok || !mounted) return;
     }
     if (!mounted) return;
     final choice = await showModalBottomSheet<bool>(
@@ -180,6 +196,13 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   @override
+  void dispose() {
+    BillingService.instance.premiumGranted.removeListener(_onPremium);
+    _tabIn.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
       HomeTab(
@@ -187,8 +210,9 @@ class _HomeShellState extends State<HomeShell> {
         onRefresh: _reload,
         onScan: _openScanner,
         onOpenBill: _openBill,
-        onSeeAll: () => setState(() => _tab = 1),
-        onOpenAccount: () => setState(() => _tab = 3),
+        onSeeAll: () => _selectTab(1),
+        onOpenAccount: () => _selectTab(3),
+        onGoPremium: _goPremium,
       ),
       HistoryTab(
         data: _data,
@@ -198,7 +222,7 @@ class _HomeShellState extends State<HomeShell> {
         onDeleteBill: _deleteBill,
       ),
       SavingsTab(data: _data, onRefresh: _reload, onOpenBill: _openBill, onScan: _openScanner),
-      const AccountScreen(),
+      AccountScreen(onGoPremium: _goPremium),
     ];
     return Scaffold(
       extendBody: true,
@@ -206,19 +230,20 @@ class _HomeShellState extends State<HomeShell> {
         intensity: .55,
         child: Stack(
           children: [
+            // Onglets gardés en mémoire (défilement conservé), mais seul
+            // l'onglet visible est mis en page et dessiné. Le nouvel onglet
+            // monte de quelques pixels : pas de fondu, qui obligerait à
+            // recomposer tous les verres de la page.
             for (var i = 0; i < pages.length; i++)
               Positioned.fill(
-                child: IgnorePointer(
-                  ignoring: i != _tab,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 280),
-                    curve: Curves.easeOut,
-                    opacity: i == _tab ? 1 : 0,
-                    child: AnimatedSlide(
-                      duration: const Duration(milliseconds: 380),
-                      curve: Curves.easeOutCubic,
-                      offset: Offset(0, i == _tab ? 0 : .015),
-                      child: TickerMode(enabled: i == _tab, child: pages[i]),
+                child: Offstage(
+                  offstage: i != _tab,
+                  child: AnimatedBuilder(
+                    animation: _tabIn,
+                    child: TickerMode(enabled: i == _tab, child: pages[i]),
+                    builder: (context, child) => Transform.translate(
+                      offset: Offset(0, i == _tab ? 14 * (1 - Curves.easeOutCubic.transform(_tabIn.value)) : 0),
+                      child: child,
                     ),
                   ),
                 ),
@@ -227,7 +252,7 @@ class _HomeShellState extends State<HomeShell> {
               alignment: Alignment.bottomCenter,
               child: GlassTabBar(
                 index: _tab,
-                onChanged: (i) => setState(() => _tab = i),
+                onChanged: _selectTab,
                 tabs: const [
                   GlassTab(icon: AppIcons.home, label: 'Accueil'),
                   GlassTab(icon: AppIcons.bills, label: 'Factures'),
@@ -417,7 +442,8 @@ class _ScanIllustrationState extends State<ScanIllustration> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final w = widget.size * .72, h = widget.size;
-    return SizedBox(
+    return RepaintBoundary(
+      child: SizedBox(
       width: widget.size,
       height: h,
       child: AnimatedBuilder(
@@ -489,6 +515,7 @@ class _ScanIllustrationState extends State<ScanIllustration> with SingleTickerPr
           );
         },
       ),
+    ),
     );
   }
 

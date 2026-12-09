@@ -29,6 +29,8 @@ class LiquidGlass extends StatelessWidget {
     this.variant = GlassVariant.regular,
     this.tint,
     this.shadow = true,
+    this.grouped = true,
+    this.backdrop = true,
   });
 
   final Widget child;
@@ -40,7 +42,24 @@ class LiquidGlass extends StatelessWidget {
   final Color? tint;
   final bool shadow;
 
+  /// Partage la lecture du fond avec les autres verres de l'écran
+  /// (`BackdropGroup`). À désactiver pour un verre qui doit flouter le
+  /// contenu qui défile sous lui (barre d'onglets).
+  final bool grouped;
+
+  /// Faux pour un verre posé sur un autre verre : pas de second flou,
+  /// seulement la teinte et le liseré (bien moins coûteux).
+  final bool backdrop;
+
   static final _saturate = ui.ColorFilter.matrix(_saturationMatrix(2.0));
+  static final _regularFilter = ui.ImageFilter.compose(
+    outer: _saturate,
+    inner: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+  );
+  static final _clearFilter = ui.ImageFilter.compose(
+    outer: _saturate,
+    inner: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -49,50 +68,45 @@ class LiquidGlass extends StatelessWidget {
     final fill = tint != null
         ? tint!.withValues(alpha: clear ? .18 : .28)
         : Colors.white.withValues(alpha: clear ? .03 : .07);
+    final filter = clear ? _clearFilter : _regularFilter;
+
+    final body = CustomPaint(
+      foregroundPainter: _RimPainter(radius: radius, strength: clear ? .8 : 1),
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          borderRadius: shape,
+          color: fill,
+          // Lumière qui tombe du haut, comme sur le verre d'iOS.
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.white.withValues(alpha: clear ? .08 : .12),
+              fill,
+              fill,
+            ],
+            stops: const [0, .45, 1],
+          ),
+        ),
+        child: child,
+      ),
+    );
 
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: shape,
         boxShadow: shadow
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: .35),
-                  blurRadius: 30,
-                  offset: const Offset(0, 14),
-                ),
-              ]
+            ? [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 30, offset: const Offset(0, 14))]
             : null,
       ),
       child: ClipRRect(
         borderRadius: shape,
-        child: BackdropFilter(
-          filter: ui.ImageFilter.compose(
-            outer: _saturate,
-            inner: ui.ImageFilter.blur(sigmaX: clear ? 8 : 22, sigmaY: clear ? 8 : 22),
-          ),
-          child: CustomPaint(
-            foregroundPainter: _RimPainter(radius: radius, strength: clear ? .8 : 1),
-            child: Container(
-              padding: padding,
-              decoration: BoxDecoration(
-                borderRadius: shape,
-                color: fill,
-                // Lumière qui tombe du haut, comme sur le verre d'iOS.
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.white.withValues(alpha: clear ? .08 : .12),
-                    fill,
-                    fill,
-                  ],
-                  stops: const [0, .45, 1],
-                ),
-              ),
-              child: child,
-            ),
-          ),
-        ),
+        child: !backdrop
+            ? body
+            : grouped
+            ? BackdropFilter.grouped(filter: filter, child: body)
+            : BackdropFilter(filter: filter, child: body),
       ),
     );
   }
@@ -225,6 +239,7 @@ class GlassIconButton extends StatelessWidget {
     final button = Pressable(
       onTap: onTap,
       child: LiquidGlass(
+        grouped: false, // souvent posée au-dessus d'une liste qui défile
         radius: size / 2,
         shadow: false,
         child: SizedBox(width: size, height: size, child: AppIcon(icon, size: size * .48, color: AppColors.text)),
@@ -275,6 +290,7 @@ class GlassTabBar extends StatelessWidget {
           children: [
             LiquidGlass(
               radius: barHeight / 2,
+              grouped: false, // floute la liste qui défile dessous
               child: SizedBox(
                 height: barHeight,
                 child: LayoutBuilder(
@@ -296,6 +312,7 @@ class GlassTabBar extends StatelessWidget {
                             tint: AppColors.green,
                             variant: GlassVariant.clear,
                             shadow: false,
+                            backdrop: false, // déjà sur le verre de la barre
                             child: const SizedBox.expand(),
                           ),
                         ),

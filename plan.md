@@ -1595,4 +1595,77 @@ Visuels générés par l'utilisateur avec GPT Image 2 (prompts fournis par Claud
   - `og.png` refait (wordmark + Fakto) ;
   - `fakto.png` prêt à l'emploi ;
   - l'ancien `logo.svg` est supprimé.
-- **À venir** : les 6 poses de Fakto (une par humeur) remplaceront la vue de face unique, une image par `MascotMood`.
+- **Poses de Fakto** (une par humeur, détourées à la même échelle) → `app/assets/mascot/fakto_<humeur>.png`, 400 px :
+  - `happy` : coucou ;
+  - `searching` : loupe ;
+  - `celebrate` : saut de joie ;
+  - `sad` : larmes ;
+  - `sleepy` : endormi assis ;
+  - `ok` : pouce levé et clin d'œil. C'est une nouvelle humeur, utilisée pour « Tu es bien placé » dans `result_screen.dart`.
+- **Code** : la désaturation, la goutte animée et la loupe orbitale sont retirées, car elles sont déjà dans les poses. Les étincelles, les étoiles dorées et les « z » sont conservés. La vue de face neutre reste `fakto.png` (site et repli).
+
+## 42. Fluidité de l'app (2026-12-08)
+
+Retour de Valentin : « c'est pas fluide du tout ». Causes trouvées et corrigées :
+
+- **Aurore** : le shader plein écran tournait à la fréquence de l'écran (120 Hz sur iPhone Pro) et en pleine résolution. Chaque image obligeait aussi tous les verres à refaire leur flou.
+  - Il est maintenant calculé dans une image à la **résolution logique** (environ 9 fois moins de pixels), à **30 i/s** au plus, puis étiré.
+  - Il se **fige pendant un défilement** et repart 150 ms après.
+- **Verres** : `BackdropGroup` + `BackdropFilter.grouped` partagent une seule lecture du fond par écran.
+  - La barre d'onglets et les pastilles flottantes gardent leur propre flou, pour flouter la liste qui défile dessous.
+  - La goutte de l'onglet actif n'est plus un second flou posé sur la barre.
+- **Animations en boucle** (mascotte, ondes du bouton scanner, squelettes, bouton dégradé, bordure tournante, flottement, illustrations) : chacune est isolée dans un `RepaintBoundary` et ne redessine plus tout l'écran.
+- **Reveal** : `FadeTransition` + `Transform`, sans reconstruire le contenu. Ne se rejoue plus quand une ligne revient à l'écran pendant un défilement. Immobile si « Réduire les animations » est activé.
+- **Transitions de pages** : `CupertinoPageRoute` (glissement natif d'iOS + retour par glissé du bord gauche) au lieu d'un fondu plein écran, qui recomposait deux aurores et tous les verres.
+- **Onglets** : les onglets cachés sont `Offstage` (ni mis en page ni dessinés, état conservé). Le nouvel onglet monte de 14 px, sans fondu.
+
+## 43. Paywall MyFakt Premium (2026-12-08)
+
+L'app réécrite (section 37) n'avait pas repris l'abonnement. Prix validés par Valentin : **2,99 €/mois** et **24,99 €/an**, **7 jours d'essai**. Le serveur était déjà prêt :
+- `validate-purchase` + `_shared/entitlement.ts` ;
+- le trigger `guard_premium_columns` (0011) ;
+- les produits App Store `myfakt_premium_monthly` et `myfakt_premium_yearly2`.
+
+- **Service** `app/lib/services/billing_service.dart` (`in_app_purchase` 3.3 + `in_app_purchase_storekit` 0.4) :
+  - **StoreKit 1**, car le serveur vérifie le reçu avec verifyReceipt ;
+  - offres lues dans l'App Store (prix localisé, essai gratuit lu dans l'offre d'introduction) ;
+  - achat et restauration, avec validation par `validate-purchase` puis `completePurchase`. Une transaction n'est terminée qu'après validation : en cas d'échec, l'App Store la redonne au prochain lancement ;
+  - « Restaurer » sans abonnement : message clair après 12 s.
+- **Écran** `app/lib/screens/paywall_screen.dart` (`showPaywall`, plein écran) :
+  - ✕ et « Restaurer » en haut ;
+  - Fakto en fête ;
+  - titre « Scanne sans limite », avec une accroche honnête selon le contexte : quota épuisé, et économies déjà repérées si elles existent ;
+  - **offres juste sous le titre**, visibles sans défiler sur iPhone SE : annuel par défaut, badge « Meilleure offre · −30 % » calculé à partir des prix réels, « soit 2,08 €/mois » ;
+  - avantages : analyses illimitées, toutes les factures, sans engagement ;
+  - bouton fixe en bas « Essayer 7 jours gratuits » avec le prix et la période juste dessous ;
+  - mentions Apple : débit, renouvellement automatique, annulation 24 h avant, gestion dans Réglages ;
+  - liens Conditions d'utilisation et Confidentialité ;
+  - états : chargement (squelettes), offres indisponibles + Réessayer, achat en cours, échec (message), succès (« Bienvenue dans Premium », Fakto et confettis).
+- **Points d'entrée** :
+  - scanner avec le quota épuisé : le paywall remplace l'ancienne feuille « Analyses épuisées », et le scan reprend après l'achat ;
+  - lien « Illimité avec Premium › » sous le compteur de l'accueil ;
+  - carte Premium dans Compte : « Passe à Premium », ou « Actif · analyses illimitées » + « Gérer » vers les abonnements Apple. `AuthService.profile()` lit maintenant `is_premium`.
+- **GradientButton** : hauteur minimale au lieu d'une hauteur fixe, libellé sur 2 lignes au besoin. Le bouton ne déborde plus en grand texte.
+- **Workflow** `supabase-deploy.yml` : pose `APPLE_SHARED_SECRET` s'il est présent dans les secrets GitHub, sinon avertissement.
+- **Tests** : `test/paywall_test.dart` (4 tests : prix, période, essai, Restaurer, liens, fermeture, changement d'offre, accroche quota, écran de bienvenue). `flutter analyze` 0 problème, **12 tests ✅**. Rendus vérifiés sur iPhone SE et Pro Max, texte normal et très grand (×1,6 et ×2). L'app n'existe qu'en mode sombre.
+- **À faire par Valentin** :
+  - mettre les prix dans App Store Connect à 2,99 € et 24,99 €, avec l'offre d'introduction de 7 jours gratuits sur les deux ;
+  - ajouter le secret GitHub `APPLE_SHARED_SECRET`, puis lancer « Supabase deploy ».
+
+## 44. Passe « 8 règles pour une app premium » (2026-12-08)
+
+Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec les corrections apportées :
+
+1. **Jamais de doute** : déjà en place (« Annuler » à la suppression, bouton → coche, « Restauration… »).
+2. **Mouvement** : déjà en place (Fakto, confettis, transitions natives).
+3. **Vibrations** : ajout d'un tapotement léger à chaque chiffre du code de connexion (`otp_input.dart`). Le reste était déjà dosé : léger sur les boutons, sélection sur les onglets et les offres, moyen au lancement d'un achat, fort sur le succès ou l'échec.
+4. **Icônes** : déjà en place (une seule famille Hugeicons, onglet actif plus épais).
+5. **Cohérence** : le paywall « quota épuisé » dit maintenant quand les analyses reviennent (« Elles reviennent le 1er janvier »), comme le compteur de l'accueil.
+6. **Personnalité** : déjà en place (Fakto dans les états vides et le paywall).
+7. **Pires moments** : un paiement qui échoue ouvre une feuille `ProblemView`, au lieu d'un simple message éphémère.
+   - `ProblemKind.payment` : « Aucun montant n'a été débité », puis à vérifier : connexion, moyen de paiement Apple, achats intégrés autorisés dans Temps d'écran. Boutons Réessayer, Fermer et Contacter le support.
+   - `ProblemKind.paymentPending` (payé, validation serveur en attente) : « tu ne seras pas débité une seconde fois », bouton Restaurer, support.
+   - « Offres indisponibles » propose aussi le support.
+8. **Goût** : rien à coder.
+
+`PurchaseResult.unverified` est ajouté dans `billing_service.dart`. **15 tests ✅**, `flutter analyze` 0 problème.

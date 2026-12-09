@@ -22,6 +22,7 @@ class HomeTab extends StatefulWidget {
     required this.onOpenBill,
     required this.onSeeAll,
     required this.onOpenAccount,
+    required this.onGoPremium,
   });
 
   final Future<Dashboard> data;
@@ -30,6 +31,7 @@ class HomeTab extends StatefulWidget {
   final ValueChanged<Bill> onOpenBill;
   final VoidCallback onSeeAll;
   final VoidCallback onOpenAccount;
+  final VoidCallback onGoPremium;
 
   @override
   State<HomeTab> createState() => _HomeTabState();
@@ -67,7 +69,7 @@ class _HomeTabState extends State<HomeTab> {
                           : _SavingsHero(data: data, error: snap.hasError),
                     ),
                     const SizedBox(height: 16),
-                    Reveal(index: 2, child: _ScanCard(onScan: widget.onScan, usage: data?.usage)),
+                    Reveal(index: 2, child: _ScanCard(onScan: widget.onScan, onGoPremium: widget.onGoPremium, usage: data?.usage)),
                     const SizedBox(height: 26),
                     const Reveal(index: 3, child: SectionTitle('On compare')),
                     const Reveal(index: 4, child: _CategoryStrip()),
@@ -275,9 +277,10 @@ class _ProgressBar extends StatelessWidget {
 
 /// Grande carte d'appel au scan, avec l'illustration animée.
 class _ScanCard extends StatelessWidget {
-  const _ScanCard({required this.onScan, this.usage});
+  const _ScanCard({required this.onScan, required this.onGoPremium, this.usage});
 
   final VoidCallback onScan;
+  final VoidCallback onGoPremium;
   final ScanUsage? usage;
 
   @override
@@ -301,7 +304,7 @@ class _ScanCard extends StatelessWidget {
                       style: TextStyle(color: AppColors.muted, height: 1.35, fontSize: 13.5)),
                   if (usage != null) ...[
                     const SizedBox(height: 12),
-                    _QuotaMeter(usage: usage!),
+                    _QuotaMeter(usage: usage!, onGoPremium: onGoPremium),
                   ],
                   const SizedBox(height: 14),
                   Container(
@@ -405,9 +408,10 @@ class _EmptyBills extends StatelessWidget {
 
 /// Compteur d'analyses du mois : « 2/3 restantes · retour le 1er janvier ».
 class _QuotaMeter extends StatelessWidget {
-  const _QuotaMeter({required this.usage});
+  const _QuotaMeter({required this.usage, required this.onGoPremium});
 
   final ScanUsage usage;
+  final VoidCallback onGoPremium;
 
   @override
   Widget build(BuildContext context) {
@@ -453,6 +457,26 @@ class _QuotaMeter extends StatelessWidget {
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
             color: usage.exhausted ? AppColors.gold : AppColors.muted,
+          ),
+        ),
+        // Lien discret vers Premium (sa propre zone de toucher, 44 pt).
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onGoPremium,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppIcon(AppIcons.magic, size: 15, color: AppColors.greenLight),
+                SizedBox(width: 6),
+                Flexible(
+                  child: Text('Illimité avec Premium',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.greenLight)),
+                ),
+                AppIcon(AppIcons.chevron, size: 15, color: AppColors.greenLight),
+              ],
+            ),
           ),
         ),
       ],

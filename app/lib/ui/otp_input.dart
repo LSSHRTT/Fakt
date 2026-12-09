@@ -49,6 +49,8 @@ class _OtpInputState extends State<OtpInput> {
   void _changed() {
     final text = widget.controller.text;
     if (text == _last) return; // simple déplacement du curseur
+    // Tapotement léger à chaque chiffre (on en tape souvent : il reste discret).
+    if (text.length > _last.length) HapticFeedback.lightImpact();
     _last = text;
     setState(() {});
     if (text.length == widget.length) widget.onCompleted(text);

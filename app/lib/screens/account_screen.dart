@@ -11,7 +11,10 @@ import '../ui/app_icons.dart';
 
 /// Compte : profil, liens utiles, déconnexion, suppression du compte.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key});
+  const AccountScreen({super.key, required this.onGoPremium});
+
+  /// Ouvre le paywall ; vrai si l'abonnement a été validé.
+  final Future<bool> Function() onGoPremium;
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -162,6 +165,17 @@ class _AccountScreenState extends State<AccountScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 14),
+              Reveal(
+                index: 2,
+                child: _PremiumCard(
+                  premium: profile?['is_premium'] == true,
+                  onUpgrade: () async {
+                    final ok = await widget.onGoPremium();
+                    if (ok && mounted) setState(() => _profile = AuthService.instance.profile());
+                  },
+                ),
+              ),
               const SizedBox(height: 24),
               const Reveal(index: 2, child: SectionTitle('Profil')),
               Reveal(
@@ -289,5 +303,58 @@ class _Tile extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Abonnement : invitation à passer à Premium, ou statut et gestion.
+class _PremiumCard extends StatelessWidget {
+  const _PremiumCard({required this.premium, required this.onUpgrade});
+
+  final bool premium;
+  final VoidCallback onUpgrade;
+
+  static const _manageUrl = 'https://apps.apple.com/account/subscriptions';
+
+  @override
+  Widget build(BuildContext context) {
+    final card = LiquidGlass(
+      radius: 26,
+      tint: AppColors.green.withValues(alpha: premium ? .18 : .32),
+      padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+      child: Row(
+        children: [
+          Image.asset(
+            premium ? 'assets/mascot/fakto_ok.png' : 'assets/mascot/fakto_happy.png',
+            width: 58,
+            height: 58,
+            filterQuality: FilterQuality.medium,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(premium ? 'MyFakt Premium' : 'Passe à Premium',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                const SizedBox(height: 2),
+                Text(
+                  premium ? 'Actif · analyses illimitées' : 'Analyses illimitées, sans engagement',
+                  style: TextStyle(color: premium ? AppColors.greenLight : AppColors.muted, fontSize: 13.5),
+                ),
+              ],
+            ),
+          ),
+          if (premium)
+            TextButton(
+              onPressed: () => openLink(context, _manageUrl),
+              style: TextButton.styleFrom(foregroundColor: AppColors.greenLight, minimumSize: const Size(44, 44)),
+              child: const Text('Gérer', style: TextStyle(fontWeight: FontWeight.w800)),
+            )
+          else
+            const AppIcon(AppIcons.chevron, size: 20, color: AppColors.greenLight),
+        ],
+      ),
+    );
+    return premium ? card : Pressable(onTap: onUpgrade, scale: .98, child: card);
   }
 }

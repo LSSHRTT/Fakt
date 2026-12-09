@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -29,21 +30,37 @@ class AuroraBackground extends StatefulWidget {
 class _AuroraBackgroundState extends State<AuroraBackground> with TickerProviderStateMixin {
   static Future<ui.FragmentProgram?>? _program;
 
-  late final AnimationController _controller =
-      AnimationController(vsync: this, duration: const Duration(seconds: 40))..repeat();
+  /// Le ciel bouge lentement : 30 images/s suffisent, même sur un écran 120 Hz.
+  static const _frameEvery = Duration(milliseconds: 33);
+
+  /// Le ciel se fige pendant un défilement, puis repart 150 ms après.
+  static const _scrollRest = Duration(milliseconds: 150);
+
+  late final AnimationController _controller = AnimationController(vsync: this, duration: const Duration(seconds: 40))
+    ..repeat();
   late final Ticker _ticker;
-  final ValueNotifier<double> _time = ValueNotifier(12);
+  final _AuroraFrames _frames = _AuroraFrames();
   ui.FragmentShader? _shader;
+
+  Size _size = Size.zero;
+  double _clock = 12; // secondes de ciel écoulées
+  Duration _prev = Duration.zero;
+  Duration _sinceFrame = Duration.zero;
+  Duration _scrollAt = const Duration(days: -1);
+  bool _framePending = false;
 
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker((elapsed) => _time.value = 12 + elapsed.inMilliseconds / 1000);
-    _program ??= ui.FragmentProgram.fromAsset('shaders/aurora.frag').then<ui.FragmentProgram?>((p) => p).catchError((_) => null);
+    _ticker = createTicker(_tick);
+    _program ??= ui.FragmentProgram.fromAsset(
+      'shaders/aurora.frag',
+    ).then<ui.FragmentProgram?>((p) => p).catchError((_) => null);
     _program!.then((p) {
       if (!mounted || p == null) return;
       setState(() => _shader = p.fragmentShader());
       _syncMotion();
+      _requestFrame();
     });
   }
 
@@ -53,17 +70,65 @@ class _AuroraBackgroundState extends State<AuroraBackground> with TickerProvider
     _syncMotion();
   }
 
-  /// « Réduire les animations » : l'aurore se fige.
+  /// « Réduire les animations » : l'aurore se fige (une seule image).
   void _syncMotion() {
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (still) {
       if (_ticker.isActive) _ticker.stop();
       _controller.stop();
     } else {
-      if (_shader != null && !_ticker.isActive) _ticker.start();
+      if (_shader != null && !_ticker.isActive) {
+        _prev = Duration.zero;
+        _ticker.start();
+      }
       if (_shader == null && !_controller.isAnimating) _controller.repeat();
       if (_shader != null) _controller.stop();
     }
+  }
+
+  void _tick(Duration elapsed) {
+    final dt = elapsed - _prev;
+    _prev = elapsed;
+    if (elapsed - _scrollAt < _scrollRest) return; // on défile : le GPU sert la liste
+    _clock += dt.inMicroseconds / 1e6;
+    _sinceFrame += dt;
+    if (_sinceFrame < _frameEvery) return;
+    _sinceFrame = Duration.zero;
+    _render();
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n is ScrollUpdateNotification || n is OverscrollNotification) _scrollAt = _prev;
+    return false;
+  }
+
+  /// Première image dès que la taille est connue (ou après un changement).
+  void _requestFrame() {
+    if (_framePending) return;
+    _framePending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _framePending = false;
+      if (mounted) _render();
+    });
+  }
+
+  /// Le shader est calculé à la résolution logique (environ 9 fois moins de
+  /// pixels qu'à la résolution de l'écran), puis étiré : le ciel est flou de
+  /// nature, la différence ne se voit pas.
+  void _render() {
+    final shader = _shader;
+    if (shader == null || _size.isEmpty) return;
+    final w = _size.width.ceil(), h = _size.height.ceil();
+    shader
+      ..setFloat(0, w.toDouble())
+      ..setFloat(1, h.toDouble())
+      ..setFloat(2, _clock)
+      ..setFloat(3, widget.intensity);
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawRect(Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()), Paint()..shader = shader);
+    final picture = recorder.endRecording();
+    _frames.show(picture.toImageSync(w, h));
+    picture.dispose();
   }
 
   @override
@@ -71,7 +136,7 @@ class _AuroraBackgroundState extends State<AuroraBackground> with TickerProvider
     _ticker.dispose();
     _controller.dispose();
     _shader?.dispose();
-    _time.dispose();
+    _frames.dispose();
     super.dispose();
   }
 
@@ -84,35 +149,65 @@ class _AuroraBackgroundState extends State<AuroraBackground> with TickerProvider
         Positioned.fill(
           child: RepaintBoundary(
             child: shader != null
-                ? CustomPaint(painter: _AuroraShaderPainter(shader, _time, widget.intensity))
+                ? LayoutBuilder(
+                    builder: (context, box) {
+                      if (box.biggest != _size) {
+                        _size = box.biggest;
+                        _requestFrame();
+                      }
+                      return CustomPaint(painter: _AuroraImagePainter(_frames));
+                    },
+                  )
                 : CustomPaint(painter: _AuroraPainter(_controller, widget.intensity)),
           ),
         ),
-        widget.child,
+        // Les verres de l'écran partagent une seule lecture du fond.
+        NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: BackdropGroup(child: widget.child),
+        ),
       ],
     );
   }
 }
 
-class _AuroraShaderPainter extends CustomPainter {
-  _AuroraShaderPainter(this.shader, this.time, this.intensity) : super(repaint: time);
+/// Dernière image du ciel calculée par le shader.
+class _AuroraFrames extends ChangeNotifier {
+  ui.Image? image;
 
-  final ui.FragmentShader shader;
-  final ValueNotifier<double> time;
-  final double intensity;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    shader
-      ..setFloat(0, size.width)
-      ..setFloat(1, size.height)
-      ..setFloat(2, time.value)
-      ..setFloat(3, intensity);
-    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
+  void show(ui.Image next) {
+    image?.dispose();
+    image = next;
+    notifyListeners();
   }
 
   @override
-  bool shouldRepaint(covariant _AuroraShaderPainter old) => old.shader != shader || old.intensity != intensity;
+  void dispose() {
+    image?.dispose();
+    image = null;
+    super.dispose();
+  }
+}
+
+class _AuroraImagePainter extends CustomPainter {
+  _AuroraImagePainter(this.frames) : super(repaint: frames);
+
+  final _AuroraFrames frames;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final img = frames.image;
+    if (img == null) return;
+    canvas.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AuroraImagePainter old) => old.frames != frames;
 }
 
 /// Aurore boréale : nuit presque noire, voiles verts en diagonale qui
@@ -317,13 +412,15 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null && !widget.busy && !widget.success;
-    return Pressable(
+    return RepaintBoundary(
+      child: Pressable(
       onTap: enabled ? widget.onTap : null,
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 200),
         opacity: widget.onTap == null ? .45 : 1,
         child: Container(
-          height: 58,
+          // Hauteur minimale : le bouton grandit avec la taille du texte.
+          constraints: const BoxConstraints(minHeight: 58),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             gradient: AppGradients.primary,
@@ -370,7 +467,9 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
                     );
                   },
                 ),
-                AnimatedSwitcher(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),
                   switchInCurve: Curves.elasticOut,
                   transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
@@ -398,23 +497,30 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
                               AppIcon(widget.icon!, color: AppColors.background, size: 22),
                               const SizedBox(width: 10),
                             ],
-                            Text(
-                              widget.label,
-                              style: const TextStyle(
-                                color: AppColors.background,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -.2,
+                            Flexible(
+                              child: Text(
+                                widget.label,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.background,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -.2,
+                                ),
                               ),
                             ),
                           ],
                         ),
+                ),
                 ),
               ],
             ),
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -442,7 +548,8 @@ class _SpinningBorderState extends State<SpinningBorder> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
+    return RepaintBoundary(
+      child: AnimatedBuilder(
       animation: _controller,
       builder: (context, child) => Container(
         padding: const EdgeInsets.all(1.5),
@@ -465,33 +572,18 @@ class _SpinningBorderState extends State<SpinningBorder> with SingleTickerProvid
         borderRadius: BorderRadius.circular(widget.radius - 1.5),
         child: widget.child,
       ),
+    ),
     );
   }
 }
 
 // ─────────────────────────── Transitions ───────────────────────────
 
-/// Transition de page : fondu + légère montée, plus douce que celle d'iOS.
+/// Transition de page native d'iOS : glissement latéral, retour d'un glissé
+/// du doigt depuis le bord gauche. Pas de fondu plein écran : un fondu
+/// obligerait à recomposer l'aurore et tous les verres à chaque image.
 Route<T> smoothRoute<T>(Widget page, {bool fullscreenDialog = false}) {
-  return PageRouteBuilder<T>(
-    fullscreenDialog: fullscreenDialog,
-    transitionDuration: const Duration(milliseconds: 480),
-    reverseTransitionDuration: const Duration(milliseconds: 320),
-    pageBuilder: (context, animation, secondaryAnimation) => page,
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0, .06), end: Offset.zero).animate(curved),
-          child: ScaleTransition(
-            scale: Tween<double>(begin: .98, end: 1).animate(curved),
-            child: child,
-          ),
-        ),
-      );
-    },
-  );
+  return CupertinoPageRoute<T>(builder: (_) => page, fullscreenDialog: fullscreenDialog);
 }
 
 // ─────────────────────────── Compteurs, squelettes ───────────────────────────
@@ -546,7 +638,8 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
+    return RepaintBoundary(
+      child: AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
         final v = _controller.value;
@@ -563,12 +656,17 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
           ),
         );
       },
+    ),
     );
   }
 }
 
 /// Apparition décalée (fondu + montée) — pour les listes et les sections.
-class Reveal extends StatelessWidget {
+///
+/// Ne se rejoue pas quand une ligne revient à l'écran pendant un défilement
+/// (sinon la liste « clignote ») et reste immobile si « Réduire les
+/// animations » est activé.
+class Reveal extends StatefulWidget {
   const Reveal({super.key, required this.child, this.index = 0, this.delay = Duration.zero, this.offset = 24});
 
   final Widget child;
@@ -577,37 +675,28 @@ class Reveal extends StatelessWidget {
   final double offset;
 
   @override
-  Widget build(BuildContext context) {
-    final start = delay + Duration(milliseconds: 70 * index);
-    return _DelayedTween(
-      delay: start,
-      builder: (t) => Opacity(
-        opacity: t.clamp(0, 1),
-        child: Transform.translate(offset: Offset(0, (1 - t) * offset), child: child),
-      ),
-    );
-  }
+  State<Reveal> createState() => _RevealState();
 }
 
-class _DelayedTween extends StatefulWidget {
-  const _DelayedTween({required this.delay, required this.builder});
-
-  final Duration delay;
-  final Widget Function(double t) builder;
-
-  @override
-  State<_DelayedTween> createState() => _DelayedTweenState();
-}
-
-class _DelayedTweenState extends State<_DelayedTween> with SingleTickerProviderStateMixin {
+class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   late final AnimationController _controller =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
   late final Animation<double> _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+  bool _started = false;
 
   @override
-  void initState() {
-    super.initState();
-    Future<void>.delayed(widget.delay, () {
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final scrolling = Scrollable.maybeOf(context)?.position.isScrollingNotifier.value ?? false;
+    if (still || scrolling) {
+      _controller.value = 1;
+      return;
+    }
+    final start = widget.delay + Duration(milliseconds: 70 * widget.index);
+    Future<void>.delayed(start, () {
       if (mounted) _controller.forward();
     });
   }
@@ -620,7 +709,17 @@ class _DelayedTweenState extends State<_DelayedTween> with SingleTickerProviderS
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(animation: _curve, builder: (context, _) => widget.builder(_curve.value));
+    // FadeTransition + Transform : seul le calque bouge, le contenu n'est
+    // jamais reconstruit pendant l'animation.
+    return FadeTransition(
+      opacity: _curve,
+      child: AnimatedBuilder(
+        animation: _curve,
+        child: widget.child,
+        builder: (context, child) =>
+            Transform.translate(offset: Offset(0, (1 - _curve.value) * widget.offset), child: child),
+      ),
+    );
   }
 }
 
@@ -650,7 +749,8 @@ class _PulseRingsState extends State<PulseRings> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return RepaintBoundary(
+      child: SizedBox(
       width: widget.size,
       height: widget.size,
       child: Stack(
@@ -662,6 +762,7 @@ class _PulseRingsState extends State<PulseRings> with SingleTickerProviderStateM
           widget.child,
         ],
       ),
+    ),
     );
   }
 }
@@ -817,7 +918,8 @@ class _FloatingState extends State<Floating> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
+    return RepaintBoundary(
+      child: AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
         final v = Curves.easeInOut.transform(_controller.value);
@@ -827,6 +929,7 @@ class _FloatingState extends State<Floating> with SingleTickerProviderStateMixin
         );
       },
       child: widget.child,
+    ),
     );
   }
 }

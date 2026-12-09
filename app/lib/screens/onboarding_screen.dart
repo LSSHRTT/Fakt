@@ -260,7 +260,8 @@ class _WaveState extends State<_Wave> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
+    return RepaintBoundary(
+      child: AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
         // Trois balancements rapides puis une pause.
@@ -279,6 +280,7 @@ class _WaveState extends State<_Wave> with SingleTickerProviderStateMixin {
         alignment: Alignment.center,
         child: Text(widget.emoji, style: const TextStyle(fontSize: 52, letterSpacing: -2.3)),
       ),
+    ),
     );
   }
 }
