@@ -21,6 +21,7 @@ const hooks = [
   ['H4_tout', hook('⚡ 📱 🏠 🚗', 'Élec, gaz, box,<br>mobile : le<br><em>bon prix ?</em>', 'Une photo suffit.', 'ok')],
   ['H5_box', hook('📶 Box internet', 'Arrête de payer<br>ta box<br><em>trop cher.</em>', 'Vérifie en 20 secondes.', 'searching')],
   ['H6_elec', hook('⚡ Facture d\'élec', 'Comparée au<br>tarif <em>officiel</em><br>de la CRE.', 'En une photo.', 'celebrate')],
+  ['H8_mutuelle', hook('🩺 Mutuelle', 'Ta mutuelle,<br>tu l\'as comparée<br><em>récemment ?</em>', 'Une photo et c\'est fait.', 'ok')],
   ['H7_fakto', hook('Fakto a une question', 'Tu as vérifié<br>tes factures<br><em>ce mois-ci ?</em>', 'Lui, il les lit pour toi.', 'sleepy')],
 ];
 
