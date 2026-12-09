@@ -1816,3 +1816,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - `file_picker` exige **iOS 14 minimum** : `tool/prepare_ios.sh` règle `IPHONEOS_DEPLOYMENT_TARGET = 14.0` (et le Podfile s'il existe).
 - **Non compilé** (vérification Flutter interrompue) : à vérifier au prochain build, ainsi que la carte de série (section 58).
 - Idée en attente de la décision de Valentin : limite d'usage raisonnable pour Premium (ex. 10 scans/jour, 60/mois) dans `extract-bill`, pour qu'un abonné ne vide pas le quota gratuit Groq de tout le monde.
+
+## 60. Limite d'usage raisonnable de Premium (9 déc.)
+- Décision de Valentin : limite **cachée** de **100 analyses par mois** en Premium (« illimité » reste affiché). But : empêcher un abonné de scanner pour toute sa famille et de vider le quota gratuit Groq de tous ; côté coût, il faudrait ~300 à 400 scans/mois pour qu'un abonné devienne non rentable.
+- `extract-bill` : `PREMIUM_SCANS_PER_MONTH = 100`, même comptage que le gratuit (`scan_usage`, mois UTC). Au-delà : réponse 402 `quota_premium_fair_use` avec le message « Tu as analysé 100 factures ce mois-ci : c'est la limite d'usage personnel de Premium. Tes analyses reviennent le 1er … ». L'app actuelle (build 144) l'affiche déjà proprement (écran « Analyses du mois épuisées », sans proposer Premium) : aucun nouveau build nécessaire.
+- CGU (`landing/cgu.html`, section 7) : paragraphe « Usage raisonnable » (usage personnel et du foyer, suspension au-delà de 100 analyses dans le mois jusqu'au 1er du mois suivant).
+- À faire : déployer `extract-bill` (workflow « Supabase — fonctions ») et mettre en ligne la page CGU.

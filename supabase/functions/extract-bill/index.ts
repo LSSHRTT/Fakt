@@ -32,6 +32,10 @@ const OPENAI_KEYS = new KeyRing(collectKeys((n) => Deno.env.get(n)));
 /// Appliqué ICI (pas seulement dans l'app) : c'est la seule barrière réelle
 /// contre l'abus du moteur IA (coût Gemini par appel).
 const FREE_SCANS_PER_MONTH = 3;
+/// Limite d'usage raisonnable de Premium, jamais affichée dans l'app : aucun
+/// foyer n'atteint 100 factures par mois ; elle bloque seulement l'abonné qui
+/// scannerait pour tout son entourage (et viderait le quota IA de tous).
+const PREMIUM_SCANS_PER_MONTH = 100;
 
 // ---------- Schéma de validation (= contrat JSON v1.0) ----------
 const CATEGORIES = [
@@ -364,28 +368,32 @@ Deno.serve(async (req) => {
       });
     }
 
-    // 2. Quota serveur du palier gratuit (3 analyses/mois — le rejeu d'un
-    //    document déjà extrait ci-dessus ne compte pas). Premium : illimité.
+    // 2. Quota serveur (le rejeu d'un document déjà extrait ci-dessus ne
+    //    compte pas) : 3 analyses/mois en gratuit ; Premium « illimité » avec
+    //    une limite d'usage raisonnable cachée de 100/mois.
     const { data: profile } = await admin
       .from("profiles").select("is_premium").eq("id", userId).maybeSingle();
-    if (!profile?.is_premium) {
-      const now = new Date();
-      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-      const { count } = await admin
-        .from("scan_usage").select("id", { count: "exact", head: true })
-        .eq("user_id", userId).gte("created_at", monthStart);
-      if ((count ?? 0) >= FREE_SCANS_PER_MONTH) {
-        const resetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-        const mois = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
-          "août", "septembre", "octobre", "novembre", "décembre"][resetsAt.getUTCMonth()];
-        return json({
-          error: "quota_free_exceeded",
-          used: count ?? 0,
-          limit: FREE_SCANS_PER_MONTH,
-          resets_at: resetsAt.toISOString(),
-          message: `Tu as utilisé tes ${FREE_SCANS_PER_MONTH} analyses gratuites ce mois-ci. Elles reviennent le 1er ${mois}.`,
-        }, 402);
-      }
+    const premium = profile?.is_premium === true;
+    const limit = premium ? PREMIUM_SCANS_PER_MONTH : FREE_SCANS_PER_MONTH;
+    const now = new Date();
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+    const { count } = await admin
+      .from("scan_usage").select("id", { count: "exact", head: true })
+      .eq("user_id", userId).gte("created_at", monthStart);
+    if ((count ?? 0) >= limit) {
+      const resetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+      const mois = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
+        "août", "septembre", "octobre", "novembre", "décembre"][resetsAt.getUTCMonth()];
+      // 402 : l'app affiche « Analyses du mois épuisées » avec ce message.
+      return json({
+        error: premium ? "quota_premium_fair_use" : "quota_free_exceeded",
+        used: count ?? 0,
+        limit,
+        resets_at: resetsAt.toISOString(),
+        message: premium
+          ? `Tu as analysé ${limit} factures ce mois-ci : c'est la limite d'usage personnel de Premium. Tes analyses reviennent le 1er ${mois}.`
+          : `Tu as utilisé tes ${FREE_SCANS_PER_MONTH} analyses gratuites ce mois-ci. Elles reviennent le 1er ${mois}.`,
+      }, 402);
     }
 
     await admin.from("documents").update({ status: "processing" }).eq("id", documentId);
