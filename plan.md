@@ -1856,3 +1856,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Trop lourd pour une Edge Function (~30 Mo d'Excel) : tourne dans GitHub Actions (`.github/workflows/water-prices.yml`, le 3 de chaque mois à 05:23 UTC + lancement manuel) et écrit via l'API Supabase (`SUPABASE_ACCESS_TOKEN`). La ligne nationale `FR` n'est pas touchée.
 - `refresh-market-prices` n'appelle plus Hub'Eau (code mort retiré).
 - **Premier passage en production le 9 déc.** (workflow « Prix de l'eau (SISPEA) », exécution 48394572624, succès) : 92 départements écrits (exercice 2025). La version déployée de `refresh-market-prices` contient encore l'appel Hub'Eau (sans effet, il note juste « indisponible ») : il partira au prochain déploiement des fonctions.
+
+## 65. Marketing : scripts vidéo v2 (9 déc.)
+- `marketing/01_scripts_videos.md` réécrit (TikTok / Reels / Shorts) : 10 scripts, banque d'accroches inspirée de la vidéo sur les séries (résultat immédiat, progrès visible, petite action, optimisme, mascotte Fakto), plan de test sur 4 semaines, checklist de tournage, règles de marque.
+- Promesses corrigées : « 20 secondes » (ce que dit l'app) au lieu de « 10 » ; plus de montants inventés (que des vrais scans filmés) ; formulation confidentialité alignée mot pour mot sur `landing/confidentialite.html`.
+- **Découverte** : l'app réécrite **ne génère plus de lettre de résiliation**, alors que l'ancien script V2 et `docs/09_plan_lancement_marketing.md` (message d'appui n°3) la promettent. Retiré des scripts ; `docs/09`, le kit presse et la fiche App Store sont à vérifier sur ce point.
+- Scripts V7 (import PDF depuis Fichiers) et V8 (série mensuelle) marqués « prochain build ».
