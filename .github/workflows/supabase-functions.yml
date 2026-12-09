@@ -39,7 +39,7 @@ jobs:
 
       - name: Tests des fonctions (nouvelles tentatives IA)
         working-directory: supabase/functions/_shared
-        run: node --experimental-strip-types --test llm_retry.test.ts validation.test.ts
+        run: node --experimental-strip-types --test llm_retry.test.ts bill_normalize.test.ts validation.test.ts
 
       - uses: supabase/setup-cli@v1
         with:

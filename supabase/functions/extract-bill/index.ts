@@ -20,6 +20,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { parseBearer } from "../_shared/account.ts";
 import { businessValidate } from "../_shared/validation.ts";
+import { normalizeBillJson } from "../_shared/bill_normalize.ts";
 import { isTransient, LlmHttpError, parseRetryAfter, stripReasoning, withRetry } from "../_shared/llm_retry.ts";
 
 /// Quota serveur du palier gratuit (miroir du paywall « 3 analyses/mois »).
@@ -240,7 +241,9 @@ const JSON_TEMPLATE = `Réponds UNIQUEMENT avec un objet JSON valide (aucun text
   + `"billing":{"currency":"EUR","total_amount_incl_tax":null,"total_amount_excl_tax":null,"vat_amount":null,"issue_date":null,"due_date":null,"period_start":null,"period_end":null},`
   + `"contract":{"plan_name":null,"subscription_monthly":null,"engagement_end_date":null,"option_type":null},`
   + `"consumption":{"energy_kwh":null,"data_go":null,"unit_price_kwh":null,"water_m3":null},`
-  + `"line_items":[],"confidence":{"overall":0,"total_amount":0,"provider":0,"period":0},"extraction_notes":null}`;
+  + `"line_items":[],"confidence":{"overall":0,"total_amount":0,"provider":0,"period":0},"extraction_notes":null}
+`
+  + `Chaque élément de "line_items" est un objet {"label": texte de la ligne, "amount": montant en euros (nombre)}.`;
 
 // Extrait le 1er objet JSON d'un texte (au cas où le modèle ajoute du blabla ou des ```).
 function extractJsonObject(text: string): string {
@@ -281,7 +284,7 @@ async function extractOpenAICompatible(imageBase64: string, mediaType: string): 
   const data = await res.json();
   const text = data.choices?.[0]?.message?.content;
   if (!text) throw new Error("Réponse LLM vide");
-  return BillSchema.parse(JSON.parse(extractJsonObject(stripReasoning(text))));
+  return BillSchema.parse(normalizeBillJson(JSON.parse(extractJsonObject(stripReasoning(text)))));
 }
 
 // ---------- Appel Gemini (Vertex AI si compte de service, sinon clé AI Studio) ----------
@@ -309,7 +312,7 @@ async function extractGemini(imageBase64: string, mediaType: string): Promise<Bi
   const data = await res.json();
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error("Réponse LLM vide");
-  return BillSchema.parse(JSON.parse(text)); // lève si non conforme -> géré par l'appelant
+  return BillSchema.parse(normalizeBillJson(JSON.parse(text))); // lève si non conforme -> géré par l'appelant
 }
 
 // ---------- Handler ----------
@@ -472,6 +475,11 @@ Deno.serve(async (req) => {
     // pas (le serveur a déjà attendu) et présente comme une simple attente.
     if (e instanceof LlmHttpError && isTransient(e)) {
       return json({ error: "moteur de lecture momentanément saturé" }, 503);
+    }
+    // Réponse de l'IA inexploitable même après un nouvel essai : 422 (facture
+    // illisible), que l'app ne relance pas, au lieu d'un 500 relancé 3 fois.
+    if (e instanceof z.ZodError || e instanceof SyntaxError || (e instanceof Error && e.message === "Pas de JSON dans la réponse")) {
+      return json({ error: "lecture de la facture impossible" }, 422);
     }
     return json({ error: String(e instanceof Error ? e.message : e) }, 500);
   }

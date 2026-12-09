@@ -57,7 +57,7 @@ jobs:
           node --experimental-strip-types --test
           comparison.test.ts validation.test.ts account.test.ts
           entitlement.test.ts referral.test.ts store_verify.test.ts
-          water_prices.test.ts llm_retry.test.ts
+          water_prices.test.ts llm_retry.test.ts bill_normalize.test.ts
 
   # L'app Flutter (dossier app/) est vérifiée par .github/workflows/app-check.yml.
 
