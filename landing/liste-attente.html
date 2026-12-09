@@ -2,217 +2,281 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MyFakt — Disponible sur iOS · préviens-moi pour Android</title>
-  <meta name="description" content="MyFakt est disponible sur l'App Store (iPhone). Pas encore d'Android ? Laisse ton e-mail : on te prévient dès la sortie de la version Android." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MyFakt sur Android — sois prévenu de la sortie</title>
+  <meta name="description" content="MyFakt est disponible sur iPhone. La version Android arrive : laisse ton e-mail et on te prévient le jour de sa sortie, une seule fois." />
+  <meta name="theme-color" content="#000302" />
+  <link rel="canonical" href="https://myfakt.fr/liste-attente" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="MyFakt — Disponible sur iOS · préviens-moi pour Android" />
-  <meta property="og:description" content="MyFakt est disponible sur l'App Store. Laisse ton e-mail pour être prévenu·e dès la sortie de la version Android." />
+  <meta property="og:url" content="https://myfakt.fr/liste-attente" />
+  <meta property="og:title" content="MyFakt arrive sur Android" />
+  <meta property="og:description" content="Disponible sur iPhone. Laisse ton e-mail : on te prévient dès la sortie de la version Android." />
   <meta property="og:locale" content="fr_FR" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='26' fill='%2334d399'/%3E%3Ccircle cx='44' cy='44' r='21' fill='none' stroke='%2304130c' stroke-width='7'/%3E%3Ctext x='44' y='53' text-anchor='middle' font-size='24' font-weight='800' fill='%2304130c' font-family='Arial'%3E%E2%82%AC%3C/text%3E%3Cline x1='59' y1='59' x2='79' y2='79' stroke='%2304130c' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E" />
-  <meta name="theme-color" content="#0B0E13" />
+  <meta property="og:image" content="https://myfakt.fr/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MyFakt — scanne tes factures et vois combien tu économises." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MyFakt arrive sur Android" />
+  <meta name="twitter:description" content="Disponible sur iPhone. Laisse ton e-mail : on te prévient dès la sortie Android." />
+  <meta name="twitter:image" content="https://myfakt.fr/og.png" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
+  <link rel="preload" href="fonts/Sora.ttf" as="font" type="font/ttf" crossorigin>
   <style>
+    /* Mêmes fondations que index.html : Sora locale, couleurs, verre, aurore. */
+    @font-face{font-family:"Sora";src:url("fonts/Sora.ttf") format("truetype");font-weight:100 800;font-display:swap}
     :root{
-      /* ===== Palette — source de vérité, identique à index.html ===== */
-      --bg:#0B0E13; --bg2:#0E1116; --surface:#141A22; --surface2:#1A222D;
-      --text:#EAF1F8; --muted:#93A1B0; --faint:#5C6775;
-      --accent:#34D399; --accent2:#22D3EE; --premium:#FBBF24; --rose:#FB7185;
-      --border:#212A35; --border2:#2B3543; --on-accent:#04130C;
-      --grad:linear-gradient(120deg,#34D399,#22D3EE);
-      --radius-sm:12px; --radius:20px; --radius-lg:24px; --radius-pill:999px;
-      --ease:cubic-bezier(.2,.8,.25,1); --dur-fast:.15s; --dur:.25s; --dur-slow:.5s;
+      --black:#000302; --ink:#F2FFF8; --mute:rgba(226,255,240,.64); --faint:rgba(226,255,240,.40);
+      --aurora:#19FF8C; --emerald:#10B981; --mint:#7CFFC4; --cyan:#2EE6D6; --rose:#FF6B8A;
+      --aurora-grad:linear-gradient(100deg,#C8FFE4 0%,#19FF8C 28%,#10D98A 52%,#2EE6D6 78%,#C8FFE4 100%);
+      --ease:cubic-bezier(.16,1,.3,1);
+      --font:"Sora",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
     }
     *{box-sizing:border-box;margin:0;padding:0}
-    body{
-      font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-      background:var(--bg);color:var(--text);line-height:1.6;
-      -webkit-font-smoothing:antialiased;letter-spacing:-.01em;
-      min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;
+    html,body{background:var(--black);color:var(--ink)}
+    body{min-height:100vh;min-height:100dvh;font:400 16px/1.5 var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+    a{color:inherit;text-decoration:none}
+    button,input{font:inherit;color:inherit}
+    button{background:none;border:0;cursor:pointer}
+    :focus-visible{outline:2px solid var(--aurora);outline-offset:4px;border-radius:12px}
+    .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .skip{position:fixed;left:12px;top:-80px;z-index:999;background:var(--aurora);color:#00140A;padding:.8rem 1.1rem;border-radius:12px;font-weight:700}
+    .skip:focus{top:12px}
+
+    /* ═════════ Ciel : aurore boréale WebGL (même rendu que l'accueil) ═════════ */
+    #sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+    .sky-fallback{position:fixed;inset:0;z-index:0;background:
+      radial-gradient(60% 40% at 30% 18%,rgba(25,255,140,.35),transparent 70%),
+      radial-gradient(50% 35% at 75% 25%,rgba(46,230,214,.22),transparent 70%),var(--black)}
+    .veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(transparent 45%,rgba(0,3,2,.85))}
+
+    /* ═════════ Liquid glass ═════════ */
+    .glass{position:relative;isolation:isolate;overflow:hidden;
+      background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.035) 45%,rgba(255,255,255,.07));
+      -webkit-backdrop-filter:blur(22px) saturate(190%) brightness(1.08);backdrop-filter:blur(22px) saturate(190%) brightness(1.08);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.10),
+        inset 0 12px 24px -12px rgba(255,255,255,.25),0 24px 60px -18px rgba(0,0,0,.65)}
+    .glass::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+      background:radial-gradient(160px circle at var(--gx,25%) var(--gy,0%),rgba(255,255,255,.30),transparent 60%)}
+    .glass::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1px;
+      background:linear-gradient(140deg,rgba(255,255,255,.75),rgba(255,255,255,.05) 35%,rgba(255,255,255,0) 60%,rgba(124,255,196,.45));
+      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+    .glass.green{background:linear-gradient(135deg,rgba(25,255,140,.45),rgba(16,185,129,.2) 55%,rgba(46,230,214,.3))}
+
+    /* ═════════ Mise en page ═════════ */
+    .page{position:relative;z-index:2;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+      padding:max(18px,env(safe-area-inset-top)) clamp(18px,4vw,64px) max(14px,env(safe-area-inset-bottom))}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.3rem;letter-spacing:-.04em;min-height:44px}
+    .brand img{width:34px;height:34px;filter:drop-shadow(0 0 10px rgba(25,255,140,.45))}
+    .brand b{font-weight:700;color:var(--aurora);text-shadow:0 0 18px rgba(25,255,140,.5)}
+    .dl{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;font-weight:600;font-size:.92rem;transition:scale .5s var(--ease)}
+    .dl:hover{scale:1.04}
+    .dl svg{width:18px;height:18px;fill:currentColor}
+
+    main{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,80px);align-items:center;
+      width:100%;max-width:1180px;margin:0 auto;padding:clamp(28px,6vh,72px) 0}
+    main:focus{outline:none}
+
+    .kick{display:inline-flex;align-items:center;gap:10px;min-height:34px;padding:0 14px 0 10px;border-radius:999px;font-size:.82rem;color:var(--mute);font-weight:500}
+    .kick i{width:8px;height:8px;border-radius:50%;background:var(--aurora);box-shadow:0 0 14px var(--aurora);flex:none}
+    h1{margin-top:22px;font-weight:800;font-size:clamp(2.6rem,6vw,5.4rem);line-height:.98;letter-spacing:-.055em}
+    h1 .fill{display:inline-block;background:var(--aurora-grad);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+      animation:flow 9s linear infinite;padding-bottom:.06em}
+    @keyframes flow{to{background-position:-220% 0}}
+    .lead{margin-top:20px;max-width:32rem;font-size:clamp(1rem,1.3vw,1.15rem);color:var(--mute);line-height:1.55}
+
+    /* ═════════ Formulaire ═════════ */
+    .signup{margin-top:30px;max-width:34rem;padding:22px;border-radius:26px}
+    .signup label{display:block;font-weight:600;font-size:.95rem;margin-bottom:10px}
+    .field{display:flex;gap:10px}
+    .field input{flex:1 1 auto;min-width:0;height:56px;padding:0 18px;border-radius:16px;font-size:1rem;
+      background:rgba(0,10,6,.55);border:1px solid rgba(226,255,240,.18);color:var(--ink);
+      transition:border-color .3s,box-shadow .3s}
+    .field input::placeholder{color:var(--faint)}
+    .field input:hover{border-color:rgba(226,255,240,.32)}
+    .field input:focus{outline:none;border-color:var(--aurora);box-shadow:0 0 0 3px rgba(25,255,140,.28)}
+    .field input[aria-invalid="true"]{border-color:var(--rose);box-shadow:0 0 0 3px rgba(255,107,138,.22)}
+    .send{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:56px;min-width:9.5rem;padding:0 22px;border-radius:16px;
+      color:#fff;font-weight:700;text-shadow:0 1px 10px rgba(0,40,20,.45);transition:scale .5s var(--ease),opacity .3s}
+    @media (hover:hover){.send:hover:not(:disabled){scale:1.03}}
+    .send:disabled{cursor:default}
+    .send[data-state="loading"]{opacity:.75}
+    .send svg{width:18px;height:18px;flex:none}
+    .spin{border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:rot .8s linear infinite}
+    @keyframes rot{to{transform:rotate(1turn)}}
+    .msg{margin-top:12px;font-size:.92rem;line-height:1.45;min-height:1.45em}
+    .msg:empty{display:none}
+    .msg.ok{color:var(--mint)}
+    .msg.err{color:#FF9DB2}
+    .msg a{text-decoration:underline;text-underline-offset:2px;display:inline-block;padding:12px 0;margin:-12px 0}
+    .note{margin-top:12px;font-size:.8rem;color:var(--faint)}
+    
+    /* ═════════ Colonne droite : rappel + iPhone ═════════ */
+    .side{display:flex;flex-direction:column;gap:14px}
+    .side h2{font-size:.82rem;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.12em;margin-bottom:2px}
+    .pt{display:flex;gap:14px;align-items:flex-start;padding:18px 20px;border-radius:22px}
+    .pt .ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(25,255,140,.16);flex:none}
+    .pt .ic svg{width:21px;height:21px;stroke:var(--aurora);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .pt b{display:block;font-weight:700;letter-spacing:-.02em}
+    .pt span{display:block;font-size:.9rem;color:var(--mute);line-height:1.45;margin-top:2px}
+    .ios{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+    .ios p{font-size:.92rem;color:var(--mute)}
+    .store{white-space:nowrap;display:inline-flex;align-items:center;gap:12px;height:62px;padding:0 26px 0 22px;border-radius:20px;color:#fff;font-weight:700;transition:scale .5s var(--ease),translate .5s var(--ease);text-shadow:0 1px 10px rgba(0,40,20,.45)}
+    .store:hover{translate:0 -2px;scale:1.02}
+    .store svg{width:26px;height:26px;fill:currentColor}
+    .store span{display:flex;flex-direction:column;line-height:1.05;text-align:left}
+    .store small{font-size:.66rem;font-weight:500;opacity:.85}
+    .store b{font-size:1.2rem;letter-spacing:-.02em}
+
+    /* ═════════ Pied de page (mêmes liens que l'accueil) ═════════ */
+    footer{display:flex;justify-content:center;padding-top:10px}
+    .legal{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;font-size:.78rem;color:var(--faint)}
+    .legal>span{display:inline-block;line-height:44px}
+    .legal a{min-height:44px;display:inline-flex;align-items:center}
+    .legal a:hover{color:var(--ink)}
+
+    /* ═════════ Mobile ═════════ */
+    @media (max-width:900px){
+      main{grid-template-columns:minmax(0,1fr);align-items:start;padding:24px 0 32px;gap:36px}
+      .intro{text-align:center}
+      .lead,.signup{margin-left:auto;margin-right:auto}
+      .signup{text-align:left}
+      .side{max-width:34rem;margin:0 auto;width:100%}
+      .ios{justify-content:center;text-align:center}
+      .dl{height:44px;padding:0 16px}
+      .legal{gap:0 14px}
     }
-    a{color:inherit}
-
-    /* Background orbs */
-    .orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-    .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.3}
-    .orb-1{width:450px;height:450px;background:#34d399;top:-150px;left:-100px;animation:drift1 22s ease-in-out infinite}
-    .orb-2{width:350px;height:350px;background:#22d3ee;bottom:-80px;right:-60px;animation:drift2 28s ease-in-out infinite}
-    @keyframes drift1{0%,100%{transform:translate(0,0);}50%{transform:translate(60px,40px);}}
-    @keyframes drift2{0%,100%{transform:translate(0,0);}50%{transform:translate(-50px,-30px);}}
-
-    .wrap{max-width:560px;margin:0 auto;padding:0 24px;width:100%;position:relative;z-index:1}
-    main{flex:1;display:flex;align-items:center;padding:48px 0}
-
-    .logo-row{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.5rem;text-align:center;justify-content:center;margin-bottom:4px}
-    .logo-row svg{width:36px;height:36px}
-    .logo-row .dot{color:var(--accent)}
-    .badge{display:block;text-align:center;font-size:.8rem;color:var(--accent);margin-bottom:24px}
-    .mascot-wrap{display:flex;justify-content:center;margin-bottom:8px;animation:bob 3s ease-in-out infinite}
-    .mascot{width:110px;height:110px}
-    @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-10px) rotate(2deg);}}
-
-    h1{font-size:clamp(2rem,6vw,2.8rem);line-height:1.1;letter-spacing:-.03em;font-weight:800;text-align:center}
-    h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent2));
-      -webkit-background-clip:text;background-clip:text;color:transparent}
-    .sub{color:var(--muted);text-align:center;margin:18px auto 0;font-size:1.1rem;max-width:440px}
-
-    form{margin-top:32px;display:flex;gap:10px;flex-wrap:wrap}
-    input[type=email]{flex:1;min-width:200px;padding:.95rem 1rem;border-radius:12px;border:1px solid var(--border);
-      background:var(--surface);color:var(--text);font-size:1rem;font-family:inherit;transition:border-color .15s,box-shadow .15s}
-    input[type=email]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(52,211,153,.15)}
-    input[type=email]::placeholder{color:#5d6772}
-    button{padding:.95rem 1.4rem;border-radius:12px;border:none;background:var(--accent);color:var(--on-accent);
-      font-weight:700;font-size:1rem;cursor:pointer;white-space:nowrap;font-family:inherit;
-      transition:transform .15s,box-shadow .15s;box-shadow:0 4px 14px rgba(52,211,153,.3)}
-    button:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(52,211,153,.45)}
-    button:active{transform:scale(.97)}
-    button:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none}
-
-    /* Badges stores (App Store / Google Play) — réutilisable */
-    .store-badges{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center}
-    .store-badge{display:inline-flex;align-items:center;gap:11px;height:54px;padding:0 20px;border-radius:14px;
-      background:#000;border:1px solid rgba(255,255,255,.22);color:#fff;
-      transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease)}
-    .store-badge:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.5);border-color:rgba(255,255,255,.45)}
-    .store-badge:active{transform:scale(.97)}
-    .store-badge:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-    .store-badge .glyph{width:25px;height:25px;flex-shrink:0;fill:currentColor}
-    .store-badge .sb-txt{display:flex;flex-direction:column;line-height:1.05;text-align:left}
-    .store-badge .sb-top{font-size:.61rem;font-weight:500;letter-spacing:.03em;opacity:.92}
-    .store-badge .sb-main{font-size:1.12rem;font-weight:800;letter-spacing:-.01em}
-    .store-badge.soon{background:rgba(255,255,255,.03);border-color:var(--border2);color:var(--muted)}
-    .store-badge.soon .sb-main{color:var(--text)}.store-badge.soon .sb-top{opacity:.75}
-    .store-badge.soon:hover{transform:none;box-shadow:none;border-color:var(--border2);cursor:default}
-
-    .msg{margin-top:14px;text-align:center;font-size:.95rem;min-height:1.2em}
-    .msg.ok{color:var(--accent)}
-    .msg.err{color:#f87171}
-    .msg.info{color:var(--accent2)}
-
-    .steps{margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}
-    .step{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 10px;
-      transition:transform .2s,border-color .2s}
-    .step:hover{transform:translateY(-3px);border-color:rgba(52,211,153,.25)}
-    .step .n{color:var(--accent);font-weight:800}
-    .step .t{font-size:.85rem;color:var(--muted);margin-top:4px}
-    .android-label{margin-top:30px;text-align:center;color:var(--muted);font-size:.92rem;font-weight:500}
-    .privacy{margin-top:28px;text-align:center;color:var(--muted);font-size:.82rem}
-    footer{padding:24px 0;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--border);position:relative;z-index:1}
-    footer a{color:var(--accent)}
-
-    /* Reveal */
-    .reveal{opacity:0;transform:translateY(20px);transition:opacity .6s cubic-bezier(.2,.8,.25,1),transform .6s cubic-bezier(.2,.8,.25,1)}
-    .reveal.visible{opacity:1;transform:none}
-
-    @media(max-width:520px){.steps{grid-template-columns:1fr}}
-
-    @media(prefers-reduced-motion:reduce){
-      *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-      .reveal{opacity:1;transform:none}
+    @media (max-width:480px){
+      .signup{padding:18px;border-radius:22px}
+      .field{flex-direction:column}
+      .send{width:100%}
+      .kick{font-size:.76rem}
+    }
+    @media (prefers-reduced-motion:reduce){
+      h1 .fill,.spin{animation:none}
+      .dl,.store,.send{transition:none}
     }
   </style>
 </head>
 <body>
-  <div class="orbs">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
+  <a href="#main" class="skip">Aller au contenu</a>
+  <div class="sky-fallback" aria-hidden="true"></div>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+
+  <div class="page">
+    <header class="top">
+      <a href="/" class="brand" aria-label="MyFakt, accueil"><img src="logo-mark.png" width="34" height="34" alt=""><span>my<b>fakt</b></span></a>
+      <a href="__APPSTORE_URL__" class="dl glass" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg>Télécharger</a>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="intro" aria-labelledby="titre">
+        <p class="kick glass"><i></i>Sur iPhone aujourd'hui · Android bientôt</p>
+        <h1 id="titre">MyFakt arrive sur <span class="fill">Android.</span></h1>
+        <p class="lead">L'app est déjà disponible sur iPhone. Laisse ton e-mail : on t'écrit une seule fois, le jour où la version Android sort.</p>
+
+        <form id="waitlist" class="signup glass" novalidate>
+          <label for="email">Ton adresse e-mail</label>
+          <div class="field">
+            <input type="email" id="email" name="email" placeholder="prenom@exemple.fr" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required aria-describedby="msg note" />
+            <button type="submit" id="submit" class="send glass green" data-state="idle">Préviens-moi</button>
+          </div>
+          <p class="msg" id="msg" role="status" aria-live="polite"></p>
+          <p class="note" id="note">Un seul e-mail, pour la sortie Android. Ton adresse n'est jamais revendue.</p>
+        </form>
+      </section>
+
+      <aside class="side" aria-labelledby="rappel">
+        <h2 id="rappel">MyFakt, en bref</h2>
+        <div class="pt glass">
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg></span>
+          <div><b>Une photo de ta facture</b><span>Énergie, box, mobile, assurance : MyFakt lit tout en quelques secondes.</span></div>
+        </div>
+        <div class="pt glass">
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+          <div><b>Comparée au marché</b><span>Face aux prix de référence publics de la CRE et de l'ARCEP, pour ton profil.</span></div>
+        </div>
+        <div class="pt glass">
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3.5 3.5 0 1 0 0 5M7.5 11h5M7.5 13.5h5"/></svg></span>
+          <div><b>Combien tu peux économiser</b><span>Ce que tu récupères en changeant d'offre, sans changer tes habitudes.</span></div>
+        </div>
+        <div class="ios">
+          <p>Tu as un iPhone ? Pas besoin d'attendre.</p>
+          <a href="__APPSTORE_URL__" class="store glass green" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span><small>Télécharger dans l'</small><b>App Store</b></span></a>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <div class="legal">
+        <span>© <span id="year"></span> MyFakt</span>
+        <a href="confidentialite.html">Confidentialité</a>
+        <a href="cgu.html">CGU</a>
+        <a href="suppression-compte.html">Suppression de compte</a>
+        <a href="support.html">Support</a>
+      </div>
+    </footer>
   </div>
 
-  <svg style="display:none">
-    <symbol id="logo-mark" viewBox="0 0 100 100">
-      <rect x="4" y="4" width="92" height="92" rx="26" fill="#34d399"/>
-      <circle cx="44" cy="44" r="21" fill="none" stroke="#04130c" stroke-width="7"/>
-      <text x="44" y="53" text-anchor="middle" font-size="24" font-weight="800" fill="#04130c" font-family="Arial,sans-serif">€</text>
-      <line x1="59" y1="59" x2="79" y2="79" stroke="#04130c" stroke-width="9" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="mascot" viewBox="0 0 120 120">
-      <ellipse cx="60" cy="113" rx="27" ry="5" fill="#000" opacity=".15"/>
-      <rect x="58" y="20" width="4" height="11" rx="2" fill="#1f9d76"/>
-      <path d="M60 24 C60 14 52 9 44 11 C45 21 52 25 60 25 Z" fill="#9be7c6"/>
-      <path d="M60 24 C60 15 68 11 76 13 C75 22 68 25 60 25 Z" fill="#7ed9b4"/>
-      <ellipse cx="21" cy="69" rx="8" ry="11" fill="#23a87d" transform="rotate(20 21 69)"/>
-      <ellipse cx="99" cy="69" rx="8" ry="11" fill="#23a87d" transform="rotate(-20 99 69)"/>
-      <path d="M60 27 C87 27 99 46 99 65 C99 91 83 105 60 105 C37 105 21 91 21 65 C21 46 33 27 60 27 Z" fill="#34d399"/>
-      <ellipse cx="60" cy="73" rx="25" ry="23" fill="#eafff6"/>
-      <path d="M40 45 q7 -4 13 -0.5" fill="none" stroke="#0e1116" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M67 44.5 q6 -3.5 13 0.5" fill="none" stroke="#0e1116" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="47" cy="56" r="9" fill="#0e1116"/>
-      <circle cx="73" cy="56" r="9" fill="#0e1116"/>
-      <circle cx="50" cy="52.5" r="3" fill="#fff"/>
-      <circle cx="76" cy="52.5" r="3" fill="#fff"/>
-      <circle cx="44" cy="59" r="1.5" fill="#fff" opacity=".85"/>
-      <circle cx="70" cy="59" r="1.5" fill="#fff" opacity=".85"/>
-      <circle cx="35" cy="66" r="6" fill="#ff8aa0" opacity=".55"/>
-      <circle cx="85" cy="66" r="6" fill="#ff8aa0" opacity=".55"/>
-      <path d="M52 65 Q60 76 68 65 Z" fill="#0e1116"/>
-      <path d="M55.5 70.5 Q60 73.5 64.5 70.5 Z" fill="#ff8aa0"/>
-      <text x="60" y="92" text-anchor="middle" font-size="15" font-weight="800" fill="#0f6e56" font-family="Arial,sans-serif">€</text>
-      <ellipse cx="49" cy="105" rx="8.5" ry="5" fill="#0f6e56"/>
-      <ellipse cx="71" cy="105" rx="8.5" ry="5" fill="#0f6e56"/>
-    </symbol>
-  </svg>
-
-  <main>
-    <div class="wrap">
-      <div class="logo-row reveal visible">
-        <svg viewBox="0 0 100 100"><use href="#logo-mark"/></svg>
-        MyFakt<span class="dot">.</span>
-      </div>
-      <span class="badge reveal visible">✅ Disponible sur l'App Store</span>
-      <div class="mascot-wrap reveal visible">
-        <svg class="mascot" viewBox="0 0 120 120"><use href="#mascot"/></svg>
-      </div>
-      <h1 class="reveal visible">Scanne tes factures,<br/><em>récupère ton argent</em></h1>
-      <p class="sub reveal visible">MyFakt est disponible sur l'App Store (iPhone). Photographie une facture, découvre en 10&nbsp;secondes si tu paies trop cher.</p>
-
-      <div class="store-badges reveal visible" style="margin-top:26px">
-        <a href="__APPSTORE_URL__" class="store-badge" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span class="sb-txt"><span class="sb-top">Télécharger sur l'</span><span class="sb-main">App Store</span></span></a>
-      </div>
-
-      <p class="android-label reveal visible">📱 Pas encore d'Android ? Laisse ton e-mail — on te prévient dès sa sortie.</p>
-      <form id="waitlist" novalidate class="reveal visible">
-        <input type="email" id="email" placeholder="ton@email.com" autocomplete="email" required />
-        <button type="submit" id="submit">Préviens-moi</button>
-      </form>
-      <div class="msg" id="msg"></div>
-
-      <div class="steps reveal visible">
-        <div class="step"><div class="n">1</div><div class="t">Scanne</div></div>
-        <div class="step"><div class="n">2</div><div class="t">Analyse</div></div>
-        <div class="step"><div class="n">3</div><div class="t">Économise</div></div>
-      </div>
-
-      <p class="privacy reveal visible">🔒 On t'écrit seulement pour la sortie Android. Données jamais revendues.</p>
-    </div>
-  </main>
-
-  <footer>
-    © <span id="year"></span> MyFakt · <a href="confidentialite.html">Confidentialité</a>
-  </footer>
-
+  <script src="js/gsap.min.js"></script>
   <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
+  (() => {
+    const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    $('#year').textContent = new Date().getFullYear();
+    const hasGsap = typeof gsap !== 'undefined';
 
+    /* ───────── Formulaire liste d'attente (Supabase, inchangé) ───────── */
     const SUPABASE_URL = "https://uwdmdgzjbkxhxyrwpjqe.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_oQnzKrYzVEdwLAgnIqDYGQ_Q9UToqJ5";
 
-    const form = document.getElementById('waitlist');
-    const emailInput = document.getElementById('email');
-    const msg = document.getElementById('msg');
-    const submit = document.getElementById('submit');
+    const form = $('#waitlist');
+    const emailInput = $('#email');
+    const msg = $('#msg');
+    const submit = $('#submit');
 
-    function setMsg(text, ok){ msg.textContent = text; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
+    const ICON_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    const BTN = {
+      idle: { html: 'Préviens-moi', disabled: false },
+      loading: { html: '<span class="spin" style="width:18px;height:18px" aria-hidden="true"></span>Envoi…', disabled: true },
+      done: { html: ICON_CHECK + 'C\'est noté', disabled: true },
+      already: { html: ICON_CHECK + 'Déjà inscrit', disabled: true }
+    };
+    function setBtn(state) {
+      submit.dataset.state = state;
+      submit.innerHTML = BTN[state].html;
+      submit.disabled = BTN[state].disabled;
+      submit.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+    }
+    function setMsg(html, ok) { msg.innerHTML = html; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
+    function invalid(text) {
+      emailInput.setAttribute('aria-invalid', 'true');
+      setMsg(text, false);
+      emailInput.focus();
+    }
+    // Dès que l'adresse change, on efface l'erreur et le bouton redevient actif.
+    emailInput.addEventListener('input', () => {
+      emailInput.removeAttribute('aria-invalid');
+      if (submit.dataset.state !== 'loading') {
+        if (submit.dataset.state !== 'idle') setBtn('idle');
+        if (msg.classList.contains('err')) setMsg('', true);
+      }
+    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (submit.dataset.state === 'loading') return;
       const email = emailInput.value.trim();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setMsg('Adresse e-mail invalide.', false); return; }
-      submit.disabled = true; setMsg('', true);
+      if (!email) { invalid('Indique ton adresse e-mail pour être prévenu de la sortie Android.'); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { invalid('Cette adresse n\'est pas complète. Vérifie qu\'elle ressemble à prenom@exemple.fr.'); return; }
+      emailInput.removeAttribute('aria-invalid');
+      setBtn('loading'); setMsg('', true);
+      let state = 'idle';
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/waitlist`, {
           method: 'POST',
@@ -226,29 +290,116 @@
         });
         if (res.status === 409) {
           form.reset();
-          setMsg('Tu es déjà inscrit·e ! On te prévient dès la sortie Android 🎉', true);
+          state = 'already';
+          setMsg(`<strong>${escapeHtml(email)}</strong> est déjà sur la liste. Rien à refaire : on te prévient dès la sortie Android.`, true);
           return;
         }
         if (!res.ok) throw new Error('insert failed');
         form.reset();
-        setMsg('Merci ! On te prévient dès la sortie Android 🎉', true);
+        state = 'done';
+        setMsg(`C'est noté. On écrira à <strong>${escapeHtml(email)}</strong> le jour de la sortie Android, et seulement ce jour-là.`, true);
       } catch (err) {
-        setMsg('Oups, réessaie dans un instant.', false);
+        if (err instanceof TypeError) {
+          setMsg('Impossible de joindre le serveur. Vérifie ta connexion internet, puis appuie de nouveau sur « Préviens-moi ».', false);
+        } else {
+          setMsg('Ton inscription n\'a pas pu être enregistrée. Réessaie dans quelques minutes ; si ça bloque encore, écris-nous à <a href="mailto:contact@myfakt.fr">contact@myfakt.fr</a>.', false);
+        }
       } finally {
-        submit.disabled = false;
+        setBtn(state);
       }
     });
+    function escapeHtml(s) { return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-    // Reveal
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e, i) => {
-        if (e.isIntersecting) {
-          setTimeout(() => e.target.classList.add('visible'), i * 80);
-          io.unobserve(e.target);
-        }
+    /* ───────── Aurore boréale (WebGL), même shader que l'accueil ───────── */
+    (function aurora() {
+      const cv = $('#sky');
+      const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+      if (!gl) { cv.remove(); return; }
+      const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+      const fs = `precision highp float;
+        uniform vec2 r;uniform float t;uniform float b;uniform float m;
+        float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+          return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+        float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
+        void main(){
+          vec2 uv=gl_FragCoord.xy/r;float as=r.x/r.y;vec2 p=vec2(uv.x*as,uv.y);
+          vec3 col=vec3(0.);
+          for(int i=0;i<4;i++){
+            float fi=float(i);
+            float sp=t*(.018+.006*fi);
+            float base=.66-.085*fi+.16*(fbm(vec2(p.x*.55+sp+fi*4.1+m*.06,t*.04+fi*1.7))-.5)+.05*sin(p.x*1.3+t*.12+fi);
+            float d=uv.y-base;
+            float edge=smoothstep(-.012,.004,d);
+            float tail=exp(-max(d,0.)*(3.+fi*1.1));
+            float rays=.35+.65*pow(n(vec2(p.x*34.+fi*13.,t*.25+fi)),1.6);
+            rays*=.55+.45*n(vec2(p.x*6.+t*.15,fi));
+            float a=edge*tail*rays;
+            vec3 c=mix(vec3(.10,1.,.55),vec3(.18,.90,.84),clamp(d*3.2,0.,1.));
+            c=mix(c,vec3(.02,.62,.38),fi*.22);
+            col+=c*a*(1.05-fi*.2);
+            col+=vec3(.45,1.,.75)*edge*exp(-abs(d)*90.)*rays*.35*(1.-fi*.2);
+          }
+          float st=step(.9975,h(floor(gl_FragCoord.xy/1.6)))*smoothstep(.25,.9,uv.y);
+          col+=vec3(st)*(.5+.5*sin(t*2.+h(floor(gl_FragCoord.xy))*40.))*.7;
+          col+=vec3(0.,.16,.09)*pow(1.-uv.y,2.5)*.5;
+          col*=b;
+          col*=smoothstep(1.35,.25,length((uv-vec2(.5,.62))*vec2(1.,1.2)));
+          col=1.-exp(-col*1.25);
+          gl_FragColor=vec4(col,1.);
+        }`;
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { cv.remove(); return; }
+      gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const U = (k) => gl.getUniformLocation(pr, k);
+      const ur = U('r'), ut = U('t'), ub = U('b'), um = U('m');
+      const scale = .6;
+      const size = () => { cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); gl.viewport(0, 0, cv.width, cv.height); };
+      size();
+      const t0 = performance.now();
+      let raf = 0;
+      const draw = (now) => {
+        gl.uniform2f(ur, cv.width, cv.height);
+        gl.uniform1f(ut, RM ? 20 : (now - t0) / 1000);
+        gl.uniform1f(ub, 1);
+        gl.uniform1f(um, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (!RM) raf = requestAnimationFrame(draw);
+      };
+      raf = requestAnimationFrame(draw);
+      addEventListener('resize', () => { size(); if (RM) requestAnimationFrame(draw); });
+      document.addEventListener('visibilitychange', () => {
+        cancelAnimationFrame(raf);
+        if (!document.hidden && !RM) raf = requestAnimationFrame(draw);
       });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('.reveal:not(.visible)').forEach(el => io.observe(el));
+    })();
+
+    /* ───────── Le verre s'éclaire là où passe le pointeur ───────── */
+    const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (fine && !RM) addEventListener('pointermove', (e) => {
+      $$('.glass').forEach((g) => {
+        const r = g.getBoundingClientRect();
+        if (!r.width) return;
+        g.style.setProperty('--gx', (e.clientX - r.left) + 'px');
+        g.style.setProperty('--gy', (e.clientY - r.top) + 'px');
+      });
+    }, { passive: true });
+
+    /* ───────── Ouverture (GSAP local, rien si mouvement réduit) ───────── */
+    if (hasGsap && !RM) {
+      gsap.timeline({ delay: .1 })
+        .from('#sky', { opacity: 0, duration: 2.2, ease: 'power2.out' }, 0)
+        .from('.top > *', { y: -20, opacity: 0, duration: 1, stagger: .1, ease: 'expo.out' }, .2)
+        .from('.intro > *', { y: 24, opacity: 0, filter: 'blur(8px)', duration: 1, stagger: .1, ease: 'expo.out', clearProps: 'filter' }, .35)
+        .from('.side > *', { y: 24, opacity: 0, duration: .9, stagger: .08, ease: 'expo.out' }, .6)
+        .from('footer', { opacity: 0, duration: .8, ease: 'power2.out' }, 1);
+    }
+  })();
   </script>
 </body>
 </html>

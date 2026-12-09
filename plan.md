@@ -1682,3 +1682,14 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **Essai encore affiché** : l'app lit l'essai directement dans l'App Store. S'il apparaît encore, c'est que l'offre d'introduction existe toujours pour au moins un des deux abonnements dans App Store Connect.
 - **Logo de la carte « Économies détectées »** : il était rogné par le bord de la carte et son fond noir formait un carré sur le nouveau gris. Nouveau fichier `assets/icon/logo_mark.png` (reçu détouré depuis l'image originale 1254 px : silhouette pleine du verre + lueur lumineuse, sans halo sombre ; 768 px) utilisé par `AppLogo` partout (accueil, connexion, démarrage) ; sur la carte, le logo est placé entièrement à l'intérieur (56 px).
 - **Détourages du site refaits** : `landing/logo-mark.png` (logo de l'en-tête, 136 px pour les écrans Retina) et `landing/fakto.png` sont refaits avec la même méthode que l'app (silhouette pleine + lueur lumineuse) : plus de liseré sombre autour du reçu ni de Fakto. Recadrage au plus près du reçu pour garder la même taille visuelle dans l'en-tête. `app/assets/mascot/fakto.png` (Fakto de face, image de secours) suit la même correction.
+
+
+## 46. Site : page liste d'attente Android refaite (2026-12-09)
+
+- **`landing/liste-attente.html`** reprend le système de la nouvelle page d'accueil : Sora servie en local (plus de Google Fonts), fond #000302 avec la même aurore WebGL, cartes en verre (`glass`, `glass green`), en-tête identique (logo `logo-mark.png`, bouton « Télécharger »), favicon, apple-touch-icon, image de partage `og.png`, même pied de page (Confidentialité, CGU, Suppression de compte, Support). Ancien logo SVG, mascotte et emojis retirés.
+- **Contenu** : titre « MyFakt arrive sur Android. », formulaire, rappel en 3 points (photo, comparaison CRE/ARCEP, économie), lien App Store pour les iPhone (placeholder `__APPSTORE_URL__` conservé). Deux colonnes sur ordinateur, une seule sur mobile.
+- **Formulaire** : même appel Supabase (`/rest/v1/waitlist`, même clé, mêmes en-têtes, même corps `{ email }`), même logique (409 = déjà inscrit, autre échec = erreur). Champ avec `label`. États : e-mail vide ou invalide (message précis, champ en rose, aucune requête), envoi (bouton désactivé, « Envoi… »), succès (« C'est noté » coché, adresse rappelée), déjà inscrit, coupure réseau (vérifier la connexion) et erreur serveur (réessayer, sinon contact@myfakt.fr).
+- **Animation** : GSAP local à l'ouverture ; rien ne bouge avec `prefers-reduced-motion`. Cibles tactiles ≥ 44 px, focus visible.
+- **Vérifié** dans Chromium (Playwright) à 375×812 et 1440×900, requêtes Supabase interceptées (aucune vraie inscription). `index.html` n'est pas modifié.
+
+**Règle de travail (9 déc.)** : à la demande de l'utilisateur, chaque modification terminée et vérifiée est fusionnée directement dans `main` (mise en ligne du site par Vercel), sans attendre de validation.
