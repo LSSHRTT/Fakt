@@ -1,0 +1,37 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; }
+    #hook-kicker { position: absolute; left: 120px; top: 330px; font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #19FF8C; }
+    #hook-title { position: absolute; left: 132px; top: 390px; font-size: 158px; line-height: .92; font-weight: 800; letter-spacing: -8px; }
+    #hook-title em { font-style: normal; color: #19FF8C; text-shadow: 0 0 70px rgba(25,255,140,.5); }
+    #hook-title span { display: inline-block; }
+    #hook-fakto { position: absolute; left: 400px; top: 760px; width: 480px; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div id="hook-kicker" class="clip" data-start="0" data-duration="2.9" data-track-index="2">ON NOUS DEMANDE SOUVENT</div>
+    <div id="hook-title" class="clip" data-start="0" data-duration="2.9" data-track-index="3">
+      <span id="hook-w1" data-layout-allow-overlap>Comparé</span><br><em data-layout-allow-overlap><span id="hook-w2">à</span> <span id="hook-w3">quoi&nbsp;?</span></em>
+    </div>
+    <div id="hook-fakto-wrap" class="clip" data-start="0" data-duration="2.9" data-track-index="4" data-layout-allow-overflow>
+      <img id="hook-fakto" src="assets/img/fakto_searching.png" alt="Fakto" />
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // image 0 = vignette : le titre est déjà là ; seul « quoi ? » claque pour l'accroche
+    // « quoi ? » donne un petit coup de poing une fois Fakto arrivé (net dès l'image 0)
+    tl.fromTo("#hook-w3", { scale: 1 }, { scale: 1.12, duration: 0.12, ease: "power2.out", transformOrigin: "left center" }, 1.25);
+    tl.to("#hook-w3", { scale: 1, duration: 0.35, ease: "back.out(2)" }, 1.37);
+    tl.fromTo("#hook-kicker", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.35);
+    // Fakto entre en jeu : il monte, cherche (léger balayage de la loupe), puis s'arrête
+    tl.fromTo("#hook-fakto", { y: 520, rotation: 6 }, { y: 0, rotation: 0, duration: 0.8, ease: "back.out(1.4)" }, 0.45);
+    tl.to("#hook-fakto", { rotation: -5, duration: 0.35, ease: "power2.inOut" }, 1.35);
+    tl.to("#hook-fakto", { rotation: 3, duration: 0.35, ease: "power2.inOut" }, 1.7);
+    tl.to("#hook-fakto", { rotation: 0, duration: 0.3, ease: "power2.out" }, 2.05);
+    // sortie : flou + fondu, plus courte que l'entrée
+    tl.to(["#hook-kicker", "#hook-title"], { opacity: 0, filter: "blur(10px)", duration: 0.2, ease: "power3.in", stagger: 0.05 }, 2.55);
+    tl.to("#hook-fakto", { y: 700, duration: 0.35, ease: "power3.in" }, 2.5);
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

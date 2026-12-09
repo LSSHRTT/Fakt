@@ -1,0 +1,40 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; }
+    #app-wash { position: absolute; inset: 0; background: #19FF8C; }
+    #app-title { position: absolute; left: 120px; top: 300px; font-size: 84px; line-height: 1; font-weight: 800; letter-spacing: -3px; }
+    #app-title em { font-style: normal; color: #19FF8C; }
+    #app-title span { display: inline-block; }
+    #app-sub { position: absolute; left: 120px; top: 500px; font-size: 36px; color: #a9c4b8; font-weight: 600; }
+    #app-phone-wrap { position: absolute; left: 230px; top: 600px; perspective: 1600px; }
+    #app-phone { width: 620px; height: 835px; border-radius: 64px; overflow: hidden; border: 10px solid #0b1410;
+      box-shadow: 0 60px 140px rgba(0,0,0,.7), 0 0 120px rgba(25,255,140,.2); }
+    #app-phone img { display: block; width: 100%; margin-top: -485px; }
+  </style>
+  <div id="root" data-composition-id="app" data-width="1080" data-height="1920">
+    <div id="app-wash-wrap" class="clip" data-start="0" data-duration="2.9" data-track-index="2" data-layout-ignore><div id="app-wash"></div></div>
+    <div id="app-title" class="clip" data-start="0" data-duration="2.9" data-track-index="3">
+      <span id="app-t1">Ta</span> <span id="app-t2">facture,</span><br><span id="app-t3">face</span> <span id="app-t4">au</span> <em><span id="app-t5">marché.</span></em>
+    </div>
+    <div id="app-sub" class="clip" data-start="0" data-duration="2.9" data-track-index="4">Résultat en 20 secondes.</div>
+    <div id="app-phone-wrap" class="clip" data-start="0" data-duration="2.9" data-track-index="5" data-layout-allow-overflow data-layout-allow-caption-zone>
+      <div id="app-phone"><img src="assets/img/screen_result.png" alt="Écran de résultat MyFakt" /></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // la couleur verte se retire (inondation inverse) pendant que le téléphone monte
+    tl.fromTo("#app-wash", { opacity: 1 }, { opacity: 0, duration: 0.4, ease: "power2.inOut" }, 0);
+    tl.fromTo("#app-phone", { y: 900, rotationX: 18, rotationY: -14 }, { y: 0, rotationX: 4, rotationY: -8, duration: 0.9, ease: "expo.out" }, 0.05);
+    // orbite lente du téléphone (scène vivante), le titre reste immobile une fois posé
+    tl.to("#app-phone", { rotationY: 6, rotationX: 2, duration: 1.8, ease: "power1.inOut" }, 0.95);
+    ["#app-t1", "#app-t2", "#app-t3", "#app-t4", "#app-t5"].forEach((w, i) =>
+      tl.fromTo(w, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, ease: "power4.out" }, 0.3 + i * 0.07));
+    tl.fromTo("#app-sub", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.75);
+    // sortie : coup de fouet vers le haut
+    tl.to(["#app-title", "#app-sub"], { opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power3.in" }, 2.55);
+    tl.to("#app-phone", { y: -1500, duration: 0.3, ease: "power3.in" }, 2.6);
+    window.__timelines["app"] = tl;
+  </script>
+</template>

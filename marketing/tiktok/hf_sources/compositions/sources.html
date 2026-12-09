@@ -1,0 +1,52 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; }
+    #src-title { position: absolute; left: 120px; top: 310px; font-size: 92px; line-height: 1; font-weight: 800; letter-spacing: -3px; }
+    #src-title em { font-style: normal; color: #19FF8C; }
+    #src-title span { display: inline-block; }
+    .card { position: absolute; left: 120px; width: 660px; }
+    .cin { display: flex; align-items: center; gap: 26px; padding: 26px 28px; border-radius: 36px;
+      background: linear-gradient(135deg, rgba(255,255,255,.11), rgba(255,255,255,.03)); border: 1.5px solid rgba(255,255,255,.15);
+      box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12); }
+    .ico { flex: none; width: 104px; height: 104px; border-radius: 28px; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 30% 25%, #5dffb4, #0fbf68); box-shadow: 0 0 46px rgba(25,255,140,.35); }
+    .txt b { display: block; font-size: 50px; font-weight: 800; letter-spacing: -1.5px; }
+    .txt span { display: block; font-size: 28px; line-height: 1.25; color: #a9c4b8; font-weight: 500; margin-top: 4px; }
+    .check { margin-left: auto; flex: none; width: 56px; height: 56px; border-radius: 50%; background: #19FF8C; color: #000302;
+      display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; }
+    #src-chip { position: absolute; left: 120px; top: 1125px; }
+    #src-chip-in { display: inline-flex; align-items: center; gap: 18px; padding: 22px 34px; border-radius: 60px; background: #19FF8C; color: #000302;
+      font-size: 36px; font-weight: 800; box-shadow: 0 0 70px rgba(25,255,140,.5); }
+    #src-spin { display: inline-block; font-size: 40px; }
+    #src-flood { position: absolute; inset: 0; background: #19FF8C; clip-path: circle(0px at 400px 1171px); }
+  </style>
+  <div id="root" data-composition-id="sources" data-width="1080" data-height="1920">
+    <div id="src-title" class="clip" data-start="0" data-duration="5.6" data-track-index="2">
+      <span id="src-t1">Aux</span> <span id="src-t2">chiffres</span><br><em><span id="src-t3">officiels.</span></em>
+    </div>
+    <div id="src-c1" class="clip card" data-start="0" data-duration="5.6" data-track-index="4" style="top:545px"><div class="cin" id="src-c1-in"><div class="ico"><svg width="56" height="56" viewBox="0 0 24 24" fill="#000302"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><div class="txt"><b>CRE</b><span>Électricité et gaz</span></div><div class="check" id="src-k1">✓</div></div></div>
+    <div id="src-c2" class="clip card" data-start="0" data-duration="5.6" data-track-index="5" style="top:735px"><div class="cin" id="src-c2-in"><div class="ico"><svg width="56" height="56" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="#000302" stroke-width="2.4"/><circle cx="12" cy="18" r="1.3" fill="#000302"/></svg></div><div class="txt"><b>INSEE</b><span>Mobile, box,<br>assurances, mutuelle</span></div><div class="check" id="src-k2">✓</div></div></div>
+    <div id="src-c3" class="clip card" data-start="0" data-duration="5.6" data-track-index="6" style="top:925px"><div class="cin" id="src-c3-in"><div class="ico"><svg width="56" height="56" viewBox="0 0 24 24" fill="#000302"><path d="M12 2.5S5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-7-12.5-7-12.5z"/></svg></div><div class="txt"><b>SISPEA</b><span>Eau, par<br>département</span></div><div class="check" id="src-k3">✓</div></div></div>
+    <div id="src-chip" class="clip" data-start="0" data-duration="5.6" data-track-index="7"><div id="src-chip-in"><span id="src-spin">↻</span>Mis à jour chaque semaine</div></div>
+    <div id="src-flood-wrap" class="clip" data-start="0" data-duration="5.6" data-track-index="8" data-layout-ignore><div id="src-flood"></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // titre : mot par mot, flou → net, sans glissement
+    ["#src-t1", "#src-t2", "#src-t3"].forEach((w, i) =>
+      tl.fromTo(w, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, ease: "power4.out" }, 0.1 + i * 0.09));
+    // cartes : arrivée latérale avec ressort amorti, 0,45 s d'écart, chevauchement
+    [1, 2, 3].forEach((n, i) => {
+      tl.fromTo("#src-c" + n + "-in", { x: -760, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "back.out(1.2)" }, 0.5 + i * 0.55);
+      tl.fromTo("#src-k" + n, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(2.2)" }, 0.95 + i * 0.55);
+    });
+    tl.fromTo("#src-chip-in", { scale: 0.6, opacity: 0, filter: "blur(8px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "expo.out", transformOrigin: "left center" }, 2.75);
+    tl.fromTo("#src-spin", { rotation: 0 }, { rotation: 720, duration: 2.0, ease: "power2.inOut" }, 2.9);
+    // transition « l'objet devient le monde » : la pastille grandit et remplit l'écran
+    tl.to(["#src-title", "#src-c1-in", "#src-c2-in", "#src-c3-in", "#src-chip-in"], { opacity: 0, filter: "blur(15px)", duration: 0.3, ease: "power2.in" }, 4.95);
+    tl.to("#src-chip-in", { scale: 1.08, duration: 0.25, ease: "power2.out" }, 4.7);
+    tl.fromTo("#src-flood", { clipPath: "circle(0px at 400px 1171px)" }, { clipPath: "circle(2300px at 400px 1171px)", duration: 0.6, ease: "power3.in" }, 4.95);
+    window.__timelines["sources"] = tl;
+  </script>
+</template>

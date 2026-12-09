@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr"
+  data-composition-variables='[{"id":"accent","type":"color","label":"Accent","default":"#19FF8C"}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000302; }
+      #root { width: 100%; height: 100%; position: relative; }
+      #ground { position: absolute; inset: 0; z-index: 0; overflow: hidden;
+        background: radial-gradient(110% 60% at 30% 10%, #0d4a2e 0%, #03190f 45%, #000302 80%); }
+      #glow { position: absolute; width: 1100px; height: 1100px; left: -100px; top: 300px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(25,255,140,.22), rgba(25,255,140,0) 65%); }
+      #grain { position: absolute; inset: 0; z-index: 9; pointer-events: none;
+        background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+        background-size: 6px 6px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="14.5"
+         data-width="1080" data-height="1920" data-motion-blur="on">
+      <div id="ground" data-layout-ignore><div id="glow"></div></div>
+      <div id="hook" data-composition-id="hook" data-composition-src="compositions/hook.html"
+           data-start="0" data-duration="2.9" data-track-index="1" data-track-kind="graphics"
+           data-width="1080" data-height="1920" style="z-index:2"></div>
+      <div id="sources" data-composition-id="sources" data-composition-src="compositions/sources.html"
+           data-start="2.9" data-duration="5.6" data-track-index="1" data-track-kind="graphics"
+           data-width="1080" data-height="1920" style="z-index:2"></div>
+      <div id="app" data-composition-id="app" data-composition-src="compositions/app.html"
+           data-start="8.5" data-duration="2.9" data-track-index="1" data-track-kind="graphics"
+           data-width="1080" data-height="1920" style="z-index:2"></div>
+      <div id="outro" data-composition-id="outro" data-composition-src="compositions/outro.html"
+           data-start="11.4" data-duration="3.1" data-track-index="1" data-track-kind="graphics"
+           data-width="1080" data-height="1920" style="z-index:2"></div>
+      <div id="grain" data-layout-ignore></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // le fond tourne lentement (orbite de la scène, pas de « respiration » sur les titres)
+      tl.fromTo("#glow", { x: 0, y: 0 }, { x: 260, y: -420, duration: 8.5, ease: "power1.inOut" }, 0);
+      tl.to("#glow", { x: -40, y: 120, duration: 6, ease: "power1.inOut" }, 8.5);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

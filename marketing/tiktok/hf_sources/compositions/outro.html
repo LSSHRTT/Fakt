@@ -1,0 +1,36 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; }
+    #out-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #ffffff, #19FF8C 45%, rgba(25,255,140,0) 80%); }
+    #out-fakto { position: absolute; left: 160px; top: 290px; width: 500px; }
+    #out-brand { position: absolute; left: 120px; top: 860px; display: flex; align-items: center; gap: 22px;
+      font-size: 72px; font-weight: 800; letter-spacing: -2px; }
+    #out-brand img { width: 108px; height: 108px; border-radius: 26px; box-shadow: 0 0 60px rgba(25,255,140,.4); }
+    #out-brand span { display: inline-block; }
+    #out-lock { position: absolute; left: 120px; top: 1010px; }
+    #out-lock-in { display: inline-flex; align-items: center; gap: 18px; font-size: 32px; font-weight: 700; padding: 20px 28px; border-radius: 28px;
+      background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.14); }
+    #out-cta { position: absolute; left: 120px; top: 1140px; font-size: 44px; font-weight: 800; color: #19FF8C; }
+  </style>
+  <div id="root" data-composition-id="outro" data-width="1080" data-height="1920">
+    <div id="out-flash-wrap" class="clip" data-start="0" data-duration="3.1" data-track-index="2" data-layout-ignore><div id="out-flash"></div></div>
+    <div id="out-fakto-wrap" class="clip" data-start="0" data-duration="3.1" data-track-index="3" data-layout-allow-overflow><img id="out-fakto" src="assets/img/fakto_celebrate.png" alt="Fakto content" /></div>
+    <div id="out-brand" class="clip" data-start="0" data-duration="3.1" data-track-index="4"><img id="out-logo" src="assets/img/logo-mark.png" alt="" /><span id="out-name">MyFakt</span></div>
+    <div id="out-lock" class="clip" data-start="0" data-duration="3.1" data-track-index="5"><div id="out-lock-in"><svg width="38" height="38" viewBox="0 0 24 24" fill="#19FF8C"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#19FF8C" stroke-width="2.4"/></svg> Factures jamais vendues</div></div>
+    <div id="out-cta" class="clip" data-start="0" data-duration="3.1" data-track-index="6">Lien en bio →</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // flash bref : il cause l'apparition de Fakto
+    tl.fromTo("#out-flash", { opacity: 0.85 }, { opacity: 0, duration: 0.45, ease: "power2.out" }, 0);
+    tl.fromTo("#out-fakto", { scale: 0.3, y: 120, rotation: -10 }, { scale: 1, y: 0, rotation: 0, duration: 0.7, ease: "back.out(1.6)" }, 0.05);
+    tl.to("#out-fakto", { y: -26, duration: 0.25, ease: "power2.out" }, 0.85);
+    tl.to("#out-fakto", { y: 0, duration: 0.3, ease: "bounce.out" }, 1.1);
+    tl.fromTo("#out-logo", { scale: 0, rotation: -40 }, { scale: 1, rotation: 0, duration: 0.5, ease: "back.out(1.8)" }, 0.3);
+    tl.fromTo("#out-name", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.4);
+    tl.fromTo("#out-lock-in", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.6);
+    tl.fromTo("#out-cta", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.75);
+    window.__timelines["outro"] = tl;
+  </script>
+</template>
