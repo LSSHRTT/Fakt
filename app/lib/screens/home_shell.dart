@@ -6,6 +6,7 @@ import '../models.dart';
 import '../services/bill_service.dart';
 import '../services/billing_service.dart';
 import '../services/scan_service.dart';
+import '../streak.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
@@ -44,6 +45,12 @@ class Dashboard {
       };
 
   double get totalSavings => savings.values.fold(0, (a, b) => a + b);
+
+  /// Série mensuelle, calculée à partir des dates de scan des factures.
+  Streak get streak => Streak.fromDates([
+        for (final b in bills)
+          if (b.createdAt != null) b.createdAt!,
+      ]);
 
   static Future<Dashboard> load([Set<String> hidden = const {}]) async {
     final service = BillService.instance;

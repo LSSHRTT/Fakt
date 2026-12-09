@@ -10,6 +10,7 @@ import 'home_shell.dart';
 import '../ui/app_icons.dart';
 import '../ui/mascot.dart';
 import '../services/bill_service.dart' show ScanUsage;
+import '../streak.dart';
 
 /// Accueil : bonjour, compteur d'économies, grand bouton scanner, catégories,
 /// dernières factures.
@@ -70,6 +71,13 @@ class _HomeTabState extends State<HomeTab> {
                     ),
                     const SizedBox(height: 16),
                     Reveal(index: 2, child: _ScanCard(onScan: widget.onScan, onGoPremium: widget.onGoPremium, usage: data?.usage)),
+                    if (data != null && data.bills.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Reveal(
+                        index: 3,
+                        child: StreakCard(streak: data.streak, totalSavings: data.totalSavings, onScan: widget.onScan),
+                      ),
+                    ],
                     const SizedBox(height: 26),
                     const Reveal(index: 3, child: SectionTitle('On compare')),
                     const Reveal(index: 4, child: _CategoryStrip()),
@@ -478,6 +486,220 @@ class _QuotaMeter extends StatelessWidget {
                 AppIcon(AppIcons.chevron, size: 15, color: AppColors.greenLight),
               ],
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Série mensuelle : 12 cases (une par mois), jokers et prochain palier
+/// d'économies. Ton encourageant : jamais de menace, une série cassée ne fait
+/// rien perdre.
+class StreakCard extends StatelessWidget {
+  const StreakCard({super.key, required this.streak, required this.totalSavings, required this.onScan});
+
+  final Streak streak;
+  final double totalSavings;
+  final VoidCallback onScan;
+
+  String get _title {
+    final n = streak.current;
+    if (n == 0) return streak.broken ? 'On repart ?' : 'Ta série commence';
+    return 'Série de $n mois';
+  }
+
+  String get _message {
+    final n = streak.current;
+    if (streak.broken) {
+      return totalSavings >= 1
+          ? 'Ta série s’est arrêtée, pas tes économies : ${euros(totalSavings, decimals: 0)} détectés restent acquis. Un scan la relance.'
+          : 'Ta série s’est arrêtée, rien n’est perdu. Un scan ce mois-ci la relance.';
+    }
+    if (streak.thisMonthDone) return 'Mois validé. Prochain rendez-vous le mois prochain, un scan suffit.';
+    if (n == 0) return 'Un seul scan par mois suffit pour garder un œil sur tes factures.';
+    if (streak.atRisk) return 'Un scan ce mois-ci et ta série continue.';
+    return 'Un scan ce mois-ci pour l’allonger. Sinon, un joker la protège.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final next = nextMilestone(totalSavings);
+    final reached = milestonesReached(totalSavings);
+    return Semantics(
+      label: '$_title. $_message',
+      child: LiquidGlass(
+        radius: 24,
+        shadow: false,
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const AppIcon(AppIcons.calendar, size: 18, color: AppColors.greenLight),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(_title,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.4)),
+                ),
+                _JokerPill(count: streak.jokers),
+              ],
+            ),
+            const SizedBox(height: 14),
+            ExcludeSemantics(child: _MonthGrid(months: streak.months)),
+            const SizedBox(height: 12),
+            Text(_message, style: const TextStyle(color: AppColors.muted, height: 1.4, fontSize: 13.5)),
+            if (!streak.thisMonthDone) ...[
+              const SizedBox(height: 4),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onScan,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Valider ce mois',
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.greenLight)),
+                      AppIcon(AppIcons.chevron, size: 15, color: AppColors.greenLight),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (next != null || reached > 0) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (var i = 0; i < savingsMilestones.length; i++)
+                    Container(
+                      width: 10,
+                      height: 10,
+                      margin: const EdgeInsets.only(right: 5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i < reached ? AppColors.gold : Colors.white.withValues(alpha: .10),
+                      ),
+                    ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      next == null
+                          ? 'Tous les paliers atteints'
+                          : 'Prochain palier : ${euros(next, decimals: 0)} détectés',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _JokerPill extends StatelessWidget {
+  const _JokerPill({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: Colors.white.withValues(alpha: .07),
+        border: Border.all(color: Colors.white.withValues(alpha: .12)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppIcon(AppIcons.shield, size: 14, color: count > 0 ? AppColors.cyan : AppColors.muted),
+          const SizedBox(width: 5),
+          Text(
+            '$count joker${count > 1 ? 's' : ''}',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: count > 0 ? AppColors.cyan : AppColors.muted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Une case par mois : pleine (scan), bouclier (joker), creuse (raté ou en cours).
+class _MonthGrid extends StatelessWidget {
+  const _MonthGrid({required this.months});
+
+  final List<MonthCell> months;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < months.length; i++) ...[
+          if (i > 0) const SizedBox(width: 4),
+          Expanded(child: _MonthCellView(cell: months[i], index: i)),
+        ],
+      ],
+    );
+  }
+}
+
+class _MonthCellView extends StatelessWidget {
+  const _MonthCellView({required this.cell, required this.index});
+
+  final MonthCell cell;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final (Color fill, Color? stroke, Widget? inner) = switch (cell.status) {
+      MonthStatus.scanned => (AppColors.green, null, null),
+      MonthStatus.joker => (
+          AppColors.cyan.withValues(alpha: .18),
+          AppColors.cyan.withValues(alpha: .6),
+          const AppIcon(AppIcons.shield, size: 11, color: AppColors.cyan),
+        ),
+      MonthStatus.pending => (Colors.transparent, AppColors.greenLight.withValues(alpha: .7), null),
+      MonthStatus.missed => (Colors.white.withValues(alpha: .05), null, null),
+      MonthStatus.none => (Colors.white.withValues(alpha: .05), null, null),
+    };
+    return Column(
+      children: [
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 300 + 40 * index),
+          curve: Curves.easeOutBack,
+          builder: (context, v, child) => Transform.scale(scale: v.clamp(0.0, 1.2), child: child),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Container(
+              decoration: BoxDecoration(
+                color: fill,
+                borderRadius: BorderRadius.circular(6),
+                border: stroke == null ? null : Border.all(color: stroke, width: 1.4),
+              ),
+              alignment: Alignment.center,
+              child: inner,
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          frenchMonths[cell.month - 1].substring(0, 1).toUpperCase(),
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            color: cell.status == MonthStatus.pending ? AppColors.greenLight : AppColors.muted,
           ),
         ),
       ],
