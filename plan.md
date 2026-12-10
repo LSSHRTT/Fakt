@@ -1830,7 +1830,9 @@ Valentin crée MyFakt dans la Google Play Console (nom « MyFakt : analyse tes f
   - **Sécurité des données** : enregistrée en brouillon. Données collectées : e-mail, ID utilisateur, adresse, historique d'achats (facultatif), autres infos financières, photos. Aucune donnée partagée, données chiffrées en transit, URL de suppression `https://myfakt.fr/suppression-compte`. L'envoi final se fera une fois « Cible et contenu » rempli.
   - **Classification du contenu** : enregistrée, avec l'accord de Valentin pour les conditions IARC. Catégorie « Autres applis », e-mail `contact@myfakt.fr`, toutes les réponses à Non sauf « achat d'articles numériques » à Oui. Résultat : PEGI 3, ESRB Tout public, Brésil 14 ans et plus.
   - **Statut de professionnel** : confirmé pour MyFakt (accord de Valentin). CGU : `https://myfakt.fr/cgu`.
-  - **Restent pour Valentin** : accès à l'appli (compte de démo), puis « Cible et contenu » (18 ans et plus) et l'envoi de la Sécurité des données.
+  - **Informations de connexion** : remplies par Valentin (compte de démo). Ensuite, Claude a enregistré « Cible et contenu » (18 ans et plus) et la Sécurité des données. Toute la partie « Contenu de l'application » est validée (11 sur 11).
+  - **Paramètres de la fiche** : catégorie Finance, contact `contact@myfakt.fr`, site `https://myfakt.fr`.
+  - **Restent pour Valentin** : les visuels de la fiche (icône 512, image de présentation 1024 × 500, captures d'écran), puis les testeurs du test fermé (12 minimum), puis l'envoi de la version en examen.
   - **Test fermé (piste Alpha)** : le 1er .aab, versionCode 1 (1.0.0), a été construit par le workflow et accepté par Google. Version brouillon « 1.0.0 - test fermé 1 », avec des notes fr-FR. Pays : France. La fiche Play Store par défaut a son nom, sa description courte (80) et sa description complète (1383), en brouillon. Icône, image de présentation et captures restent à ajouter.
 
 ## 60. Idée à faire plus tard : offre MyFakt Entreprise (10 déc.)
