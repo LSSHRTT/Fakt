@@ -8,7 +8,8 @@ import 'package:image/image.dart' as img;
 import 'bill_service.dart' show ProblemKind, UserFacingError;
 
 /// Scanner de documents natif : sur iPhone, c'est la caméra « Documents »
-/// d'iOS (bords détectés, page redressée, déclenchement automatique).
+/// d'iOS (bords détectés, page redressée, déclenchement automatique) ; sur
+/// Android, le scanner de documents de Google (ML Kit), sans permission caméra.
 class ScanService {
   ScanService._();
 
@@ -28,8 +29,10 @@ class ScanService {
       );
     } on CunningDocumentScannerException catch (e) {
       if (e.code == 'permission_denied') {
-        throw const UserFacingError(
-          'MyFakt n’a pas accès à l’appareil photo. Autorise-le dans Réglages › MyFakt.',
+        throw UserFacingError(
+          Platform.isAndroid
+              ? 'MyFakt n’a pas accès à l’appareil photo. Autorise-le dans Paramètres › Applications › MyFakt.'
+              : 'MyFakt n’a pas accès à l’appareil photo. Autorise-le dans Réglages › MyFakt.',
           kind: ProblemKind.permission,
         );
       }

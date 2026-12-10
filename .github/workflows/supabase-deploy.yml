@@ -77,6 +77,22 @@ jobs:
             echo "::warning::APPLE_SHARED_SECRET absent : les achats Premium ne seront pas validés."
           fi
 
+      # Abonnements Premium Android : validate-purchase interroge l'API Google
+      # Play Developer avec ce compte de service (Google Cloud → compte de
+      # service → clé JSON, invité dans Play Console › Utilisateurs et
+      # autorisations avec « Afficher les données financières » et « Gérer les
+      # commandes et abonnements »).
+      - name: Secret achats intégrés (Google Play)
+        env:
+          SA_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$SA_JSON" ]; then
+            compact=$(printf '%s' "$SA_JSON" | jq -c .)
+            supabase --yes secrets set --project-ref "$PROJECT_REF" GOOGLE_PLAY_SERVICE_ACCOUNT_JSON="$compact"
+          else
+            echo "::warning::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON absent : les achats Premium Android ne seront pas validés."
+          fi
+
       # L'app demande un CODE à 6 chiffres : le modèle d'e-mail par défaut de
       # Supabase n'envoie qu'un lien. On n'envoie QUE ces réglages-là.
       - name: E-mails de connexion avec code

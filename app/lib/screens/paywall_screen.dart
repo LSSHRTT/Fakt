@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../config.dart';
 import '../services/bill_service.dart' show ProblemKind;
 import '../services/billing_service.dart';
+import '../services/store_platform.dart';
 import '../theme.dart';
 import '../ui/app_icons.dart';
 import '../ui/liquid_glass.dart';
@@ -121,7 +122,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
         HapticFeedback.mediumImpact();
         _problem(ProblemKind.paymentPending, retryLabel: 'Restaurer', onRetry: _restore);
       case PurchaseResult.nothingToRestore:
-        _toast('Aucun abonnement à restaurer sur ce compte Apple.');
+        _toast('Aucun abonnement à restaurer sur ce ${StorePlatform.current.accountName}.');
     }
   }
 
@@ -331,10 +332,10 @@ class _Headline extends StatelessWidget {
 class _Benefits extends StatelessWidget {
   const _Benefits();
 
-  static const _items = [
+  static List<(AppIconData, String, String)> get _items => [
     (AppIcons.scan, 'Analyses illimitées', 'Au lieu de 3 par mois.'),
     (AppIcons.energy, 'Toutes tes factures', 'Électricité, gaz, box, mobile, assurances.'),
-    (AppIcons.shield, 'Sans engagement', 'Annulable à tout moment dans Réglages.'),
+    (AppIcons.shield, 'Sans engagement', StorePlatform.current.cancelHint),
   ];
 
   @override
@@ -539,9 +540,7 @@ class _Legal extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'Le paiement est débité sur ton compte Apple ${trial ? 'à la fin de l’essai gratuit' : 'à la confirmation de l’achat'}. '
-          'L’abonnement se renouvelle automatiquement au même prix, sauf s’il est annulé au moins 24 heures avant '
-          'la fin de la période en cours. Gère ou annule-le dans Réglages › ton nom › Abonnements.',
+          StorePlatform.current.legal(trial: trial),
           textAlign: TextAlign.center,
           style: small,
         ),
@@ -591,8 +590,8 @@ class _Unavailable extends StatelessWidget {
           const SizedBox(height: 8),
           const Text('Offres indisponibles', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 4),
-          const Text(
-            'L’App Store ne répond pas pour le moment. Vérifie ta connexion, puis réessaie.',
+          Text(
+            '${_capitalize(StorePlatform.current.storeName)} ne répond pas pour le moment. Vérifie ta connexion, puis réessaie.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted, height: 1.4),
           ),
@@ -651,3 +650,6 @@ class _Welcome extends StatelessWidget {
     );
   }
 }
+
+/// « l’App Store » → « L’App Store » (début de phrase).
+String _capitalize(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';

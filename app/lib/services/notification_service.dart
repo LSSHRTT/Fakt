@@ -27,6 +27,10 @@ class NotificationService {
 
   bool get _supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
+  /// Faux sur Android tant que FCM n'est pas branché : les écrans masquent
+  /// alors les réglages de notifications.
+  bool get supported => _supported;
+
   final _taps = StreamController<NotificationTarget>.broadcast();
 
   /// Notifications touchées (y compris celle qui a ouvert l'app).

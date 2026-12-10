@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../services/bill_service.dart';
+import '../services/store_platform.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'app_icons.dart';
@@ -351,28 +352,22 @@ class ProblemView extends StatelessWidget {
             'Tes factures déjà analysées restent consultables',
             'Le compteur repart à zéro le 1er du mois',
           ]),
-        ProblemKind.permission => const _ProblemCopy(MascotMood.sad, 'Appareil photo bloqué', [
-            'Ouvre Réglages › MyFakt',
-            'Active « Appareil photo »',
-            'Reviens ici et réessaie',
-          ]),
+        ProblemKind.permission =>
+          _ProblemCopy(MascotMood.sad, 'Appareil photo bloqué', StorePlatform.current.cameraSteps),
         ProblemKind.server => const _ProblemCopy(MascotMood.sad, 'Petit souci de notre côté', [
             'Ce n’est pas ta faute : nos serveurs ont trébuché',
             'Réessaie dans une minute',
           ]),
-        ProblemKind.payment => const _ProblemCopy(MascotMood.sad, 'Le paiement n’a pas abouti', [
-            'Ta connexion internet fonctionne',
-            'Un moyen de paiement valide est enregistré : Réglages › ton nom › Paiement et livraison',
-            'Les achats intégrés sont autorisés : Réglages › Temps d’écran › Restrictions',
-          ]),
+        ProblemKind.payment =>
+          _ProblemCopy(MascotMood.sad, 'Le paiement n’a pas abouti', StorePlatform.current.paymentChecks),
         ProblemKind.paymentPending => const _ProblemCopy(MascotMood.searching, 'Paiement reçu, activation en cours', [
             'Tu ne seras pas débité une seconde fois',
             'Touche « Restaurer » dans un instant pour activer Premium',
             'Toujours rien ? Écris-nous : on active ton accès à la main',
           ]),
-        ProblemKind.generic => const _ProblemCopy(MascotMood.sad, 'Oups, ça n’a pas marché', [
+        ProblemKind.generic => _ProblemCopy(MascotMood.sad, 'Oups, ça n’a pas marché', [
             'Ta connexion internet fonctionne',
-            'L’app est à jour (App Store)',
+            StorePlatform.current.appUpToDate,
           ]),
       };
 

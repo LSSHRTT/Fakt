@@ -6,6 +6,7 @@
 build/
 pubspec.lock
 
-# Projet iOS : régénéré à chaque build par tool/prepare_ios.sh
-ios/
-android/
+# Projets natifs : régénérés à chaque build par tool/prepare_ios.sh et
+# tool/prepare_android.sh (le « / » initial garde tool/android/ versionné)
+/ios/
+/android/

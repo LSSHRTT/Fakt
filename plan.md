@@ -1811,3 +1811,41 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **App** (commit 2c8248c) : paquet `push` (APNs direct, sans Firebase). Après le premier scan réussi, une feuille explique les notifications (« Ne rate plus une hausse de prix ») avant la demande d'iOS ; si l'utilisateur gratuit accepte, une 2e question **séparée** demande l'accord pour les conseils et offres Premium (exigence Apple 4.5.4). Onglet Compte → « Notifications » : activer (ou ouvrir les Réglages iOS si refusé), « Alertes et rappels », « Conseils et offres ». L'iPhone est inscrit auprès du serveur (`register_device_token`) avec le fuseau Europe/Paris, et désinscrit à la déconnexion. Une notification touchée ouvre le bon écran (scan, Premium, économies, compte).
 - CI de l'app (analyse + tests) : OK sur la branche (exécution 46, après correction d'un import manquant). La CI serveur (tests node + vérification SQL de la migration 0029) ne tourne que sur `main` ou une pull request : tests node lancés en local (112 OK), SQL à valider à la fusion.
 - Reste à faire après l'acceptation de la 1.0 : fusionner, appliquer la migration 0029, déployer `generate-smart-alerts` et `dispatch-alerts`, build TestFlight, puis tester une vraie notification sur iPhone.
+
+## 59. Version Android pour Google Play (10 déc.)
+
+Valentin crée MyFakt dans la Google Play Console (nom « MyFakt : analyse tes factures », package `com.valentindelaunay.fakt`, fr-FR, sans frais). L'app `app/` n'existait que sur iPhone : elle est rendue publiable sur Android.
+
+- **Projet Android régénéré à chaque build**, comme iOS : `app/tool/prepare_android.sh` (`flutter create`, minSdk 24 pour le scanner ML Kit, nom MyFakt, Internet, portrait, liens https/mailto, écran de lancement noir `#000302` + logo, icône adaptative via `tool/android/launcher_icons.yaml`, signature release lue dans `android/key.properties`). `android/` n'est pas versionné. Aucune permission caméra : le scanner de Google prend la photo.
+- **Achats Google Play** (`billing_service.dart`) : mêmes produits qu'iOS (`myfakt_premium_monthly`, `myfakt_premium_yearly2`) ; un seul forfait de base gardé par abonnement (`basePlansOnly`) ; validation par `validate-purchase` avec `platform: android` (le serveur savait déjà vérifier via l'API Google Play Developer) ; achats non confirmés redemandés au lancement (sinon Google rembourse après 3 jours).
+- **Textes par store** (`services/store_platform.dart`) : mentions d'abonnement, lien « Gérer », compte Google, étapes appareil photo et paiement, « Offres indisponibles ». iPhone inchangé.
+- **Notifications** : pas encore branchées sur Android (FCM) ; la section est masquée dans Compte.
+- **CI** : `android-release.yml` (build .aab signé, artefact, envoi facultatif sur une piste en brouillon si `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`) ; `app-check.yml` construit aussi un APK debug ; `supabase-deploy.yml` pose `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` côté serveur.
+- **Clé d'envoi** générée hors du dépôt (`Documents\MyFakt-android\` sur le PC de Valentin, avec les valeurs des secrets GitHub).
+- **Fiche et formulaires** : `docs/10_fiche_google_play.md` (textes vérifiés : nom 29, description courte 80 ; sécurité des données, classification, accès démo, abonnements, test fermé 12 testeurs × 14 jours). Icône 512 : `store/google_play_icone_512.png`.
+- Vérifié en local : `flutter analyze` 0 problème, **28 tests ✅** (3 nouveaux, `test/store_platform_test.dart`), script Android exécuté sur une copie. Le build Gradle n'a pas pu tourner en local (pas de SDK Android) : il tournera dans la CI.
+- **À faire par Valentin** : secrets GitHub Android, lancer « Android — Google Play », téléverser le 1er .aab à la main en test fermé, créer les 2 abonnements, image de présentation 1024 × 500, captures recadrées.
+
+## 60. Idée à faire plus tard : offre MyFakt Entreprise (10 déc.)
+
+Idée de Valentin : ne pas viser que les particuliers, et proposer une partie et un forfait **Entreprise**. **Pas commencé** : à reprendre après le lancement de MyFakt pour les particuliers (App Store et Google Play).
+
+- **Pour qui** : en priorité les petites entreprises (artisans, TPE, indépendants). À confirmer.
+- **Ce qu'on scanne** : factures fournisseurs (énergie, télécom, assurances, locaux, véhicules) **et devis**.
+  - Analyse et comparaison au marché, comme pour les particuliers.
+  - Pour un devis : est-ce que le prix est dans la moyenne ?
+- **Fonctions propres aux entreprises** :
+  - plusieurs utilisateurs par compte (rôles admin et membre) ;
+  - volume de scans élevé ;
+  - export comptable (CSV, ou un format lisible par les logiciels de compta) ;
+  - catégories professionnelles et suivi des dépenses par poste ;
+  - factures au nom de l'entreprise (SIREN, TVA).
+- **Prix** : plus cher que Premium (2,99 € par mois, 24,99 € par an), comme c'est la norme.
+  - Formules possibles : par utilisateur, ou par paliers de volume.
+  - Ordre de grandeur : plusieurs fois le prix particulier.
+  - À fixer plus tard.
+- **Points à trancher** :
+  - prix de référence du marché pour les pros (les tarifs particuliers ne s'appliquent pas toujours) ;
+  - offres pros pour l'énergie et le télécom ;
+  - vente : dans l'app (abonnement des stores), ou sur le site avec facture (Stripe), qui est plus courant en B2B ;
+  - place dans l'app : espace séparé, ou bascule Particulier / Entreprise.

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
+import '../services/store_platform.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
@@ -197,9 +198,12 @@ class _AccountScreenState extends State<AccountScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
-              const Reveal(index: 4, child: SectionTitle('Notifications')),
-              const Reveal(index: 4, child: _NotificationsGroup()),
+              // Notifications : iPhone seulement pour l'instant (pas encore de FCM sur Android).
+              if (NotificationService.instance.supported) ...[
+                const SizedBox(height: 24),
+                const Reveal(index: 4, child: SectionTitle('Notifications')),
+                const Reveal(index: 4, child: _NotificationsGroup()),
+              ],
               const SizedBox(height: 24),
               const Reveal(index: 4, child: SectionTitle('Aide et informations')),
               Reveal(
@@ -316,8 +320,6 @@ class _PremiumCard extends StatelessWidget {
   final bool premium;
   final VoidCallback onUpgrade;
 
-  static const _manageUrl = 'https://apps.apple.com/account/subscriptions';
-
   @override
   Widget build(BuildContext context) {
     final card = LiquidGlass(
@@ -349,7 +351,7 @@ class _PremiumCard extends StatelessWidget {
           ),
           if (premium)
             TextButton(
-              onPressed: () => openLink(context, _manageUrl),
+              onPressed: () => openLink(context, StorePlatform.current.manageSubscriptionsUrl),
               style: TextButton.styleFrom(foregroundColor: AppColors.greenLight, minimumSize: const Size(44, 44)),
               child: const Text('Gérer', style: TextStyle(fontWeight: FontWeight.w800)),
             )

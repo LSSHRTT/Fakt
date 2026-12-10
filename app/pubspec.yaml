@@ -22,7 +22,10 @@ dependencies:
   hugeicons: ^4.4.0
   in_app_purchase: ^3.3.1
   in_app_purchase_storekit: ^0.4.17
+  # Google Play : pour garder le forfait de base de chaque abonnement.
+  in_app_purchase_android: ^0.5.5
   # Notifications iPhone via APNs directement (pas de Firebase sur iOS).
+  # Sur Android, pas encore branché (FCM) : le service ne fait rien.
   push: ^3.3.3
 
 dev_dependencies:
@@ -47,6 +50,8 @@ flutter:
 
 # Icône (mascotte MyFakt). Générée par le workflow iOS :
 #   dart run flutter_launcher_icons
+# Android a sa propre config (tool/android/launcher_icons.yaml), car chaque
+# workflow ne génère que son dossier natif.
 flutter_launcher_icons:
   image_path: "assets/icon/app_icon.png"
   android: false
