@@ -24,7 +24,10 @@ grep -q 'applicationId = "com.valentindelaunay.fakt"' "$GRADLE"
 perl -pi -e 's/minSdk = flutter\.minSdkVersion/minSdk = maxOf(24, flutter.minSdkVersion)/' "$GRADLE"
 
 # Lecture de key.properties (juste après le bloc plugins, seul endroit permis).
-perl -0pi -e 's/\nandroid \{/\nval keystoreProperties = java.util.Properties()\nval keystorePropertiesFile = rootProject.file("key.properties")\nif (keystorePropertiesFile.exists()) {\n    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }\n}\n\nandroid {/' "$GRADLE"
+# `java.util…` en toutes lettres serait lu comme l'extension Gradle `java` :
+# on importe la classe en tête de fichier.
+perl -0pi -e 's/\A/import java.io.FileInputStream\nimport java.util.Properties\n\n/' "$GRADLE"
+perl -0pi -e 's/\nandroid \{/\nval keystoreProperties = Properties()\nval keystorePropertiesFile = rootProject.file("key.properties")\nif (keystorePropertiesFile.exists()) {\n    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n}\n\nandroid {/' "$GRADLE"
 
 perl -0pi -e 's/\n    buildTypes \{/\n    signingConfigs {\n        create("release") {\n            if (keystorePropertiesFile.exists()) {\n                keyAlias = keystoreProperties["keyAlias"] as String\n                keyPassword = keystoreProperties["keyPassword"] as String\n                storeFile = rootProject.file(keystoreProperties["storeFile"] as String)\n                storePassword = keystoreProperties["storePassword"] as String\n            }\n        }\n    }\n\n    buildTypes {/' "$GRADLE"
 
