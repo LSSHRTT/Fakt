@@ -4,24 +4,24 @@
     #root { position: absolute; inset: 0; font-family: Sora; overflow: hidden; }
     #t-green { position: absolute; inset: 0; background: #19FF8C; }
     #t-cam { position: absolute; inset: 0; color: #03190f; }
-    .col { position: absolute; left: 120px; width: 720px; text-align: center; }
-    #t-w1 { top: 380px; font-size: 170px; font-weight: 800; letter-spacing: -9px; line-height: 1; }
-    #t-w2 { top: 560px; font-size: 120px; font-weight: 800; letter-spacing: -5px; line-height: 1; }
-    #t-w3 { top: 700px; font-size: 80px; font-weight: 700; letter-spacing: -2px; line-height: 1; }
-    #t-w4 { top: 790px; font-size: 128px; font-weight: 800; letter-spacing: -5px; white-space: nowrap; line-height: 1; }
+    .col { position: absolute; left: 120px; width: 840px; text-align: center; }
+    #t-w1 { top: 580px; font-size: 170px; font-weight: 800; letter-spacing: -9px; line-height: 1; }
+    #t-w2 { top: 760px; font-size: 120px; font-weight: 800; letter-spacing: -5px; line-height: 1; }
+    #t-w3 { top: 900px; font-size: 80px; font-weight: 700; letter-spacing: -2px; line-height: 1; }
+    #t-w4 { top: 990px; font-size: 128px; font-weight: 800; letter-spacing: -5px; white-space: nowrap; line-height: 1; }
     .t-let { display: inline-block; }
-    #t-mais { position: absolute; left: 230px; top: 1010px; width: 500px; text-align: center; }
+    #t-mais { position: absolute; left: 290px; top: 1180px; width: 500px; text-align: center; }
     #t-mais-in { display: inline-block; padding: 22px 54px; border-radius: 999px; background: #03190f; color: #FFC83D;
       font-size: 84px; font-weight: 800; letter-spacing: 2px; }
     #t-black { position: absolute; inset: 0; background: #020604; clip-path: polygon(0% 100%, 0% 100%, 0% 100%); }
-    #t-g1 { top: 350px; font-size: 84px; font-weight: 800; letter-spacing: -3px; color: #F2FFF8; }
-    #t-num { top: 490px; height: 330px; font-size: 330px; font-weight: 800; letter-spacing: -18px; line-height: 330px; color: #FFC83D;
+    #t-g1 { top: 600px; font-size: 84px; font-weight: 800; letter-spacing: -3px; color: #F2FFF8; }
+    #t-num { top: 740px; height: 330px; font-size: 330px; font-weight: 800; letter-spacing: -18px; line-height: 330px; color: #FFC83D;
       text-shadow: 0 0 80px rgba(255,200,61,.35); }
     .t-reel { display: inline-block; height: 330px; overflow: hidden; vertical-align: top; }
     .t-strip { display: flex; flex-direction: column; }
     .t-strip span { height: 330px; line-height: 330px; display: block; }
-    #t-g3 { top: 840px; font-size: 96px; font-weight: 800; letter-spacing: -4px; color: #F2FFF8; }
-    #t-g4 { top: 970px; font-size: 40px; font-weight: 700; color: rgba(242,255,248,.75); }
+    #t-g3 { top: 1090px; font-size: 96px; font-weight: 800; letter-spacing: -4px; color: #F2FFF8; }
+    #t-g4 { top: 1220px; font-size: 40px; font-weight: 700; color: rgba(242,255,248,.75); }
   </style>
   <div id="root" data-composition-id="twist" data-width="1080" data-height="1920">
     <div id="t-green" class="clip" data-start="0" data-duration="3.74" data-track-index="1" data-layout-ignore></div>
@@ -70,7 +70,7 @@
     tl.fromTo("#t-g4", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 5 * B + 0.85);
     // sortie : les textes s'effacent, le 12 reste et file vers le haut (il devient le compteur du plan suivant)
     tl.to(["#t-g1", "#t-g3", "#t-g4"], { opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power2.in" }, 3.42);
-    tl.to("#t-num", { y: -150, scale: 0.52, duration: 0.32, ease: "power3.inOut" }, 3.42);
+    tl.to("#t-num", { y: -200, scale: 0.52, duration: 0.32, ease: "power3.inOut" }, 3.42);
     window.__timelines["twist"] = tl;
   </script>
 </template>

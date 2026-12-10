@@ -1908,4 +1908,5 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   5. Conversation sur téléphone (« On cherche 12 testeurs Android » → « Je veux tester ! » → « Top ! Je t'envoie le lien »), puis flash, Fakto, « Envoie-moi un message — en privé sur @faktinapp », logo (tenu plus de 2 s).
 - Musique originale 128 BPM + bruitages sur chaque action. Fichier : `marketing/tiktok/visuels/VIDEO_testeurs_android.mp4` (V1 remplacée).
 - Aucun chiffre inventé : 12 places libres (exigence Google : 12 testeurs pendant 14 jours), pas de faux inscrits.
+- Recentrée (V2.1) : tout est centré sur le milieu de l'écran (x = 540) et descendu d'environ 100 px pour être au centre vertical, à la demande de Valentin. Règle pour les prochaines vidéos : centrer sur le vrai milieu, pas sur la zone sûre TikTok décalée à gauche.
 - Pas encore programmée dans Buffer (attente du feu vert de Valentin).

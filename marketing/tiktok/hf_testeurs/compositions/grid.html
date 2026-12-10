@@ -3,38 +3,38 @@
     @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
     #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; overflow: hidden; }
     #g-bg { position: absolute; inset: 0; background: radial-gradient(90% 50% at 50% 55%, #0a2a1a 0%, #020604 70%); }
-    #g-cam { position: absolute; inset: 0; perspective: 1300px; perspective-origin: 480px 900px; }
-    .col { position: absolute; left: 120px; width: 720px; text-align: center; }
-    #g-num { top: 419px; height: 172px; font-size: 172px; line-height: 172px; font-weight: 800; letter-spacing: -9px; color: #FFC83D;
+    #g-cam { position: absolute; inset: 0; perspective: 1300px; perspective-origin: 540px 1130px; }
+    .col { position: absolute; left: 120px; width: 840px; text-align: center; }
+    #g-num { top: 619px; height: 172px; font-size: 172px; line-height: 172px; font-weight: 800; letter-spacing: -9px; color: #FFC83D;
       text-shadow: 0 0 60px rgba(255,200,61,.35); }
-    #g-lab { top: 620px; height: 56px; font-size: 42px; font-weight: 700; }
+    #g-lab { top: 820px; height: 56px; font-size: 42px; font-weight: 700; }
     #g-lab span { position: absolute; left: 0; right: 0; }
     #g-lab b { color: #19FF8C; }
-    .g-tile { position: absolute; width: 136px; height: 136px; transform-style: preserve-3d; }
+    .g-tile { position: absolute; width: 130px; height: 130px; transform-style: preserve-3d; }
     .g-in { position: absolute; inset: 0; transform-style: preserve-3d; }
     .g-front, .g-back { position: absolute; inset: 0; border-radius: 34px; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; }
     .g-front { border: 4px dashed rgba(242,255,248,.55); background: rgba(255,255,255,.04); font-size: 48px; font-weight: 800; color: rgba(242,255,248,.8); }
     .g-back { transform: rotateY(180deg); background: #19FF8C; flex-direction: column; gap: 2px; box-shadow: 0 0 90px rgba(25,255,140,.7); }
     .g-back b { font-size: 32px; font-weight: 800; color: #03190f; }
-    #g-grow { position: absolute; left: 490px; top: 876px; width: 136px; height: 136px; border-radius: 34px; background: #19FF8C; opacity: 0; }
+    #g-grow { position: absolute; left: 549px; top: 1068px; width: 130px; height: 130px; border-radius: 34px; background: #19FF8C; opacity: 0; }
   </style>
   <div id="root" data-composition-id="grid" data-width="1080" data-height="1920">
     <div id="g-bg" class="clip" data-start="0" data-duration="4.69" data-track-index="1" data-layout-ignore></div>
     <div id="g-cam" class="clip" data-start="0" data-duration="4.69" data-track-index="2" data-layout-allow-overlap>
       <div id="g-num" class="col">12</div>
       <div id="g-lab" class="col"><span id="g-lab1">places de testeurs <b>libres</b></span><span id="g-lab2">et l'une d'elles <b>est pour toi</b></span></div>
-      <div id="g-t1" class="g-tile" style="left:178px;top:720px"><div id="g-i1" class="g-in"><div class="g-front">1</div></div></div>
-      <div id="g-t2" class="g-tile" style="left:334px;top:720px"><div id="g-i2" class="g-in"><div class="g-front">2</div></div></div>
-      <div id="g-t3" class="g-tile" style="left:490px;top:720px"><div id="g-i3" class="g-in"><div class="g-front">3</div></div></div>
-      <div id="g-t4" class="g-tile" style="left:646px;top:720px"><div id="g-i4" class="g-in"><div class="g-front">4</div></div></div>
-      <div id="g-t5" class="g-tile" style="left:178px;top:876px"><div id="g-i5" class="g-in"><div class="g-front">5</div></div></div>
-      <div id="g-t6" class="g-tile" style="left:334px;top:876px"><div id="g-i6" class="g-in"><div class="g-front">6</div></div></div>
-      <div id="g-t7" class="g-tile" style="left:490px;top:876px"><div id="g-i7" class="g-in"><div class="g-front">7</div><div class="g-back"><svg width="54" height="54" viewBox="0 0 24 24" fill="#03190f"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-7 8.5-7s7.7 2.6 8.5 7z"/></svg><b>TOI ?</b></div></div></div>
-      <div id="g-t8" class="g-tile" style="left:646px;top:876px"><div id="g-i8" class="g-in"><div class="g-front">8</div></div></div>
-      <div id="g-t9" class="g-tile" style="left:178px;top:1032px"><div id="g-i9" class="g-in"><div class="g-front">9</div></div></div>
-      <div id="g-t10" class="g-tile" style="left:334px;top:1032px"><div id="g-i10" class="g-in"><div class="g-front">10</div></div></div>
-      <div id="g-t11" class="g-tile" style="left:490px;top:1032px"><div id="g-i11" class="g-in"><div class="g-front">11</div></div></div>
-      <div id="g-t12" class="g-tile" style="left:646px;top:1032px"><div id="g-i12" class="g-in"><div class="g-front">12</div></div></div>
+      <div id="g-t1" class="g-tile" style="left:253px;top:920px"><div id="g-i1" class="g-in"><div class="g-front">1</div></div></div>
+      <div id="g-t2" class="g-tile" style="left:401px;top:920px"><div id="g-i2" class="g-in"><div class="g-front">2</div></div></div>
+      <div id="g-t3" class="g-tile" style="left:549px;top:920px"><div id="g-i3" class="g-in"><div class="g-front">3</div></div></div>
+      <div id="g-t4" class="g-tile" style="left:697px;top:920px"><div id="g-i4" class="g-in"><div class="g-front">4</div></div></div>
+      <div id="g-t5" class="g-tile" style="left:253px;top:1068px"><div id="g-i5" class="g-in"><div class="g-front">5</div></div></div>
+      <div id="g-t6" class="g-tile" style="left:401px;top:1068px"><div id="g-i6" class="g-in"><div class="g-front">6</div></div></div>
+      <div id="g-t7" class="g-tile" style="left:549px;top:1068px"><div id="g-i7" class="g-in"><div class="g-front">7</div><div class="g-back"><svg width="54" height="54" viewBox="0 0 24 24" fill="#03190f"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-7 8.5-7s7.7 2.6 8.5 7z"/></svg><b>TOI ?</b></div></div></div>
+      <div id="g-t8" class="g-tile" style="left:697px;top:1068px"><div id="g-i8" class="g-in"><div class="g-front">8</div></div></div>
+      <div id="g-t9" class="g-tile" style="left:253px;top:1216px"><div id="g-i9" class="g-in"><div class="g-front">9</div></div></div>
+      <div id="g-t10" class="g-tile" style="left:401px;top:1216px"><div id="g-i10" class="g-in"><div class="g-front">10</div></div></div>
+      <div id="g-t11" class="g-tile" style="left:549px;top:1216px"><div id="g-i11" class="g-in"><div class="g-front">11</div></div></div>
+      <div id="g-t12" class="g-tile" style="left:697px;top:1216px"><div id="g-i12" class="g-in"><div class="g-front">12</div></div></div>
     </div>
     <div id="g-grow-wrap" class="clip" data-start="0" data-duration="4.69" data-track-index="3" data-layout-ignore><div id="g-grow"></div></div>
   </div>
@@ -54,7 +54,7 @@
     tl.to("#g-lab1", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, 2.6);
     tl.fromTo("#g-lab2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power2.out" }, 2.75);
     // la caméra avance vers ta place…
-    tl.fromTo("#g-cam", { scale: 1 }, { scale: 1.18, duration: 0.9, ease: "power2.inOut", transformOrigin: "558px 944px" }, 3.2);
+    tl.fromTo("#g-cam", { scale: 1 }, { scale: 1.18, duration: 0.9, ease: "power2.inOut", transformOrigin: "614px 1133px" }, 3.2);
     // …puis ta place devient le monde suivant (elle grandit jusqu'à remplir l'écran)
     tl.set("#g-grow", { opacity: 1 }, 4.05);
     tl.fromTo("#g-grow", { scale: 1.22 * 1.18 }, { scale: 19, duration: 0.62, ease: "power3.in" }, 4.05);
