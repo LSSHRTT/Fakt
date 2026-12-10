@@ -1900,7 +1900,12 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - `landing/index.html` : `sameAs` Instagram + TikTok (@faktinapp) ajoutés au JSON-LD Organization, et liens Instagram / TikTok dans le pied de page (rel="me"), pour aider Google à relier site et réseaux (knowledge panel).
 
 ## 73. Vidéo « 12 testeurs Android » (10 déc.)
-- Projet HyperFrames `marketing/tiktok/hf_testeurs/` (17 s, 1080×1920, 5 scènes : accroche « On cherche 12 testeurs » avec bandes RECRUTEMENT / glitch, « MyFakt arrive sur Android » + tampon « MAIS… Google exige 12 testeurs », grille de 12 places 01→12 avec « TOI ? », avantages (avant-première, gratuit, ton avis), appel « Envoie-moi un message » avec bulle tapée).
-- Musique originale 124 BPM + bruitages calés (make_music.py). Fichier : `marketing/tiktok/visuels/VIDEO_testeurs_android.mp4`. Pour TikTok et Reels Instagram.
-- Aucun chiffre inventé : la grille montre 12 places libres (exigence Google : 12 testeurs pendant 14 jours), pas de faux inscrits.
+- **V2 (refaite après « tu peux faire 10 fois mieux »)** : projet HyperFrames `marketing/tiktok/hf_testeurs/`, 20,5 s, 1080×1920, calée sur un tempo de 128 BPM.
+  1. « On cherche 12 » : un 12 en vraie 3D (three.js, métal vert, studio de softbox), qui pivote, fait un tour complet sur le temps 4, puis la caméra plonge dans le « 1 » → son vert devient le monde suivant.
+  2. Monde vert : « MyFakt / arrive / sur » claquent un par temps (échelle 2,6 → 1 + secousse caméra), lettres d'ANDROID qui tombent, pilule « MAIS… », lame noire en diagonale → « Google exige 12 testeurs pendant 14 jours », le 12 tourne comme une machine à sous puis file vers le haut.
+  3. Le 12 devient le compteur : 12 places arrivent du fond en 3D, la n°7 se retourne (« TOI ? »), la caméra avance et la place grandit jusqu'à remplir l'écran.
+  4. Monde vert : « Ce que tu y gagnes », 3 avantages en coups de fouet verticaux (avant-première, 100 % gratuit, ton avis compte) avec numéro fantôme 01→03 ; l'icône de message devient le monde noir.
+  5. Conversation sur téléphone (« On cherche 12 testeurs Android » → « Je veux tester ! » → « Top ! Je t'envoie le lien »), puis flash, Fakto, « Envoie-moi un message — en privé sur @faktinapp », logo (tenu plus de 2 s).
+- Musique originale 128 BPM + bruitages sur chaque action. Fichier : `marketing/tiktok/visuels/VIDEO_testeurs_android.mp4` (V1 remplacée).
+- Aucun chiffre inventé : 12 places libres (exigence Google : 12 testeurs pendant 14 jours), pas de faux inscrits.
 - Pas encore programmée dans Buffer (attente du feu vert de Valentin).

@@ -1,54 +1,118 @@
-<template>
-  <style>
-    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
-    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; overflow: hidden; }
-    .tape { position: absolute; left: -200px; width: 1480px; height: 92px; background: #FFC83D; color: #0b0b0b;
-      display: flex; align-items: center; overflow: hidden; box-shadow: 0 10px 50px rgba(0,0,0,.5); }
-    .tape-in { white-space: nowrap; font-size: 44px; font-weight: 800; letter-spacing: 4px; }
-    #tape-a { top: 150px; transform: rotate(-6deg); }
-    #tape-b { top: 1420px; transform: rotate(5deg); background: #19FF8C; }
-    .col { position: absolute; left: 120px; width: 720px; text-align: center; }
-    #h-kicker { top: 340px; font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #FFC83D; }
-    #h-l1 { top: 400px; font-size: 110px; font-weight: 800; letter-spacing: -4px; }
-    #h-12 { top: 530px; font-size: 440px; line-height: 1; font-weight: 800; letter-spacing: -24px; color: #19FF8C;
-      text-shadow: 0 0 90px rgba(25,255,140,.55); }
-    #h-12 span { display: inline-block; }
-    #h-l3 { top: 975px; font-size: 118px; font-weight: 800; letter-spacing: -4px; }
-    #h-chip { top: 1130px; }
-    #h-chip-in { display: inline-flex; align-items: center; gap: 16px; padding: 18px 34px; border-radius: 999px;
-      background: #F2FFF8; color: #03190f; font-size: 44px; font-weight: 800; }
-  </style>
-  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
-    <div id="tape-a" class="tape clip" data-start="0" data-duration="2.6" data-track-index="2" data-layout-ignore><div id="tape-a-in" class="tape-in">RECRUTEMENT &nbsp;•&nbsp; RECRUTEMENT &nbsp;•&nbsp; RECRUTEMENT &nbsp;•&nbsp; RECRUTEMENT &nbsp;•&nbsp; RECRUTEMENT &nbsp;•&nbsp; RECRUTEMENT</div></div>
-    <div id="tape-b" class="tape clip" data-start="0" data-duration="2.6" data-track-index="3" data-layout-ignore><div id="tape-b-in" class="tape-in">ANDROID &nbsp;•&nbsp; ANDROID &nbsp;•&nbsp; ANDROID &nbsp;•&nbsp; ANDROID &nbsp;•&nbsp; ANDROID &nbsp;•&nbsp; ANDROID &nbsp;•&nbsp; ANDROID</div></div>
-    <div id="h-kicker" class="col clip" data-start="0" data-duration="2.6" data-track-index="4">AVIS DE RECHERCHE</div>
-    <div id="h-l1" class="col clip" data-start="0" data-duration="2.6" data-track-index="5">On cherche</div>
-    <div id="h-12" class="col clip" data-start="0" data-duration="2.6" data-track-index="6"><span id="h-12-in">12</span></div>
-    <div id="h-l3" class="col clip" data-start="0" data-duration="2.6" data-track-index="7">testeurs</div>
-    <div id="h-chip" class="col clip" data-start="0" data-duration="2.6" data-track-index="8"><div id="h-chip-in">
-      <svg width="40" height="40" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3" fill="none" stroke="#03190f" stroke-width="2.4"/><circle cx="12" cy="18" r="1.4" fill="#03190f"/></svg>
-      sur Android</div></div>
-  </div>
-  <script>
-    const tl = gsap.timeline({ paused: true });
-    // image 0 : tout est déjà lisible (vignette). Les bandes défilent en continu.
-    tl.fromTo("#tape-a-in", { x: 0 }, { x: -520, duration: 2.6, ease: "none" }, 0);
-    tl.fromTo("#tape-b-in", { x: -520 }, { x: 0, duration: 2.6, ease: "none" }, 0);
-    // coup de poing sur le 12
-    tl.fromTo("#h-12-in", { scale: 1 }, { scale: 1.14, duration: 0.1, ease: "power2.out" }, 0.35);
-    tl.to("#h-12-in", { scale: 1, duration: 0.45, ease: "back.out(2.4)" }, 0.45);
-    // glitch : décalage chromatique + saccades
-    const gl = [[0.95, -16, "-14px 0 #ff2d6b, 14px 0 #2de1ff"], [1.0, 12, "12px 0 #ff2d6b, -12px 0 #2de1ff"], [1.05, -6, "-6px 0 #ff2d6b, 6px 0 #2de1ff"]];
-    gl.forEach(([t, x, s]) => tl.to("#h-12-in", { x, textShadow: s, duration: 0.05, ease: "none" }, t));
-    tl.to("#h-12-in", { x: 0, textShadow: "0 0 90px rgba(25,255,140,.55)", duration: 0.08, ease: "power2.out" }, 1.1);
-    // la pastille Android rebondit
-    tl.fromTo("#h-chip-in", { scale: 1 }, { scale: 1.1, duration: 0.12, ease: "power2.out" }, 1.4);
-    tl.to("#h-chip-in", { scale: 1, duration: 0.4, ease: "back.out(2.5)" }, 1.52);
-    // sortie : le 12 fonce vers la caméra, le reste s'envole
-    tl.to(["#h-kicker", "#h-l1"], { y: -260, opacity: 0, duration: 0.3, ease: "power3.in", stagger: 0.03 }, 2.25);
-    tl.to(["#h-l3", "#h-chip"], { y: 260, opacity: 0, duration: 0.3, ease: "power3.in", stagger: 0.03 }, 2.25);
-    tl.to("#h-12-in", { scale: 7, opacity: 0, duration: 0.33, ease: "power3.in" }, 2.25);
-    tl.to(["#tape-a", "#tape-b"], { opacity: 0, duration: 0.2, ease: "power2.in" }, 2.38);
-    window.__timelines["hook"] = tl;
-  </script>
-</template>
+<!doctype html>
+<!-- Plan 1 : un « 12 » en métal vert, en vraie 3D (three.js). Tout est render(t), piloté par une horloge GSAP linéaire. -->
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+      #hk-root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Sora; color: #F2FFF8; }
+      #hk-canvas { position: absolute; left: -60px; top: -190px; width: 1080px; height: 1920px; display: block; }
+      .hk-col { position: absolute; left: 120px; width: 720px; text-align: center; }
+      #hk-top { top: 320px; font-size: 104px; font-weight: 800; letter-spacing: -4px; }
+      #hk-top span, #hk-bot span { display: inline-block; }
+      #hk-bot { top: 1085px; font-size: 96px; font-weight: 800; letter-spacing: -4px; line-height: 1; }
+      #hk-bot em { font-style: normal; color: #19FF8C; }
+      #hk-flood { position: absolute; inset: 0; background: #19FF8C; opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="hk-root" data-composition-id="hook" data-start="0" data-duration="2.82" data-width="1080" data-height="1920">
+      <canvas id="hk-canvas" class="clip" data-start="0" data-duration="2.82" data-track-index="1" data-layout-ignore></canvas>
+      <div id="hk-top" class="hk-col clip" data-start="0" data-duration="2.82" data-track-index="2"><span id="hk-t1">On</span> <span id="hk-t2">cherche</span></div>
+      <div id="hk-bot" class="hk-col clip" data-start="0" data-duration="2.82" data-track-index="3"><span id="hk-b1">testeurs</span><br><em><span id="hk-b2">Android</span></em></div>
+      <div id="hk-flood-wrap" class="clip" data-start="0" data-duration="2.82" data-track-index="4" data-layout-ignore><div id="hk-flood"></div></div>
+    </div>
+    <script>
+      (function () {
+        var clock = { t: 0 };
+        var host = { clock: clock, render: null };
+        window.__hk = host;
+        window.__hf = window.__hf || {};
+        window.__hf.buildReady = window.__hf.buildReady || {};
+        window.__hf.buildReady["hook-3d"] = new Promise(function (r) { host.ready = r; });
+        var tl = gsap.timeline({ paused: true });
+        tl.to(clock, { t: 2.82, duration: 2.82, ease: "none", onUpdate: function () { if (host.render) host.render(clock.t); } }, 0);
+        // image 0 : « On cherche » et le 12 sont déjà là. Les mots du bas tombent sur les temps.
+        tl.fromTo("#hk-b1", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, ease: "power2.out" }, 0.47);
+        tl.fromTo("#hk-b2", { opacity: 0, scale: 1.8, filter: "blur(12px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.28, ease: "expo.out" }, 0.94);
+        // le 12 tourne sur le temps 4 : les textes s'effacent pour la plongée
+        tl.to(["#hk-t1", "#hk-t2"], { opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power2.in", stagger: 0.04 }, 2.2);
+        tl.to(["#hk-b1", "#hk-b2"], { opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power2.in", stagger: 0.04 }, 2.2);
+        // la caméra plonge dans le « 1 » : son vert devient le monde suivant
+        tl.fromTo("#hk-flood", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.in" }, 2.6);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["hook"] = tl;
+      })();
+    </script>
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.184.0/+esm";
+      import { FontLoader } from "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/loaders/FontLoader.js/+esm";
+      import { TextGeometry } from "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/geometries/TextGeometry.js/+esm";
+      const host = window.__hk;
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("hk-canvas"), antialias: true, alpha: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(1080, 1920, false);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      const scene = new THREE.Scene();
+      // studio de softbox : des bandes claires sur noir, pour un métal net
+      const studio = new THREE.Scene();
+      studio.background = new THREE.Color(0x020403);
+      const box = (w, h, x, y, z, c, p) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(p), side: THREE.DoubleSide }));
+        m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m);
+      };
+      box(12, 2, 0, 7, 2, 0xffffff, 3.2);
+      box(1.4, 9, -7, 0, 3, 0xffffff, 2.4);
+      box(1.4, 9, 7, 0, -1, 0xd8ffe9, 2.0);
+      box(10, 1.2, 0, -6, 4, 0x19ff8c, 2.5);
+      box(3, 10, 0, 0, 9, 0xffffff, 1.4);
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(studio, 0.02).texture;
+      const camera = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.05, 100);
+      const rim = new THREE.DirectionalLight(0x9dffcf, 6); rim.position.set(0, 3, -6); scene.add(rim);
+      const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-5, 4, 6); scene.add(key);
+      const mat = new THREE.MeshStandardMaterial({ color: 0x19ff8c, metalness: 1, roughness: 0.2, emissive: 0x053a20, emissiveIntensity: 0.6 });
+      const assetUrl = (p) => (typeof __hyperframes !== "undefined" && __hyperframes.assetUrl ? __hyperframes.assetUrl(p) : p);
+      const font = await new FontLoader().loadAsync(assetUrl("assets/fonts/Geist-Bold.typeface.json"));
+      const geo = new TextGeometry("12", { font, size: 1.3, depth: 0.45, curveSegments: 12, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.035, bevelSegments: 6 });
+      geo.computeBoundingBox();
+      const b = geo.boundingBox;
+      geo.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -0.35);
+      const digits = new THREE.Group();
+      digits.add(new THREE.Mesh(geo, mat));
+      scene.add(digits);
+      const cl = (x) => Math.min(1, Math.max(0, x));
+      const expoOut = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * cl(x)));
+      const inOut3 = (x) => { const u = cl(x); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+      const in3 = (x) => Math.pow(cl(x), 3);
+      // position x à l'écran du « 1 » (moitié gauche du mot)
+      const oneX = (b.min.x - (b.min.x + b.max.x) / 2) * 0.5;
+      host.render = (t) => {
+        // arrivée : de biais et proche, puis face caméra en reculant (le 12 est lisible dès l'image 0)
+        const a = expoOut(t / 1.5);
+        let ry = -0.75 * (1 - a);
+        let rx = 0.18 * (1 - a);
+        // tour complet sur le temps 4 (1,875 s)
+        ry += Math.PI * 2 * inOut3((t - 1.875) / 0.5);
+        digits.rotation.set(rx, ry, 0);
+        // la lumière balaie le métal
+        key.position.x = -5 + 10 * cl(t / 2.4);
+        let z = 8.6 + 0.9 * a;
+        let x = 0;
+        // plongée dans le « 1 »
+        const d = in3((t - 2.3) / 0.52);
+        z = z - (z - 0.4) * d;
+        x = oneX * d;
+        camera.position.set(x, 0.15 * (1 - d), z);
+        camera.lookAt(x, 0, 0);
+        renderer.render(scene, camera);
+      };
+      host.render(host.clock.t);
+      host.ready();
+    </script>
+  </body>
+</html>
