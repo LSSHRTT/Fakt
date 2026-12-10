@@ -20,4 +20,5 @@ Recherche : `https://api.openverse.org/v1/audio/?q=<mots>&license=cc0,by&page_si
 
 Bruitages Earshot de `sfx/` : whoosh/fast, whoosh/deep, whoosh/long, slam/title, boom/deep, glitch/short, thump/appear, tick/soft, ui_pop/soft, notify/knock, send/swoosh, keyboard/desktop, camera/shutter.
 
+Version sans musique (pour ajouter un son tendance dans l'app) : `python3 sound/mix_testeurs.py --sans-musique`.
 Mixage : `python3 sound/mix_testeurs.py` (depuis `marketing/tiktok/`), puis ffmpeg avec la vidéo muette et `loudnorm=I=-13:TP=-1`.

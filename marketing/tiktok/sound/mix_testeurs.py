@@ -1,4 +1,5 @@
 import numpy as np, soundfile as sf, soxr, sys
+NOMUSIC = '--sans-musique' in sys.argv
 SR=48000; D=20.5
 def load(p):
     x,sr=sf.read(p,always_2d=True)
@@ -9,7 +10,7 @@ out=np.zeros((int(D*SR),2))
 m=load('sound/music/free_edm_song_seg.flac')[:len(out)]
 n=len(m); fade=int(1.2*SR)
 env=np.ones(n); env[-fade:]=np.linspace(1,0,fade); env[:int(0.02*SR)]=np.linspace(0,1,int(0.02*SR))
-out[:n]+=m*env[:,None]*0.55
+if not NOMUSIC: out[:n]+=m*env[:,None]*0.55
 def add(name,t,g=1.0,peak=None,cut=None):
     x=load(f'sound/sfx/{name}.wav')
     if cut: x=x[int(cut[0]*SR):int(cut[1]*SR)]
@@ -43,5 +44,5 @@ add('typing',16.95,0.3,cut=(0.2,0.45)); add('msg_in',17.22,0.7)
 add('whoosh',18.0,0.5,peak=0.05)
 add('flash',18.34,0.6,peak=0.07); add('impact',18.36,0.6,peak=0.13)
 pk=np.max(np.abs(out)); out=np.tanh(out/ max(pk,1e-9)*1.2)*0.9
-sf.write('sound/mix_testeurs.wav',out,SR)
+sf.write('sound/mix_testeurs_sfx.wav' if NOMUSIC else 'sound/mix_testeurs.wav',out,SR)
 print('ok',pk)
