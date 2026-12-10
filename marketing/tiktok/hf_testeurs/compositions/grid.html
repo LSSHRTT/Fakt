@@ -1,0 +1,71 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; }
+    #g-cam { position: absolute; inset: 0; }
+    .col { position: absolute; left: 120px; width: 720px; text-align: center; }
+    #g-count { top: 310px; height: 190px; font-size: 170px; font-weight: 800; letter-spacing: -6px; line-height: 1; }
+    #g-count-in { position: relative; display: inline-block; width: 230px; height: 180px; text-align: right; vertical-align: top; }
+    .cnum { position: absolute; right: 0; top: 0; color: #19FF8C; text-shadow: 0 0 70px rgba(25,255,140,.5); opacity: 0; }
+    #g-of { display: inline-block; vertical-align: top; color: rgba(242,255,248,.55); }
+    #g-label { top: 500px; font-size: 42px; font-weight: 700; }
+    #g-label b { color: #FFC83D; }
+    .slot { position: absolute; width: 136px; height: 136px; border-radius: 34px; border: 4px dashed rgba(242,255,248,.5);
+      display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 800; color: rgba(242,255,248,.7); }
+    .slot.me { z-index: 3; }
+    #g-you { position: absolute; left: 490px; top: 856px; width: 136px; height: 136px; border-radius: 34px; z-index: 4;
+      background: #19FF8C; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 0 0 10px rgba(25,255,140,.18), 0 0 90px rgba(25,255,140,.7); }
+    #g-you b { font-size: 34px; font-weight: 800; color: #03190f; letter-spacing: -1px; }
+    #g-arrow { position: absolute; left: 446px; top: 1010px; width: 224px; text-align: center; z-index: 4;
+      font-size: 40px; font-weight: 800; color: #19FF8C; }
+    #g-foot { top: 1190px; font-size: 36px; font-weight: 700; color: rgba(242,255,248,.75); }
+  </style>
+  <div id="root" data-composition-id="grid" data-width="1080" data-height="1920">
+    <div id="g-cam" class="clip" data-start="0" data-duration="5.2" data-track-index="2" data-layout-allow-overlap>
+      <div id="g-count" class="col"><span id="g-count-in"><span id="c0" class="cnum">00</span><span id="c1" class="cnum">01</span><span id="c2" class="cnum">02</span><span id="c3" class="cnum">03</span><span id="c4" class="cnum">04</span><span id="c5" class="cnum">05</span><span id="c6" class="cnum">06</span><span id="c7" class="cnum">07</span><span id="c8" class="cnum">08</span><span id="c9" class="cnum">09</span><span id="c10" class="cnum">10</span><span id="c11" class="cnum">11</span><span id="c12" class="cnum">12</span></span><span id="g-of">/12</span></div>
+      <div id="g-label" class="col">places de testeurs <b>libres</b></div>
+      <div id="s1" class="slot" style="left:178px;top:700px"><span>1</span></div>
+      <div id="s2" class="slot" style="left:334px;top:700px"><span>2</span></div>
+      <div id="s3" class="slot" style="left:490px;top:700px"><span>3</span></div>
+      <div id="s4" class="slot" style="left:646px;top:700px"><span>4</span></div>
+      <div id="s5" class="slot" style="left:178px;top:856px"><span>5</span></div>
+      <div id="s6" class="slot" style="left:334px;top:856px"><span>6</span></div>
+      <div id="s7" class="slot me" style="left:490px;top:856px"><span>7</span></div>
+      <div id="s8" class="slot" style="left:646px;top:856px"><span>8</span></div>
+      <div id="s9" class="slot" style="left:178px;top:1012px"><span>9</span></div>
+      <div id="s10" class="slot" style="left:334px;top:1012px"><span>10</span></div>
+      <div id="s11" class="slot" style="left:490px;top:1012px"><span>11</span></div>
+      <div id="s12" class="slot" style="left:646px;top:1012px"><span>12</span></div>
+      <div id="g-you" data-layout-allow-overlap><svg width="62" height="62" viewBox="0 0 24 24" fill="#03190f"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-7 8.5-7s7.7 2.6 8.5 7z"/></svg><b>TOI ?</b></div>
+      <div id="g-foot" class="col">14 jours sur ton Android</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#g-count", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out" }, 0);
+    tl.fromTo("#g-label", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out" }, 0.1);
+    tl.set("#c0", { opacity: 1 }, 0);
+    // les 12 places apparaissent une à une, le compteur suit
+    for (let i = 1; i <= 12; i++) {
+      const t = 0.4 + (i - 1) * 0.17;
+      tl.fromTo("#s" + i, { scale: 0, rotation: -25 }, { scale: 1, rotation: 0, duration: 0.35, ease: "back.out(2.2)" }, t);
+      tl.set("#c" + (i - 1), { opacity: 0 }, t);
+      tl.set("#c" + i, { opacity: 1 }, t);
+    }
+    tl.fromTo("#g-count-in", { scale: 1 }, { scale: 1.12, duration: 0.1, ease: "power2.out" }, 2.27);
+    tl.to("#g-count-in", { scale: 1, duration: 0.35, ease: "back.out(2.4)" }, 2.37);
+    // la place n°7 s'allume : c'est la tienne
+    tl.fromTo("#g-you", { scale: 0, rotation: 30 }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2.6)" }, 2.75);
+    tl.to("#g-you", { scale: 1.08, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 3 }, 3.3);
+    tl.to("#s7 span", { opacity: 0, duration: 0.15 }, 2.75);
+    tl.fromTo("#g-foot", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 3.2);
+    // les autres places s'estompent pour mettre la tienne en avant
+    tl.to([1,2,3,4,5,6,8,9,10,11,12].map(i => "#s" + i), { opacity: 0.35, duration: 0.4, ease: "power2.out" }, 2.8);
+    // zoom caméra vers ta place
+    tl.fromTo("#g-cam", { scale: 1 }, { scale: 1.12, duration: 1.4, ease: "power2.inOut", transformOrigin: "558px 924px" }, 3.3);
+    // sortie : aspiration vers le haut
+    tl.to("#g-cam", { y: -1400, duration: 0.35, ease: "power3.in" }, 4.85);
+    window.__timelines["grid"] = tl;
+  </script>
+</template>

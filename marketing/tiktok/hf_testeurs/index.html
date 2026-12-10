@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr"
+  data-composition-variables='[{"id":"accent","type":"color","label":"Accent","default":"#19FF8C"}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000302; }
+      #root { width: 100%; height: 100%; position: relative; }
+      #ground { position: absolute; inset: 0; z-index: 0; overflow: hidden;
+        background: radial-gradient(110% 60% at 50% 15%, #0d4a2e 0%, #03190f 45%, #000302 80%); }
+      #glow { position: absolute; width: 1200px; height: 1200px; left: -60px; top: 200px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(25,255,140,.20), rgba(25,255,140,0) 65%); }
+      #grain { position: absolute; inset: 0; z-index: 9; pointer-events: none;
+        background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+        background-size: 6px 6px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="17"
+         data-width="1080" data-height="1920" data-motion-blur="on">
+      <div id="ground" data-layout-ignore><div id="glow"></div></div>
+      <div id="hook" data-composition-id="hook" data-composition-src="compositions/hook.html"
+           data-start="0" data-duration="2.6" data-track-index="1" data-track-kind="graphics"
+           data-width="1080" data-height="1920" style="z-index:2"></div>
+      <div id="twist" data-composition-id="twist" data-composition-src="compositions/twist.html"
+           data-start="2.6" data-duration="3" data-track-index="1" data-track-kind="graphics"
+           data-width="1080" data-height="1920" style="z-index:2"></div>
+      <div id="grid" data-composition-id="grid" data-composition-src="compositions/grid.html"
+           data-start="5.6" data-duration="5.2" data-track-index="1" data-track-kind="graphics"
+           data-width="1080" data-height="1920" style="z-index:2"></div>
+      <div id="perks" data-composition-id="perks" data-composition-src="compositions/perks.html"
+           data-start="10.8" data-duration="2.6" data-track-index="1" data-track-kind="graphics"
+           data-width="1080" data-height="1920" style="z-index:2"></div>
+      <div id="cta" data-composition-id="cta" data-composition-src="compositions/cta.html"
+           data-start="13.4" data-duration="3.6" data-track-index="1" data-track-kind="graphics"
+           data-width="1080" data-height="1920" style="z-index:2"></div>
+      <div id="grain" data-layout-ignore></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#glow", { x: 0, y: 0 }, { x: -180, y: 380, duration: 8, ease: "power1.inOut" }, 0);
+      tl.to("#glow", { x: 120, y: -80, duration: 9, ease: "power1.inOut" }, 8);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1898,3 +1898,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Propriété « Domaine » `myfakt.fr` validée par Valentin (enregistrement CNAME chez Vercel DNS). Sitemap à envoyer avec l'URL complète `https://www.myfakt.fr/sitemap.xml`, indexation de `https://www.myfakt.fr/` demandée.
 - Fiche d'établissement Google (Business Profile) écartée : réservée aux entreprises avec accueil physique.
 - `landing/index.html` : `sameAs` Instagram + TikTok (@faktinapp) ajoutés au JSON-LD Organization, et liens Instagram / TikTok dans le pied de page (rel="me"), pour aider Google à relier site et réseaux (knowledge panel).
+
+## 73. Vidéo « 12 testeurs Android » (10 déc.)
+- Projet HyperFrames `marketing/tiktok/hf_testeurs/` (17 s, 1080×1920, 5 scènes : accroche « On cherche 12 testeurs » avec bandes RECRUTEMENT / glitch, « MyFakt arrive sur Android » + tampon « MAIS… Google exige 12 testeurs », grille de 12 places 01→12 avec « TOI ? », avantages (avant-première, gratuit, ton avis), appel « Envoie-moi un message » avec bulle tapée).
+- Musique originale 124 BPM + bruitages calés (make_music.py). Fichier : `marketing/tiktok/visuels/VIDEO_testeurs_android.mp4`. Pour TikTok et Reels Instagram.
+- Aucun chiffre inventé : la grille montre 12 places libres (exigence Google : 12 testeurs pendant 14 jours), pas de faux inscrits.
+- Pas encore programmée dans Buffer (attente du feu vert de Valentin).

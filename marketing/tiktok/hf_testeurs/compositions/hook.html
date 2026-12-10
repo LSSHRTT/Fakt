@@ -1,0 +1,54 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; overflow: hidden; }
+    .tape { position: absolute; left: -200px; width: 1480px; height: 92px; background: #FFC83D; color: #0b0b0b;
+      display: flex; align-items: center; overflow: hidden; box-shadow: 0 10px 50px rgba(0,0,0,.5); }
+    .tape-in { white-space: nowrap; font-size: 44px; font-weight: 800; letter-spacing: 4px; }
+    #tape-a { top: 150px; transform: rotate(-6deg); }
+    #tape-b { top: 1420px; transform: rotate(5deg); background: #19FF8C; }
+    .col { position: absolute; left: 120px; width: 720px; text-align: center; }
+    #h-kicker { top: 340px; font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #FFC83D; }
+    #h-l1 { top: 400px; font-size: 110px; font-weight: 800; letter-spacing: -4px; }
+    #h-12 { top: 530px; font-size: 440px; line-height: 1; font-weight: 800; letter-spacing: -24px; color: #19FF8C;
+      text-shadow: 0 0 90px rgba(25,255,140,.55); }
+    #h-12 span { display: inline-block; }
+    #h-l3 { top: 975px; font-size: 118px; font-weight: 800; letter-spacing: -4px; }
+    #h-chip { top: 1130px; }
+    #h-chip-in { display: inline-flex; align-items: center; gap: 16px; padding: 18px 34px; border-radius: 999px;
+      background: #F2FFF8; color: #03190f; font-size: 44px; font-weight: 800; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div id="tape-a" class="tape clip" data-start="0" data-duration="2.6" data-track-index="2" data-layout-ignore><div id="tape-a-in" class="tape-in">RECRUTEMENT &nbsp;•&nbsp; RECRUTEMENT &nbsp;•&nbsp; RECRUTEMENT &nbsp;•&nbsp; RECRUTEMENT &nbsp;•&nbsp; RECRUTEMENT &nbsp;•&nbsp; RECRUTEMENT</div></div>
+    <div id="tape-b" class="tape clip" data-start="0" data-duration="2.6" data-track-index="3" data-layout-ignore><div id="tape-b-in" class="tape-in">ANDROID &nbsp;•&nbsp; ANDROID &nbsp;•&nbsp; ANDROID &nbsp;•&nbsp; ANDROID &nbsp;•&nbsp; ANDROID &nbsp;•&nbsp; ANDROID &nbsp;•&nbsp; ANDROID</div></div>
+    <div id="h-kicker" class="col clip" data-start="0" data-duration="2.6" data-track-index="4">AVIS DE RECHERCHE</div>
+    <div id="h-l1" class="col clip" data-start="0" data-duration="2.6" data-track-index="5">On cherche</div>
+    <div id="h-12" class="col clip" data-start="0" data-duration="2.6" data-track-index="6"><span id="h-12-in">12</span></div>
+    <div id="h-l3" class="col clip" data-start="0" data-duration="2.6" data-track-index="7">testeurs</div>
+    <div id="h-chip" class="col clip" data-start="0" data-duration="2.6" data-track-index="8"><div id="h-chip-in">
+      <svg width="40" height="40" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3" fill="none" stroke="#03190f" stroke-width="2.4"/><circle cx="12" cy="18" r="1.4" fill="#03190f"/></svg>
+      sur Android</div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // image 0 : tout est déjà lisible (vignette). Les bandes défilent en continu.
+    tl.fromTo("#tape-a-in", { x: 0 }, { x: -520, duration: 2.6, ease: "none" }, 0);
+    tl.fromTo("#tape-b-in", { x: -520 }, { x: 0, duration: 2.6, ease: "none" }, 0);
+    // coup de poing sur le 12
+    tl.fromTo("#h-12-in", { scale: 1 }, { scale: 1.14, duration: 0.1, ease: "power2.out" }, 0.35);
+    tl.to("#h-12-in", { scale: 1, duration: 0.45, ease: "back.out(2.4)" }, 0.45);
+    // glitch : décalage chromatique + saccades
+    const gl = [[0.95, -16, "-14px 0 #ff2d6b, 14px 0 #2de1ff"], [1.0, 12, "12px 0 #ff2d6b, -12px 0 #2de1ff"], [1.05, -6, "-6px 0 #ff2d6b, 6px 0 #2de1ff"]];
+    gl.forEach(([t, x, s]) => tl.to("#h-12-in", { x, textShadow: s, duration: 0.05, ease: "none" }, t));
+    tl.to("#h-12-in", { x: 0, textShadow: "0 0 90px rgba(25,255,140,.55)", duration: 0.08, ease: "power2.out" }, 1.1);
+    // la pastille Android rebondit
+    tl.fromTo("#h-chip-in", { scale: 1 }, { scale: 1.1, duration: 0.12, ease: "power2.out" }, 1.4);
+    tl.to("#h-chip-in", { scale: 1, duration: 0.4, ease: "back.out(2.5)" }, 1.52);
+    // sortie : le 12 fonce vers la caméra, le reste s'envole
+    tl.to(["#h-kicker", "#h-l1"], { y: -260, opacity: 0, duration: 0.3, ease: "power3.in", stagger: 0.03 }, 2.25);
+    tl.to(["#h-l3", "#h-chip"], { y: 260, opacity: 0, duration: 0.3, ease: "power3.in", stagger: 0.03 }, 2.25);
+    tl.to("#h-12-in", { scale: 7, opacity: 0, duration: 0.33, ease: "power3.in" }, 2.25);
+    tl.to(["#tape-a", "#tape-b"], { opacity: 0, duration: 0.2, ease: "power2.in" }, 2.38);
+    window.__timelines["hook"] = tl;
+  </script>
+</template>
