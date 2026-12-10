@@ -36,6 +36,7 @@ Comme `hf_sources/` (« Comparé à quoi ? ») : accroche lisible dès l'image 0
 cartes, téléphone en 3D, Fakto, fin avec logo et « Lien en bio ».
 
 ### Règles de qualité
+- **Sons (10 déc.)** : musique via **Openverse** (API `https://api.openverse.org/v1/`, licence CC0 de préférence ; CC BY → créditer l'auteur dans la légende) et bruitages via **Earshot** (`earshot make "…"`). Plus de musique synthétisée maison. Crédits et procédure : `marketing/tiktok/sound/SOURCES.md`.
 - **Centrage** sur le **vrai milieu de l'écran** : x = 540, bloc de contenu centré vers y = 900–960.
   Ne pas décaler à gauche pour les boutons TikTok (retours de Valentin les 9 et 10 déc. : « pas bien centré »).
   Garder seulement les textes hors du haut (< 288 px) et du très bas (> 1350 px).

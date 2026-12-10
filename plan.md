@@ -1910,3 +1910,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Aucun chiffre inventé : 12 places libres (exigence Google : 12 testeurs pendant 14 jours), pas de faux inscrits.
 - Recentrée (V2.1) : tout est centré sur le milieu de l'écran (x = 540) et descendu d'environ 100 px pour être au centre vertical, à la demande de Valentin. Règle pour les prochaines vidéos : centrer sur le vrai milieu, pas sur la zone sûre TikTok décalée à gauche.
 - Pas encore programmée dans Buffer (attente du feu vert de Valentin).
+
+## 74. Sons des vidéos : Openverse + Earshot (10 déc.)
+- Règle de Valentin : à partir de maintenant, toutes les vidéos utilisent la musique d'**Openverse** (CC0 de préférence, CC BY crédité dans la légende) et les bruitages d'**Earshot** (générés en local, libres d'usage). `make_music.py` n'est plus utilisé.
+- Outils dans `marketing/tiktok/sound/` : `SOURCES.md` (procédure + crédits), `sfx/` (13 bruitages Earshot), `music/` (extraits), `mix_testeurs.py` (mixage calé sur les actions).
+- Vidéo « 12 testeurs Android » re-sonorisée : « Free EDM Song » de Seth_Makes_Sounds (CC0, Freesound via Openverse), accélérée de 123 à 128 BPM pour tomber pile sur le montage (le drop arrive au passage au monde vert, 2,82 s) + bruitages Earshot sur chaque action.
