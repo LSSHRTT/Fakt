@@ -60,3 +60,6 @@ Thumbs.db
 marketing/screenshots_raw/
 marketing/screenshots_appstore/
 !eval/golden_set_synth.json
+
+# Rushes vidéo bruts (trop lourds pour git)
+marketing/rushes/
