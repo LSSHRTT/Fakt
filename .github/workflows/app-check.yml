@@ -62,5 +62,15 @@ jobs:
       - name: Préparer le projet Android
         run: bash tool/prepare_android.sh
 
+      # En cas d'échec, l'erreur Gradle remonte en annotation (lisible sans
+      # ouvrir les logs).
       - name: Build APK (debug)
-        run: flutter build apk --debug
+        run: |
+          set +e
+          flutter build apk --debug 2>&1 | tee "$RUNNER_TEMP/build.log"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            grep -E -A12 "What went wrong|error:|Error:|e: " "$RUNNER_TEMP/build.log" | head -60 \
+              | sed 's/%/%25/g' | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+          exit "$status"

@@ -33,7 +33,10 @@ perl -pi -e 's/signingConfig = signingConfigs\.getByName\("debug"\)/signingConfi
 # ── Manifeste : nom, Internet, portrait, liens ─────────────────────────────────
 perl -pi -e 's/android:label="fakt"/android:label="MyFakt"/' "$MANIFEST"
 # Internet n'est déclaré par défaut que pour les builds debug/profile.
-perl -0pi -e 's/(<manifest [^>]*>)/$1\n    <uses-permission android:name="android.permission.INTERNET"\/>/' "$MANIFEST"
+# Pas d'identifiant publicitaire (déclaré « Non » dans la Play Console) : on
+# retire l'autorisation si une bibliothèque l'apportait.
+perl -pi -e 's/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android">/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android"\n    xmlns:tools="http:\/\/schemas.android.com\/tools">/' "$MANIFEST"
+perl -0pi -e 's/(<manifest [^>]*>)/$1\n    <uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"\/>/' "$MANIFEST"
 # Téléphone en portrait, comme sur iPhone.
 perl -pi -e 's/android:launchMode="singleTop"/android:launchMode="singleTop"\n            android:screenOrientation="portrait"/' "$MANIFEST"
 # Android 11+ : url_launcher doit pouvoir trouver un navigateur et une app d'e-mail.
