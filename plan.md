@@ -1893,3 +1893,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Procédure, règles de qualité (centrage, zones sûres) et règles de marque : `marketing/social/REFILL.md` (réécrit). Rushes bruts dans `marketing/rushes/` (ignoré par git).
 - Le remplissage automatique reste arrêté tant que Valentin n'a pas validé sa relance.
 - **Instagram tous les jours (10 déc.)** : 6 nouveaux posts créés (`marketing/instagram/make_daily.js`) et programmés à 18 h 30 pour combler les jours vides : 11 (3 factures jamais vérifiées), 13 (vrai/faux : changer de fournisseur d'électricité ne coupe pas le courant), 15 (POV facture illisible), 17 (les 3 parts d'une facture d'électricité), 19 (checklist avant janvier), 20 (vrai/faux : résiliation des assurances après 1 an). Instagram a maintenant un post chaque jour du 11 au 20 déc. (10/10 dans Buffer).
+
+## 72. Google Search Console + liens réseaux (10 déc.)
+- Propriété « Domaine » `myfakt.fr` validée par Valentin (enregistrement CNAME chez Vercel DNS). Sitemap à envoyer avec l'URL complète `https://www.myfakt.fr/sitemap.xml`, indexation de `https://www.myfakt.fr/` demandée.
+- Fiche d'établissement Google (Business Profile) écartée : réservée aux entreprises avec accueil physique.
+- `landing/index.html` : `sameAs` Instagram + TikTok (@faktinapp) ajoutés au JSON-LD Organization, et liens Instagram / TikTok dans le pied de page (rel="me"), pour aider Google à relier site et réseaux (knowledge panel).
