@@ -1,45 +1,74 @@
-> ⛔ **Remplissage automatique ARRÊTÉ le 9 déc.** : ne rien ajouter dans Buffer sans demande explicite de Valentin. Ne jamais réutiliser les vidéos H* (accroche + mêmes slides T2–T5) : jugées doublons et moches.
+# Réseaux sociaux MyFakt : stratégie et procédure
 
-> 🎬 **Style vidéo imposé** (outil : **HyperFrames**, skills dans `.claude/skills/hyperframes*` et `media-use`, CLI `npx hyperframes`) : toujours des vidéos animées image par image comme `make_motion.js` (textes qui arrivent, cartes, téléphone, Fakto, flash final), avec la musique originale de `make_music.py` calée sur les animations. Plus jamais de diaporama d'images fixes. Verdict de Valentin (9 déc.) : la version HyperFrames est meilleure, mais soigner le **centrage** (tout était calé à gauche dans la zone sûre).
-
-# Remplissage quotidien de Buffer (Instagram + TikTok)
-
-Objectif : **10 publications programmées en permanence** sur chaque compte Buffer
-(offre gratuite = 10 max par compte). Lancé chaque soir par une tâche programmée.
+> **Stratégie fixée par Valentin le 10 déc. 2026.** TikTok = qualité avant quantité, motion design
+> à fond avec HyperFrames. Instagram = **un post chaque jour**, en continu, plus des Reels de temps en temps.
+> Pas de tâche automatique (arrêtée le 9 déc.) : le remplissage se fait à la demande de Valentin.
+> Plus jamais de vidéo H* (accroche + mêmes images T2–T5) ni de diaporama d'images fixes.
 
 ## Comptes Buffer
 - Organisation : « My organization » (`6b19bdc65307c68e7137f7ca`), fuseau Europe/Paris.
 - Instagram `faktinapp` (business) : `6b19bf3b5ead0a865d74294e`
 - TikTok `faktinapp` : `6b19c0385ead0a865d743191`
+- Offre gratuite : 10 publications programmées max par compte.
 
-## Déroulé
-1. `list_posts` (status scheduled) → compter par compte. Places libres = 10 − programmées.
-   Lister aussi les posts `sent` récents pour ne pas répéter une accroche déjà publiée.
-2. Pour chaque place libre, créer un **nouveau** contenu (jamais deux fois la même accroche) :
-   - TikTok : vidéo 9:16. Ajouter une accroche dans `marketing/tiktok/make_hooks.js`
-     (liste `hooks`, nom `H<n>_<sujet>`), puis `node marketing/tiktok/make_hooks.js`
-     (depuis la racine, `TMPDIR` = dossier temporaire). Vidéo : `marketing/tiktok/visuels/VIDEO_<nom>.mp4`.
-   - Instagram : alterner Reel (mêmes vidéos, autre légende), post 4:5 ou carrousel
-     (ajouter un visuel dans `marketing/instagram/make_posts.js` si besoin) et story 9:16.
-   - Vérifier chaque visuel en le regardant (planche contact) avant envoi.
-3. `upload_asset` (fichier : nom + taille exacte, puis `curl -X PUT --data-binary`), attendre `ready`.
-4. `create_post` `mode: customScheduled`, `schedulingType: automatic` :
-   - TikTok : 1 par jour à 19 h, à la suite du dernier créneau programmé ; `isBrandOrganic: true`.
-   - Instagram : 1 par jour, alterner 12 h 30 et 18 h 30 ; stories à 19 h.
-5. Committer les nouveaux visuels/scripts, mettre à jour `plan.md`, pousser sur la branche de travail puis `main`.
+## 1. TikTok : des vidéos 10 fois meilleures
+Outil imposé : **HyperFrames** (skills `.claude/skills/hyperframes*` et `media-use`, CLI
+`node .claude/skills/hyperframes/scripts/plugin-cli.mjs <commande>`). Un projet par vidéo :
+`marketing/tiktok/hf_<sujet>/`, rendu dans `marketing/tiktok/visuels/`.
+
+### a) Montage des vidéos de Valentin (cas principal)
+Valentin envoie ses rushes (lui face caméra, écran du téléphone…). Rushes bruts dans
+`marketing/rushes/` (ignoré par git, trop lourd). Montage « hyper clean » :
+- **Couper** blancs, hésitations et ratés ; rythme TikTok (plans de 1 à 3 s, relance toutes les 2 à 4 s).
+- **Zooms (punch-ins)** sur les phrases fortes, jump cuts propres.
+- **Sous-titres mot par mot** (`transcribe`), mot clé en vert `#19FF8C`, dans la zone sûre, jamais sur le visage.
+- **Motion design au-dessus de la tête et autour** : cartes de prix, logos des sources (CRE, INSEE,
+  SISPEA), écran de l'app qui glisse, Fakto qui réagit, flèches, compteurs, icônes animées (pas d'emoji
+  système). Chercher d'abord dans le registre (`catalog`, ~450 blocs).
+- **Transitions avec une cause** (iris, objet qui devient le décor, whip), 3 à 5 types par vidéo.
+- **Son** : musique du catalogue HeyGen (connexion gratuite `auth login` à faire par Valentin, sinon
+  `make_music.py`), bruitages sur les actions visibles, voix toujours audible (musique ~0,14 sous la voix),
+  mix vers −14 LUFS.
+- Étalonnage via `media-treatment` si l'image est terne.
+
+### b) Vidéos 100 % motion design (sans rushes)
+Comme `hf_sources/` (« Comparé à quoi ? ») : accroche lisible dès l'image 0, textes mot par mot,
+cartes, téléphone en 3D, Fakto, fin avec logo et « Lien en bio ».
+
+### Règles de qualité
+- **Centrage** soigné dans la zone sûre TikTok (288 à 1248 px en hauteur ; 120 à 888 px en largeur,
+  780 px sous 840 px). Retour de Valentin : l'essai du 9 déc. était trop calé à gauche.
+- `check` sans erreur, `snapshot` et relecture des images clés avant tout rendu.
+- **Aperçu envoyé à Valentin avant programmation.**
+
+## 2. Instagram
+- **Un post par jour, en continu**, à 18 h 30, pour relancer la clientèle : posts 4:5 et carrousels
+  (`marketing/instagram/make_daily.js`, charte de `make_posts.js`). Sujets variés (banque ci-dessous),
+  jamais deux fois la même accroche ni le même visuel. Pas d'emoji dans les visuels (rendu gris).
+- **Reels de temps en temps**, montés à partir des vidéos de Valentin (même exigence que TikTok). Une
+  vidéo TikTok peut être reprise en Reel avec une autre légende ; jamais deux fois sur le même réseau.
+- Stories avec stickers (sondage, compte à rebours, lien) : au téléphone par Valentin.
+
+## Procédure Buffer
+1. `list_posts` (scheduled + sent récents) : jours vides, accroches déjà utilisées.
+2. Créer le contenu et le vérifier en image (planche contact).
+3. `upload_asset` (nom + taille exacte, puis `curl --fail-with-body -X PUT --data-binary @fichier "<url>"`).
+4. `create_post` `mode: customScheduled`, `schedulingType: automatic` ; TikTok : `isBrandOrganic: true`.
+5. Committer scripts et rendus (pas les rushes), mettre à jour `plan.md`, pousser sur la branche puis `main`.
 
 ## Règles de marque (obligatoires)
-- Aucun chiffre inventé. Seuls chiffres autorisés : ceux des captures App Store ou des sources officielles.
+- Aucun chiffre inventé : seulement captures App Store, vrais scans filmés ou sources officielles.
 - Toujours « 20 secondes ». Jamais de lettre de résiliation (fonction absente).
 - Confidentialité : « jamais vendues, jamais utilisées pour entraîner une IA, supprimables en un geste ».
-- Pas de dénigrement nommé d'un fournisseur.
-- **Sortie App Store** : si `landing/index.html` contient encore `__APPSTORE_URL__`, l'app n'est pas
-  sortie → écrire « Bientôt sur l'App Store », jamais « Gratuit sur iPhone / disponible ».
-- Pas de musique dans les vidéos (le son tendance s'ajoute dans l'app TikTok).
+- Pas de dénigrement nommé d'un fournisseur. Données personnelles floutées dans les rushes.
+- **Sortie App Store** : tant que `landing/index.html` contient `__APPSTORE_URL__`, écrire
+  « Bientôt sur l'App Store » ou « Lien en bio », jamais « disponible ».
+- Ne pas annoncer la série mensuelle ni l'import depuis Fichiers avant une version publiée qui les contient.
 
-## Banque de sujets (piocher, varier)
-forfait mobile · box internet · électricité · gaz · eau · assurance auto · assurance habitation ·
-mutuelle · « j'ai créé une app » (créateur) · Fakto et ses humeurs · série mensuelle (1 scan par mois) ·
-import PDF depuis Fichiers · sources officielles (CRE, INSEE, SISPEA) · confidentialité ·
-rituel du mois · « POV : tu ouvres ta facture » · avant/après (sans montant inventé) · quiz « vrai ou faux » ·
-astuces budget de fin d'année · rentrée/janvier = renégocier ses contrats.
+## Banque de sujets (cocher ce qui est déjà publié)
+Déjà faits : comment ça marche · trop cher, on te le prouve · sources (comparé à quoi) · données ·
+Fakto · 3 factures jamais vérifiées · vrai/faux coupure d'électricité · POV facture illisible ·
+détail facture d'électricité · checklist avant janvier · vrai/faux résiliation après 1 an.
+À faire : gaz (repère CRE) · eau par département · box : prix après la 1re année (sans chiffre) ·
+mutuelle · assurance auto · « j'ai créé une app » (créateur) · coulisses du développement ·
+réponses aux commentaires · janvier = renégocier ses contrats · quiz « tu paies combien ? » (sondage).
