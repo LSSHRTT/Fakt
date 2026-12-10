@@ -1,0 +1,160 @@
+# Build Android MyFakt → Google Play (fichier .aab signé), via GitHub Actions.
+#
+# ── À CONFIGURER UNE SEULE FOIS (GitHub → Settings → Secrets and variables → Actions) ──
+# Secrets :
+#   ANDROID_KEYSTORE_BASE64      clé d'envoi (fichier .jks) encodée en base64
+#   ANDROID_KEYSTORE_PASSWORD    mot de passe du fichier .jks
+#   ANDROID_KEY_ALIAS            alias de la clé (ex. upload)
+#   ANDROID_KEY_PASSWORD         mot de passe de la clé (souvent le même)
+#   SUPABASE_URL, SUPABASE_ANON_KEY   (déjà posés pour iOS)
+# Secret facultatif :
+#   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON  compte de service avec accès à la Play Console.
+#     Présent : l'.aab est envoyé tout seul sur la piste choisie (en brouillon).
+#     Absent : l'.aab est seulement gardé en artefact, à téléverser à la main.
+#     ⚠️ Google exige que le TOUT PREMIER .aab soit téléversé à la main dans la
+#     Play Console : l'envoi automatique ne marche qu'à partir du deuxième.
+# Variable facultative (onglet « Variables ») :
+#   ANDROID_BUILD_NUMBER_OFFSET  ajouté au numéro de run (versionCode). Google
+#     refuse un versionCode déjà utilisé : augmenter si besoin.
+#
+# Lancement : onglet Actions → « Android — Google Play » → Run workflow.
+# ──────────────────────────────────────────────────────────────────────────────
+
+name: Android — Google Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Piste Google Play (si envoi automatique)"
+        type: choice
+        default: alpha
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  android-release:
+    name: Build .aab + envoi Google Play
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    env:
+      PACKAGE_NAME: com.valentindelaunay.fakt
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Installer Flutter (même version que le build iOS)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.0
+          channel: stable
+          cache: true
+
+      # Sans clés valides l'app ne peut rien faire : on arrête tout de suite,
+      # sans jamais afficher les valeurs.
+      - name: Vérifier les secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ok=true
+          for name in SUPABASE_URL SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::secret $name vide ou absent"; ok=false; fi
+          done
+          if ! [[ "$SUPABASE_URL" =~ ^https://[a-z0-9]+\.supabase\.co/?$ ]]; then
+            echo "::error::SUPABASE_URL doit être exactement https://<projet>.supabase.co"; ok=false
+          fi
+          $ok
+
+      # Projet Android standard régénéré à chaque build (android/ n'est pas
+      # versionné), puis réglages MyFakt : identifiant, nom, icône, signature.
+      - name: Préparer le projet Android
+        run: bash tool/prepare_android.sh
+
+      - name: Clé d'envoi (signature)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          cat > android/key.properties <<EOF
+          storeFile=$RUNNER_TEMP/upload.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+
+      - name: Build .aab (release, signé)
+        env:
+          OFFSET: ${{ vars.ANDROID_BUILD_NUMBER_OFFSET || '0' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          BUILD_NUMBER=$(( GITHUB_RUN_NUMBER + OFFSET ))
+          echo "versionCode : $BUILD_NUMBER"
+          flutter build appbundle --release \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      - name: Vérifier la signature (clé d'envoi, pas la clé de debug)
+        run: |
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify -verbose -certs "$AAB" | grep -m1 "CN=" || true
+          if jarsigner -verify -verbose -certs "$AAB" | grep -q "CN=Android Debug"; then
+            echo "::error::l'.aab est signé avec la clé de debug"; exit 1
+          fi
+
+      - name: Garder l'.aab en artefact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aab
+          path: app/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Envoyer sur Google Play (si le compte de service est configuré)
+        env:
+          SA_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$SA_JSON" ]; then
+            echo "::notice::Pas de GOOGLE_PLAY_SERVICE_ACCOUNT_JSON : télécharge l'artefact « aab » et téléverse-le dans la Play Console."
+            echo "skip=true" >> "$GITHUB_ENV"
+          else
+            echo "$SA_JSON" > "$RUNNER_TEMP/play.json"
+          fi
+
+      - name: Téléverser sur la piste ${{ inputs.track }}
+        if: env.skip != 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJson: ${{ runner.temp }}/play.json
+          packageName: com.valentindelaunay.fakt
+          releaseFiles: app/build/app/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track }}
+          status: draft
+
+      - name: Nettoyer
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json" android/key.properties
