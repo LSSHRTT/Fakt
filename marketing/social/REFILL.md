@@ -36,8 +36,9 @@ Comme `hf_sources/` (« Comparé à quoi ? ») : accroche lisible dès l'image 0
 cartes, téléphone en 3D, Fakto, fin avec logo et « Lien en bio ».
 
 ### Règles de qualité
-- **Centrage** soigné dans la zone sûre TikTok (288 à 1248 px en hauteur ; 120 à 888 px en largeur,
-  780 px sous 840 px). Retour de Valentin : l'essai du 9 déc. était trop calé à gauche.
+- **Centrage** sur le **vrai milieu de l'écran** : x = 540, bloc de contenu centré vers y = 900–960.
+  Ne pas décaler à gauche pour les boutons TikTok (retours de Valentin les 9 et 10 déc. : « pas bien centré »).
+  Garder seulement les textes hors du haut (< 288 px) et du très bas (> 1350 px).
 - `check` sans erreur, `snapshot` et relecture des images clés avant tout rendu.
 - **Aperçu envoyé à Valentin avant programmation.**
 
