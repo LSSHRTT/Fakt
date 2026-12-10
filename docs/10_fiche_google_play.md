@@ -62,10 +62,9 @@ Télécharge MyFakt et reprends le contrôle de tes dépenses.
 
 **Visuels**
 - Icône 512 × 512 : `store/google_play_icone_512.png`.
-- Image de présentation 1024 × 500 : **à créer** (obligatoire).
-- Captures téléphone : 2 à 8, PNG/JPEG, côté long ≤ 2 × côté court. Les captures App Store
-  6,7" (1290 × 2796, rapport 2,17) sont **trop allongées** : les recadrer en 9:19,5 max ≈ 9:18
-  (ex. 1290 × 2580) ou refaire des captures sur Android.
+- Image de présentation 1024 × 500 : `store/google_play/image_presentation_1024x500.png`.
+- Captures téléphone : `store/google_play/capture_1.png` à `capture_5.png`, en 1434 × 2868 (rapport 2,0, le maximum de Google Play). Elles viennent des captures App Store (1320 × 2868, rapport 2,17, trop allongées). Rien n'est coupé : chaque côté est élargi de 57 px en prolongeant la couleur du bord.
+- Pour régénérer : `store/google_play/generer_visuels.ps1 -Repo <dossier du dépôt>` (Windows PowerShell).
 
 **Catégorie** : Finance. **E-mail** : contact@myfakt.fr. **Site** : https://myfakt.fr
 

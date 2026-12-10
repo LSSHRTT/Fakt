@@ -1832,7 +1832,8 @@ Valentin crée MyFakt dans la Google Play Console (nom « MyFakt : analyse tes f
   - **Statut de professionnel** : confirmé pour MyFakt (accord de Valentin). CGU : `https://myfakt.fr/cgu`.
   - **Informations de connexion** : remplies par Valentin (compte de démo). Ensuite, Claude a enregistré « Cible et contenu » (18 ans et plus) et la Sécurité des données. Toute la partie « Contenu de l'application » est validée (11 sur 11).
   - **Paramètres de la fiche** : catégorie Finance, contact `contact@myfakt.fr`, site `https://myfakt.fr`.
-  - **Restent pour Valentin** : les visuels de la fiche (icône 512, image de présentation 1024 × 500, captures d'écran), puis les testeurs du test fermé (12 minimum), puis l'envoi de la version en examen.
+  - **Visuels Google Play préparés** dans `store/google_play/` : image de présentation 1024 × 500 (logo, accroche « Tu paies trop cher. On te le prouve. », mascotte Fakto) et 5 captures 1434 × 2868. Les captures sont les captures App Store élargies au rapport 2:1, sans rien couper. Le script `generer_visuels.ps1` permet de les refaire.
+  - **Restent pour Valentin** : déposer les visuels sur la fiche (icône `store/google_play_icone_512.png`, image de présentation, captures), puis les testeurs du test fermé (12 minimum), puis l'envoi de la version en examen.
   - **Test fermé (piste Alpha)** : le 1er .aab, versionCode 1 (1.0.0), a été construit par le workflow et accepté par Google. Version brouillon « 1.0.0 - test fermé 1 », avec des notes fr-FR. Pays : France. La fiche Play Store par défaut a son nom, sa description courte (80) et sa description complète (1383), en brouillon. Icône, image de présentation et captures restent à ajouter.
 
 ## 60. Idée à faire plus tard : offre MyFakt Entreprise (10 déc.)
