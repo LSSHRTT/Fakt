@@ -50,4 +50,4 @@ jobs:
           done
       - name: Récapitulatif des offres
         if: always()
-        run: bash supabase/scripts/offers/report.sh
+        run: python3 supabase/scripts/offers/report.py
