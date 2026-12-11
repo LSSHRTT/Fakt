@@ -1916,3 +1916,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Outils dans `marketing/tiktok/sound/` : `SOURCES.md` (procédure + crédits), `sfx/` (13 bruitages Earshot), `music/` (extraits), `mix_testeurs.py` (mixage calé sur les actions).
 - Vidéo « 12 testeurs Android » re-sonorisée : « Free EDM Song » de Seth_Makes_Sounds (CC0, Freesound via Openverse), accélérée de 123 à 128 BPM pour tomber pile sur le montage (le drop arrive au passage au monde vert, 2,82 s) + bruitages Earshot sur chaque action.
 - **Version sans musique (10 déc.)** : `marketing/tiktok/visuels/VIDEO_testeurs_android_SANS_MUSIQUE.mp4` (bruitages Earshot seuls, `python3 sound/mix_testeurs.py --sans-musique`). Valentin ajoute un son tendance dans l'app TikTok / Instagram au moment de publier (comptes pro : seulement les sons « usage commercial » ; tendances via TikTok Creative Center). Buffer ne sait pas ajouter ces sons → publication depuis le téléphone pour ces vidéos.
+
+## 75. Hors MyFakt : pub « 12 testeurs Android » pour M'Hair Studio (11 déc.)
+- Faite dans le dépôt `LSSHRTT/COIFFURE`, branche `claude/mhair-testeurs-android`, dossier `marketing/` (voir son README).
+- Story Instagram 1080×1920 (22 s) + post 1080×1350, aux couleurs de M'Hair Studio (ivoire, encre, or ; Cormorant, Parisienne, Manrope), « 12 » doré en 3D.
+- Mêmes règles que MyFakt : HyperFrames, centrage x=540, musique Openverse CC0 (« Melodic Deep House Loop », Duisterwho), bruitages Earshot.
