@@ -1,0 +1,114 @@
+// Supabase Edge Function : ingest-offers
+// Traite UNE page d'offres déposée dans offer_pages par le workflow « Offres mobiles » :
+// l'IA (passerelle compatible OpenAI, mêmes clés que extract-bill) en extrait les offres,
+// _shared/offers.ts ne garde que celles dont le prix figure tel quel sur la page,
+// puis market_offers est mise à jour pour cet opérateur.
+// Appelée en boucle par le workflow jusqu'à { done: true }. Sans entrée utilisateur
+// (elle ne lit que offer_pages) : verify_jwt=false.
+// Secrets : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, OPENAI_BASE_URL, OPENAI_API_KEY(_2, _3…),
+// OFFERS_MODEL (facultatif : modèle texte, distinct du modèle de vision pour ne pas
+// entamer le quota des scans).
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { collectKeys, KeyRing, LlmHttpError, parseRetryAfter, stripReasoning } from "../_shared/llm_retry.ts";
+import { trimPageText, validateOffer, type MarketOffer, type RawOffer } from "../_shared/offers.ts";
+
+const KEYS = new KeyRing(collectKeys((n) => Deno.env.get(n)));
+// Modèles texte essayés dans l'ordre (un modèle retiré par le fournisseur passe au suivant).
+const MODELS = [Deno.env.get("OFFERS_MODEL"), "openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"]
+  .filter((m): m is string => !!m);
+
+const PROMPT = `Tu lis le texte d'une page officielle d'un opérateur mobile français.
+Liste TOUS les forfaits mobiles proposés sur la page, sans en inventer aucun.
+Réponds uniquement en JSON : {"offers":[{"name":texte,"monthly_price":nombre,"promo_months":nombre|null,
+"price_after_promo":nombre|null,"data_go":nombre|null,"unlimited_data":booléen,"network":"4G"|"5G"|null,
+"commitment_months":nombre,"phone_included":booléen,"requires_other_subscription":booléen}]}
+Règles :
+- monthly_price = le prix mensuel affiché, exactement comme sur la page (promo comprise).
+- Si le prix augmente après quelques mois : promo_months = durée, price_after_promo = prix ensuite.
+- data_go = volume de données en Go (50 Mo = 0.05). Data illimitée : unlimited_data=true, data_go=null.
+- phone_included=true pour une offre avec téléphone ; requires_other_subscription=true si l'offre ou ce prix
+  est réservé aux abonnés d'un autre service (box, carte de fidélité, offre famille…).
+- commitment_months = 0 si sans engagement.
+- Si le prix est « à partir de » pour une plage de volumes (ex. « de 20 à 60 Go »), data_go = le plus petit volume.
+- Les blocs « === Volume choisi : X === » donnent le prix affiché quand on choisit le volume X : une offre par bloc.
+- Ignore les options, recharges, cartes prépayées à l'unité et forfaits pour objets connectés.`;
+
+Deno.serve(async () => {
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  try {
+    const since = new Date(Date.now() - 2 * 86_400_000).toISOString();
+    const { data: page } = await admin.from("offer_pages").select("*")
+      .is("processed_at", null).gte("fetched_at", since)
+      .order("fetched_at", { ascending: true }).limit(1).maybeSingle();
+    if (!page) return json({ done: true });
+
+    // Réserve la page tout de suite : deux appels simultanés ne la traitent pas deux fois.
+    const { data: claimed } = await admin.from("offer_pages").update({ processed_at: new Date().toISOString() })
+      .eq("id", page.id).is("processed_at", null).select("id");
+    if (!claimed?.length) return json({ done: false, skipped: page.id });
+
+    const text = trimPageText(page.page_text);
+    let raw: RawOffer[] = [];
+    let error: string | null = null;
+    try {
+      raw = await extractOffers(text);
+    } catch (e) {
+      error = String(e instanceof Error ? e.message : e).slice(0, 300);
+    }
+    const valid = raw.map((r) => validateOffer(r, page.provider, page.url, text))
+      .filter((o): o is MarketOffer => o != null);
+
+    const now = new Date().toISOString();
+    if (valid.length) {
+      // Toutes les offres de l'opérateur repassent inactives, puis celles lues aujourd'hui sont réactivées.
+      // On ne touche à rien si la lecture a échoué : les offres de la semaine dernière restent.
+      await admin.from("market_offers").update({ active: false })
+        .eq("category", page.category).eq("provider", page.provider).lt("checked_at", page.fetched_at);
+      const rows = valid.map((o) => ({ ...o, category: page.category, active: true, checked_at: now }));
+      const { error: upErr } = await admin.from("market_offers")
+        .upsert(rows, { onConflict: "category,provider,name,monthly_price,data_go" });
+      if (upErr) error = upErr.message;
+    }
+    const result = { read: raw.length, kept: valid.length, rejected: raw.length - valid.length, error };
+    await admin.from("offer_pages").update({ result }).eq("id", page.id);
+    return json({ done: false, page: page.id, provider: page.provider, ...result });
+  } catch (e) {
+    console.error("ingest-offers error:", e);
+    return json({ error: String(e instanceof Error ? e.message : e) }, 500);
+  }
+});
+
+async function extractOffers(text: string): Promise<RawOffer[]> {
+  const base = (Deno.env.get("OPENAI_BASE_URL") ?? "").replace(/\/$/, "");
+  if (!base) throw new Error("OPENAI_BASE_URL manquant");
+  let last: unknown = null;
+  for (const model of MODELS) {
+    try {
+      return await KEYS.run(async (key) => {
+        const res = await fetch(`${base}/chat/completions`, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+          body: JSON.stringify({
+            model, temperature: 0, max_tokens: 2500, response_format: { type: "json_object" },
+            messages: [{ role: "system", content: PROMPT }, { role: "user", content: text }],
+          }),
+        });
+        if (!res.ok) throw new LlmHttpError(res.status, await res.text(), parseRetryAfter(res.headers));
+        const out = (await res.json()).choices?.[0]?.message?.content ?? "";
+        const s = stripReasoning(out);
+        const obj = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1));
+        return Array.isArray(obj.offers) ? obj.offers : [];
+      });
+    } catch (e) {
+      last = e;
+      // Modèle inconnu ou retiré : on essaie le suivant. Toute autre erreur remonte.
+      if (!(e instanceof LlmHttpError) || ![400, 404].includes(e.status)) throw e;
+    }
+  }
+  throw last ?? new Error("aucun modèle disponible");
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}

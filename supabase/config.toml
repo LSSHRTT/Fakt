@@ -17,3 +17,8 @@ verify_jwt = false
 
 [functions.watch-prices]
 verify_jwt = false
+
+# Traite les pages d'offres déposées par le workflow « Offres mobiles » (une par appel).
+# Sans entrée utilisateur : elle ne lit que la table offer_pages, d'où verify_jwt=false.
+[functions.ingest-offers]
+verify_jwt = false

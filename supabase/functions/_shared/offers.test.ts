@@ -1,0 +1,83 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  avgMonthlyFirstYear, cheapestEquivalent, coversData, dataAppears, offerLabel, priceAppears,
+  trimPageText, validateOffer, type MarketOffer,
+} from "./offers.ts";
+
+const PAGE = `Forfait 30 Go
+7,99€/mois pendant 6 mois puis 12,99 €
+Forfait 200 Go 5G
+9€99/mois sans engagement
+Forfait 2€ 50 Mo
+Forfait Série Free 350 Go 5G 15,99 € réservé aux abonnés Freebox`;
+
+test("priceAppears reconnaît les écritures courantes et pas les faux amis", () => {
+  assert.ok(priceAppears(7.99, PAGE));
+  assert.ok(priceAppears(9.99, PAGE));
+  assert.ok(priceAppears(12.99, PAGE));
+  assert.ok(priceAppears(2, PAGE));
+  assert.equal(priceAppears(5.99, PAGE), false);
+  assert.equal(priceAppears(5.99, "15,99 €"), false);
+  assert.equal(priceAppears(30, PAGE), false); // « 30 Go » n'est pas un prix
+});
+
+test("dataAppears", () => {
+  assert.ok(dataAppears(30, PAGE));
+  assert.ok(dataAppears(200, "200Go"));
+  assert.equal(dataAppears(20, PAGE), false);
+});
+
+test("validateOffer garde une offre vérifiable et rejette l'invention", () => {
+  const ok = validateOffer({ name: "Forfait 30 Go", monthly_price: 7.99, price_after_promo: 12.99, promo_months: 6, data_go: 30, network: "4G" }, "Lebara", "https://x", PAGE);
+  assert.deepEqual(ok && [ok.monthly_price, ok.price_after_promo, ok.promo_months, ok.data_go, ok.network, ok.commitment_months], [7.99, 12.99, 6, 30, "4G", 0]);
+  assert.equal(validateOffer({ name: "Fantôme", monthly_price: 4.99, data_go: 30 }, "X", "u", PAGE), null);
+  assert.equal(validateOffer({ name: "Forfait 30 Go", monthly_price: 7.99, data_go: 80 }, "X", "u", PAGE), null);
+  assert.equal(validateOffer({ name: "Série Free", monthly_price: 15.99, data_go: 350, requires_other_subscription: true }, "Free", "u", PAGE), null);
+  assert.equal(validateOffer({ name: "Avec iPhone", monthly_price: 9.99, data_go: 200, phone_included: true }, "X", "u", PAGE), null);
+});
+
+test("validateOffer : promo sans durée lisible -> 12 mois ; prix après promo absent de la page -> ignoré", () => {
+  const a = validateOffer({ name: "F", monthly_price: 7.99, price_after_promo: 12.99, data_go: 30 }, "X", "u", PAGE);
+  assert.equal(a?.promo_months, 12);
+  const b = validateOffer({ name: "F", monthly_price: 7.99, price_after_promo: 14.99, promo_months: 6, data_go: 30 }, "X", "u", PAGE);
+  assert.deepEqual([b?.price_after_promo, b?.promo_months], [null, null]);
+});
+
+test("data illimitée", () => {
+  const o = validateOffer({ name: "Illimité", monthly_price: 9.99, unlimited_data: true }, "X", "u", PAGE);
+  assert.equal(o?.data_go, null);
+  assert.ok(coversData({ data_go: null }, 500));
+});
+
+const mk = (provider: string, price: number, go: number | null, promo: [number, number] | null = null): MarketOffer => ({
+  provider, name: `${provider} ${go ?? "illimité"}`, monthly_price: price, promo_months: promo?.[0] ?? null,
+  price_after_promo: promo?.[1] ?? null, data_go: go, network: null, commitment_months: 0, url: "u",
+});
+
+test("coût moyen sur un an avec promo", () => {
+  assert.equal(avgMonthlyFirstYear(mk("A", 6, 100, [6, 12])), 9);
+  assert.equal(avgMonthlyFirstYear(mk("A", 6, 100)), 6);
+});
+
+test("cheapestEquivalent : volume suffisant, une offre par opérateur, coût réel", () => {
+  const offers = [
+    mk("A", 5, 20), mk("A", 8, 100), mk("A", 12, 200),
+    mk("B", 6, 150, [3, 15]),     // 6 € d'appel mais 12,75 €/mois en moyenne
+    mk("C", 9.99, 130), mk("D", 10.99, null),
+  ];
+  const r = cheapestEquivalent(offers, 100, 5);
+  assert.deepEqual(r.map((o) => [o.provider, o.monthly_price]), [["A", 8], ["C", 9.99], ["D", 10.99], ["B", 6]]);
+  assert.equal(cheapestEquivalent(offers, null, 2)[0].provider, "A");
+});
+
+test("offerLabel", () => {
+  const o = { ...mk("Lebara", 7.99, 30, [6, 12.99]), network: "5G" as const, name: "Forfait 30 Go" };
+  assert.equal(offerLabel(o), "Forfait 30 Go · 30 Go · 5G · sans engagement · 7,99 € pendant 6 mois, puis 12,99 €");
+});
+
+test("trimPageText garde les lignes de prix et leur contexte", () => {
+  const t = trimPageText("Accueil\nMenu\nNos forfaits\nForfait Mini\n5 Go\n4,99 €/mois\nMentions\nContact\nCookies\nBlog\nAide");
+  assert.ok(t.includes("Forfait Mini") && t.includes("4,99 €/mois"));
+  assert.equal(t.includes("Accueil"), false);
+});

@@ -1,0 +1,155 @@
+// ============ Vraies offres du marché (forfaits mobiles d'abord) ============
+// Les offres sont relevées chaque semaine sur les pages officielles des opérateurs
+// (workflow « Offres mobiles »), extraites par l'IA, puis VALIDÉES ici : une offre
+// n'est gardée que si son prix figure tel quel sur la page lue (pas d'invention).
+// Logique pure, testée (offers.test.ts).
+
+export interface MarketOffer {
+  provider: string;
+  name: string;
+  monthly_price: number;          // prix affiché (promo comprise)
+  promo_months: number | null;    // durée de la promo, null si prix fixe
+  price_after_promo: number | null;
+  data_go: number | null;         // null = illimité
+  network: "4G" | "5G" | null;
+  commitment_months: number;      // 0 = sans engagement
+  url: string;
+  checked_at?: string;
+}
+
+/** Réponse brute de l'IA pour une page (forme attendue, non fiable). */
+export interface RawOffer {
+  name?: unknown; monthly_price?: unknown; promo_months?: unknown; price_after_promo?: unknown;
+  data_go?: unknown; unlimited_data?: unknown; network?: unknown; commitment_months?: unknown;
+  phone_included?: unknown; requires_other_subscription?: unknown;
+}
+
+const num = (v: unknown): number | null => {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string") {
+    const n = Number(v.replace(",", ".").replace(/[^\d.]/g, ""));
+    return v.trim() && Number.isFinite(n) ? n : null;
+  }
+  return null;
+};
+
+/** Les écritures d'un prix telles qu'un site peut les afficher : 7,99 / 7.99 / 7€99 / 7 €99 ; 10 / 10,00 / 10€. */
+export function priceAppears(price: number, text: string): boolean {
+  const t = text.replace(/ | /g, " ");
+  const euros = Math.floor(price + 1e-9);
+  const cents = Math.round((price - euros) * 100);
+  const cc = String(cents).padStart(2, "0");
+  const forms = cents === 0
+    ? [`${euros}`]
+    : [`${euros},${cc}`, `${euros}.${cc}`, `${euros}\\s*€\\s*${cc}`, `${euros}\\s*€\\s*,\\s*${cc}`];
+  return forms.some((f) => {
+    // le nombre ne doit pas être collé à d'autres chiffres (19,99 ne valide pas 9,99)
+    const re = new RegExp(`(^|[^\\d,.])${f.replace(/\./g, "\\.")}(?![\\d])`);
+    if (!re.test(t)) return false;
+    // prix « rond » : on exige un € ou « /mois » juste après pour ne pas confondre avec « 10 Go »
+    if (cents === 0) return new RegExp(`(^|[^\\d,.])${euros}(,00)?\\s*(€|euros?)`).test(t);
+    return true;
+  });
+}
+
+/** Le volume de données apparaît-il sur la page (30 Go, 30Go, 30 GO) ? */
+export function dataAppears(go: number, text: string): boolean {
+  return new RegExp(`(^|[^\\d])${go}\\s*(Go|GO|Gb|GB)\\b`).test(text);
+}
+
+/**
+ * Valide une offre extraite par l'IA. Renvoie null si l'offre est douteuse :
+ * prix absent de la page, prix hors bornes, téléphone inclus, offre réservée
+ * aux abonnés d'un autre service (non comparable), volume introuvable.
+ */
+export function validateOffer(raw: RawOffer, provider: string, url: string, pageText: string): MarketOffer | null {
+  const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 80) : "";
+  const price = num(raw.monthly_price);
+  if (!name || price == null || price < 1 || price > 80) return null;
+  if (raw.phone_included === true || raw.requires_other_subscription === true) return null;
+  if (!priceAppears(price, pageText)) return null;
+
+  let after = num(raw.price_after_promo);
+  let promo = num(raw.promo_months);
+  if (after != null && (after <= price || after > 120 || !priceAppears(after, pageText))) after = null;
+  if (after == null) promo = null;
+  else if (promo == null || promo < 1 || promo > 36) promo = 12; // durée non lue : hypothèse prudente d'un an (pire cas pour l'utilisateur)
+
+  const unlimited = raw.unlimited_data === true || /illimit/i.test(String(raw.data_go ?? ""));
+  let data = unlimited ? null : num(raw.data_go);
+  if (!unlimited) {
+    if (data == null || data <= 0 || data > 5000) return null;
+    if (!dataAppears(data, pageText)) return null;
+  }
+  const net = String(raw.network ?? "").toUpperCase();
+  const commitment = Math.max(0, Math.min(24, Math.round(num(raw.commitment_months) ?? 0)));
+  return {
+    provider, name, monthly_price: price, promo_months: promo, price_after_promo: after,
+    data_go: data, network: net.includes("5G") ? "5G" : net.includes("4G") ? "4G" : null,
+    commitment_months: commitment, url,
+  };
+}
+
+/** Coût moyen par mois sur les 12 premiers mois (promo puis prix normal). */
+export function avgMonthlyFirstYear(o: Pick<MarketOffer, "monthly_price" | "promo_months" | "price_after_promo">): number {
+  if (o.price_after_promo == null || o.promo_months == null) return o.monthly_price;
+  const m = Math.min(12, o.promo_months);
+  return (o.monthly_price * m + o.price_after_promo * (12 - m)) / 12;
+}
+
+/** Données suffisantes pour l'usage de l'utilisateur (illimité = toujours suffisant). */
+export function coversData(o: Pick<MarketOffer, "data_go">, userGo: number | null): boolean {
+  if (userGo == null || userGo <= 0) return true;
+  return o.data_go == null || o.data_go >= userGo;
+}
+
+/**
+ * Offres équivalentes les moins chères : au moins autant de données que le forfait
+ * actuel, triées par coût réel sur un an, une seule offre par opérateur (la moins chère).
+ */
+export function cheapestEquivalent(offers: MarketOffer[], userGo: number | null, max = 5): MarketOffer[] {
+  const best = new Map<string, MarketOffer>();
+  for (const o of offers.filter((o) => coversData(o, userGo))) {
+    const cur = best.get(o.provider);
+    if (!cur || avgMonthlyFirstYear(o) < avgMonthlyFirstYear(cur)) best.set(o.provider, o);
+  }
+  return [...best.values()]
+    .sort((a, b) => avgMonthlyFirstYear(a) - avgMonthlyFirstYear(b)
+      || (b.data_go ?? 1e9) - (a.data_go ?? 1e9) || a.provider.localeCompare(b.provider))
+    .slice(0, max);
+}
+
+const eur = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
+
+/** Libellé affiché sous le nom de l'opérateur. */
+export function offerLabel(o: MarketOffer): string {
+  const parts = [o.data_go == null ? "Data illimitée" : `${o.data_go} Go`];
+  if (o.network) parts.push(o.network);
+  parts.push(o.commitment_months ? `engagement ${o.commitment_months} mois` : "sans engagement");
+  if (o.price_after_promo != null && o.promo_months != null) {
+    parts.push(`${eur(o.monthly_price)} pendant ${o.promo_months} mois, puis ${eur(o.price_after_promo)}`);
+  }
+  return `${o.name} · ${parts.join(" · ")}`;
+}
+
+/**
+ * Garde seulement les lignes utiles d'une page (prix, Go, durées) avec un peu de
+ * contexte, pour tenir dans les petites limites de jetons de l'IA.
+ */
+export function trimPageText(text: string, maxChars = 9000): string {
+  const lines = text.replace(/ | /g, " ").split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const keep = new Set<number>();
+  lines.forEach((l, i) => {
+    if (/(\d\s*(Go|GO)\b|€|\/mois|engagement|illimit|5G|4G)/i.test(l)) {
+      for (let k = i - 2; k <= i + 2; k++) if (k >= 0 && k < lines.length) keep.add(k);
+    }
+  });
+  const out: string[] = [];
+  let len = 0;
+  for (const i of [...keep].sort((a, b) => a - b)) {
+    const l = lines[i].slice(0, 200);
+    if (len + l.length + 1 > maxChars) break;
+    out.push(l); len += l.length + 1;
+  }
+  return out.join("\n");
+}

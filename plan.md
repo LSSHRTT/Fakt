@@ -1921,3 +1921,13 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Faite dans le dépôt `LSSHRTT/COIFFURE`, branche `claude/mhair-testeurs-android`, dossier `marketing/` (voir son README).
 - Story Instagram 1080×1920 (22 s) + post 1080×1350, aux couleurs de M'Hair Studio (ivoire, encre, or ; Cormorant, Parisienne, Manrope), « 12 » doré en 3D.
 - Mêmes règles que MyFakt : HyperFrames, centrage x=540, musique Openverse CC0 (« Melodic Deep House Loop », Duisterwho), bruitages Earshot.
+
+## 76. Vraies offres mobiles relevées sur les sites des opérateurs (11 déc.)
+- **Bug signalé par Valentin** : après un scan de forfait mobile, l'app affichait « Offres moins chères » alors qu'il existait bien moins cher. Cause : la table `providers` n'a **aucun prix** ; la liste était triée par nom, pas par prix.
+- **Correctif** :
+  - Workflow `mobile-offers.yml` (chaque lundi 04:17 UTC + lancement manuel) : un vrai navigateur lit 17 pages officielles (`supabase/scripts/offers/sources.json` : Free, Sosh, RED, B&You, Orange, SFR, Prixtel, Lebara, YouPrice ×3, NRJ, La Poste Mobile, Coriolis, Auchan, Cdiscount, Syma). Pour les configurateurs (RED, B&You), il clique chaque volume et note le prix affiché.
+  - Les pages vont dans `offer_pages` ; la fonction `ingest-offers` (une page par appel) fait extraire les offres par l'IA (modèle texte Groq, quota séparé des scans), puis `_shared/offers.ts` ne garde que les offres dont **le prix et le volume figurent tels quels sur la page** ; offres avec téléphone ou réservées aux abonnés box exclues. Résultat dans `market_offers` (migration 0033).
+  - `compare-bill` : si des offres relevées depuis moins de 3 semaines existent, il propose les moins chères **avec au moins autant de Go** que le forfait scanné, une par opérateur, classées par coût réel sur 12 mois (promo puis prix normal), et calcule l'économie face à la moins chère. Sinon, ancien comportement.
+  - Tests : `offers.test.ts` (9 tests) ; 96 tests au total.
+- Essai local du navigateur : 16 pages sur 17 lues (Cdiscount Mobile ne répond pas). L'extraction par l'IA n'a pas encore tourné : elle a besoin du déploiement.
+- À faire : déployer (migrations + fonctions), lancer « Offres mobiles », vérifier `market_offers`. Ensuite : box internet et énergie sur le même modèle.

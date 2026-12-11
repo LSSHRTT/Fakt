@@ -1,0 +1,42 @@
+name: Offres mobiles (sites des opérateurs)
+
+# Chaque lundi : lit les pages officielles des forfaits mobiles (vrai navigateur,
+# supabase/scripts/offers/sources.json), les dépose dans offer_pages, puis appelle
+# ingest-offers page par page : l'IA extrait les offres, seules celles dont le prix
+# figure sur la page sont gardées (market_offers). compare-bill s'en sert ensuite.
+on:
+  schedule:
+    - cron: "17 4 * * 1"   # lundi 04:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-offers
+  cancel-in-progress: false
+
+jobs:
+  offers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PROJECT_REF: uwdmdgzjbkxhxyrwpjqe
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Installer le navigateur
+        working-directory: supabase/scripts/offers
+        run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: Lire les pages des opérateurs
+        working-directory: supabase/scripts/offers
+        run: node crawl_offers.mjs
+      - name: Extraire les offres (une page par appel)
+        run: |
+          url="https://${PROJECT_REF}.supabase.co/functions/v1/ingest-offers"
+          for i in $(seq 1 60); do
+            out=$(curl -s -X POST "$url" -H "content-type: application/json" -d '{}')
+            echo "$out"
+            echo "$out" | grep -q '"done":true' && exit 0
+            sleep 12   # limites par minute de l'offre gratuite de l'IA
+          done

@@ -16,8 +16,10 @@ import {
   sortOffers,
   type BillLike,
   type MarketRef,
+  type OfferOut,
   type ProviderRow,
 } from "../_shared/comparison.ts";
+import { avgMonthlyFirstYear, cheapestEquivalent, offerLabel, type MarketOffer } from "../_shared/offers.ts";
 
 const SAVINGS_THRESHOLD = 50; // €/an : en dessous, pas d'action « changement » créée
 const MAX_OFFERS = 4; // nombre d'offres « du moment » affichées
@@ -55,13 +57,25 @@ Deno.serve(async (req) => {
       : null;
 
     // Calcul pur (annualisation, garde-fous, économie).
-    const result = computeComparison(bill as BillLike, ref);
+    let result = computeComparison(bill as BillLike, ref);
 
     // --- Meilleures offres du moment : TOUJOURS renvoyées (même bien placé) ---
     // On ne pousse au changement que s'il y a une vraie économie, mais on informe
     // toujours des offres du moment (sauf catégories non switchables → 0 provider).
-    const providerRows = await listProviders(admin, bill.category);
-    const bestOffers = sortOffers(providerRows as ProviderRow[]).slice(0, MAX_OFFERS);
+    // Vraies offres relevées sur les sites des opérateurs (market_offers) : si on en a,
+    // elles remplacent la liste de fournisseurs, et l'économie se mesure par rapport à
+    // l'offre la moins chère avec AU MOINS autant de données que le forfait actuel.
+    const userGo = bill.data_go != null ? Number(bill.data_go) : null;
+    const market = await listMarketOffers(admin, bill.category);
+    const equivalent = cheapestEquivalent(market, userGo, MAX_OFFERS);
+    let bestOffers: OfferOut[];
+    if (equivalent.length) {
+      bestOffers = equivalent.map((o) => ({ name: o.provider, url: o.url, label: offerLabel(o), monthly_price: o.monthly_price, highlight: false }));
+      if (userGo != null) result = vsBestOffer(bill as BillLike, result, equivalent[0]);
+    } else {
+      const providerRows = await listProviders(admin, bill.category);
+      bestOffers = sortOffers(providerRows as ProviderRow[]).slice(0, MAX_OFFERS);
+    }
     const framing = offersFraming(result);
 
     if (!result.comparison_available) {
@@ -122,6 +136,40 @@ async function recommendProvider(admin: any, category: string) {
     .select("id, name, affiliate_url").eq("category", category)
     .not("affiliate_url", "is", null).limit(1).maybeSingle();
   return data;
+}
+
+/// Offres relevées depuis moins de 3 semaines (au-delà, on ne les affiche plus : prix peut-être périmé).
+async function listMarketOffers(admin: any, category: string): Promise<MarketOffer[]> {
+  const since = new Date(Date.now() - 21 * 86_400_000).toISOString();
+  const { data, error } = await admin.from("market_offers")
+    .select("provider, name, monthly_price, promo_months, price_after_promo, data_go, network, commitment_months, url, checked_at")
+    .eq("category", category).eq("active", true).gte("checked_at", since).limit(500);
+  if (error || !data) return []; // table absente (migration 0033 pas encore passée)
+  return data.map((o: any) => ({
+    ...o,
+    monthly_price: Number(o.monthly_price),
+    price_after_promo: o.price_after_promo != null ? Number(o.price_after_promo) : null,
+    data_go: o.data_go != null ? Number(o.data_go) : null,
+  }));
+}
+
+/// Économie face à l'offre équivalente la moins chère (coût moyen sur 12 mois, promo comprise).
+function vsBestOffer(bill: BillLike, result: ReturnType<typeof computeComparison>, best: MarketOffer) {
+  const annualUser = result.annual_cost_user
+    ?? (bill.subscription_monthly != null ? bill.subscription_monthly * 12 : null);
+  if (annualUser == null) return result;
+  const bestAnnual = avgMonthlyFirstYear(best) * 12;
+  const savings = Math.max(0, annualUser - bestAnnual);
+  const date = best.checked_at ? new Date(best.checked_at).toLocaleDateString("fr-FR") : null;
+  return {
+    ...result,
+    comparison_available: true,
+    annual_cost_user: round(annualUser),
+    savings_vs_avg: round(savings),
+    savings_vs_best: round(savings),
+    is_well_positioned: savings < 12,
+    basis: `Comparé à l'offre la moins chère avec au moins autant de données (${best.provider}, prix relevé sur son site${date ? ` le ${date}` : ""})`,
+  };
 }
 
 /// Fournisseurs de la catégorie (offres du moment). On renvoie les colonnes

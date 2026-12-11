@@ -1,0 +1,85 @@
+{
+  "_doc": "Pages officielles lues chaque lundi par le workflow « Offres mobiles ». Une page qui ne répond pas est ignorée : les offres de la semaine précédente de cet opérateur restent (3 semaines au plus).",
+  "telecom_mobile": [
+    {
+      "provider": "Free Mobile",
+      "url": "https://mobile.free.fr/"
+    },
+    {
+      "provider": "Sosh",
+      "url": "https://shop.sosh.fr/mobile/forfaits-mobiles"
+    },
+    {
+      "provider": "RED by SFR",
+      "url": "https://www.red-by-sfr.fr/forfaits-mobiles/",
+      "clicks": [
+        "1Go",
+        "40Go",
+        "120Go 5G",
+        "350Go 5G"
+      ]
+    },
+    {
+      "provider": "B&You",
+      "url": "https://www.bouyguestelecom.fr/forfaits-mobiles/sans-engagement",
+      "clicks": [
+        "1Go",
+        "20Go",
+        "100Go",
+        "250Go Voyage"
+      ]
+    },
+    {
+      "provider": "Orange",
+      "url": "https://boutique.orange.fr/mobile/forfaits-orange"
+    },
+    {
+      "provider": "SFR",
+      "url": "https://www.sfr.fr/offre-mobile"
+    },
+    {
+      "provider": "Prixtel",
+      "url": "https://www.prixtel.com/"
+    },
+    {
+      "provider": "Lebara",
+      "url": "https://www.lebara.fr/fr/forfait-mensuel.html"
+    },
+    {
+      "provider": "YouPrice",
+      "url": "https://www.youprice.fr/forfaits-mobile-orange/"
+    },
+    {
+      "provider": "YouPrice",
+      "url": "https://www.youprice.fr/forfaits-mobile-sfr/"
+    },
+    {
+      "provider": "YouPrice",
+      "url": "https://www.youprice.fr/forfaits-mobile-bouygues/"
+    },
+    {
+      "provider": "NRJ Mobile",
+      "url": "https://www.nrjmobile.fr/forfait-se"
+    },
+    {
+      "provider": "La Poste Mobile",
+      "url": "https://www.lapostemobile.fr/offres-mobiles/forfaits-sans-engagement"
+    },
+    {
+      "provider": "Coriolis",
+      "url": "https://www.coriolis.com/forfaits-sans-mobile"
+    },
+    {
+      "provider": "Auchan Telecom",
+      "url": "https://www.auchantelecom.fr/"
+    },
+    {
+      "provider": "Cdiscount Mobile",
+      "url": "https://www.cdiscount-mobile.com/"
+    },
+    {
+      "provider": "Syma Mobile",
+      "url": "https://www.symamobile.com/"
+    }
+  ]
+}
