@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  avgMonthlyFirstYear, cheapestEquivalent, coversData, dataAppears, offerLabel, priceAppears,
+  avgMonthlyFirstYear, cheapestEquivalent, coversData, dataAppears, offerLabel, priceAppears, userDataFromBill,
   trimPageText, validateOffer, type MarketOffer,
 } from "./offers.ts";
 
@@ -80,4 +80,25 @@ test("trimPageText garde les lignes de prix et leur contexte", () => {
   const t = trimPageText("Accueil\nMenu\nNos forfaits\nForfait Mini\n5 Go\n4,99 €/mois\nMentions\nContact\nCookies\nBlog\nAide");
   assert.ok(t.includes("Forfait Mini") && t.includes("4,99 €/mois"));
   assert.equal(t.includes("Accueil"), false);
+});
+
+test("forfait illimité : seules les offres illimitées sont comparables", () => {
+  const mk = (provider: string, price: number, data_go: number | null): MarketOffer => ({
+    provider, name: provider, monthly_price: price, promo_months: null, price_after_promo: null,
+    data_go, network: "5G", commitment_months: 0, url: "https://x", checked_at: null,
+  });
+  assert.equal(coversData({ data_go: 350 }, "unlimited"), false);
+  assert.ok(coversData({ data_go: null }, "unlimited"));
+  const r = cheapestEquivalent([mk("A", 9.99, 350), mk("NRJ", 15.99, null), mk("Free", 19.99, null)], "unlimited", 5);
+  assert.deepEqual(r.map((o) => o.provider), ["NRJ", "Free"]);
+});
+
+test("userDataFromBill : drapeau, Go, nom du forfait", () => {
+  assert.equal(userDataFromBill({ data_unlimited: true, data_go: null }), "unlimited");
+  assert.equal(userDataFromBill({ data_go: 100 }), 100);
+  assert.equal(userDataFromBill({ plan_name: "Forfait Tout illimité" }), "unlimited");
+  assert.equal(userDataFromBill({ plan_name: "Data illimitée 5G" }), "unlimited");
+  assert.equal(userDataFromBill({ plan_name: "Appels illimités 100 Go" }), null);
+  assert.equal(userDataFromBill({ plan_name: "Appels illimités", data_go: 20 }), 20);
+  assert.equal(userDataFromBill({}), null);
 });

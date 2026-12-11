@@ -19,7 +19,7 @@ import {
   type OfferOut,
   type ProviderRow,
 } from "../_shared/comparison.ts";
-import { avgMonthlyFirstYear, cheapestEquivalent, offerLabel, type MarketOffer } from "../_shared/offers.ts";
+import { avgMonthlyFirstYear, cheapestEquivalent, offerLabel, userDataFromBill, type MarketOffer } from "../_shared/offers.ts";
 
 const SAVINGS_THRESHOLD = 50; // €/an : en dessous, pas d'action « changement » créée
 const MAX_OFFERS = 4; // nombre d'offres « du moment » affichées
@@ -65,13 +65,14 @@ Deno.serve(async (req) => {
     // Vraies offres relevées sur les sites des opérateurs (market_offers) : si on en a,
     // elles remplacent la liste de fournisseurs, et l'économie se mesure par rapport à
     // l'offre la moins chère avec AU MOINS autant de données que le forfait actuel.
-    const userGo = bill.data_go != null ? Number(bill.data_go) : null;
+    // Forfait illimité : seules les offres illimitées sont comparables.
+    const userGo = userDataFromBill(bill as Record<string, unknown>);
     const market = await listMarketOffers(admin, bill.category);
     const equivalent = cheapestEquivalent(market, userGo, MAX_OFFERS);
     let bestOffers: OfferOut[];
     if (equivalent.length) {
       bestOffers = equivalent.map((o) => ({ name: o.provider, url: o.url, label: offerLabel(o), monthly_price: o.monthly_price, highlight: false }));
-      if (userGo != null) result = vsBestOffer(bill as BillLike, result, equivalent[0]);
+      if (userGo != null) result = vsBestOffer(bill as BillLike, result, equivalent[0], userGo === "unlimited");
     } else {
       const providerRows = await listProviders(admin, bill.category);
       bestOffers = sortOffers(providerRows as ProviderRow[]).slice(0, MAX_OFFERS);
@@ -140,7 +141,7 @@ async function recommendProvider(admin: any, category: string) {
 
 /// Offres relevées depuis moins de 3 semaines (au-delà, on ne les affiche plus : prix peut-être périmé).
 async function listMarketOffers(admin: any, category: string): Promise<MarketOffer[]> {
-  const since = new Date(Date.now() - 21 * 86_400_000).toISOString();
+  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const { data, error } = await admin.from("market_offers")
     .select("provider, name, monthly_price, promo_months, price_after_promo, data_go, network, commitment_months, url, checked_at")
     .eq("category", category).eq("active", true).gte("checked_at", since).limit(500);
@@ -154,7 +155,7 @@ async function listMarketOffers(admin: any, category: string): Promise<MarketOff
 }
 
 /// Économie face à l'offre équivalente la moins chère (coût moyen sur 12 mois, promo comprise).
-function vsBestOffer(bill: BillLike, result: ReturnType<typeof computeComparison>, best: MarketOffer) {
+function vsBestOffer(bill: BillLike, result: ReturnType<typeof computeComparison>, best: MarketOffer, unlimited = false) {
   const annualUser = result.annual_cost_user
     ?? (bill.subscription_monthly != null ? bill.subscription_monthly * 12 : null);
   if (annualUser == null) return result;
@@ -168,7 +169,7 @@ function vsBestOffer(bill: BillLike, result: ReturnType<typeof computeComparison
     savings_vs_avg: round(savings),
     savings_vs_best: round(savings),
     is_well_positioned: savings < 12,
-    basis: `Comparé à l'offre la moins chère avec au moins autant de données (${best.provider}, prix relevé sur son site${date ? ` le ${date}` : ""})`,
+    basis: `Comparé à l'offre${unlimited ? " illimitée" : ""} la moins chère${unlimited ? "" : " avec au moins autant de données"} (${best.provider}, prix relevé sur son site${date ? ` le ${date}` : ""})`,
   };
 }
 

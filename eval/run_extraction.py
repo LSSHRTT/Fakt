@@ -88,7 +88,7 @@ GEMINI_SCHEMA = {
             "option_type": _nul("STRING", enum=["base", "heures_creuses", "autre"])}},
         "consumption": {"type": "OBJECT", "properties": {
             "energy_kwh": _nul("NUMBER"), "data_go": _nul("NUMBER"), "unit_price_kwh": _nul("NUMBER"),
-            "water_m3": _nul("NUMBER")}},
+            "water_m3": _nul("NUMBER"), "data_unlimited": _nul("BOOLEAN")}},
         "line_items": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
             "label": {"type": "STRING"}, "amount": {"type": "NUMBER"}}}},
         "confidence": {"type": "OBJECT", "properties": {

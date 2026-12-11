@@ -1931,3 +1931,14 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Tests : `offers.test.ts` (9 tests) ; 96 tests au total.
 - Essai local du navigateur : 16 pages sur 17 lues (Cdiscount Mobile ne répond pas). L'extraction par l'IA n'a pas encore tourné : elle a besoin du déploiement.
 - À faire : déployer (migrations + fonctions), lancer « Offres mobiles », vérifier `market_offers`. Ensuite : box internet et énergie sur le même modèle.
+
+## 77. Offres mobiles : relevé quotidien + forfaits illimités (11 déc.)
+- Retour de Valentin : son forfait Free « tout illimité » était jugé bien placé alors que NRJ Mobile propose moins cher.
+- Cause : un forfait illimité n'a pas de volume (`data_go` null), donc toutes les offres (même 1 Go) comptaient comme équivalentes et l'économie face à la meilleure offre n'était pas calculée : repli sur la moyenne du marché.
+- Correctif :
+  - extraction : nouveau champ `consumption.data_unlimited` (prompt, schéma zod/Gemini, colonne `bills.data_unlimited` ajoutée à la migration 0033 non encore déployée, miroir dans `eval/run_extraction.py`) ;
+  - `userDataFromBill` (offers.ts) : drapeau illimité, sinon Go, sinon nom du forfait (« Tout illimité », « Data illimitée » ; « Appels illimités 100 Go » reste 100 Go) ;
+  - forfait illimité → seules les offres illimitées sont comparées, économie calculée face à la moins chère (« Comparé à l'offre illimitée la moins chère »).
+- Relevé des offres : **tous les jours** à 04:17 UTC au lieu du lundi ; les prix de plus de **7 jours** ne sont plus affichés (au lieu de 21).
+- Qualité du réseau : non affichée, on n'invente rien. Piste : afficher le réseau hôte (Orange/SFR/Bouygues) seulement s'il est écrit sur la page de l'offre, ou les mesures ARCEP « Mon réseau mobile ».
+- Tests : 117/117 (2 nouveaux). Toujours à faire : déploiement + premier relevé.

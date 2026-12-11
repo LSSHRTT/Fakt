@@ -97,17 +97,36 @@ export function avgMonthlyFirstYear(o: Pick<MarketOffer, "monthly_price" | "prom
   return (o.monthly_price * m + o.price_after_promo * (12 - m)) / 12;
 }
 
-/** Données suffisantes pour l'usage de l'utilisateur (illimité = toujours suffisant). */
-export function coversData(o: Pick<MarketOffer, "data_go">, userGo: number | null): boolean {
-  if (userGo == null || userGo <= 0) return true;
-  return o.data_go == null || o.data_go >= userGo;
+/** Volume de données du forfait actuel : nombre de Go, "illimité", ou inconnu (null). */
+export type UserData = number | "unlimited" | null;
+
+/** Données du forfait actuel à partir de la facture (Go, drapeau illimité, nom du forfait). */
+export function userDataFromBill(b: { data_go?: unknown; data_unlimited?: unknown; plan_name?: unknown }): UserData {
+  if (b.data_unlimited === true) return "unlimited";
+  const go = b.data_go != null ? Number(b.data_go) : NaN;
+  if (Number.isFinite(go) && go > 0) return go;
+  // Repli sur le nom du forfait : « Tout illimité », « Data illimitée », « Go illimités »…
+  // (« Appels illimités 100 Go » n'est PAS illimité en données.)
+  const plan = String(b.plan_name ?? "");
+  if (/(tout|go|data|internet)\s+illimit|illimit\w*\s+(en\s+)?(go|data|internet)/i.test(plan)) return "unlimited";
+  return null;
+}
+
+/**
+ * Données suffisantes pour l'usage de l'utilisateur. Une offre illimitée couvre tout ;
+ * un forfait actuel illimité n'est couvert QUE par une offre illimitée.
+ */
+export function coversData(o: Pick<MarketOffer, "data_go">, user: UserData): boolean {
+  if (user === "unlimited") return o.data_go == null;
+  if (user == null || user <= 0) return true;
+  return o.data_go == null || o.data_go >= user;
 }
 
 /**
  * Offres équivalentes les moins chères : au moins autant de données que le forfait
  * actuel, triées par coût réel sur un an, une seule offre par opérateur (la moins chère).
  */
-export function cheapestEquivalent(offers: MarketOffer[], userGo: number | null, max = 5): MarketOffer[] {
+export function cheapestEquivalent(offers: MarketOffer[], userGo: UserData, max = 5): MarketOffer[] {
   const best = new Map<string, MarketOffer>();
   for (const o of offers.filter((o) => coversData(o, userGo))) {
     const cur = best.get(o.provider);

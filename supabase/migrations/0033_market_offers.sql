@@ -37,3 +37,6 @@ create table if not exists offer_pages (
 );
 create index if not exists offer_pages_pending on offer_pages (processed_at, fetched_at);
 alter table offer_pages enable row level security;
+
+-- Forfait à données illimitées (data_go reste null) : comparé uniquement aux offres illimitées.
+alter table public.bills add column if not exists data_unlimited boolean not null default false;

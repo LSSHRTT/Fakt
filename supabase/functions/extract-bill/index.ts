@@ -70,6 +70,8 @@ const BillSchema = z.object({
     energy_kwh: num, data_go: num, unit_price_kwh: num,
     // volume d'eau (m³) — optional+default : tolère les réponses sans la clé
     water_m3: z.number().nullable().optional().default(null),
+    // forfait mobile/box à données illimitées (data_go reste null)
+    data_unlimited: z.boolean().nullable().optional().default(false),
   }),
   line_items: z.array(z.object({ label: z.string(), amount: z.number() })).default([]),
   confidence: z.object({
@@ -95,7 +97,7 @@ CATÉGORISATION — choisis avec détermination, "autre" est un DERNIER recours 
 - electricite : électricité seule (kWh, abonnement élec ; EDF, TotalEnergies, Engie élec, Octopus, ekWateur, Enercoop, Mint, Vattenfall, Alpiq, Ohm Énergie, Ilek…).
 - gaz : gaz seul (kWh PCS, GRDF ; Engie, Gaz de Bordeaux…).
 - energie_duale : UNE facture combinant électricité ET gaz.
-- telecom_mobile : forfait mobile seul (Go, appels/SMS ; Orange, SFR, Bouygues, Free Mobile, Sosh, RED, B&You, Prixtel, YouPrice, Lebara, Syma, NRJ Mobile…).
+- telecom_mobile : forfait mobile seul (Go, appels/SMS ; Orange, SFR, Bouygues, Free Mobile, Sosh, RED, B&You, Prixtel, YouPrice, Lebara, Syma, NRJ Mobile…). Volume de données : data_go = nombre de Go du forfait ; si l'internet mobile est ILLIMITÉ (« data illimitée », « Go illimités », « tout illimité »), mets data_unlimited=true et data_go=null.
 - telecom_internet : box internet/fibre/ADSL, ou facture combinée box+mobile (Livebox, Freebox, Bbox, SFR Box…).
 - assurance_auto : assurance d'un véhicule (auto, moto, scooter).
 - assurance_habitation : assurance du logement / multirisque habitation (locataire ou propriétaire).
@@ -136,7 +138,7 @@ const GEMINI_SCHEMA = {
         option_type: nul(S, { enum: ["base", "heures_creuses", "autre"] }),
       },
     },
-    consumption: { type: O, properties: { energy_kwh: nul(N), data_go: nul(N), unit_price_kwh: nul(N), water_m3: nul(N) } },
+    consumption: { type: O, properties: { energy_kwh: nul(N), data_go: nul(N), unit_price_kwh: nul(N), water_m3: nul(N), data_unlimited: nul("BOOLEAN") } },
     line_items: { type: "ARRAY", items: { type: O, properties: { label: { type: S }, amount: { type: N } } } },
     confidence: {
       type: O,
@@ -249,7 +251,7 @@ const JSON_TEMPLATE = `Réponds UNIQUEMENT avec un objet JSON valide (aucun text
   + `"provider":{"name":null,"raw_name":null},"customer":{"name":null,"postal_code":null,"contract_number":null},`
   + `"billing":{"currency":"EUR","total_amount_incl_tax":null,"total_amount_excl_tax":null,"vat_amount":null,"issue_date":null,"due_date":null,"period_start":null,"period_end":null},`
   + `"contract":{"plan_name":null,"subscription_monthly":null,"engagement_end_date":null,"option_type":null},`
-  + `"consumption":{"energy_kwh":null,"data_go":null,"unit_price_kwh":null,"water_m3":null},`
+  + `"consumption":{"energy_kwh":null,"data_go":null,"unit_price_kwh":null,"water_m3":null,"data_unlimited":false},`
   + `"line_items":[],"confidence":{"overall":0,"total_amount":0,"provider":0,"period":0},"extraction_notes":null}
 `
   + `Chaque élément de "line_items" est un objet {"label": texte de la ligne, "amount": montant en euros (nombre)}.`;
@@ -450,6 +452,7 @@ Deno.serve(async (req) => {
       data_go: bill.consumption.data_go,
       unit_price_kwh: bill.consumption.unit_price_kwh,
       water_m3: bill.consumption.water_m3,
+      data_unlimited: bill.consumption.data_unlimited ?? false,
       confidence_overall: bill.confidence.overall,
       confidence_amount: bill.confidence.total_amount,
       extraction_notes: mergedNotes,

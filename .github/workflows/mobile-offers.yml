@@ -1,12 +1,12 @@
 name: Offres mobiles (sites des opérateurs)
 
-# Chaque lundi : lit les pages officielles des forfaits mobiles (vrai navigateur,
+# Chaque jour : lit les pages officielles des forfaits mobiles (vrai navigateur,
 # supabase/scripts/offers/sources.json), les dépose dans offer_pages, puis appelle
 # ingest-offers page par page : l'IA extrait les offres, seules celles dont le prix
 # figure sur la page sont gardées (market_offers). compare-bill s'en sert ensuite.
 on:
   schedule:
-    - cron: "17 4 * * 1"   # lundi 04:17 UTC
+    - cron: "17 4 * * *"   # tous les jours 04:17 UTC (≈ 5 h 17 Paris)
   workflow_dispatch:
 
 concurrency:
