@@ -77,6 +77,7 @@ export function validateOffer(raw: RawOffer, provider: string, url: string, page
 
   const unlimited = raw.unlimited_data === true || /illimit/i.test(String(raw.data_go ?? ""));
   let data = unlimited ? null : num(raw.data_go);
+  if (unlimited && !/illimit/i.test(pageText)) return null; // « illimité » doit être écrit sur la page
   if (!unlimited) {
     if (data == null || data <= 0 || data > 5000) return null;
     if (!dataAppears(data, pageText)) return null;

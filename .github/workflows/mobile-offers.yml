@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: "17 4 * * *"   # tous les jours 04:17 UTC (≈ 5 h 17 Paris)
   workflow_dispatch:
+    inputs:
+      rapport_seul:
+        description: "Seulement afficher le récapitulatif (pas de nouveau relevé)"
+        type: boolean
+        default: false
 
 concurrency:
   group: mobile-offers
@@ -26,12 +31,15 @@ jobs:
         with:
           node-version: "22"
       - name: Installer le navigateur
+        if: ${{ !inputs.rapport_seul }}
         working-directory: supabase/scripts/offers
         run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
       - name: Lire les pages des opérateurs
+        if: ${{ !inputs.rapport_seul }}
         working-directory: supabase/scripts/offers
         run: node crawl_offers.mjs
       - name: Extraire les offres (une page par appel)
+        if: ${{ !inputs.rapport_seul }}
         run: |
           url="https://${PROJECT_REF}.supabase.co/functions/v1/ingest-offers"
           for i in $(seq 1 60); do
@@ -40,3 +48,6 @@ jobs:
             echo "$out" | grep -q '"done":true' && exit 0
             sleep 12   # limites par minute de l'offre gratuite de l'IA
           done
+      - name: Récapitulatif des offres
+        if: always()
+        run: bash supabase/scripts/offers/report.sh

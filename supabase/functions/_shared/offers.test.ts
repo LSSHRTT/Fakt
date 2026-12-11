@@ -45,8 +45,11 @@ test("validateOffer : promo sans durée lisible -> 12 mois ; prix après promo a
 });
 
 test("data illimitée", () => {
-  const o = validateOffer({ name: "Illimité", monthly_price: 9.99, unlimited_data: true }, "X", "u", PAGE);
+  const o = validateOffer({ name: "Illimité", monthly_price: 9.99, unlimited_data: true }, "X", "u", PAGE + "\nData illimitée");
+  assert.ok(o);
   assert.equal(o?.data_go, null);
+  // « illimité » absent de la page : offre écartée
+  assert.equal(validateOffer({ name: "Illimité", monthly_price: 9.99, unlimited_data: true }, "X", "u", PAGE), null);
   assert.ok(coversData({ data_go: null }, 500));
 });
 

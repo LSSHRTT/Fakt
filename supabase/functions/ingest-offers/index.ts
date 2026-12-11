@@ -70,9 +70,10 @@ Deno.serve(async () => {
         .upsert(rows, { onConflict: "category,provider,name,monthly_price,data_go" });
       if (upErr) error = upErr.message;
     }
-    const result = { read: raw.length, kept: valid.length, rejected: raw.length - valid.length, error };
+    // `raw` est gardé pour le diagnostic (récapitulatif du workflow) : on voit pourquoi une offre est écartée.
+    const result = { read: raw.length, kept: valid.length, rejected: raw.length - valid.length, error, raw };
     await admin.from("offer_pages").update({ result }).eq("id", page.id);
-    return json({ done: false, page: page.id, provider: page.provider, ...result });
+    return json({ done: false, page: page.id, provider: page.provider, read: result.read, kept: result.kept, rejected: result.rejected, error });
   } catch (e) {
     console.error("ingest-offers error:", e);
     return json({ error: String(e instanceof Error ? e.message : e) }, 500);
@@ -83,14 +84,17 @@ async function extractOffers(text: string): Promise<RawOffer[]> {
   const base = (Deno.env.get("OPENAI_BASE_URL") ?? "").replace(/\/$/, "");
   if (!base) throw new Error("OPENAI_BASE_URL manquant");
   let last: unknown = null;
-  for (const model of MODELS) {
+  const attempts = MODELS.flatMap((m) => [{ model: m, strict: true }, { model: m, strict: false }]);
+  for (const { model, strict } of attempts) {
     try {
       return await KEYS.run(async (key) => {
         const res = await fetch(`${base}/chat/completions`, {
           method: "POST",
           headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
           body: JSON.stringify({
-            model, temperature: 0, max_tokens: 2500, response_format: { type: "json_object" },
+            model, temperature: 0, max_tokens: strict ? 2500 : 4000,
+            // Sans format JSON forcé en second essai : certaines pages font échouer la validation JSON de l'API.
+            ...(strict ? { response_format: { type: "json_object" } } : {}),
             messages: [{ role: "system", content: PROMPT }, { role: "user", content: text }],
           }),
         });
@@ -102,8 +106,8 @@ async function extractOffers(text: string): Promise<RawOffer[]> {
       });
     } catch (e) {
       last = e;
-      // Modèle inconnu ou retiré : on essaie le suivant. Toute autre erreur remonte.
-      if (!(e instanceof LlmHttpError) || ![400, 404].includes(e.status)) throw e;
+      // Modèle inconnu/retiré, JSON invalide : on essaie la variante suivante. Toute autre erreur remonte.
+      if (!(e instanceof SyntaxError) && (!(e instanceof LlmHttpError) || ![400, 404].includes(e.status))) throw e;
     }
   }
   throw last ?? new Error("aucun modèle disponible");
