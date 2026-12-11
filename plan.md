@@ -1944,6 +1944,6 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Déployé et relevé lancé le 11 déc. (soir). Le premier relevé a révélé une erreur : chez NRJ, les prix sont écrits « 17 » puis « €49 » sur deux lignes, l'IA lisait 17,00 € (tous les prix NRJ sous-évalués). Corrigé : `normalizePrices` recolle les prix (« 17,49 € ») avant l'IA et la vérification, un prix rond n'est plus validé s'il est suivi de centimes.
 - Autres corrections : bascule « Abonné Freebox » non bloquante (Free 5G+ 350 Go 19,99 € et Free Max illimité 29,99 € désormais relevés), nouvel essai sans format JSON forcé si l'API refuse (Orange relu), « illimité » doit être écrit sur la page, offres réservées (18-26 ans, étudiants, clients box) écartées (`isRestrictedOffer`).
 - Récapitulatif lisible : workflow « Offres mobiles » avec l'option « rapport_seul » (`supabase/scripts/offers/report.py`) — liste les offres actives et ce que l'IA a lu page par page.
-- Résultat vérifié (11 déc.) : 60 offres de 15 opérateurs. Cas de Valentin : Free Max illimité 29,99 € → NRJ Mobile illimité 17,49 € (≈ 150 €/an d'économie).
+- Résultat vérifié (11 déc.) : environ 60 offres de 13 opérateurs. Cas de Valentin : Free Max illimité 29,99 € → NRJ Mobile illimité 17,49 € (≈ 150 €/an d'économie).
 - Limites : Auchan Telecom (0 offre gardée) et Cdiscount Mobile (site injoignable) restent sans offres ; un opérateur qui refait son site peut ne plus être lu (visible dans le récapitulatif).
 - Tests : 119/119.
