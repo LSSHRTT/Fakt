@@ -62,11 +62,17 @@ export function dataAppears(go: number, text: string): boolean {
  * prix absent de la page, prix hors bornes, téléphone inclus, offre réservée
  * aux abonnés d'un autre service (non comparable), volume introuvable.
  */
+/** Offres réservées à une partie du public (âge, étudiants, clients d'une box…) : pas comparables. */
+export function isRestrictedOffer(name: string): boolean {
+  return /(^|\D)18\s*[-_à]\s*2[4-9](?!\d)|moins de 2\d\s*ans|\bjeunes?\b|[ée]tudiant|client\s+box|abonn[ée]s?\s+(box|freebox|internet)|internet client|\bsenior/i.test(name);
+}
+
 export function validateOffer(raw: RawOffer, provider: string, url: string, pageText: string): MarketOffer | null {
   const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 80) : "";
   const price = num(raw.monthly_price);
   if (!name || price == null || price < 1 || price > 80) return null;
   if (raw.phone_included === true || raw.requires_other_subscription === true) return null;
+  if (isRestrictedOffer(name)) return null;
   if (!priceAppears(price, pageText)) return null;
 
   let after = num(raw.price_after_promo);
@@ -129,7 +135,7 @@ export function coversData(o: Pick<MarketOffer, "data_go">, user: UserData): boo
  */
 export function cheapestEquivalent(offers: MarketOffer[], userGo: UserData, max = 5): MarketOffer[] {
   const best = new Map<string, MarketOffer>();
-  for (const o of offers.filter((o) => coversData(o, userGo))) {
+  for (const o of offers.filter((o) => coversData(o, userGo) && !isRestrictedOffer(o.name))) {
     const cur = best.get(o.provider);
     if (!cur || avgMonthlyFirstYear(o) < avgMonthlyFirstYear(cur)) best.set(o.provider, o);
   }

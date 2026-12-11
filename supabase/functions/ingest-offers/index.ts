@@ -34,6 +34,8 @@ Règles :
 - Les blocs « === Volume choisi : X === » donnent le prix affiché quand on choisit le volume X : une offre par bloc.
 - Un bouton ou onglet « Abonné Freebox » / « Client box » affiché à côté d'un prix est une simple bascule :
   le prix affiché par défaut vaut pour tous (requires_other_subscription=false), sauf mention « réservé aux abonnés ».
+- requires_other_subscription=true aussi pour une offre réservée à une tranche d'âge (18-26 ans, jeunes),
+  aux étudiants ou aux clients d'un autre produit.
 - Ignore les options, recharges, cartes prépayées à l'unité et forfaits pour objets connectés.`;
 
 Deno.serve(async () => {

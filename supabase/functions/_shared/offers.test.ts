@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   avgMonthlyFirstYear, cheapestEquivalent, coversData, dataAppears, offerLabel, priceAppears, userDataFromBill,
-  trimPageText, validateOffer, type MarketOffer,
+  isRestrictedOffer, trimPageText, validateOffer, type MarketOffer,
 } from "./offers.ts";
 
 const PAGE = `Forfait 30 Go
@@ -115,4 +115,13 @@ test("prix en exposant sur deux lignes : 17 / €49 = 17,49 €, pas 17 €", ()
   assert.ok(priceAppears(17.49, page));
   assert.equal(validateOffer({ name: "Illimité", monthly_price: 17, unlimited_data: true }, "NRJ", "u", page), null);
   assert.ok(validateOffer({ name: "Illimité", monthly_price: 17.49, unlimited_data: true }, "NRJ", "u", page));
+});
+
+test("offres réservées (18-26 ans, client box) écartées", () => {
+  assert.ok(isRestrictedOffer("Série Spéciale Cheat_Code_18_26 5G 200Go"));
+  assert.ok(isRestrictedOffer("Forfait 130 Go 5G (client Box)"));
+  assert.ok(isRestrictedOffer("Série Spéciale 130Go 5G+ (Internet client)"));
+  assert.ok(isRestrictedOffer("Forfait moins de 26 ans"));
+  assert.equal(isRestrictedOffer("Forfait Free 5G+ (350 Go)"), false);
+  assert.equal(isRestrictedOffer("Forfait 200 Go 5G"), false);
 });
