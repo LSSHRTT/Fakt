@@ -32,6 +32,8 @@ Règles :
 - commitment_months = 0 si sans engagement.
 - Si le prix est « à partir de » pour une plage de volumes (ex. « de 20 à 60 Go »), data_go = le plus petit volume.
 - Les blocs « === Volume choisi : X === » donnent le prix affiché quand on choisit le volume X : une offre par bloc.
+- Un bouton ou onglet « Abonné Freebox » / « Client box » affiché à côté d'un prix est une simple bascule :
+  le prix affiché par défaut vaut pour tous (requires_other_subscription=false), sauf mention « réservé aux abonnés ».
 - Ignore les options, recharges, cartes prépayées à l'unité et forfaits pour objets connectés.`;
 
 Deno.serve(async () => {

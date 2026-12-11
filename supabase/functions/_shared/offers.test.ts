@@ -105,3 +105,14 @@ test("userDataFromBill : drapeau, Go, nom du forfait", () => {
   assert.equal(userDataFromBill({ plan_name: "Appels illimités", data_go: 20 }), 20);
   assert.equal(userDataFromBill({}), null);
 });
+
+test("prix en exposant sur deux lignes : 17 / €49 = 17,49 €, pas 17 €", () => {
+  const page = trimPageText("Illimité\nPOUR\n\n17\n€49\n/MOIS\n200\nGo\n13\n€99\n/MOIS\nForfait 2€ 50 Mo");
+  assert.ok(page.includes("17,49 €"));
+  assert.ok(page.includes("13,99 €"));
+  assert.ok(page.includes("2€ 50 Mo"));
+  assert.equal(priceAppears(17, page), false);
+  assert.ok(priceAppears(17.49, page));
+  assert.equal(validateOffer({ name: "Illimité", monthly_price: 17, unlimited_data: true }, "NRJ", "u", page), null);
+  assert.ok(validateOffer({ name: "Illimité", monthly_price: 17.49, unlimited_data: true }, "NRJ", "u", page));
+});

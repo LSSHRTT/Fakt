@@ -47,7 +47,7 @@ export function priceAppears(price: number, text: string): boolean {
     const re = new RegExp(`(^|[^\\d,.])${f.replace(/\./g, "\\.")}(?![\\d])`);
     if (!re.test(t)) return false;
     // prix « rond » : on exige un € ou « /mois » juste après pour ne pas confondre avec « 10 Go »
-    if (cents === 0) return new RegExp(`(^|[^\\d,.])${euros}(,00)?\\s*(€|euros?)`).test(t);
+    if (cents === 0) return new RegExp(`(^|[^\\d,.])${euros}(,00)?\\s*(€|euros?)(?!\\s*\\d{2}(?!\\d|\\s*(Mo|Go|To|GB|MB)\\b))`, "i").test(t);
     return true;
   });
 }
@@ -156,8 +156,18 @@ export function offerLabel(o: MarketOffer): string {
  * Garde seulement les lignes utiles d'une page (prix, Go, durées) avec un peu de
  * contexte, pour tenir dans les petites limites de jetons de l'IA.
  */
+/**
+ * Remet d'un seul tenant les prix affichés « en exposant » sur plusieurs lignes :
+ * « 17\n€49 » ou « 17 €49 » → « 17,49 € » (sinon l'IA lit 17 € au lieu de 17,49 €).
+ * « 2€ 50 Mo » n'est pas touché (50 est un volume, pas des centimes).
+ */
+export function normalizePrices(text: string): string {
+  return text.replace(/ | /g, " ")
+    .replace(/(\d{1,3})[ \t]*\n?[ \t]*€[ \t]*\n?[ \t]*(\d{2})(?!\d|\s*(Mo|Go|To|GB|MB)\b)/gi, "$1,$2 €");
+}
+
 export function trimPageText(text: string, maxChars = 9000): string {
-  const lines = text.replace(/ | /g, " ").split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const lines = normalizePrices(text).split(/\n+/).map((l) => l.trim()).filter(Boolean);
   const keep = new Set<number>();
   lines.forEach((l, i) => {
     if (/(\d\s*(Go|GO)\b|€|\/mois|engagement|illimit|5G|4G)/i.test(l)) {
