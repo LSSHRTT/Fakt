@@ -83,6 +83,9 @@ List<_Question> _questionsFor(String category) {
   switch (category) {
     case 'telecom_mobile':
       return const [
+        _Question('priority', 'Ce qui compte le plus ?', 'On classe les offres selon ta priorité. Qualité réseau : mesures officielles de l\'Arcep.', [
+          ('value', 'Qualité-prix'), ('network', 'Meilleur réseau'), ('price', 'Prix le plus bas'),
+        ]),
         _Question('data', 'Combien de Go par mois ?', 'Pour ne te montrer que des forfaits qui te suffisent.', [
           (5, '5 Go'), (20, '20 Go'), (50, '50 Go'), (100, '100 Go'), (200, '200 Go'), ('unlimited', 'Illimité'),
         ]),
@@ -178,6 +181,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (c == null || _answers.isNotEmpty) return;
     final prev = _saved[c];
     if (prev is Map) _answers.addAll(Map<String, Object?>.from(prev));
+    if (c == 'telecom_mobile') _answers.putIfAbsent('priority', () => 'value');
   }
 
   void _pick(String category) {
@@ -518,12 +522,24 @@ class SearchOfferTile extends StatelessWidget {
         child: LiquidGlass(
           radius: 22,
           shadow: false,
+          tint: offer.highlight ? AppColors.green.withValues(alpha: .14) : null,
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
           child: Row(
             children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(offer.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                  Row(children: [
+                    Flexible(child: Text(offer.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5))),
+                    if (offer.highlight) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(gradient: AppGradients.primary, borderRadius: BorderRadius.circular(20)),
+                        child: const Text('Meilleur choix',
+                            style: TextStyle(color: AppColors.background, fontSize: 11, fontWeight: FontWeight.w900)),
+                      ),
+                    ],
+                  ]),
                   if (offer.label != null) ...[
                     const SizedBox(height: 3),
                     Text(offer.label!, style: const TextStyle(color: AppColors.muted, fontSize: 13)),

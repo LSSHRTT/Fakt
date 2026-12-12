@@ -45,3 +45,23 @@ test("jeune conducteur : seulement les assureurs avec une page dédiée, prix ja
   assert.equal(insurerOffers(rows, false).length, 2);
   assert.match(youngDriverFacts(true)[0], /50 %/);
 });
+
+test("réseau : marques des opérateurs, YouPrice par l'adresse, inconnu sinon", async () => {
+  const { hostNetwork } = await import("./search.ts");
+  assert.equal(hostNetwork("Sosh"), "Orange");
+  assert.equal(hostNetwork("RED by SFR"), "SFR");
+  assert.equal(hostNetwork("B&You"), "Bouygues Telecom");
+  assert.equal(hostNetwork("Free Mobile"), "Free");
+  assert.equal(hostNetwork("YouPrice", "https://www.youprice.fr/forfaits-mobile-orange/"), "Orange");
+  assert.equal(hostNetwork("NRJ Mobile"), null);
+});
+
+test("qualité-prix : un réseau bien mieux noté peut passer devant une offre un peu moins chère", () => {
+  const all = [off("NRJ Mobile", 10, null), off("Sosh", 10.5, null), off("Free Mobile", 9.99, null)];
+  assert.deepEqual(searchMobile(all, "unlimited", null, "price").map((o) => o.name), ["Free Mobile", "NRJ Mobile", "Sosh"]);
+  assert.equal(searchMobile(all, "unlimited", null, "network")[0].name, "Sosh");
+  const v = searchMobile(all, "unlimited", null, "value");
+  assert.equal(v[0].name, "Sosh");
+  assert.equal(v[0].highlight, true);
+  assert.match(v[0].label!, /réseau Orange \(note Arcep 87\/100\)/);
+});

@@ -71,16 +71,14 @@ class _HomeTabState extends State<HomeTab> {
                           ? const Skeleton(height: 168, radius: 28)
                           : _SavingsHero(data: data, error: snap.hasError),
                     ),
-                    const SizedBox(height: 16),
-                    Reveal(index: 2, child: _ScanCard(onScan: widget.onScan, onGoPremium: widget.onGoPremium, usage: data?.usage)),
-                    const SizedBox(height: 12),
-                    const Reveal(index: 2, child: _SearchCard()),
+                    const SizedBox(height: 14),
+                    Reveal(
+                      index: 2,
+                      child: _QuickActions(onScan: widget.onScan, onGoPremium: widget.onGoPremium, usage: data?.usage),
+                    ),
                     if (data != null && data.bills.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      Reveal(
-                        index: 3,
-                        child: StreakCard(streak: data.streak, totalSavings: data.totalSavings, onScan: widget.onScan),
-                      ),
+                      const SizedBox(height: 14),
+                      Reveal(index: 3, child: _StreakStrip(streak: data.streak, onScan: widget.onScan)),
                     ],
                     const SizedBox(height: 26),
                     const Reveal(index: 3, child: SectionTitle('Trouver une offre')),
@@ -153,7 +151,7 @@ class _Greeting extends StatelessWidget {
                 children: [
                   Text(
                     name != null && name.isNotEmpty ? '$_hello $name 👋' : '$_hello 👋',
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -.8),
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.8),
                   ),
                   Text(
                       goal == null
@@ -217,45 +215,35 @@ class _SavingsHero extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'ÉCONOMIES DÉTECTÉES',
-                  style: TextStyle(
-                      color: AppColors.muted, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800),
+                  'Économies trouvées',
+                  style: TextStyle(color: AppColors.muted, fontSize: 13.5, fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     CountUp(
                       value: total,
                       format: (v) => euros(v, decimals: 0),
-                      style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w900, letterSpacing: -2, height: 1),
+                      style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w900, letterSpacing: -2.4, height: 1),
                     ),
                     const Padding(
-                      padding: EdgeInsets.only(left: 6, bottom: 6),
-                      child: Text('/ an', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+                      padding: EdgeInsets.only(left: 6, bottom: 8),
+                      child: Text('par an', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Text(
                   error
                       ? 'Impossible de charger tes chiffres pour l’instant.'
                       : count == 0
-                          ? 'Scanne ta première facture pour découvrir combien tu peux économiser.'
+                          ? 'Ta première facture te dira combien tu paies en trop.'
                           : total < 1
-                              ? 'Tes $count facture${count > 1 ? 's sont' : ' est'} déjà bien placée${count > 1 ? 's' : ''}. Bravo !'
-                              : 'Sur $count facture${count > 1 ? 's' : ''} analysée${count > 1 ? 's' : ''}.',
-                  style: const TextStyle(color: AppColors.muted, height: 1.4),
+                              ? 'Tout est bien placé. Bravo !'
+                              : '${data!.savings.length} économie${data!.savings.length > 1 ? 's' : ''} sur $count facture${count > 1 ? 's' : ''}',
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13.5),
                 ),
-                if (count > 0) ...[
-                  const SizedBox(height: 14),
-                  _ProgressBar(value: count == 0 ? 0 : (data!.savings.length / count).clamp(0, 1)),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${data!.savings.length} piste${data!.savings.length > 1 ? 's' : ''} d’économie sur $count',
-                    style: const TextStyle(color: AppColors.muted, fontSize: 12),
-                  ),
-                ],
               ],
             ),
           ],
@@ -265,36 +253,10 @@ class _SavingsHero extends StatelessWidget {
   }
 }
 
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.value});
-
-  final double value;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        height: 8,
-        color: Colors.white.withValues(alpha: .08),
-        alignment: Alignment.centerLeft,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: value),
-          duration: const Duration(milliseconds: 1400),
-          curve: Curves.easeOutCubic,
-          builder: (context, v, _) => FractionallySizedBox(
-            widthFactor: v,
-            child: Container(decoration: const BoxDecoration(gradient: AppGradients.primary)),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Grande carte d'appel au scan, avec l'illustration animée.
-class _ScanCard extends StatelessWidget {
-  const _ScanCard({required this.onScan, required this.onGoPremium, this.usage});
+/// Les deux actions de l'accueil, côte à côte : Scanner (principale) et Chercher.
+/// En dessous, une seule ligne discrète pour le quota gratuit.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({required this.onScan, required this.onGoPremium, this.usage});
 
   final VoidCallback onScan;
   final VoidCallback onGoPremium;
@@ -302,87 +264,130 @@ class _ScanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onScan,
-      scale: .97,
-      child: LiquidGlass(
-        radius: 28,
-        padding: const EdgeInsets.fromLTRB(20, 18, 14, 18),
-        child: Row(
+    final u = usage;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Combien tu paies en trop ?',
-                      style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.5)),
-                  const SizedBox(height: 6),
-                  const Text('Une photo de ta facture, la réponse en 20 secondes. Électricité, box, mobile, assurance…',
-                      style: TextStyle(color: AppColors.muted, height: 1.35, fontSize: 13.5)),
-                  if (usage != null) ...[
-                    const SizedBox(height: 12),
-                    _QuotaMeter(usage: usage!, onGoPremium: onGoPremium),
-                  ],
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                    decoration: BoxDecoration(
-                      gradient: AppGradients.primary,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppIcon(AppIcons.scan, size: 18, color: AppColors.background),
-                        SizedBox(width: 8),
-                        Text('Scanner',
-                            style: TextStyle(color: AppColors.background, fontWeight: FontWeight.w900)),
-                      ],
-                    ),
-                  ),
-                ],
+              child: _ActionButton(
+                icon: AppIcons.scan,
+                label: 'Scanner',
+                caption: 'une facture',
+                primary: true,
+                onTap: onScan,
               ),
             ),
-            const ScanIllustration(size: 118),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ActionButton(
+                icon: AppIcons.search,
+                label: 'Chercher',
+                caption: 'une offre',
+                onTap: () => Navigator.of(context).push(smoothRoute(const SearchScreen())),
+              ),
+            ),
           ],
         ),
-      ),
+        if (u != null)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: u.unlimited ? null : onGoPremium,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Center(
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(
+                      text: u.unlimited
+                          ? 'Analyses illimitées'
+                          : u.exhausted
+                              ? 'Analyses du mois épuisées · retour ${firstOfMonthLabel(u.resetsOn)}'
+                              : '${u.left} analyse${u.left > 1 ? 's' : ''} gratuite${u.left > 1 ? 's' : ''} ce mois-ci',
+                    ),
+                    if (!u.unlimited)
+                      const TextSpan(
+                        text: '  ·  Premium',
+                        style: TextStyle(color: AppColors.greenLight, fontWeight: FontWeight.w800),
+                      ),
+                  ]),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: u.exhausted ? AppColors.gold : AppColors.muted,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
 
-/// « Tu cherches un nouveau contrat ? » : recherche d'offre sans facture.
-class _SearchCard extends StatelessWidget {
-  const _SearchCard();
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.icon,
+    required this.label,
+    required this.caption,
+    required this.onTap,
+    this.primary = false,
+  });
+
+  final dynamic icon;
+  final String label;
+  final String caption;
+  final VoidCallback onTap;
+  final bool primary;
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: () => Navigator.of(context).push(smoothRoute(const SearchScreen())),
-      scale: .97,
-      child: LiquidGlass(
-        radius: 24,
-        shadow: false,
-        padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-        child: const Row(
-          children: [
-            AppIcon(AppIcons.search, color: AppColors.green, size: 26),
-            SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Tu cherches un nouveau contrat ?',
-                      style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, letterSpacing: -.3)),
-                  SizedBox(height: 3),
-                  Text('Pas de facture ? Dis-nous ce qu’il te faut, on te montre les meilleures offres.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.3)),
-                ],
-              ),
+    final fg = primary ? AppColors.background : AppColors.text;
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: primary ? Colors.black.withValues(alpha: .12) : AppColors.green.withValues(alpha: .14),
             ),
-            AppIcon(AppIcons.chevron, color: AppColors.muted, size: 20),
-          ],
-        ),
+            alignment: Alignment.center,
+            child: AppIcon(icon, size: 21, color: primary ? AppColors.background : AppColors.greenLight),
+          ),
+          const SizedBox(height: 18),
+          Text(label, style: TextStyle(color: fg, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.3)),
+          Text(caption,
+              style: TextStyle(
+                color: primary ? AppColors.background.withValues(alpha: .7) : AppColors.muted,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              )),
+        ],
+      ),
+    );
+    return Semantics(
+      button: true,
+      label: '$label $caption',
+      child: Pressable(
+        onTap: onTap,
+        scale: .95,
+        child: primary
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: AppGradients.primary,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(color: AppColors.green.withValues(alpha: .28), blurRadius: 24, offset: const Offset(0, 10)),
+                  ],
+                ),
+                child: content,
+              )
+            : LiquidGlass(radius: 24, shadow: false, padding: EdgeInsets.zero, child: content),
       ),
     );
   }
@@ -464,92 +469,12 @@ class _EmptyBills extends StatelessWidget {
   }
 }
 
-/// Compteur d'analyses du mois : « 2/3 restantes · retour le 1er janvier ».
-class _QuotaMeter extends StatelessWidget {
-  const _QuotaMeter({required this.usage, required this.onGoPremium});
-
-  final ScanUsage usage;
-  final VoidCallback onGoPremium;
-
-  @override
-  Widget build(BuildContext context) {
-    if (usage.unlimited) {
-      return const Row(
-        children: [
-          AppIcon(AppIcons.magic, size: 15, color: AppColors.gold),
-          SizedBox(width: 6),
-          Text('Analyses illimitées', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gold)),
-        ],
-      );
-    }
-    final limit = usage.limit!;
-    final label = usage.exhausted
-        ? 'Analyses épuisées · retour ${firstOfMonthLabel(usage.resetsOn)}'
-        : '${usage.left}/$limit restante${usage.left > 1 ? 's' : ''} ce mois-ci';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            for (var i = 0; i < limit; i++)
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: i < usage.left ? 1 : 0),
-                duration: Duration(milliseconds: 500 + 120 * i),
-                curve: Curves.easeOutBack,
-                builder: (context, v, _) => Container(
-                  width: 22,
-                  height: 6,
-                  margin: const EdgeInsets.only(right: 5),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
-                    color: Color.lerp(Colors.white.withValues(alpha: .12), AppColors.greenLight, v.clamp(0.0, 1.0)),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: usage.exhausted ? AppColors.gold : AppColors.muted,
-          ),
-        ),
-        // Lien discret vers Premium (sa propre zone de toucher, 44 pt).
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onGoPremium,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppIcon(AppIcons.magic, size: 15, color: AppColors.greenLight),
-                SizedBox(width: 6),
-                Flexible(
-                  child: Text('Illimité avec Premium',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.greenLight)),
-                ),
-                AppIcon(AppIcons.chevron, size: 15, color: AppColors.greenLight),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Série mensuelle : 12 cases (une par mois), jokers et prochain palier
-/// d'économies. Ton encourageant : jamais de menace, une série cassée ne fait
-/// rien perdre.
-class StreakCard extends StatelessWidget {
-  const StreakCard({super.key, required this.streak, required this.totalSavings, required this.onScan});
+/// Série mensuelle, en une seule ligne : titre, 12 points (un par mois), jokers.
+/// Ton encourageant : jamais de menace, une série cassée ne fait rien perdre.
+class _StreakStrip extends StatelessWidget {
+  const _StreakStrip({required this.streak, required this.onScan});
 
   final Streak streak;
-  final double totalSavings;
   final VoidCallback onScan;
 
   String get _title {
@@ -558,95 +483,83 @@ class StreakCard extends StatelessWidget {
     return 'Série de $n mois';
   }
 
-  String get _message {
-    final n = streak.current;
-    if (streak.broken) {
-      return totalSavings >= 1
-          ? 'Ta série s’est arrêtée, pas tes économies : ${euros(totalSavings, decimals: 0)} détectés restent acquis. Un scan la relance.'
-          : 'Ta série s’est arrêtée, rien n’est perdu. Un scan ce mois-ci la relance.';
-    }
-    if (streak.thisMonthDone) return 'Mois validé. Prochain rendez-vous le mois prochain, un scan suffit.';
-    if (n == 0) return 'Un seul scan par mois suffit pour garder un œil sur tes factures.';
-    if (streak.atRisk) return 'Un scan ce mois-ci et ta série continue.';
-    return 'Un scan ce mois-ci pour l’allonger. Sinon, un joker la protège.';
-  }
+  String get _hint => streak.thisMonthDone ? 'Mois validé' : 'Un scan valide ce mois';
 
   @override
   Widget build(BuildContext context) {
-    final next = nextMilestone(totalSavings);
-    final reached = milestonesReached(totalSavings);
     return Semantics(
-      label: '$_title. $_message',
-      child: LiquidGlass(
-        radius: 24,
-        shadow: false,
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const AppIcon(AppIcons.calendar, size: 18, color: AppColors.greenLight),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(_title,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.4)),
-                ),
-                _JokerPill(count: streak.jokers),
-              ],
-            ),
-            const SizedBox(height: 14),
-            ExcludeSemantics(child: _MonthGrid(months: streak.months)),
-            const SizedBox(height: 12),
-            Text(_message, style: const TextStyle(color: AppColors.muted, height: 1.4, fontSize: 13.5)),
-            if (!streak.thisMonthDone) ...[
-              const SizedBox(height: 4),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onScan,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Valider ce mois',
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.greenLight)),
-                      AppIcon(AppIcons.chevron, size: 15, color: AppColors.greenLight),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            if (next != null || reached > 0) ...[
-              const SizedBox(height: 10),
+      label: '$_title. $_hint. ${streak.jokers} joker${streak.jokers > 1 ? 's' : ''}.',
+      child: Pressable(
+        onTap: streak.thisMonthDone ? null : onScan,
+        scale: .98,
+        child: LiquidGlass(
+          radius: 22,
+          shadow: false,
+          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Row(
                 children: [
-                  for (var i = 0; i < savingsMilestones.length; i++)
-                    Container(
-                      width: 10,
-                      height: 10,
-                      margin: const EdgeInsets.only(right: 5),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i < reached ? AppColors.gold : Colors.white.withValues(alpha: .10),
-                      ),
-                    ),
-                  const SizedBox(width: 4),
                   Expanded(
-                    child: Text(
-                      next == null
-                          ? 'Tous les paliers atteints'
-                          : 'Prochain palier : ${euros(next, decimals: 0)} détectés',
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: _title, style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.text)),
+                        TextSpan(text: '  ·  $_hint', style: TextStyle(color: streak.thisMonthDone ? AppColors.muted : AppColors.greenLight)),
+                      ]),
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
                     ),
                   ),
+                  _JokerPill(count: streak.jokers),
                 ],
               ),
+              const SizedBox(height: 12),
+              ExcludeSemantics(child: _MonthDots(months: streak.months)),
             ],
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// 12 points, un par mois : plein (scan), cyan (joker), anneau (mois en cours).
+class _MonthDots extends StatelessWidget {
+  const _MonthDots({required this.months});
+
+  final List<MonthCell> months;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < months.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: Duration(milliseconds: 350 + 45 * i),
+              curve: Curves.easeOutBack,
+              builder: (context, v, child) => Transform.scale(scale: v.clamp(0.0, 1.2), child: child),
+              child: Container(
+                height: 8,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(4),
+                  color: switch (months[i].status) {
+                    MonthStatus.scanned => AppColors.green,
+                    MonthStatus.joker => AppColors.cyan.withValues(alpha: .7),
+                    _ => Colors.white.withValues(alpha: .08),
+                  },
+                  border: months[i].status == MonthStatus.pending
+                      ? Border.all(color: AppColors.greenLight.withValues(alpha: .8), width: 1.2)
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -680,78 +593,6 @@ class _JokerPill extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Une case par mois : pleine (scan), bouclier (joker), creuse (raté ou en cours).
-class _MonthGrid extends StatelessWidget {
-  const _MonthGrid({required this.months});
-
-  final List<MonthCell> months;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < months.length; i++) ...[
-          if (i > 0) const SizedBox(width: 4),
-          Expanded(child: _MonthCellView(cell: months[i], index: i)),
-        ],
-      ],
-    );
-  }
-}
-
-class _MonthCellView extends StatelessWidget {
-  const _MonthCellView({required this.cell, required this.index});
-
-  final MonthCell cell;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final (Color fill, Color? stroke, Widget? inner) = switch (cell.status) {
-      MonthStatus.scanned => (AppColors.green, null, null),
-      MonthStatus.joker => (
-          AppColors.cyan.withValues(alpha: .18),
-          AppColors.cyan.withValues(alpha: .6),
-          const AppIcon(AppIcons.shield, size: 11, color: AppColors.cyan),
-        ),
-      MonthStatus.pending => (Colors.transparent, AppColors.greenLight.withValues(alpha: .7), null),
-      MonthStatus.missed => (Colors.white.withValues(alpha: .05), null, null),
-      MonthStatus.none => (Colors.white.withValues(alpha: .05), null, null),
-    };
-    return Column(
-      children: [
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: Duration(milliseconds: 300 + 40 * index),
-          curve: Curves.easeOutBack,
-          builder: (context, v, child) => Transform.scale(scale: v.clamp(0.0, 1.2), child: child),
-          child: AspectRatio(
-            aspectRatio: 1,
-            child: Container(
-              decoration: BoxDecoration(
-                color: fill,
-                borderRadius: BorderRadius.circular(6),
-                border: stroke == null ? null : Border.all(color: stroke, width: 1.4),
-              ),
-              alignment: Alignment.center,
-              child: inner,
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          frenchMonths[cell.month - 1].substring(0, 1).toUpperCase(),
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            color: cell.status == MonthStatus.pending ? AppColors.greenLight : AppColors.muted,
-          ),
-        ),
-      ],
     );
   }
 }

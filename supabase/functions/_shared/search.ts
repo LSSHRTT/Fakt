@@ -36,17 +36,78 @@ export function parseData(v: unknown): UserData {
 
 const eur = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
 
-/** Forfaits mobiles : vraies offres relevées, triées par coût réel sur 12 mois. */
-export function searchMobile(all: MarketOffer[], data: UserData, budget: number | null): OfferOut[] {
-  return cheapestEquivalent(all, data, 100)
-    .filter((o) => budget == null || avgMonthlyFirstYear(o) <= budget)
-    .map((o) => ({
+/**
+ * Qualité de réseau mesurée par l'Arcep (campagne 2026, France hexagonale, communiqué du
+ * 17/11/2026) : moyenne de 4 indicateurs publiés par opérateur — appels de qualité parfaite
+ * (tous territoires), pages web chargées en moins de 5 s, streaming de qualité quasi parfaite
+ * et débit > 8 Mbit/s (zones rurales, là où les réseaux se départagent).
+ */
+export const ARCEP_QUALITY: Record<string, number> = {
+  "Orange": (93 + 84 + 92 + 78) / 4,
+  "Free": (88 + 81 + 89 + 75) / 4,
+  "SFR": (90 + 79 + 88 + 73) / 4,
+  "Bouygues Telecom": (91 + 77 + 86 + 70) / 4,
+};
+
+/**
+ * Réseau utilisé par une offre : certain pour les marques des 4 opérateurs, lu dans l'adresse
+ * de la page (YouPrice) ou écrit sur la page de l'opérateur (relevé du 12/12/2026). Sinon null.
+ */
+export function hostNetwork(provider: string, url = ""): string | null {
+  const p = provider.toLowerCase(), u = url.toLowerCase();
+  if (/^(orange|sosh)\b/.test(p)) return "Orange";
+  if (/^(sfr|red by sfr)\b/.test(p)) return "SFR";
+  if (/^(bouygues|b&you)/.test(p)) return "Bouygues Telecom";
+  if (/^free\b/.test(p)) return "Free";
+  if (p.startsWith("youprice")) {
+    if (u.includes("orange")) return "Orange";
+    if (u.includes("sfr")) return "SFR";
+    if (u.includes("bouygues")) return "Bouygues Telecom";
+    return null;
+  }
+  if (p.startsWith("lebara")) return "SFR"; // « Réseau SFR 4G/4G+ » sur sa page
+  if (p.startsWith("auchan")) return "Bouygues Telecom"; // « Le réseau Bouygues Telecom »
+  return null;
+}
+
+export type MobilePriority = "price" | "value" | "network";
+
+/** Note réseau sur 100 (null si le réseau n'est pas indiqué par l'opérateur). */
+export function networkScore(o: Pick<MarketOffer, "provider" | "url">): number | null {
+  const n = hostNetwork(o.provider, o.url);
+  return n ? ARCEP_QUALITY[n] : null;
+}
+
+/**
+ * Prix « ajusté qualité » : chaque point de note Arcep sous le meilleur réseau compte +2 %
+ * du prix. Réseau non précisé : traité comme le moins bon réseau mesuré (prudence).
+ */
+export function valuePrice(o: MarketOffer): number {
+  const best = Math.max(...Object.values(ARCEP_QUALITY));
+  const worst = Math.min(...Object.values(ARCEP_QUALITY));
+  const q = networkScore(o) ?? worst;
+  return avgMonthlyFirstYear(o) * (1 + 0.02 * (best - q));
+}
+
+/** Forfaits mobiles : vraies offres relevées, classées par prix, qualité-prix ou réseau. */
+export function searchMobile(all: MarketOffer[], data: UserData, budget: number | null, priority: MobilePriority = "value"): OfferOut[] {
+  const pool = cheapestEquivalent(all, data, 100)
+    .filter((o) => budget == null || avgMonthlyFirstYear(o) <= budget);
+  const key = (o: MarketOffer) =>
+    priority === "price" ? avgMonthlyFirstYear(o)
+      : priority === "network" ? -(networkScore(o) ?? 0) * 1000 + avgMonthlyFirstYear(o)
+      : valuePrice(o);
+  return [...pool].sort((a, b) => key(a) - key(b)).map((o, i) => {
+    const net = hostNetwork(o.provider, o.url);
+    const q = networkScore(o);
+    return {
       name: o.provider,
       url: o.url,
-      label: offerLabel(o),
+      label: `${offerLabel(o)} · ${net ? `réseau ${net} (note Arcep ${Math.round(q!)}/100)` : "réseau non précisé par l'opérateur"}`,
       monthly_price: round(avgMonthlyFirstYear(o)),
-      highlight: false,
-    }));
+      highlight: i === 0,
+    };
+  });
 }
 
 /** Coût annuel au tarif réglementé : abonnement + kWh × prix du kWh. */

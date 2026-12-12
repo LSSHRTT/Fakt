@@ -11,7 +11,7 @@ import { regionFrom, round, sortOffers } from "../_shared/comparison.ts";
 import type { MarketOffer } from "../_shared/offers.ts";
 import {
   ARCEP_BOX_MAP, ARCEP_MOBILE_MAP, OFFICIAL_ENERGY_COMPARATOR, energyMetrics, eur, insuranceComparators,
-  insurerOffers, limitOffers, parseData, regulatedAnnual, searchMobile, youngDriverFacts, type SearchResult,
+  insurerOffers, limitOffers, parseData, regulatedAnnual, searchMobile, youngDriverFacts, type MobilePriority, type SearchResult,
 } from "../_shared/search.ts";
 
 const CATEGORIES = new Set([
@@ -58,12 +58,16 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
 
   if (category === "telecom_mobile") {
     const data = parseData(a.data);
-    const offers = searchMobile(await listMarketOffers(admin, category), data, num(a.budget));
+    const priority = (["price", "value", "network"].includes(String(a.priority)) ? a.priority : "value") as MobilePriority;
+    const offers = searchMobile(await listMarketOffers(admin, category), data, num(a.budget), priority);
     const checked = offers.length ? "Prix relevés chaque jour sur les sites des opérateurs, classés par coût réel sur 12 mois (promo comprise)." : "Aucune offre relevée ces 7 derniers jours pour ces critères.";
     return {
       ...base,
       headline: data === "unlimited" ? "Les forfaits illimités les moins chers" : data ? `Les forfaits d'au moins ${data} Go les moins chers` : "Les forfaits les moins chers",
-      facts: [checked, "Offres réservées (moins de 26 ans, clients box, étudiants) exclues. Une seule offre par opérateur, la moins chère."],
+      facts: [checked,
+        priority === "price" ? "Classées du moins cher au plus cher." : priority === "network" ? "Classées par qualité du réseau (mesures officielles Arcep 2026), puis par prix." : "Classées par rapport qualité-prix : le prix, corrigé par la qualité du réseau mesurée par l'Arcep (2026).",
+        "Note réseau : moyenne des mesures Arcep 2026 (appels, navigation, vidéo, débit en zone rurale). Un réseau non précisé par l'opérateur est compté comme le moins bon, par prudence.",
+        "Offres réservées (moins de 26 ans, clients box, étudiants) exclues. Une seule offre par opérateur, la moins chère."],
       ...limitOffers(offers, premium),
       links: [ARCEP_MOBILE_MAP],
     };
