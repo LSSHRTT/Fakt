@@ -1,10 +1,13 @@
-name: Diagnostic factures télécom (lecture seule)
+name: Diagnostic factures (lecture seule)
 
-# Affiche ce que l'IA a lu sur les dernières factures mobile/box (forfait, Go, lignes),
-# sans nom, adresse ni numéro de contrat. Ne modifie rien.
+# Affiche ce que l'IA a lu sur les dernières factures des catégories choisies, la référence
+# de marché utilisée et le résultat de la comparaison. Sans nom, adresse ni numéro de contrat.
 on:
   workflow_dispatch:
     inputs:
+      categories:
+        description: "Catégories (séparées par des virgules)"
+        default: "telecom_mobile,telecom_internet"
       nb:
         description: "Nombre de factures"
         default: "8"
@@ -14,9 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Dernières factures télécom
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Dernières factures
         env:
           PROJECT_REF: uwdmdgzjbkxhxyrwpjqe
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          CATEGORIES: ${{ inputs.categories }}
           NB: ${{ inputs.nb }}
-        run: python3 supabase/scripts/diagnostic_bills.py
+        run: node --experimental-strip-types supabase/scripts/diagnostic_bills.ts
