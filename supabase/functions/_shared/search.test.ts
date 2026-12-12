@@ -129,3 +129,8 @@ test("électricité : heures creuses à 40 %, puissance la plus proche, nom et s
   assert.equal(providerDisplay("EDF"), "EDF");
   assert.equal(electricityToOffer({ row: r, annual: 400 }, 0).url, "https://www.gazdebordeaux.fr");
 });
+
+test("box : un débit non écrit sur la page n'est pas pénalisé", () => {
+  const all = [box("A", 25, "fibre", null), box("B", 24, "fibre", 200)];
+  assert.equal(searchBox(all, "fibre", "value", null, null)[0].provider, "A");
+});

@@ -203,11 +203,13 @@ const TECH_LABEL: Record<string, string> = { fibre: "Fibre", adsl: "ADSL / VDSL"
 
 /**
  * Classement « qualité-prix » d'une box : coût réel la 1re année (promo et frais de mise en
- * service compris), avec un malus pour un débit faible (moins de 300 Mb/s : +5 €/mois,
+ * service compris), avec un malus pour un débit annoncé faible (moins de 300 Mb/s : +5 €/mois,
  * moins de 1 Gb/s : +2 €/mois). Le prix affiché reste le vrai prix.
  */
 export function boxValuePrice(o: MarketOffer): number {
-  const sp = o.speed_mbps ?? 0;
+  const sp = o.speed_mbps;
+  // Débit non écrit sur la page : pas de malus (on ne pénalise pas sans preuve).
+  if (sp == null) return boxMonthlyFirstYear(o);
   return boxMonthlyFirstYear(o) + (sp < 300 ? 5 : sp < 1000 ? 2 : 0);
 }
 

@@ -91,7 +91,9 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
           ...(line === "unknown" ? ["Toutes les technologies sont comparées : vérifie que la fibre arrive chez toi avant de choisir une offre fibre."] : []),
           "La plupart des opérateurs résilient l'ancienne box pour toi et remboursent une partie des frais de résiliation.",
         ]
-        : ["Aucune offre relevée ces 7 derniers jours ne correspond. Essaie sans la TV ou avec un budget plus large."],
+        : [line === "other"
+          ? "Aucune box ADSL, 4G ou 5G relevée ces 7 derniers jours ne correspond. Essaie sans la TV ou avec un budget plus large."
+          : "Aucune offre relevée ces 7 derniers jours ne correspond. Essaie sans la TV ou avec un budget plus large."],
       ...limitOffers(found.map(boxToOffer), premium),
       links: line === "unknown" ? [ARCEP_BOX_MAP] : [],
     };

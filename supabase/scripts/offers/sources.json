@@ -110,6 +110,22 @@
     {
       "provider": "B&You",
       "url": "https://www.bouyguestelecom.fr/offres-internet/sans-engagement"
+    },
+    {
+      "provider": "Bouygues Telecom",
+      "url": "https://www.bouyguestelecom.fr/offres-internet/4g-box"
+    },
+    {
+      "provider": "Bouygues Telecom",
+      "url": "https://www.bouyguestelecom.fr/offres-internet/5g-box"
+    },
+    {
+      "provider": "Free",
+      "url": "https://www.free.fr/freebox/box-5g/"
+    },
+    {
+      "provider": "Orange",
+      "url": "https://boutique.orange.fr/internet/offres-adsl"
     }
   ]
 }

@@ -2030,3 +2030,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **Gaz** : aucune donnée ouverte des offres → repère CRE + fournisseurs, sans « meilleure offre ».
 - **Assurances** : plus de comparateur. Les assureurs ne publient pas de prix : liste des assureurs (offre jeune conducteur vérifiée si besoin), sans « meilleure offre » inventée. L'app n'affiche la carte « Notre choix » que si le serveur la désigne (`highlight`).
 - Tests : 137 serveur (dont 5 nouveaux box/électricité), 38 app.
+- **Premier relevé box (12 déc.)** : 16 offres fibre gardées chez Free, Orange, SFR, Sosh, RED et B&You (ex. RED Box 7 22,99 €, Boîte Sosh Fibre 24,99 € + 39 € de frais, Freebox Pop 29,99 € puis 39,99 €). Bouygues écarté (prix jugés conditionnels par l'IA). Ajout des pages ADSL / box 4G / 5G (Bouygues, Free, Orange) pour les foyers sans fibre ; un débit non écrit n'est plus pénalisé.
