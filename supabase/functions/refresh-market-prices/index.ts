@@ -143,6 +143,69 @@ async function fetchElecFromCre(url: string | undefined): Promise<number | null>
   }
 }
 
+/// Élec : TRVE en vigueur pour CHAQUE puissance (3, 6, 9, 12, 15 kVA) :
+/// abonnement annuel TTC (PART_FIXE_TTC) et prix du kWh TTC (PART_VARIABLE_TTC).
+async function fetchElecGrid(url: string): Promise<Array<{ kva: number; fixed: number; variable: number }>> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const out: Array<{ kva: number; fixed: number; variable: number }> = [];
+    for (const line of (await res.text()).split(/\r?\n/).slice(1)) {
+      const c = line.split(";");
+      if (c.length < 7 || c[1].trim() !== "") continue;
+      const kva = Number(c[2]);
+      const fixed = Number(c[4].replace(",", "."));
+      const variable = Number(c[6].replace(",", "."));
+      if ([3, 6, 9, 12, 15].includes(kva) && fixed > 50 && fixed < 800 && variable > 0.08 && variable < 0.6) {
+        out.push({ kva, fixed, variable });
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/// Gaz : prix repère CRE par profil (feuille « Grilles CP » : colonnes TTC
+/// cuisson/eau chaude et chauffage) : abonnement €/an et part variable moyenne €/kWh.
+async function fetchGasGrid(url: string): Promise<Array<{ profile: string; fixed: number; variable: number }>> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const wb = XLSX.read(new Uint8Array(await res.arrayBuffer()), { type: "array" });
+    const sheet = wb.Sheets["Grilles CP"];
+    if (!sheet) return [];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 }) as unknown[][];
+    // Ligne dont une cellule texte commence par le libellé ; ses nombres, dans l'ordre :
+    // HT cuisson, TTC cuisson, HT chauffage, TTC chauffage.
+    const numbers = (re: RegExp) => {
+      const row = rows.find((r) => (r ?? []).some((c) => typeof c === "string" && re.test(c.trim())));
+      return (row ?? []).filter((c): c is number => typeof c === "number");
+    };
+    const abo = numbers(/^Abonnement/i), pv = numbers(/^Part variable moyenne/i);
+    if (abo.length < 4 || pv.length < 4) return [];
+    const out = [
+      { profile: "cuisson", fixed: abo[1], variable: pv[1] },
+      { profile: "chauffage", fixed: abo[3], variable: pv[3] },
+    ];
+    return out.every((g) => g.fixed > 30 && g.fixed < 1000 && g.variable > 0.03 && g.variable < 0.6) ? out : [];
+  } catch {
+    return [];
+  }
+}
+
+/// Écrit (ou crée) une référence FR pour une métrique donnée.
+// deno-lint-ignore no-explicit-any
+async function upsertRef(admin: any, category: string, metric: string, value: number, source: string, today: string) {
+  const { data } = await admin.from("market_prices")
+    .update({ avg_value: value, valid_from: today, source })
+    .eq("category", category).eq("region_code", "FR").eq("metric", metric).select("id");
+  if (data?.length) return null;
+  const { error } = await admin.from("market_prices")
+    .insert({ category, region_code: "FR", metric, avg_value: value, valid_from: today, source });
+  return error?.message ?? null;
+}
+
 Deno.serve(async (req) => {
   const secret = Deno.env.get("REFRESH_CRON_SECRET");
   if (secret && req.headers.get("x-cron-secret") !== secret) {
@@ -186,6 +249,22 @@ Deno.serve(async (req) => {
       .eq("category", t.category).eq("region_code", "FR").eq("metric", "unit_price_kwh");
     if (error) { skipped.push(`${t.category}: écriture échouée (${error.message})`); continue; }
     updated.push(`${t.category} -> ${t.value} €/kWh`);
+  }
+
+  // --- Énergie tout compris : abonnement + kWh par puissance (élec) / profil (gaz) ---
+  for (const g of await fetchElecGrid(Deno.env.get("ELEC_PRICE_SOURCE_URL") || CRE_ELEC_URL)) {
+    const src = `TRVE option Base ${g.kva} kVA TTC — Open Data CRE (auto, ${today})`;
+    const e1 = await upsertRef(admin, "electricite", `trve_fixe_${g.kva}`, g.fixed, src, today);
+    const e2 = await upsertRef(admin, "electricite", `trve_var_${g.kva}`, g.variable, src, today);
+    if (e1 || e2) skipped.push(`electricite ${g.kva} kVA: ${e1 ?? e2}`);
+    else updated.push(`electricite ${g.kva} kVA -> ${g.fixed} €/an + ${g.variable} €/kWh`);
+  }
+  for (const g of await fetchGasGrid(Deno.env.get("GAS_PRICE_SOURCE_URL") || CRE_GAS_URL)) {
+    const src = `Prix repère gaz ${g.profile} TTC — Open Data CRE (auto, ${today})`;
+    const e1 = await upsertRef(admin, "gaz", `prvg_fixe_${g.profile}`, g.fixed, src, today);
+    const e2 = await upsertRef(admin, "gaz", `prvg_var_${g.profile}`, g.variable, src, today);
+    if (e1 || e2) skipped.push(`gaz ${g.profile}: ${e1 ?? e2}`);
+    else updated.push(`gaz ${g.profile} -> ${g.fixed.toFixed(2)} €/an + ${g.variable.toFixed(4)} €/kWh`);
   }
 
   // --- Télécom & assurances : métrique mensuelle depuis sources configurées ---

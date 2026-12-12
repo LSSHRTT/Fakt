@@ -163,6 +163,16 @@ class _ResultScreenState extends State<ResultScreen> {
             ),
           ),
         ],
+        if (bill.category == 'assurance_sante') ...[
+          const SizedBox(height: 16),
+          Reveal(
+            index: 2,
+            child: _PersonsPicker(
+              current: comparison.persons,
+              onPick: (n) => _correct(() => BillService.instance.setInsuredPersons(bill.id, n)),
+            ),
+          ),
+        ],
         if (comparison.annualUser != null && comparison.marketAvgAnnual != null) ...[
           const SizedBox(height: 16),
           Reveal(
@@ -286,6 +296,34 @@ class _Verdict extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      );
+    }
+
+    if (c.needsPersons) {
+      return LiquidGlass(
+        radius: 30,
+        padding: const EdgeInsets.all(22),
+        child: Row(
+          children: [
+            const Mascot(mood: MascotMood.searching, size: 50),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text('Combien de personnes couvertes ?',
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+                  SizedBox(height: 6),
+                  Text(
+                    'Une mutuelle familiale coûte forcément plus qu’une mutuelle solo. '
+                    'Indique-le juste en dessous pour une comparaison juste.',
+                    style: TextStyle(color: AppColors.muted, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -705,6 +743,87 @@ class _PlanFactsState extends State<_PlanFacts> {
                 style: const TextStyle(fontSize: 13),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Mutuelle : nombre de personnes couvertes (la référence est par personne).
+class _PersonsPicker extends StatefulWidget {
+  const _PersonsPicker({required this.current, required this.onPick});
+
+  final int? current;
+  final Future<void> Function(int persons) onPick;
+
+  @override
+  State<_PersonsPicker> createState() => _PersonsPickerState();
+}
+
+class _PersonsPickerState extends State<_PersonsPicker> {
+  bool _busy = false;
+
+  Future<void> _pick(int n) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onPick(n);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LiquidGlass(
+      radius: 26,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Personnes couvertes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              ),
+              if (_busy)
+                const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              else
+                Text(widget.current == null ? 'À préciser' : '${widget.current}',
+                    style: TextStyle(
+                        color: widget.current == null ? AppColors.gold : AppColors.muted,
+                        fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text('Toi, ton conjoint, tes enfants : tous ceux que le contrat couvre.',
+              style: TextStyle(color: AppColors.muted, fontSize: 12.5, height: 1.35)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var n = 1; n <= 6; n++)
+                Pressable(
+                  onTap: _busy ? null : () => _pick(n),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 46,
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      color: widget.current == n
+                          ? AppColors.green.withValues(alpha: .22)
+                          : Colors.white.withValues(alpha: .05),
+                      border: Border.all(
+                          color: widget.current == n ? AppColors.green : Colors.white.withValues(alpha: .12)),
+                    ),
+                    child: Text(n == 6 ? '6+' : '$n', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+            ],
           ),
         ],
       ),

@@ -9,8 +9,11 @@ import { parseBearer } from "../_shared/account.ts";
 import {
   computeComparison,
   isSwitchable,
+  annualConsumption,
+  gasProfile,
   metricFor,
   offersFraming,
+  powerBucket,
   regionFrom,
   round,
   sortOffers,
@@ -53,9 +56,22 @@ Deno.serve(async (req) => {
 
     // Référence marché : on tente la région, fallback 'FR', version la plus récente.
     const refRow = await findRef(admin, bill.category, metric, region);
-    const ref: MarketRef | null = refRow
+    let ref: MarketRef | null = refRow
       ? { avg_value: Number(refRow.avg_value), p25_value: refRow.p25_value != null ? Number(refRow.p25_value) : null }
       : null;
+    // Énergie : tarif de référence complet (abonnement + kWh) pour la puissance / le profil.
+    const contract = (bill.raw_extraction as { contract?: Record<string, unknown> } | null)?.contract ?? {};
+    const energyRef = await findEnergyRef(admin, bill, contract);
+    if (energyRef) ref = energyRef;
+    // Mutuelle : la référence est par personne.
+    const persons = Number(bill.insured_persons ?? contract.insured_persons);
+    const personsKnown = Number.isFinite(persons) && persons >= 1 && persons <= 10;
+    if (ref && bill.category === "assurance_sante" && personsKnown) {
+      ref = { ...ref, persons: Math.round(persons) };
+    }
+    // Sans le nombre de personnes, une mutuelle familiale paraîtrait toujours trop chère :
+    // l'app le demande (« Personnes couvertes »).
+    const needsPersons = bill.category === "assurance_sante" && !personsKnown;
 
     // Télécom : on compare le prix réellement payé (remises permanentes déduites).
     const telecom = bill.category === "telecom_mobile" || bill.category === "telecom_internet";
@@ -93,11 +109,12 @@ Deno.serve(async (req) => {
       const providerRows = await listProviders(admin, bill.category);
       bestOffers = sortOffers(providerRows as ProviderRow[]).slice(0, MAX_OFFERS);
     }
+    if (needsPersons) result = { ...result, comparison_available: false, reason: "needs_persons" };
     const framing = offersFraming(result);
 
     if (!result.comparison_available) {
       // Comparaison indisponible : on renvoie quand même les offres du moment.
-      return json({ ...result, offers_framing: framing, best_offers: bestOffers, suggested_providers: bestOffers, needs_data_volume: needsDataVolume, data_volume: userGo });
+      return json({ ...result, offers_framing: framing, best_offers: bestOffers, suggested_providers: bestOffers, needs_data_volume: needsDataVolume, data_volume: userGo, needs_persons: needsPersons, persons: personsKnown ? Math.round(persons) : null });
     }
 
     // --- Création d'une savings_action si l'économie est significative ---
@@ -131,6 +148,8 @@ Deno.serve(async (req) => {
       suggested_providers: bestOffers,
       needs_data_volume: needsDataVolume,
       data_volume: userGo,
+      needs_persons: needsPersons,
+      persons: personsKnown ? Math.round(persons) : null,
     });
   } catch (e) {
     console.error("compare-bill error:", e);
@@ -139,6 +158,23 @@ Deno.serve(async (req) => {
 });
 
 // --- Helpers I/O (non purs, restent ici) ---
+
+// deno-lint-ignore no-explicit-any
+async function findEnergyRef(admin: any, bill: Record<string, unknown>, contract: Record<string, unknown>): Promise<MarketRef | null> {
+  let fixedMetric: string, varMetric: string;
+  if (bill.category === "electricite") {
+    const b = powerBucket(contract.power_kva as number | null);
+    fixedMetric = `trve_fixe_${b}`; varMetric = `trve_var_${b}`;
+  } else if (bill.category === "gaz") {
+    const p = gasProfile(annualConsumption(bill as unknown as BillLike));
+    fixedMetric = `prvg_fixe_${p}`; varMetric = `prvg_var_${p}`;
+  } else return null;
+  const { data } = await admin.from("market_prices").select("metric, avg_value")
+    .eq("category", bill.category).eq("region_code", "FR").in("metric", [fixedMetric, varMetric]);
+  const get = (m: string) => (data ?? []).find((r: { metric: string }) => r.metric === m)?.avg_value;
+  const fixed = get(fixedMetric), variable = get(varMetric);
+  return fixed != null && variable != null ? { avg_value: Number(variable), fixed_annual: Number(fixed) } : null;
+}
 
 async function findRef(admin: any, category: string, metric: string, region: string) {
   for (const r of [region, "FR"]) {

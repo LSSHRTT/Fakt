@@ -1975,3 +1975,13 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Rappel : rouvrir une facture depuis l'historique recalcule déjà la comparaison avec les offres du jour (pas besoin de rescanner).
 - Tests : 122 tests serveur, 33 tests Flutter (dont `plan_facts_test.dart`), `flutter analyze` sans erreur.
 - Déployé en production le 12 déc. (migration 0035 + fonctions). Tant que le nouveau build n'est pas sorti, l'ancien affiche « Comparaison indisponible » pour un forfait au volume inconnu (au lieu de forfaits de 1 Go).
+
+## 81. Diagnostic énergie et mutuelles (12 déc.)
+- Workflow « Diagnostic factures » étendu à toutes les catégories (`supabase/scripts/diagnostic_bills.ts`) : ce que l'IA a lu, la référence utilisée et le calcul de compare-bill. En base : 1 facture d'énergie (EDF Tarif Bleu, 412 kWh, 94,30 € — la facture d'exemple du site), aucune mutuelle.
+- **Biais énergie corrigé** : la facture était comptée tout compris (abonnement + taxes) mais la référence sans abonnement → une facture au Tarif Bleu affichait 145 €/an « d'économie » face au Tarif Bleu lui-même. Désormais : facture TTC annualisée face à abonnement + kWh du tarif de référence, pour la même consommation (→ « bien placé »).
+  - Électricité : TRVE option Base de la CRE pour la puissance du compteur (3/6/9/12/15 kVA, lue sur la facture : `contract.power_kva`, 6 kVA par défaut).
+  - Gaz : prix repère CRE par profil (cuisson/eau chaude < 4 MWh/an, sinon chauffage), feuille « Grilles CP » ; avant, un prix moyen tous profils.
+  - `refresh-market-prices` écrit ces références (`trve_fixe_/trve_var_<kVA>`, `prvg_fixe_/prvg_var_<profil>`).
+- **Mutuelles** : la référence (≈ 50 €/mois) est PAR PERSONNE ; une mutuelle familiale paraissait toujours trop chère. L'IA lit `contract.insured_persons` ; sinon l'app demande « Personnes couvertes » (1 à 6+, colonne `bills.insured_persons`, migration 0036). Reste indicatif : l'âge et le niveau de garanties ne sont pas pris en compte.
+- Non traité : énergie « duale » (élec + gaz sur une facture), heures creuses (comparées à l'option Base), assurances auto/habitation (moyenne nationale indicative).
+- Tests : 125 tests serveur, 34 tests Flutter. À faire : déployer (migration 0036 + fonctions) puis lancer `refresh-market-prices`.

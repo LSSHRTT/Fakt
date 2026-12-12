@@ -14,6 +14,8 @@ import {
   toOffer,
   sortOffers,
   offersFraming,
+  powerBucket,
+  gasProfile,
 } from "./comparison.ts";
 
 test("metricFor : énergie -> unit_price_kwh, eau -> unit_price_m3, banque -> annual_fees, reste -> monthly_avg", () => {
@@ -210,4 +212,32 @@ test("offersFraming : économie -> savings, bien placé -> already_good, pas de 
   assert.equal(offersFraming({ comparison_available: true, is_well_positioned: false, savings_vs_avg: 120 }), "savings");
   assert.equal(offersFraming({ comparison_available: true, is_well_positioned: true, savings_vs_avg: 0 }), "already_good");
   assert.equal(offersFraming({ comparison_available: false, reason: "no_market_reference" }), "info");
+});
+
+test("électricité : facture au tarif réglementé = bien placé (abonnement compté des deux côtés)", () => {
+  // 412 kWh sur mai, facture TTC 94,30 € ; TRVE 6 kVA : 190,81 €/an + 0,2001 €/kWh
+  const bill = { category: "electricite", total_amount_incl_tax: 94.3, energy_kwh: 412, unit_price_kwh: 0.229,
+    period_start: "2026-05-01", period_end: "2026-05-31" };
+  const before = computeComparison(bill, { avg_value: 0.2001 });
+  assert.ok((before.savings_vs_avg ?? 0) > 100); // l'ancien calcul annonçait une fausse économie
+  const after = computeComparison(bill, { avg_value: 0.2001, fixed_annual: 190.81 });
+  assert.equal(after.is_well_positioned, true);
+  assert.equal(after.savings_vs_avg, 0);
+});
+
+test("mutuelle : référence par personne multipliée par les personnes couvertes", () => {
+  const bill = { category: "assurance_sante", subscription_monthly: 140 };
+  assert.ok((computeComparison(bill, { avg_value: 50 }).savings_vs_avg ?? 0) > 1000);
+  const famille = computeComparison(bill, { avg_value: 50, persons: 3 });
+  assert.equal(famille.is_well_positioned, true);
+});
+
+test("powerBucket / gasProfile", () => {
+  assert.equal(powerBucket(6), 6);
+  assert.equal(powerBucket(7), 9);
+  assert.equal(powerBucket(null), 6);
+  assert.equal(powerBucket(36), 15);
+  assert.equal(gasProfile(1500), "cuisson");
+  assert.equal(gasProfile(11000), "chauffage");
+  assert.equal(gasProfile(null), "chauffage");
 });

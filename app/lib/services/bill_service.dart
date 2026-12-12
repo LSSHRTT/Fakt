@@ -140,6 +140,11 @@ class BillService {
     }).eq('id', billId);
   }
 
+  /// Mutuelle : nombre de personnes couvertes, confirmé par l'utilisateur.
+  Future<void> setInsuredPersons(String billId, int persons) async {
+    await _db.from('bills').update({'insured_persons': persons}).eq('id', billId);
+  }
+
   /// Corrige la catégorie quand la lecture s'est trompée (box rangée en mobile…).
   Future<void> setCategory(String billId, String category) async {
     await _db.from('bills').update({'category': category}).eq('id', billId);

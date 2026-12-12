@@ -66,6 +66,9 @@ const BillSchema = z.object({
     plan_name: z.string().nullable(), subscription_monthly: num,
     engagement_end_date: dateStr,
     option_type: z.enum(["base", "heures_creuses", "autre"]).nullable(),
+    // électricité : puissance souscrite (kVA) ; mutuelle : nombre de personnes couvertes
+    power_kva: z.number().nullable().optional().default(null),
+    insured_persons: z.number().nullable().optional().default(null),
   }),
   consumption: z.object({
     energy_kwh: num, data_go: num, unit_price_kwh: num,
@@ -97,7 +100,7 @@ NORMALISATION
 - Dates : ISO YYYY-MM-DD.
 - currency : "EUR" par défaut.
 CATÉGORISATION — choisis avec détermination, "autre" est un DERNIER recours :
-- electricite : électricité seule (kWh, abonnement élec ; EDF, TotalEnergies, Engie élec, Octopus, ekWateur, Enercoop, Mint, Vattenfall, Alpiq, Ohm Énergie, Ilek…).
+- electricite : électricité seule (power_kva = puissance souscrite en kVA, ex. « 6 kVA » → 6 ; kWh, abonnement élec ; EDF, TotalEnergies, Engie élec, Octopus, ekWateur, Enercoop, Mint, Vattenfall, Alpiq, Ohm Énergie, Ilek…).
 - gaz : gaz seul (kWh PCS, GRDF ; Engie, Gaz de Bordeaux…).
 - energie_duale : UNE facture combinant électricité ET gaz.
 - telecom_mobile : forfait mobile seul (Go, appels/SMS ; Orange, SFR, Bouygues, Free Mobile, Sosh, RED, B&You, Prixtel, YouPrice, Lebara, Syma, NRJ Mobile…). Volume de données : data_go = volume INCLUS dans le forfait (ex. « 350 Go », « Forfait 40 Go »), JAMAIS la consommation du mois ; la consommation (« 10,24 Go utilisés », détail des communications) va dans data_used_go. Si le volume inclus n'est pas écrit, data_go=null. Si l'internet mobile est ILLIMITÉ (« data illimitée », « Go illimités », « tout illimité »), data_unlimited=true et data_go=null.
@@ -105,7 +108,7 @@ CATÉGORISATION — choisis avec détermination, "autre" est un DERNIER recours 
 - telecom_internet : box internet/fibre/ADSL, ou facture combinée box+mobile (Livebox, Freebox Pop/Ultra/Révolution/Delta, Bbox, SFR Box…). Une facture Freebox est TOUJOURS telecom_internet, même si elle mentionne aussi un forfait mobile. Le plan_name est alors le nom de la box (ex. « Freebox Pop »), jamais celui d'un forfait mobile.
 - assurance_auto : assurance d'un véhicule (auto, moto, scooter).
 - assurance_habitation : assurance du logement / multirisque habitation (locataire ou propriétaire).
-- assurance_sante : mutuelle / complémentaire santé (Harmonie, MGEN, Alan, Aésio, Malakoff Humanis, April…).
+- assurance_sante : mutuelle / complémentaire santé (Harmonie, MGEN, Alan, Aésio, Malakoff Humanis, April…). insured_persons = nombre de personnes couvertes par le contrat (assuré + conjoint + enfants listés), null si non écrit ; subscription_monthly = cotisation mensuelle TOTALE du contrat.
 - banque : frais bancaires — relevé/récapitulatif annuel des frais, cotisation carte, tenue de compte (BNP, Crédit Agricole, Société Générale, CIC, Caisse d'Épargne, Banque Postale, BoursoBank, Fortuneo…).
 - eau : eau / assainissement (m³ ; Veolia, Suez, SAUR, régie des eaux…).
 - autre : SEULEMENT si rien ci-dessus ne convient (loyer, crèche, e-commerce, artisan…).
@@ -140,6 +143,7 @@ const GEMINI_SCHEMA = {
       properties: {
         plan_name: nul(S), subscription_monthly: nul(N), engagement_end_date: nul(S),
         option_type: nul(S, { enum: ["base", "heures_creuses", "autre"] }),
+        power_kva: nul(N), insured_persons: nul(N),
       },
     },
     consumption: { type: O, properties: { energy_kwh: nul(N), data_go: nul(N), unit_price_kwh: nul(N), water_m3: nul(N), data_unlimited: nul("BOOLEAN"), data_used_go: nul(N) } },
@@ -254,7 +258,7 @@ const JSON_TEMPLATE = `Réponds UNIQUEMENT avec un objet JSON valide (aucun text
   + `"category":"electricite|gaz|energie_duale|telecom_mobile|telecom_internet|assurance_auto|assurance_habitation|assurance_sante|banque|eau|autre",`
   + `"provider":{"name":null,"raw_name":null},"customer":{"name":null,"postal_code":null,"contract_number":null},`
   + `"billing":{"currency":"EUR","total_amount_incl_tax":null,"total_amount_excl_tax":null,"vat_amount":null,"issue_date":null,"due_date":null,"period_start":null,"period_end":null},`
-  + `"contract":{"plan_name":null,"subscription_monthly":null,"engagement_end_date":null,"option_type":null},`
+  + `"contract":{"plan_name":null,"subscription_monthly":null,"engagement_end_date":null,"option_type":null,"power_kva":null,"insured_persons":null},`
   + `"consumption":{"energy_kwh":null,"data_go":null,"unit_price_kwh":null,"water_m3":null,"data_unlimited":false,"data_used_go":null},`
   + `"line_items":[],"confidence":{"overall":0,"total_amount":0,"provider":0,"period":0},"extraction_notes":null}
 `

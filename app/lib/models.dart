@@ -129,6 +129,8 @@ class Comparison {
     this.needsDataVolume = false,
     this.dataGo,
     this.dataUnlimited = false,
+    this.needsPersons = false,
+    this.persons,
   });
 
   final bool available;
@@ -146,6 +148,10 @@ class Comparison {
   /// Volume retenu pour la comparaison (null si inconnu ou illimité).
   final double? dataGo;
   final bool dataUnlimited;
+
+  /// Mutuelle dont on ne connaît pas le nombre de personnes couvertes : l'app le demande.
+  final bool needsPersons;
+  final int? persons;
 
   static const unavailable = Comparison(available: false);
 
@@ -166,6 +172,8 @@ class Comparison {
       needsDataVolume: j['needs_data_volume'] == true,
       dataGo: j['data_volume'] is num ? toDouble(j['data_volume']) : null,
       dataUnlimited: j['data_volume'] == 'unlimited',
+      needsPersons: j['needs_persons'] == true,
+      persons: (j['persons'] as num?)?.toInt(),
     );
   }
 

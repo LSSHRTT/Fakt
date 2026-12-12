@@ -16,6 +16,28 @@ export interface BillLike {
 export interface MarketRef {
   avg_value: number;
   p25_value?: number | null;
+  /**
+   * Énergie : abonnement annuel TTC du tarif de référence (TRVE pour la puissance du
+   * compteur, prix repère gaz pour le profil). Quand il est connu, on compare la
+   * facture TOUT COMPRIS (abonnement + kWh + taxes) à abonnement + kWh du tarif de
+   * référence — sinon une facture au tarif réglementé paraissait plus chère que lui.
+   */
+  fixed_annual?: number | null;
+  /** Mutuelle : la référence est par personne, la facture couvre `persons` personnes. */
+  persons?: number | null;
+}
+
+/** Puissance de compteur publiée par la CRE la plus proche (au-dessus), 6 kVA par défaut. */
+export function powerBucket(kva: number | null | undefined): number {
+  const k = Number(kva);
+  if (!Number.isFinite(k) || k <= 0) return 6;
+  for (const b of [3, 6, 9, 12, 15]) if (k <= b) return b;
+  return 15;
+}
+
+/** Profil gaz de la CRE : cuisson/eau chaude (< 4 MWh/an) ou chauffage. */
+export function gasProfile(annualKwh: number | null): "cuisson" | "chauffage" {
+  return annualKwh != null && annualKwh < 4000 ? "cuisson" : "chauffage";
 }
 
 export interface ComparisonOutput {
@@ -132,20 +154,37 @@ export function computeComparison(bill: BillLike, ref: MarketRef | null): Compar
     return { comparison_available: false, reason: "insufficient_bill_data" };
   }
 
-  const annualAvg = annualCostRef(bill, metric, ref.avg_value);
-  const annualP25 = ref.p25_value != null ? annualCostRef(bill, metric, ref.p25_value) : null;
+  let annualUserCmp = annualUser;
+  let annualAvg = annualCostRef(bill, metric, ref.avg_value);
+  let annualP25 = ref.p25_value != null ? annualCostRef(bill, metric, ref.p25_value) : null;
+  let basis = "Estimation sur 12 mois à consommation constante";
 
-  const savingsAvg = Math.max(0, annualUser - annualAvg);
-  const savingsP25 = annualP25 != null ? Math.max(0, annualUser - annualP25) : null;
+  // Énergie, tout compris des deux côtés : facture TTC annualisée face à
+  // abonnement + kWh du tarif de référence, pour la même consommation.
+  if (metric === "unit_price_kwh" && ref.fixed_annual != null && bill.total_amount_incl_tax != null) {
+    annualUserCmp = bill.total_amount_incl_tax * (365 / periodDays(bill));
+    annualAvg += ref.fixed_annual;
+    if (annualP25 != null) annualP25 += ref.fixed_annual;
+    basis = "Facture tout compris comparée au tarif de référence (abonnement + kWh) pour ta consommation";
+  }
+  // Mutuelle : référence par personne × nombre de personnes couvertes.
+  if (metric === "monthly_avg" && ref.persons != null && ref.persons > 1) {
+    annualAvg *= ref.persons;
+    if (annualP25 != null) annualP25 *= ref.persons;
+    basis = `Comparé à la cotisation moyenne pour ${ref.persons} personnes (indicatif : l'âge et les garanties comptent beaucoup)`;
+  }
+
+  const savingsAvg = Math.max(0, annualUserCmp - annualAvg);
+  const savingsP25 = annualP25 != null ? Math.max(0, annualUserCmp - annualP25) : null;
 
   return {
     comparison_available: true,
-    annual_cost_user: round(annualUser),
+    annual_cost_user: round(annualUserCmp),
     market_avg_annual: round(annualAvg),
     savings_vs_avg: round(savingsAvg),
     savings_vs_best: savingsP25 != null ? round(savingsP25) : null,
     is_well_positioned: savingsAvg <= 0,
-    basis: "Estimation sur 12 mois à consommation constante",
+    basis,
   };
 }
 

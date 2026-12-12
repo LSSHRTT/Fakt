@@ -41,4 +41,18 @@ void main() {
     await _settle(tester);
     expect(find.text('Illimité'), findsNWidgets(2)); // valeur retenue + puce sélectionnée
   });
+
+  testWidgets('mutuelle sans nombre de personnes : on le demande', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: ResultScreen(
+        billId: 'b3',
+        bill: Bill(id: 'b3', category: 'assurance_sante', provider: 'Harmonie Mutuelle', monthly: 140),
+        comparison: Comparison(available: false, reason: 'needs_persons', needsPersons: true),
+      ),
+    ));
+    await _settle(tester);
+    expect(find.text('Combien de personnes couvertes ?'), findsOneWidget);
+    expect(find.text('À préciser'), findsOneWidget);
+    expect(find.text('6+'), findsOneWidget);
+  });
 }
