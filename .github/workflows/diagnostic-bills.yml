@@ -1,0 +1,22 @@
+name: Diagnostic factures télécom (lecture seule)
+
+# Affiche ce que l'IA a lu sur les dernières factures mobile/box (forfait, Go, lignes),
+# sans nom, adresse ni numéro de contrat. Ne modifie rien.
+on:
+  workflow_dispatch:
+    inputs:
+      nb:
+        description: "Nombre de factures"
+        default: "8"
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dernières factures télécom
+        env:
+          PROJECT_REF: uwdmdgzjbkxhxyrwpjqe
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          NB: ${{ inputs.nb }}
+        run: python3 supabase/scripts/diagnostic_bills.py
