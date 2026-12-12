@@ -1987,3 +1987,17 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Tests : 125 tests serveur, 34 tests Flutter. Déployé le 12 déc. (migration 0036 + fonctions) et références rafraîchies : TRVE 3→15 kVA (ex. 6 kVA : 190,81 €/an + 0,2001 €/kWh), gaz cuisson 152,46 €/an + 0,2096 €/kWh, chauffage 360,79 €/an + 0,1771 €/kWh. Vérifié : la facture EDF Tarif Bleu sort « bien placée » (1 147 €/an contre 1 194 €/an au tarif réglementé), au lieu de 145 € de fausse économie.
 - Petit correctif en attente du prochain déploiement : lecture du prix repère gaz moyen (ancienne référence) qui prenait la ligne d'évolution en % du fichier CRE (valeur ignorée par le garde-fou, aucun effet).
 - **Build iOS TestFlight (12 déc.)** : workflow « iOS — TestFlight » #26 lancé depuis `main` (c454465), réussi et envoyé à App Store Connect. Contient : objectif d'épargne à l'onboarding, nouveaux textes accueil/connexion, carte « Ton forfait » (choix des Go), bascule box/mobile, « Personnes couvertes » pour les mutuelles.
+
+## 82. « Trouver une offre » : chercher sans facture (12 déc.)
+- **Besoin** : quelqu'un sans facture (ex. un proche jeune conducteur) ouvre l'app, dit ce qu'il cherche et reçoit les meilleures offres.
+- **Accueil** : carte « Tu cherches un nouveau contrat ? » sous le scan ; la bande des catégories (« Trouver une offre ») est cliquable.
+- **Écran** `app/lib/screens/search_screen.dart` : catégorie → 1 ou 2 questions en chips (avec le « pourquoi » de chaque question) → résultats. Réponses gardées dans `profiles.search_profile` (migration 0037) et préremplies la fois suivante. Page Confidentialité mise à jour.
+- **Serveur** `supabase/functions/search-offers` + logique pure `_shared/search.ts` (5 tests, ajoutés à la CI). Aucun prix inventé :
+  - Mobile : vraies offres relevées chaque jour (Go minimum ou illimité, budget max), triées par coût réel sur 12 mois, une par opérateur, offres réservées exclues. Lien carte Arcep « Mon réseau mobile ».
+  - Box : fournisseurs + prix moyen + carte Arcep « Ma connexion internet ».
+  - Électricité / gaz : coût annuel au tarif réglementé (CRE) pour la puissance et la consommation choisies + fournisseurs + comparateur officiel du Médiateur national de l'énergie.
+  - Assurance auto : les assureurs ne publient pas de prix (devis seulement). Jeune conducteur → uniquement les assureurs dont la page « jeune conducteur » officielle a été vérifiée (`providers.young_driver_url` : Matmut, AXA, Allianz, Direct Assurance, GMF, Macif, L'olivier, Crédit Agricole, Ornikar), règles légales de la surprime (100/50/25 %, 50/25 % avec conduite accompagnée, art. A121-1) + comparateurs multi-assureurs (LeLynx, LesFurets, Assurland) pour de vrais devis chiffrés en un formulaire.
+  - Habitation / mutuelle : coût moyen (× personnes pour la mutuelle) + assureurs + comparateurs.
+  - Eau : monopole communal, prix moyen du département (SISPEA).
+- **Gratuit / Premium** : gratuit = 3 meilleures offres ; Premium = toute la liste (« Voir les N autres offres avec Premium » ouvre le paywall). Pas de vente forcée : on montre d'abord la vraie économie.
+- **Pistes étudiées pour de vrais prix d'assurance** : API LeMultiservice (auto seulement, 2 assureurs, F CFA : hors marché français) ; distribuer des devis nécessite une immatriculation ORIAS (art. L512-1 Code des assurances) ; programmes d'affiliation des comparateurs (rémunération au devis/contrat) = piste à ouvrir par Valentin.

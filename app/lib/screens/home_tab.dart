@@ -7,6 +7,7 @@ import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart';
+import 'search_screen.dart';
 import '../ui/app_icons.dart';
 import '../savings_goal.dart';
 import '../ui/mascot.dart';
@@ -72,6 +73,8 @@ class _HomeTabState extends State<HomeTab> {
                     ),
                     const SizedBox(height: 16),
                     Reveal(index: 2, child: _ScanCard(onScan: widget.onScan, onGoPremium: widget.onGoPremium, usage: data?.usage)),
+                    const SizedBox(height: 12),
+                    const Reveal(index: 2, child: _SearchCard()),
                     if (data != null && data.bills.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       Reveal(
@@ -80,7 +83,7 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                     ],
                     const SizedBox(height: 26),
-                    const Reveal(index: 3, child: SectionTitle('On compare')),
+                    const Reveal(index: 3, child: SectionTitle('Trouver une offre')),
                     const Reveal(index: 4, child: _CategoryStrip()),
                     const SizedBox(height: 22),
                     Reveal(
@@ -348,6 +351,43 @@ class _ScanCard extends StatelessWidget {
   }
 }
 
+/// « Tu cherches un nouveau contrat ? » : recherche d'offre sans facture.
+class _SearchCard extends StatelessWidget {
+  const _SearchCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: () => Navigator.of(context).push(smoothRoute(const SearchScreen())),
+      scale: .97,
+      child: LiquidGlass(
+        radius: 24,
+        shadow: false,
+        padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+        child: const Row(
+          children: [
+            AppIcon(AppIcons.search, color: AppColors.green, size: 26),
+            SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Tu cherches un nouveau contrat ?',
+                      style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, letterSpacing: -.3)),
+                  SizedBox(height: 3),
+                  Text('Pas de facture ? Dis-nous ce qu’il te faut, on te montre les meilleures offres.',
+                      style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.3)),
+                ],
+              ),
+            ),
+            AppIcon(AppIcons.chevron, color: AppColors.muted, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CategoryStrip extends StatelessWidget {
   const _CategoryStrip();
 
@@ -375,7 +415,10 @@ class _CategoryStrip extends StatelessWidget {
         itemBuilder: (context, i) => Reveal(
           index: i,
           delay: const Duration(milliseconds: 300),
-          child: SizedBox(
+          child: Pressable(
+            onTap: () => Navigator.of(context).push(smoothRoute(SearchScreen(initialCategory: _items[i].$1))),
+            scale: .94,
+            child: SizedBox(
             width: 78,
             child: Column(
               children: [
@@ -385,6 +428,7 @@ class _CategoryStrip extends StatelessWidget {
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
               ],
             ),
+          ),
           ),
         ),
       ),
