@@ -2010,3 +2010,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Réseau de chaque offre : certain pour Orange/Sosh, SFR/RED, Bouygues/B&You, Free ; YouPrice d'après l'adresse de la page ; Lebara (SFR) et Auchan Telecom (Bouygues) d'après leur page (relevé du 12/12). Sinon « réseau non précisé par l'opérateur », compté comme le moins bon par prudence.
   - Qualité-prix : chaque point Arcep sous le meilleur réseau ajoute 2 % au prix pour le classement (le prix affiché reste le vrai prix).
 - **Accueil épuré** (`home_tab.dart`) : salutation, héros « Économies trouvées » (un chiffre, une ligne), deux grands boutons côte à côte **Scanner** / **Chercher**, une seule ligne de quota, série en une bande (12 traits + jokers), catégories, dernières factures. Supprimés : grande carte scan, carte « Tu cherches… », compteur détaillé, texte de série, paliers.
+- **Déployé (12 déc.)** : serveur redéployé, build iOS **148** envoyé (exécution 48983701643).
