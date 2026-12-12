@@ -2019,3 +2019,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **Serveur** : `search-offers` renvoie la meilleure offre en premier avec `reasons` ; `search.ts` gagne `toolAsOffer` et `mobileReasons`.
 - **Animations (`ui/premium.dart`)** : apparitions flou → net, carte d'économies vivante (halos qui dérivent + reflet), faisceau lumineux sur « Scanner », icônes qui défilent sur « Chercher », radar, parallaxe au défilement, vibrations. Respecte « réduire les animations ».
 - Vérifié : `flutter analyze` propre, 37 tests app + tests serveur OK. Build 149.
+- **Correctif (build 150)** : le bouton « Scanner » était rétréci à son contenu et le faisceau lumineux débordait à côté (gris). Les effets de `premium.dart` passent toute la largeur à leur contenu (`StackFit.passthrough`) : Scanner et Chercher ont la même largeur.

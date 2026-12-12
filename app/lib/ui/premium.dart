@@ -53,6 +53,7 @@ class _ShimmerSweepState extends State<ShimmerSweep> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     return Stack(
+      fit: StackFit.passthrough, // l'enfant garde toute la largeur reçue
       children: [
         widget.child,
         Positioned.fill(
@@ -110,6 +111,7 @@ class _LiveBlobsState extends State<LiveBlobs> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     return Stack(
+      fit: StackFit.passthrough, // l'enfant garde toute la largeur reçue
       children: [
         Positioned.fill(
           child: RepaintBoundary(
@@ -174,6 +176,7 @@ class _ScanBeamState extends State<ScanBeam> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     return Stack(
+      fit: StackFit.passthrough, // l'enfant garde toute la largeur reçue
       children: [
         widget.child,
         Positioned.fill(
