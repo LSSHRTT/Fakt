@@ -555,6 +555,11 @@ class _OfferTile extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(offer.label!, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                     ],
+                    if (offer.partner) ...[
+                      const SizedBox(height: 3),
+                      const Text('Lien partenaire, sans surcoût. N\'influence pas le classement.',
+                          style: TextStyle(color: AppColors.muted, fontSize: 11.5)),
+                    ],
                   ],
                 ),
               ),

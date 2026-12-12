@@ -1,3 +1,4 @@
+import 'package:fakt/models.dart';
 import 'package:fakt/screens/search_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,5 +72,10 @@ void main() {
     await settle(tester);
     expect(find.text('Un budget maximum ?'), findsOneWidget);
     expect(find.text('Passer'), findsOneWidget);
+  });
+
+  test('Offer lit le drapeau partenaire', () {
+    expect(Offer.fromJson({'name': 'X', 'partner': true}).partner, isTrue);
+    expect(Offer.fromJson({'name': 'X'}).partner, isFalse);
   });
 }

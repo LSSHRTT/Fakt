@@ -7,6 +7,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parseBearer } from "../_shared/account.ts";
+import { loadPrograms, withAffiliate } from "../_shared/affiliate.ts";
 import { regionFrom, round, sortOffers, type OfferOut } from "../_shared/comparison.ts";
 import { avgMonthlyFirstYear, type GasOffer, type MarketOffer } from "../_shared/offers.ts";
 import {
@@ -46,6 +47,8 @@ Deno.serve(async (req) => {
     }
 
     const result = await search(admin, category, answers, premium, region);
+    // Lien partenaire si la marque a un programme d'affiliation actif (le classement est déjà fait).
+    result.offers = withAffiliate(result.offers, await loadPrograms(admin));
     return json({ ...result, premium, saved_answers: answers });
   } catch (e) {
     return json({ error: String(e) }, 500);

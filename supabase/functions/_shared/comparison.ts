@@ -209,6 +209,8 @@ export interface OfferOut {
   label: string | null;
   monthly_price: number | null;
   highlight: boolean;
+  /** Lien partenaire (affiliation) : à signaler à l'utilisateur. */
+  partner?: boolean;
 }
 
 /** Normalise une ligne provider en offre affichable (lien affilié sinon site officiel). */

@@ -958,6 +958,14 @@ class _BestCard extends StatelessWidget {
                       icon: AppIcons.outward,
                       onTap: () => openLink(context, url),
                     ),
+                    if (offer.partner) ...[
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Lien partenaire : MyFakt peut toucher une commission, sans surcoût pour toi. Le classement n\'en tient pas compte.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.muted, fontSize: 11.5, height: 1.3),
+                      ),
+                    ],
                   ],
                 ],
               ),

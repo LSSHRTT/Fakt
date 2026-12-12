@@ -22,6 +22,7 @@ import {
   type OfferOut,
   type ProviderRow,
 } from "../_shared/comparison.ts";
+import { loadPrograms, withAffiliate } from "../_shared/affiliate.ts";
 import { avgMonthlyFirstYear, cheapestEquivalent, offerLabel, userDataFromBill, type MarketOffer, type UserData } from "../_shared/offers.ts";
 import { netMonthly, volumeFromPlanName } from "../_shared/telecom.ts";
 
@@ -109,6 +110,8 @@ Deno.serve(async (req) => {
       const providerRows = await listProviders(admin, bill.category);
       bestOffers = sortOffers(providerRows as ProviderRow[]).slice(0, MAX_OFFERS);
     }
+    // Lien partenaire si la marque a un programme d'affiliation actif (le classement est déjà fait).
+    bestOffers = withAffiliate(bestOffers, await loadPrograms(admin));
     if (needsPersons) result = { ...result, comparison_available: false, reason: "needs_persons" };
     const framing = offersFraming(result);
 

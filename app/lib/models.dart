@@ -98,7 +98,7 @@ class Bill {
 }
 
 class Offer {
-  const Offer({required this.name, this.url, this.label, this.monthlyPrice, this.highlight = false});
+  const Offer({required this.name, this.url, this.label, this.monthlyPrice, this.highlight = false, this.partner = false});
 
   final String name;
   final String? url;
@@ -106,12 +106,16 @@ class Offer {
   final double? monthlyPrice;
   final bool highlight;
 
+  /// Lien partenaire (affiliation) : à signaler à l'utilisateur.
+  final bool partner;
+
   factory Offer.fromJson(Map<String, dynamic> j) => Offer(
         name: (j['name'] as String?) ?? 'Offre',
         url: j['url'] as String?,
         label: j['label'] as String?,
         monthlyPrice: toDouble(j['monthly_price']),
         highlight: j['highlight'] == true,
+        partner: j['partner'] == true,
       );
 }
 
