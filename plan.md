@@ -2000,4 +2000,5 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Habitation / mutuelle : coût moyen (× personnes pour la mutuelle) + assureurs + comparateurs.
   - Eau : monopole communal, prix moyen du département (SISPEA).
 - **Gratuit / Premium** : gratuit = 3 meilleures offres ; Premium = toute la liste (« Voir les N autres offres avec Premium » ouvre le paywall). Pas de vente forcée : on montre d'abord la vraie économie.
+- **Déployé (12 déc.)** : migration 0037 et fonction search-offers en production ; build iOS « iOS — TestFlight » n° 27 (commit 20ebe5f) envoyé à App Store Connect.
 - **Pistes étudiées pour de vrais prix d'assurance** : API LeMultiservice (auto seulement, 2 assureurs, F CFA : hors marché français) ; distribuer des devis nécessite une immatriculation ORIAS (art. L512-1 Code des assurances) ; programmes d'affiliation des comparateurs (rémunération au devis/contrat) = piste à ouvrir par Valentin.
