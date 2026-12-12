@@ -9,9 +9,10 @@ import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import '../ui/app_icons.dart';
+import '../savings_goal.dart';
 
-/// Premier lancement, en deux pages animées : prénom, puis code postal
-/// (pour comparer aux prix de la région).
+/// Premier lancement, en trois pages animées : prénom, objectif (ce que l'utilisateur
+/// fera de l'argent récupéré), puis code postal (pour comparer aux prix de la région).
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.onDone});
 
@@ -26,6 +27,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _name = TextEditingController();
   final _postal = TextEditingController();
   int _page = 0;
+  String? _goal;
   int _shake = 0;
   bool _busy = false;
   bool _done = false;
@@ -55,6 +57,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       await AuthService.instance.saveProfile(
         firstName: _name.text.trim().isEmpty ? null : _name.text,
         postalCode: cp,
+        savingsGoal: _goal,
       );
       HapticFeedback.heavyImpact();
       if (!mounted) return;
@@ -95,7 +98,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
                     const Spacer(),
-                    for (var i = 0; i < 2; i++)
+                    for (var i = 0; i < 3; i++)
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 380),
                         curve: Curves.easeOutBack,
@@ -138,6 +141,42 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                       ),
                       button: GradientButton(label: 'Continuer', icon: AppIcons.forward, onTap: _next),
+                    ),
+                    _Page(
+                      emoji: '🎯',
+                      title: 'Et avec l’argent récupéré ?',
+                      body: 'Choisis ce qui te motive. On te le rappellera à chaque économie.',
+                      field: Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final g in SavingsGoal.all)
+                            Pressable(
+                              onTap: () => setState(() => _goal = _goal == g.key ? null : g.key),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(20),
+                                  color: _goal == g.key
+                                      ? AppColors.green.withValues(alpha: .22)
+                                      : Colors.white.withValues(alpha: .05),
+                                  border: Border.all(
+                                    color: _goal == g.key ? AppColors.green : Colors.white.withValues(alpha: .12),
+                                  ),
+                                ),
+                                child: Text('${g.emoji}  ${g.label}',
+                                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                              ),
+                            ),
+                        ],
+                      ),
+                      button: GradientButton(
+                        label: _goal == null ? 'Passer' : 'Continuer',
+                        icon: AppIcons.forward,
+                        onTap: _next,
+                      ),
                     ),
                     _Page(
                       emoji: '📍',

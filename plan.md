@@ -1955,3 +1955,11 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - écran de connexion : « Tu paies trop. Récupère ton argent. » + pastilles « Plus d'argent chaque mois · Zéro paperasse · Le juste prix » (au lieu de Scanne / Compare / Économise) ;
   - onboarding : « On va faire baisser tes factures », code postal « pour savoir ce que tu pourrais vraiment payer en moins là où tu vis », bouton « Commencer à économiser » ;
   - accueil : carte de scan « Combien tu paies en trop ? — une photo de ta facture, la réponse en 20 secondes ».
+
+## 79. Onboarding : objectif d'épargne (12 déc.)
+- Nouvelle étape entre le prénom et le code postal : « Et avec l'argent récupéré ? » — Des vacances 🏖️, Mettre de côté 🐷, Me faire plaisir 🍽️, Souffler en fin de mois 😮‍💨, Un projet 🏠. Facultative (bouton « Passer »).
+- L'accueil remplace « Prêt à faire baisser tes factures ? » par « Objectif : des vacances 🏖️ » quand un objectif est choisi.
+- Stockage : `profiles.savings_goal` (migration `0034_savings_goal.sql`, à déployer avant la sortie du build). L'enregistrement est séparé et ne bloque jamais l'inscription si la colonne manque ; le profil est lu avec `select()` (toutes les colonnes).
+- Liste des objectifs : `app/lib/savings_goal.dart`. Page Confidentialité : « objectif d'épargne (optionnel) » ajouté aux données du profil.
+- Tests : `flutter analyze` sans erreur, 31 tests Flutter (dont `onboarding_goal_test.dart` : étape facultative, pas de débordement sur iPhone SE).
+- Pas encore : changer d'objectif depuis l'écran Compte.

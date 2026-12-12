@@ -43,7 +43,7 @@ class AuthService {
     if (uid == null) return null;
     return _db
         .from('profiles')
-        .select('full_name, postal_code, is_premium')
+        .select()
         .eq('id', uid)
         .maybeSingle();
   }
@@ -54,7 +54,7 @@ class AuthService {
     return cp.isNotEmpty;
   }
 
-  Future<void> saveProfile({String? firstName, String? postalCode}) async {
+  Future<void> saveProfile({String? firstName, String? postalCode, String? savingsGoal}) async {
     final uid = user?.id;
     if (uid == null) throw StateError('Non connecté');
     await _db.from('profiles').upsert({
@@ -62,6 +62,12 @@ class AuthService {
       if (firstName != null) 'full_name': firstName.trim(),
       if (postalCode != null) 'postal_code': postalCode.trim(),
     });
+    // Enregistré à part : l'objectif est un bonus, il ne doit jamais bloquer l'inscription.
+    if (savingsGoal != null) {
+      try {
+        await _db.from('profiles').update({'savings_goal': savingsGoal}).eq('id', uid);
+      } catch (_) {}
+    }
   }
 
   Future<void> signOut() => _db.auth.signOut();

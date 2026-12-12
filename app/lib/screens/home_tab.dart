@@ -8,6 +8,7 @@ import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart';
 import '../ui/app_icons.dart';
+import '../savings_goal.dart';
 import '../ui/mascot.dart';
 import '../services/bill_service.dart' show ScanUsage;
 import '../streak.dart';
@@ -138,6 +139,7 @@ class _Greeting extends StatelessWidget {
       future: profile,
       builder: (context, snap) {
         final name = (snap.data?['full_name'] as String?)?.trim();
+        final goal = SavingsGoal.of(snap.data?['savings_goal'] as String?);
         final email = AuthService.instance.user?.email ?? '';
         final initial = (name != null && name.isNotEmpty ? name : email);
         return Row(
@@ -150,8 +152,11 @@ class _Greeting extends StatelessWidget {
                     name != null && name.isNotEmpty ? '$_hello $name 👋' : '$_hello 👋',
                     style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -.8),
                   ),
-                  const Text('Prêt à faire baisser tes factures ?',
-                      style: TextStyle(color: AppColors.muted, fontSize: 14.5)),
+                  Text(
+                      goal == null
+                          ? 'Prêt à faire baisser tes factures ?'
+                          : 'Objectif : ${goal.reminder} ${goal.emoji}',
+                      style: const TextStyle(color: AppColors.muted, fontSize: 14.5)),
                 ],
               ),
             ),
