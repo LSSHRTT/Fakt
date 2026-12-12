@@ -22,6 +22,7 @@ import { z } from "https://esm.sh/zod@3.23.8";
 import { parseBearer } from "../_shared/account.ts";
 import { businessValidate } from "../_shared/validation.ts";
 import { normalizeBillJson } from "../_shared/bill_normalize.ts";
+import { looksLikeBox, volumeFromPlanName } from "../_shared/telecom.ts";
 import { collectKeys, isTransient, KeyRing, LlmHttpError, parseRetryAfter, stripReasoning, withRetry } from "../_shared/llm_retry.ts";
 
 // Clés du mode compatible OpenAI : OPENAI_API_KEY, puis OPENAI_API_KEY_2, _3…
@@ -72,6 +73,8 @@ const BillSchema = z.object({
     water_m3: z.number().nullable().optional().default(null),
     // forfait mobile/box à données illimitées (data_go reste null)
     data_unlimited: z.boolean().nullable().optional().default(false),
+    // données CONSOMMÉES sur la période (à ne pas confondre avec le volume du forfait)
+    data_used_go: z.number().nullable().optional().default(null),
   }),
   line_items: z.array(z.object({ label: z.string(), amount: z.number() })).default([]),
   confidence: z.object({
@@ -97,8 +100,9 @@ CATÉGORISATION — choisis avec détermination, "autre" est un DERNIER recours 
 - electricite : électricité seule (kWh, abonnement élec ; EDF, TotalEnergies, Engie élec, Octopus, ekWateur, Enercoop, Mint, Vattenfall, Alpiq, Ohm Énergie, Ilek…).
 - gaz : gaz seul (kWh PCS, GRDF ; Engie, Gaz de Bordeaux…).
 - energie_duale : UNE facture combinant électricité ET gaz.
-- telecom_mobile : forfait mobile seul (Go, appels/SMS ; Orange, SFR, Bouygues, Free Mobile, Sosh, RED, B&You, Prixtel, YouPrice, Lebara, Syma, NRJ Mobile…). Volume de données : data_go = nombre de Go du forfait ; si l'internet mobile est ILLIMITÉ (« data illimitée », « Go illimités », « tout illimité »), mets data_unlimited=true et data_go=null.
-- telecom_internet : box internet/fibre/ADSL, ou facture combinée box+mobile (Livebox, Freebox, Bbox, SFR Box…).
+- telecom_mobile : forfait mobile seul (Go, appels/SMS ; Orange, SFR, Bouygues, Free Mobile, Sosh, RED, B&You, Prixtel, YouPrice, Lebara, Syma, NRJ Mobile…). Volume de données : data_go = volume INCLUS dans le forfait (ex. « 350 Go », « Forfait 40 Go »), JAMAIS la consommation du mois ; la consommation (« 10,24 Go utilisés », détail des communications) va dans data_used_go. Si le volume inclus n'est pas écrit, data_go=null. Si l'internet mobile est ILLIMITÉ (« data illimitée », « Go illimités », « tout illimité »), data_unlimited=true et data_go=null.
+- TÉLÉCOM, prix : subscription_monthly = prix mensuel de l'abonnement AVANT remises, tel qu'écrit ; chaque remise permanente (« Remise abonné Freebox », « Free Family », « avantage fidélité ») est une ligne de line_items au montant NÉGATIF.
+- telecom_internet : box internet/fibre/ADSL, ou facture combinée box+mobile (Livebox, Freebox Pop/Ultra/Révolution/Delta, Bbox, SFR Box…). Une facture Freebox est TOUJOURS telecom_internet, même si elle mentionne aussi un forfait mobile. Le plan_name est alors le nom de la box (ex. « Freebox Pop »), jamais celui d'un forfait mobile.
 - assurance_auto : assurance d'un véhicule (auto, moto, scooter).
 - assurance_habitation : assurance du logement / multirisque habitation (locataire ou propriétaire).
 - assurance_sante : mutuelle / complémentaire santé (Harmonie, MGEN, Alan, Aésio, Malakoff Humanis, April…).
@@ -138,7 +142,7 @@ const GEMINI_SCHEMA = {
         option_type: nul(S, { enum: ["base", "heures_creuses", "autre"] }),
       },
     },
-    consumption: { type: O, properties: { energy_kwh: nul(N), data_go: nul(N), unit_price_kwh: nul(N), water_m3: nul(N), data_unlimited: nul("BOOLEAN") } },
+    consumption: { type: O, properties: { energy_kwh: nul(N), data_go: nul(N), unit_price_kwh: nul(N), water_m3: nul(N), data_unlimited: nul("BOOLEAN"), data_used_go: nul(N) } },
     line_items: { type: "ARRAY", items: { type: O, properties: { label: { type: S }, amount: { type: N } } } },
     confidence: {
       type: O,
@@ -251,7 +255,7 @@ const JSON_TEMPLATE = `Réponds UNIQUEMENT avec un objet JSON valide (aucun text
   + `"provider":{"name":null,"raw_name":null},"customer":{"name":null,"postal_code":null,"contract_number":null},`
   + `"billing":{"currency":"EUR","total_amount_incl_tax":null,"total_amount_excl_tax":null,"vat_amount":null,"issue_date":null,"due_date":null,"period_start":null,"period_end":null},`
   + `"contract":{"plan_name":null,"subscription_monthly":null,"engagement_end_date":null,"option_type":null},`
-  + `"consumption":{"energy_kwh":null,"data_go":null,"unit_price_kwh":null,"water_m3":null,"data_unlimited":false},`
+  + `"consumption":{"energy_kwh":null,"data_go":null,"unit_price_kwh":null,"water_m3":null,"data_unlimited":false,"data_used_go":null},`
   + `"line_items":[],"confidence":{"overall":0,"total_amount":0,"provider":0,"period":0},"extraction_notes":null}
 `
   + `Chaque élément de "line_items" est un objet {"label": texte de la ligne, "amount": montant en euros (nombre)}.`;
@@ -417,6 +421,7 @@ Deno.serve(async (req) => {
       bill = await extractWithLLM(b64, mediaType);
     }
 
+    fixTelecom(bill);
     const { status, notes } = businessValidate(bill);
     const mergedNotes = [bill.extraction_notes, ...notes].filter(Boolean).join("; ") || null;
 
@@ -512,4 +517,26 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status, headers: { "content-type": "application/json" },
   });
+}
+
+/**
+ * Garde-fous télécom déterministes, après la lecture par l'IA :
+ * - une facture de box (Freebox, Livebox, fibre…) rangée en forfait mobile est reclassée ;
+ * - le volume écrit dans le nom du forfait (« 40 Go ») prime ;
+ * - un volume identique à la consommation lue est une confusion : volume inconnu.
+ */
+function fixTelecom(bill: Bill) {
+  if (bill.category === "telecom_mobile"
+    && looksLikeBox([bill.contract.plan_name, ...bill.line_items.map((l) => l.label)])) {
+    bill.category = "telecom_internet";
+  }
+  if (bill.category !== "telecom_mobile") return;
+  const c = bill.consumption;
+  const fromName = volumeFromPlanName(bill.contract.plan_name);
+  if (fromName != null) {
+    c.data_go = fromName;
+    c.data_unlimited = false;
+  } else if (c.data_go != null && c.data_used_go != null && Math.abs(c.data_go - c.data_used_go) < 0.01) {
+    c.data_go = null;
+  }
 }

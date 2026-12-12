@@ -1963,3 +1963,15 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Liste des objectifs : `app/lib/savings_goal.dart`. Page Confidentialité : « objectif d'épargne (optionnel) » ajouté aux données du profil.
 - Tests : `flutter analyze` sans erreur, 31 tests Flutter (dont `onboarding_goal_test.dart` : étape facultative, pas de débordement sur iPhone SE).
 - Pas encore : changer d'objectif depuis l'écran Compte.
+
+## 80. Forfaits mobiles et box : comparer à l'équivalent, jamais à 1 Go (12 déc.)
+- Retours de Valentin : son Free 5G+ (illimité car abonné Freebox) se voyait proposer des forfaits de 1 Go ; sa facture Freebox affichait des forfaits mobiles.
+- Diagnostic (nouveau workflow en lecture seule « Diagnostic factures télécom », `supabase/scripts/diagnostic_bills.py`) :
+  - Free 5G+ : l'IA avait pris **10,24 Go consommés** pour la taille du forfait, et ignoré la « Remise abonné Freebox » (-10 €) ;
+  - facture Freebox : rangée en « forfait mobile » sous le nom « Forfait Free 5G+ ».
+- Lecture (extract-bill) : `data_go` = volume INCLUS, consommation dans le nouveau champ `data_used_go` ; remises en lignes négatives ; toute facture Freebox/Livebox/Bbox/fibre = box. Garde-fous déterministes (`_shared/telecom.ts`) : volume du nom du forfait prioritaire, volume égal à la consommation → inconnu, indices de box → `telecom_internet` (« Remise abonné Freebox » ne compte pas comme indice).
+- Comparaison (compare-bill) : prix réellement payé (remises déduites des lignes de la facture) ; volume retenu seulement s'il est fiable (choisi par l'utilisateur > nom du forfait > lecture nouvelle version) ; volume inconnu → aucune offre proposée et `needs_data_volume`.
+- App : carte « Ton forfait » sur le résultat (5 / 20 / 50 / 100 / 200 / 350 Go / Illimité) → enregistre le choix (`bills.data_set_by_user`, migration 0035) et recompare aussitôt ; lien « Ce n'est pas un forfait mobile ? C'est une box internet » (et l'inverse).
+- Rappel : rouvrir une facture depuis l'historique recalcule déjà la comparaison avec les offres du jour (pas besoin de rescanner).
+- Tests : 122 tests serveur, 33 tests Flutter (dont `plan_facts_test.dart`), `flutter analyze` sans erreur.
+- À faire : déployer (migration 0035 + fonctions). Tant que le nouveau build n'est pas sorti, l'ancien affiche « Comparaison indisponible » pour un forfait au volume inconnu (au lieu de forfaits de 1 Go).

@@ -40,11 +40,23 @@ class _ResultScreenState extends State<ResultScreen> {
   // consulter une ancienne facture.
   late final bool _fresh = widget.comparison != null;
 
-  Future<(Bill, Comparison)> _load() async {
+  Future<(Bill, Comparison)> _load({bool fresh = false}) async {
     final service = BillService.instance;
-    final bill = widget.bill ?? await service.bill(widget.billId);
-    final comparison = widget.comparison ?? await service.compare(widget.billId);
+    final bill = (fresh ? null : widget.bill) ?? await service.bill(widget.billId);
+    final comparison = (fresh ? null : widget.comparison) ?? await service.compare(widget.billId);
     return (bill, comparison);
+  }
+
+  /// Après une correction (volume, catégorie) : relit la facture et recompare.
+  Future<void> _correct(Future<void> Function() change) async {
+    try {
+      await change();
+      final next = _load(fresh: true);
+      setState(() => _data = next);
+      await next;
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
   }
 
   @override
@@ -137,6 +149,20 @@ class _ResultScreenState extends State<ResultScreen> {
         Reveal(child: _Header(bill: bill)),
         const SizedBox(height: 18),
         Reveal(index: 1, offset: 40, child: _Verdict(comparison: comparison)),
+        if (bill.category == 'telecom_mobile' || bill.category == 'telecom_internet') ...[
+          const SizedBox(height: 16),
+          Reveal(
+            index: 2,
+            child: _PlanFacts(
+              bill: bill,
+              comparison: comparison,
+              onVolume: (go, unlimited) => _correct(
+                () => BillService.instance.setDataVolume(bill.id, go: go, unlimited: unlimited),
+              ),
+              onCategory: (cat) => _correct(() => BillService.instance.setCategory(bill.id, cat)),
+            ),
+          ),
+        ],
         if (comparison.annualUser != null && comparison.marketAvgAnnual != null) ...[
           const SizedBox(height: 16),
           Reveal(
@@ -260,6 +286,34 @@ class _Verdict extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      );
+    }
+
+    if (c.needsDataVolume) {
+      return LiquidGlass(
+        radius: 30,
+        padding: const EdgeInsets.all(22),
+        child: Row(
+          children: [
+            const Mascot(mood: MascotMood.searching, size: 50),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text('Combien de Go dans ton forfait ?',
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+                  SizedBox(height: 6),
+                  Text(
+                    'Ta facture ne l’indique pas clairement. Choisis-le juste en dessous : '
+                    'on te compare seulement à des forfaits équivalents.',
+                    style: TextStyle(color: AppColors.muted, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -549,6 +603,109 @@ class _NextSteps extends StatelessWidget {
                   ? GlassButton(label: 'Scanner une autre facture', icon: AppIcons.scan, onTap: onScanAnother)
                   : GradientButton(label: 'Scanner une autre facture', icon: AppIcons.scan, onTap: onScanAnother),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Forfait mobile : volume de data retenu pour la comparaison, modifiable.
+/// Box / mobile : la catégorie se corrige si la lecture s'est trompée.
+class _PlanFacts extends StatefulWidget {
+  const _PlanFacts({required this.bill, required this.comparison, required this.onVolume, required this.onCategory});
+
+  final Bill bill;
+  final Comparison comparison;
+  final Future<void> Function(double? go, bool unlimited) onVolume;
+  final Future<void> Function(String category) onCategory;
+
+  @override
+  State<_PlanFacts> createState() => _PlanFactsState();
+}
+
+class _PlanFactsState extends State<_PlanFacts> {
+  static const _volumes = <double>[5, 20, 50, 100, 200, 350];
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() f) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await f();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _go(double v) => '${v == v.roundToDouble() ? v.toInt() : v} Go';
+
+  @override
+  Widget build(BuildContext context) {
+    final mobile = widget.bill.category == 'telecom_mobile';
+    final c = widget.comparison;
+    final current = c.dataUnlimited ? 'Illimité' : c.dataGo != null ? _go(c.dataGo!) : null;
+
+    Widget chip(String label, bool selected, VoidCallback onTap) => Pressable(
+          onTap: _busy ? null : onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              color: selected ? AppColors.green.withValues(alpha: .22) : Colors.white.withValues(alpha: .05),
+              border: Border.all(color: selected ? AppColors.green : Colors.white.withValues(alpha: .12)),
+            ),
+            child: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          ),
+        );
+
+    return LiquidGlass(
+      radius: 26,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (mobile) ...[
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Ton forfait', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                ),
+                if (_busy)
+                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                else
+                  Text(current ?? 'Volume inconnu',
+                      style: TextStyle(
+                          color: current == null ? AppColors.gold : AppColors.muted, fontWeight: FontWeight.w700)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Text('On ne te propose que des forfaits avec au moins autant de data.',
+                style: TextStyle(color: AppColors.muted, fontSize: 12.5, height: 1.35)),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final v in _volumes)
+                  chip(_go(v), !c.dataUnlimited && c.dataGo == v, () => _run(() => widget.onVolume(v, false))),
+                chip('Illimité', c.dataUnlimited, () => _run(() => widget.onVolume(null, true))),
+              ],
+            ),
+            const SizedBox(height: 4),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => _run(() => widget.onCategory(mobile ? 'telecom_internet' : 'telecom_mobile')),
+              child: Text(
+                mobile ? 'Ce n’est pas un forfait mobile ? C’est une box internet' : 'C’est plutôt un forfait mobile ?',
+                style: const TextStyle(fontSize: 13),
+              ),
+            ),
+          ),
         ],
       ),
     );

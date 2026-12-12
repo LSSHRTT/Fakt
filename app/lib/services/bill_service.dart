@@ -131,6 +131,20 @@ class BillService {
     return Comparison.unavailable;
   }
 
+  /// Volume de data du forfait mobile, confirmé par l'utilisateur (prime sur la lecture).
+  Future<void> setDataVolume(String billId, {double? go, bool unlimited = false}) async {
+    await _db.from('bills').update({
+      'data_go': unlimited ? null : go,
+      'data_unlimited': unlimited,
+      'data_set_by_user': true,
+    }).eq('id', billId);
+  }
+
+  /// Corrige la catégorie quand la lecture s'est trompée (box rangée en mobile…).
+  Future<void> setCategory(String billId, String category) async {
+    await _db.from('bills').update({'category': category}).eq('id', billId);
+  }
+
   Future<Bill> bill(String id) async {
     final row = await _db.from('bills').select().eq('id', id).single();
     return Bill.fromRow(row);

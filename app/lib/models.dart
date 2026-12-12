@@ -126,6 +126,9 @@ class Comparison {
     this.savingsVsBest,
     this.wellPositioned = false,
     this.offers = const [],
+    this.needsDataVolume = false,
+    this.dataGo,
+    this.dataUnlimited = false,
   });
 
   final bool available;
@@ -136,6 +139,13 @@ class Comparison {
   final double? savingsVsBest;
   final bool wellPositioned;
   final List<Offer> offers;
+
+  /// Forfait mobile dont on ne connaît pas le volume de data : l'app le demande.
+  final bool needsDataVolume;
+
+  /// Volume retenu pour la comparaison (null si inconnu ou illimité).
+  final double? dataGo;
+  final bool dataUnlimited;
 
   static const unavailable = Comparison(available: false);
 
@@ -153,6 +163,9 @@ class Comparison {
       savingsVsBest: toDouble(j['savings_vs_best']),
       wellPositioned: j['is_well_positioned'] == true,
       offers: offers,
+      needsDataVolume: j['needs_data_volume'] == true,
+      dataGo: j['data_volume'] is num ? toDouble(j['data_volume']) : null,
+      dataUnlimited: j['data_volume'] == 'unlimited',
     );
   }
 

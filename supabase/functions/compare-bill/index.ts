@@ -19,7 +19,8 @@ import {
   type OfferOut,
   type ProviderRow,
 } from "../_shared/comparison.ts";
-import { avgMonthlyFirstYear, cheapestEquivalent, offerLabel, userDataFromBill, type MarketOffer } from "../_shared/offers.ts";
+import { avgMonthlyFirstYear, cheapestEquivalent, offerLabel, userDataFromBill, type MarketOffer, type UserData } from "../_shared/offers.ts";
+import { netMonthly, volumeFromPlanName } from "../_shared/telecom.ts";
 
 const SAVINGS_THRESHOLD = 50; // €/an : en dessous, pas d'action « changement » créée
 const MAX_OFFERS = 4; // nombre d'offres « du moment » affichées
@@ -56,6 +57,14 @@ Deno.serve(async (req) => {
       ? { avg_value: Number(refRow.avg_value), p25_value: refRow.p25_value != null ? Number(refRow.p25_value) : null }
       : null;
 
+    // Télécom : on compare le prix réellement payé (remises permanentes déduites).
+    const telecom = bill.category === "telecom_mobile" || bill.category === "telecom_internet";
+    if (telecom && bill.subscription_monthly != null) {
+      const { data: lines } = await admin.from("bill_line_items").select("label, amount").eq("bill_id", bill.id);
+      bill.subscription_monthly = netMonthly(Number(bill.subscription_monthly),
+        (lines ?? []).map((l: { label: unknown; amount: unknown }) => ({ label: String(l.label), amount: l.amount != null ? Number(l.amount) : null })));
+    }
+
     // Calcul pur (annualisation, garde-fous, économie).
     let result = computeComparison(bill as BillLike, ref);
 
@@ -66,11 +75,18 @@ Deno.serve(async (req) => {
     // elles remplacent la liste de fournisseurs, et l'économie se mesure par rapport à
     // l'offre la moins chère avec AU MOINS autant de données que le forfait actuel.
     // Forfait illimité : seules les offres illimitées sont comparables.
-    const userGo = userDataFromBill(bill as Record<string, unknown>);
-    const market = await listMarketOffers(admin, bill.category);
+    const mobile = bill.category === "telecom_mobile";
+    const userGo = mobile ? trustedData(bill) : null;
+    // Volume inconnu : on ne propose rien plutôt que des forfaits de 1 Go à quelqu'un
+    // qui a peut-être de l'illimité. L'app demande le volume (« Ton forfait : … »).
+    const needsDataVolume = mobile && userGo == null;
+    const market = needsDataVolume ? [] : await listMarketOffers(admin, bill.category);
     const equivalent = cheapestEquivalent(market, userGo, MAX_OFFERS);
     let bestOffers: OfferOut[];
-    if (equivalent.length) {
+    if (needsDataVolume) {
+      bestOffers = [];
+      result = { ...result, comparison_available: false, reason: "needs_data_volume" };
+    } else if (equivalent.length) {
       bestOffers = equivalent.map((o) => ({ name: o.provider, url: o.url, label: offerLabel(o), monthly_price: o.monthly_price, highlight: false }));
       if (userGo != null) result = vsBestOffer(bill as BillLike, result, equivalent[0], userGo === "unlimited");
     } else {
@@ -81,7 +97,7 @@ Deno.serve(async (req) => {
 
     if (!result.comparison_available) {
       // Comparaison indisponible : on renvoie quand même les offres du moment.
-      return json({ ...result, offers_framing: framing, best_offers: bestOffers, suggested_providers: bestOffers });
+      return json({ ...result, offers_framing: framing, best_offers: bestOffers, suggested_providers: bestOffers, needs_data_volume: needsDataVolume, data_volume: userGo });
     }
 
     // --- Création d'une savings_action si l'économie est significative ---
@@ -113,6 +129,8 @@ Deno.serve(async (req) => {
       offers_framing: framing,
       best_offers: bestOffers,
       suggested_providers: bestOffers,
+      needs_data_volume: needsDataVolume,
+      data_volume: userGo,
     });
   } catch (e) {
     console.error("compare-bill error:", e);
@@ -194,4 +212,26 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status, headers: { "content-type": "application/json" },
   });
+}
+
+/**
+ * Volume de data du forfait, seulement quand on peut s'y fier :
+ * choisi par l'utilisateur > écrit dans le nom du forfait > lu par une extraction
+ * qui distingue volume inclus et consommation (sinon les anciennes lectures ont pu
+ * prendre « 10 Go consommés » pour la taille du forfait).
+ */
+function trustedData(bill: Record<string, unknown>): UserData {
+  if (bill.data_set_by_user === true) {
+    if (bill.data_unlimited === true) return "unlimited";
+    const go = Number(bill.data_go);
+    return Number.isFinite(go) && go > 0 ? go : null;
+  }
+  if (bill.data_unlimited === true) return "unlimited";
+  const fromName = volumeFromPlanName(bill.plan_name as string | null);
+  if (fromName != null) return fromName;
+  const plan = userDataFromBill({ plan_name: bill.plan_name });
+  if (plan === "unlimited") return plan;
+  const conso = (bill.raw_extraction as { consumption?: Record<string, unknown> } | null)?.consumption;
+  if (conso && "data_used_go" in conso) return userDataFromBill({ data_go: bill.data_go });
+  return null;
 }
