@@ -2044,4 +2044,5 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Table `affiliate_programs` (migration 0040) : `provider`, `merchant_id` (awinmid), `publisher_id` (awinaffid), `active`. Vide tant que les annonceurs n'ont pas accepté.
 - `_shared/affiliate.ts` : après le classement, l'URL de l'offre d'un fournisseur partenaire devient un lien profond Awin (`awin1.com/cread.php?awinmid=…&awinaffid=…&ued=…`). Le classement n'en tient jamais compte. Appliqué dans `search-offers` et `compare-bill`.
 - Champ `partner: true` sur l'offre ; l'app affiche « Lien partenaire : MyFakt peut toucher une commission, sans surcoût pour toi. Le classement n'en tient pas compte. » (nouveau build nécessaire).
+- ID éditeur Awin (awinaffid) : 3185829.
 - Reste à faire (Valentin) : postuler dans Awin aux programmes des marques que l'app recommande (opérateurs, fournisseurs d'énergie, assureurs en ligne), puis me donner l'ID éditeur et l'ID de chaque annonceur accepté.
