@@ -139,3 +139,20 @@ test("box : une offre groupée avec un forfait mobile est écartée", () => {
   const page = "Livebox Lite + 130Go 5G+ 49,98 €";
   assert.equal(validateBoxOffer({ name: "Livebox Lite + 130Go 5G+", monthly_price: 49.98, tech: "fibre" }, "Orange", "u", page), null);
 });
+
+import { onlyBest } from "./search.ts";
+test("une seule offre : la meilleure, mise en avant", () => {
+  const r = onlyBest([{ name: "A", url: "a", label: null, monthly_price: 10, highlight: false }, { name: "B", url: "b", label: null, monthly_price: 12, highlight: false }]);
+  assert.equal(r.offers.length, 1);
+  assert.equal(r.offers[0].name, "A");
+  assert.equal(r.offers[0].highlight, true);
+  assert.equal(r.limited, false);
+});
+
+import { pickInsurer, ONLINE_INSURERS } from "./search.ts";
+test("assurance : un seul assureur conseillé, en ligne d'abord", () => {
+  const o = (name: string) => ({ name, url: `https://${name}.fr`, label: null, monthly_price: null, highlight: false });
+  assert.equal(pickInsurer([o("AXA"), o("Leocare")], ONLINE_INSURERS.auto)!.name, "Leocare");
+  assert.equal(pickInsurer([o("AXA"), o("MAIF")], ONLINE_INSURERS.auto)!.name, "AXA");
+  assert.equal(pickInsurer([], ONLINE_INSURERS.auto), null);
+});

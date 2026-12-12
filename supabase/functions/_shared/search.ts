@@ -43,6 +43,12 @@ export function mobileReasons(o: MarketOffer, priority: MobilePriority): string[
   return r;
 }
 
+/** Une seule offre : la meilleure (demande de Valentin, 12 déc. : jamais de liste à trier). */
+export function onlyBest(offers: OfferOut[]): { offers: OfferOut[]; total: number; limited: boolean } {
+  const best = offers.slice(0, 1).map((o) => ({ ...o, highlight: true }));
+  return { offers: best, total: best.length, limited: false };
+}
+
 /** Coupe la liste pour l'offre gratuite. */
 export function limitOffers(offers: OfferOut[], premium: boolean): { offers: OfferOut[]; total: number; limited: boolean } {
   const total = offers.length;
@@ -339,3 +345,32 @@ export function electricityReasons(x: { row: EnergyOfferRow; annual: number }, k
   r.push("Changement gratuit, sans coupure ni intervention : le nouveau fournisseur s'occupe de tout");
   return r;
 }
+
+// ───────────────────────────── Assurances ─────────────────────────────
+
+/**
+ * Assureurs conseillés tant qu'aucun prix n'est disponible (en attente d'un partenariat
+ * devis). Règle annoncée à l'utilisateur : un assureur 100 % en ligne, prix en quelques
+ * minutes sans rendez-vous ; pour un jeune conducteur, seulement une offre dédiée vérifiée.
+ * Ce n'est PAS présenté comme le moins cher.
+ */
+export const ONLINE_INSURERS: Record<string, string[]> = {
+  auto: ["Leocare", "Direct Assurance", "L'olivier Assurance", "Ornikar Assurance"],
+  auto_young: ["Direct Assurance", "L'olivier Assurance", "Ornikar Assurance"],
+  habitation: ["Leocare", "Lemonade", "Direct Assurance"],
+  sante: ["Alan", "Santiane", "Néoliane"],
+};
+
+/** Le premier assureur de la liste conseillée présent parmi les offres ; sinon le premier tout court. */
+export function pickInsurer(offers: OfferOut[], preferred: string[]): OfferOut | null {
+  for (const name of preferred) {
+    const o = offers.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (o) return { ...o, highlight: true };
+  }
+  return offers.length ? { ...offers[0], highlight: true } : null;
+}
+
+export const INSURANCE_REASONS = [
+  "Assureur 100 % en ligne : ton prix en quelques minutes, sans rendez-vous",
+  "Les assureurs ne publient pas leurs tarifs : on ne peut pas encore te garantir que c'est le moins cher. La comparaison des prix arrive.",
+];

@@ -7,11 +7,11 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parseBearer } from "../_shared/account.ts";
-import { regionFrom, round, sortOffers } from "../_shared/comparison.ts";
+import { regionFrom, round, sortOffers, type OfferOut } from "../_shared/comparison.ts";
 import { avgMonthlyFirstYear, type MarketOffer } from "../_shared/offers.ts";
 import {
   ARCEP_BOX_MAP, ARCEP_MOBILE_MAP, HC_SHARE, boxReasons, boxToOffer, electricityReasons, electricityToOffer, energyMetrics, eur,
-  insurerOffers, limitOffers, mobileReasons, nearestKva, parseData, regulatedAnnual, regulatedAnnualOf, searchBox, searchElectricity,
+  INSURANCE_REASONS, ONLINE_INSURERS, insurerOffers, limitOffers, mobileReasons, onlyBest, pickInsurer, nearestKva, parseData, regulatedAnnual, regulatedAnnualOf, searchBox, searchElectricity,
   searchMobile, youngDriverFacts, type BoxLine, type BoxPriority, type EnergyOfferRow, type MobilePriority, type SearchResult,
 } from "../_shared/search.ts";
 
@@ -71,7 +71,7 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
         ? ["Prix relevés chaque jour sur les sites des opérateurs, promo comprise sur 12 mois.",
           "Note réseau : mesures officielles Arcep 2026 (appels, internet, vidéo, débit). Réseau non précisé par l'opérateur : compté comme le moins bon, par prudence."]
         : ["Aucune offre relevée ces 7 derniers jours ne correspond. Essaie un budget plus large ou moins de Go."],
-      ...limitOffers(offers, premium),
+      ...onlyBest(offers),
       links: [ARCEP_MOBILE_MAP],
     };
   }
@@ -94,7 +94,7 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
         : [line === "other"
           ? "Aucune box ADSL, 4G ou 5G relevée ces 7 derniers jours ne correspond. Essaie sans la TV ou avec un budget plus large."
           : "Aucune offre relevée ces 7 derniers jours ne correspond. Essaie sans la TV ou avec un budget plus large."],
-      ...limitOffers(found.map(boxToOffer), premium),
+      ...onlyBest(found.map(boxToOffer)),
       links: line === "unknown" ? [ARCEP_BOX_MAP] : [],
     };
   }
@@ -118,7 +118,7 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
           "Avant de signer, vérifie si le prix est fixe ou indexé, et pour combien de temps.",
         ]
         : ["Le relevé des offres n'a pas pu être lu. Réessaie un peu plus tard."],
-      ...limitOffers(ranked.map(electricityToOffer), premium),
+      ...onlyBest(ranked.map(electricityToOffer)),
     };
   }
 
@@ -145,20 +145,22 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
   }
 
   // Assurances : les assureurs ne publient pas de prix. On n'en invente pas et on n'envoie
-  // pas vers un comparateur : on liste les assureurs (offre jeune conducteur vérifiée si besoin),
-  // sans « meilleure offre » (aucun prix pour la désigner).
+  // pas vers un comparateur : un seul assureur conseillé (100 % en ligne, offre jeune conducteur
+  // vérifiée si besoin), présenté comme tel et jamais comme « le moins cher ». En attente d'un
+  // partenariat devis pour afficher un vrai prix.
   if (category === "assurance_auto") {
     const young = a.young === true;
     const aac = a.aac === true;
     return {
       ...base,
-      headline: young ? "Assurances jeune conducteur" : "Assureurs auto",
+      headline: young ? "Ton assureur jeune conducteur" : "Ton assureur auto",
+      reasons: INSURANCE_REASONS,
       facts: [
-        "Les assureurs ne publient pas leurs prix : le prix dépend de ton profil et de la voiture. Demande 2 ou 3 devis, c'est gratuit et sans engagement.",
+        "Les assureurs ne publient pas leurs prix : le prix dépend de ton profil et de la voiture. Ton devis est gratuit et sans engagement.",
         ...(young ? youngDriverFacts(aac) : ["Après 1 an de contrat, tu peux résilier à tout moment : le nouvel assureur s'occupe de tout."]),
         "Une fois assuré, scanne ton avis d'échéance : on te dira si tu paies plus que la moyenne.",
       ],
-      ...limitOffers(insurerOffers(await listProviders(admin, category, true), young).map((o) => ({ ...o, highlight: false })), premium),
+      ...onlyBest(pick(insurerOffers(await listProviders(admin, category, true), young), ONLINE_INSURERS[young ? "auto_young" : "auto"])),
     };
   }
 
@@ -167,14 +169,15 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
     const flat = a.home !== "house";
     return {
       ...base,
-      headline: "Assureurs habitation",
+      headline: "Ton assureur habitation",
+      reasons: INSURANCE_REASONS,
       facts: [
         tenant ? "Locataire : l'assurance est obligatoire, ton propriétaire peut te demander l'attestation chaque année."
           : flat ? "Propriétaire en copropriété : la responsabilité civile est obligatoire." : "Propriétaire d'une maison : l'assurance n'est pas obligatoire, mais fortement conseillée.",
-        "Les assureurs ne publient pas leurs prix : le prix dépend de ton logement. Demande 2 ou 3 devis, c'est gratuit et sans engagement.",
+        "Les assureurs ne publient pas leurs prix : le prix dépend de ton logement. Ton devis est gratuit et sans engagement.",
         "Après 1 an de contrat, tu peux résilier à tout moment : le nouvel assureur s'occupe de la résiliation.",
       ],
-      ...limitOffers(sortOffers(await listProviders(admin, category)).map((o) => ({ ...o, highlight: false })), premium),
+      ...onlyBest(pick(sortOffers(await listProviders(admin, category)), ONLINE_INSURERS.habitation)),
     };
   }
 
@@ -182,13 +185,14 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
     const persons = num(a.persons) ?? 1;
     return {
       ...base,
-      headline: persons > 1 ? `Mutuelles pour ${persons} personnes` : "Mutuelles",
+      headline: persons > 1 ? `Ta mutuelle pour ${persons} personnes` : "Ta mutuelle",
+      reasons: INSURANCE_REASONS,
       facts: [
-        "Les mutuelles ne publient pas leurs prix : ils dépendent de l'âge et du nombre de personnes. Demande 2 ou 3 devis, c'est gratuit.",
+        "Les mutuelles ne publient pas leurs prix : ils dépendent de l'âge et du nombre de personnes. Ton devis est gratuit et sans engagement.",
         "Avec le 100 % Santé, une partie des lunettes, des soins dentaires et des aides auditives est remboursée sans reste à charge avec toute mutuelle responsable.",
         "Après 1 an de contrat, tu peux changer de mutuelle à tout moment, sans frais.",
       ],
-      ...limitOffers(sortOffers(await listProviders(admin, category)).map((o) => ({ ...o, highlight: false })), premium),
+      ...onlyBest(pick(sortOffers(await listProviders(admin, category)), ONLINE_INSURERS.sante)),
     };
   }
 
@@ -258,6 +262,12 @@ async function listProviders(admin: any, category: string, young = false) {
   const { data: all } = await admin.from("providers").select("name, website, affiliate_url, offer_label, monthly_price, highlight")
     .eq("category", category).eq("active", true).limit(100);
   return all ?? [];
+}
+
+/** L'assureur conseillé, seul (liste vide si aucun). */
+function pick(offers: OfferOut[], preferred: string[]): OfferOut[] {
+  const o = pickInsurer(offers, preferred);
+  return o ? [o] : [];
 }
 
 function json(body: unknown, status = 200) {

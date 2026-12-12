@@ -2032,3 +2032,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Tests : 137 serveur (dont 5 nouveaux box/électricité), 38 app.
 - **Premier relevé box (12 déc.)** : 16 offres fibre gardées chez Free, Orange, SFR, Sosh, RED et B&You (ex. RED Box 7 22,99 €, Boîte Sosh Fibre 24,99 € + 39 € de frais, Freebox Pop 29,99 € puis 39,99 €). Bouygues écarté (prix jugés conditionnels par l'IA). Ajout des pages ADSL / box 4G / 5G (Bouygues, Free, Orange) pour les foyers sans fibre ; un débit non écrit n'est plus pénalisé.
 - **Second relevé (12 déc.)** : 26 box, dont Bouygues (Bbox fit, must, ultym), box 4G/5G (Bouygues, Free) et 5G+ Home (Orange). Les offres box + forfait mobile sont désormais écartées. Limite : une page ADSL d'Orange a été lue comme « fibre » par l'IA. Build iOS 151.
+
+## 86. Une seule offre, toujours (12 déc.)
+- **Demande de Valentin** : ne jamais proposer de liste, une seule offre. Mobile, box et électricité ne renvoient plus que la meilleure (`onlyBest`) : plus de « Voir N autres options » ni de liste Premium dans la recherche.
+- **Assurances** (choix de Valentin : partenariat devis) : en attendant un partenaire qui donne un vrai prix (ex. programme partenaires Leocare), un seul assureur conseillé par une règle annoncée : 100 % en ligne, prix en quelques minutes (auto : Leocare ; jeune conducteur : Direct Assurance, offre dédiée vérifiée ; habitation : Leocare ; mutuelle : Alan). L'app dit clairement que ce n'est pas garanti le moins cher.
+- **Gaz** (choix de Valentin : relever les sites) : relevé des grilles des fournisseurs en préparation.
