@@ -242,3 +242,76 @@ export function trimPageText(text: string, maxChars = 9000): string {
   }
   return out.join("\n");
 }
+
+// ───────────────────────────── Gaz ─────────────────────────────
+
+/** Une tranche de consommation d'une offre de gaz (prix TTC, zone 1 ou première zone de la grille). */
+export interface GasOffer {
+  provider: string; offer: string; min_kwh: number; max_kwh: number | null;
+  sub_year: number; kwh_price: number; price_type: string | null; url: string;
+}
+
+export interface RawGas {
+  offer?: unknown; min_kwh?: unknown; max_kwh?: unknown; subscription_ttc?: unknown; subscription_period?: unknown;
+  kwh_price_ttc?: unknown; kwh_unit?: unknown; price_type?: unknown;
+}
+
+/** Un nombre décimal apparaît-il tel quel (0,1788 / 0.1788 / 0,17880) ? */
+export function decimalAppears(n: number, text: string): boolean {
+  const t = text.replace(/[  ]/g, " ");
+  for (const k of [2, 3, 4, 5]) {
+    const f = n.toFixed(k);
+    if (Number(f) !== Number(n.toFixed(5))) continue;     // cette écriture arrondirait le nombre
+    for (const form of [f, f.replace(".", ",")]) {
+      const re = new RegExp(`(^|[^\\d,.])${form.replace(".", "\\.")}(?!\\d)`);
+      if (re.test(t)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Valide une tranche d'offre de gaz extraite par l'IA : abonnement et prix du kWh retrouvés tels
+ * quels dans la grille (le kWh peut être écrit en euros ou en centimes), valeurs plausibles.
+ * L'abonnement est ramené à l'année.
+ */
+export function validateGasOffer(raw: RawGas, provider: string, url: string, text: string): GasOffer | null {
+  const offer = typeof raw.offer === "string" ? raw.offer.trim().slice(0, 80) : "";
+  const sub = num(raw.subscription_ttc);
+  let kwh = num(raw.kwh_price_ttc);
+  if (!offer || sub == null || kwh == null || sub <= 0) return null;
+  const cents = /c/i.test(String(raw.kwh_unit ?? "")) || kwh > 2;
+  if (!decimalAppears(kwh, text)) return null;
+  if (cents) kwh = kwh / 100;
+  if (kwh < 0.05 || kwh > 0.5) return null;
+  if (!decimalAppears(sub, text)) return null;
+  const yearly = /an|year/i.test(String(raw.subscription_period ?? "")) ? sub : sub * 12;
+  if (yearly < 30 || yearly > 700) return null;
+  const min = Math.max(0, Math.round(num(raw.min_kwh) ?? 0));
+  const maxRaw = num(raw.max_kwh);
+  const max = maxRaw != null && maxRaw > min ? Math.round(maxRaw) : null;
+  const t = String(raw.price_type ?? "").toLowerCase();
+  return {
+    provider, offer, min_kwh: min, max_kwh: max, sub_year: Math.round(yearly * 100) / 100, kwh_price: Math.round(kwh * 1e5) / 1e5,
+    price_type: /fix/.test(t) ? "fixe" : /index|variable|repère|repere/.test(t) ? "indexé" : null, url,
+  };
+}
+
+/** Garde les lignes utiles d'une grille de gaz (zones, tranches, abonnement, prix). */
+export function trimGasText(text: string, maxChars = 12000): string {
+  const lines = text.replace(/[  ]/g, " ").split(/\n+/).map((l) => l.replace(/\s{3,}/g, "  ").trim()).filter(Boolean);
+  const keep = new Set<number>();
+  lines.forEach((l, i) => {
+    if (/(gaz|zone\s*(1|a)\b|abonnement|kwh|tranche|consommation|cuisson|chauffage|offre|TTC|\d[,.]\d{4})/i.test(l)) {
+      for (let k = i - 1; k <= i + 1; k++) if (k >= 0 && k < lines.length) keep.add(k);
+    }
+  });
+  const out: string[] = [];
+  let len = 0;
+  for (const i of [...keep].sort((a, b) => a - b)) {
+    const l = lines[i].slice(0, 240);
+    if (len + l.length + 1 > maxChars) break;
+    out.push(l); len += l.length + 1;
+  }
+  return out.join("\n");
+}

@@ -8,10 +8,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parseBearer } from "../_shared/account.ts";
 import { regionFrom, round, sortOffers, type OfferOut } from "../_shared/comparison.ts";
-import { avgMonthlyFirstYear, type MarketOffer } from "../_shared/offers.ts";
+import { avgMonthlyFirstYear, type GasOffer, type MarketOffer } from "../_shared/offers.ts";
 import {
   ARCEP_BOX_MAP, ARCEP_MOBILE_MAP, HC_SHARE, boxReasons, boxToOffer, electricityReasons, electricityToOffer, energyMetrics, eur,
-  INSURANCE_REASONS, ONLINE_INSURERS, insurerOffers, limitOffers, mobileReasons, onlyBest, pickInsurer, nearestKva, parseData, regulatedAnnual, regulatedAnnualOf, searchBox, searchElectricity,
+  INSURANCE_REASONS, ONLINE_INSURERS, gasReasons, gasToOffer, searchGas, insurerOffers, limitOffers, mobileReasons, onlyBest, pickInsurer, nearestKva, parseData, regulatedAnnual, regulatedAnnualOf, searchBox, searchElectricity,
   searchMobile, youngDriverFacts, type BoxLine, type BoxPriority, type EnergyOfferRow, type MobilePriority, type SearchResult,
 } from "../_shared/search.ts";
 
@@ -129,18 +129,20 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
       .eq("category", category).eq("region_code", "FR").in("metric", [m.fixed, m.variable]);
     const get = (k: string) => (data ?? []).find((r: { metric: string }) => r.metric === k)?.avg_value;
     const fixed = get(m.fixed), variable = get(m.variable);
-    const annual = fixed != null && variable != null ? regulatedAnnual(Number(fixed), Number(variable), kwh) : null;
+    const reference = fixed != null && variable != null ? regulatedAnnual(Number(fixed), Number(variable), kwh) : null;
+    const ranked = searchGas(await listGasOffers(admin), kwh);
     return {
       ...base,
-      headline: "Ton repère pour le gaz",
-      estimate: annual != null ? { label: `Prix repère de la CRE pour ${kwh.toLocaleString("fr-FR")} kWh/an (${m.profile})`, monthly: round(annual / 12), annual } : null,
-      reasons: [],
+      headline: ranked.length ? "Ta meilleure offre de gaz" : "Ton repère pour le gaz",
+      estimate: reference != null ? { label: `Prix repère de la CRE pour ${kwh.toLocaleString("fr-FR")} kWh/an (${m.profile})`, monthly: round(reference / 12), annual: reference } : null,
+      reasons: ranked.length ? gasReasons(ranked[0], kwh, reference) : [],
       facts: [
-        annual != null ? `Une bonne offre de gaz coûte moins de ${eur(annual)} par an pour ta consommation, abonnement compris.` : "Compare toujours abonnement compris.",
-        "Les prix des offres de gaz ne sont pas encore publiés en données ouvertes : on ne peut pas encore te désigner la moins chère. Scanne ta facture de gaz pour savoir si tu paies plus que le repère.",
-        "Changer de fournisseur est gratuit, sans coupure ni intervention.",
+        ...(ranked.length
+          ? ["Prix relevés chaque jour sur les grilles officielles des fournisseurs (zone tarifaire 1). Selon ta commune, le kWh peut coûter quelques dixièmes de centime de plus, chez tous les fournisseurs."]
+          : ["Les grilles des fournisseurs n'ont pas pu être lues aujourd'hui : voici le prix repère officiel."]),
+        "Avant de signer, vérifie si le prix est fixe ou indexé, et pour combien de temps.",
       ],
-      ...limitOffers(sortOffers(await listProviders(admin, category)).map((o) => ({ ...o, highlight: false })), premium),
+      ...onlyBest(ranked.map(gasToOffer)),
     };
   }
 
@@ -262,6 +264,17 @@ async function listProviders(admin: any, category: string, young = false) {
   const { data: all } = await admin.from("providers").select("name, website, affiliate_url, offer_label, monthly_price, highlight")
     .eq("category", category).eq("active", true).limit(100);
   return all ?? [];
+}
+
+/** Offres de gaz relevées ces 7 derniers jours. */
+// deno-lint-ignore no-explicit-any
+async function listGasOffers(admin: any): Promise<GasOffer[]> {
+  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const { data, error } = await admin.from("gas_offers").select("provider, offer, min_kwh, max_kwh, sub_year, kwh_price, price_type, url")
+    .eq("active", true).gte("checked_at", since).limit(500);
+  if (error || !data) return [];
+  // deno-lint-ignore no-explicit-any
+  return data.map((r: any) => ({ ...r, sub_year: Number(r.sub_year), kwh_price: Number(r.kwh_price) }));
 }
 
 /** L'assureur conseillé, seul (liste vide si aucun). */

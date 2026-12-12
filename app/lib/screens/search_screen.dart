@@ -688,7 +688,7 @@ class _SearchingState extends State<_Searching> {
   List<String> get _lines => switch (widget.category) {
         'telecom_mobile' => const ['On relève les prix des opérateurs…', 'On compare la qualité des réseaux…', 'On garde le meilleur choix…'],
         'electricite' => const ['On lit toutes les offres du comparateur officiel…', 'On calcule ton prix à l\'année…', 'On garde la moins chère…'],
-        'gaz' => const ['On lit les tarifs officiels de la CRE…', 'On calcule ton prix à l\'année…', 'On prépare ton repère…'],
+        'gaz' => const ['On lit les grilles des fournisseurs…', 'On calcule ton prix à l\'année…', 'On garde la moins chère…'],
         'telecom_internet' => const ['On relève les prix des box…', 'On compare débit et options…', 'On garde le meilleur choix…'],
         _ => const ['On regarde les offres du marché…', 'On adapte à ton profil…', 'On prépare ta recommandation…'],
       };

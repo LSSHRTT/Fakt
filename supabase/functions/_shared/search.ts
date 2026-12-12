@@ -3,7 +3,7 @@
 // des opérateurs (market_offers), des grilles officielles (CRE, SISPEA, INSEE) ou
 // ne sont pas affichés (assurances : prix sur devis uniquement).
 
-import { avgMonthlyFirstYear, boxMonthlyFirstYear, cheapestEquivalent, isRestrictedOffer, offerLabel, type MarketOffer, type UserData } from "./offers.ts";
+import { avgMonthlyFirstYear, boxMonthlyFirstYear, cheapestEquivalent, isRestrictedOffer, offerLabel, type GasOffer, type MarketOffer, type UserData } from "./offers.ts";
 import { gasProfile, powerBucket, round, sortOffers, type OfferOut, type ProviderRow } from "./comparison.ts";
 
 export const FREE_LIMIT = 3;
@@ -374,3 +374,34 @@ export const INSURANCE_REASONS = [
   "Assureur 100 % en ligne : ton prix en quelques minutes, sans rendez-vous",
   "Les assureurs ne publient pas leurs tarifs : on ne peut pas encore te garantir que c'est le moins cher. La comparaison des prix arrive.",
 ];
+
+// ───────────────────────────── Gaz ─────────────────────────────
+
+/** Coût annuel de chaque offre de gaz pour une consommation (tranche qui la contient), le moins cher par fournisseur. */
+export function searchGas(rows: GasOffer[], kwh: number): { row: GasOffer; annual: number }[] {
+  const best = new Map<string, { row: GasOffer; annual: number }>();
+  for (const row of rows) {
+    if (kwh < row.min_kwh || (row.max_kwh != null && kwh >= row.max_kwh)) continue;
+    const annual = round(row.sub_year + kwh * row.kwh_price);
+    const cur = best.get(row.provider);
+    if (!cur || annual < cur.annual) best.set(row.provider, { row, annual });
+  }
+  return [...best.values()].sort((a, b) => a.annual - b.annual || a.row.provider.localeCompare(b.row.provider));
+}
+
+export function gasToOffer(x: { row: GasOffer; annual: number }): OfferOut {
+  const r = x.row;
+  const label = [r.offer, `${eur(r.sub_year / 12)}/mois d'abonnement`, `${r.kwh_price.toFixed(4).replace(".", ",")} € le kWh`,
+    `${eur(x.annual)} par an`, ...(r.price_type ? [`prix ${r.price_type}`] : [])].join(" · ");
+  return { name: r.provider, url: r.url, label, monthly_price: round(x.annual / 12), highlight: true };
+}
+
+export function gasReasons(x: { row: GasOffer; annual: number }, kwh: number, reference: number | null): string[] {
+  const r: string[] = [];
+  if (reference != null && reference - x.annual >= 1) r.push(`${eur(reference - x.annual)} de moins par an que le prix repère de la CRE (${eur(reference)})`);
+  r.push(`${eur(x.annual)} par an pour ${kwh.toLocaleString("fr-FR")} kWh, abonnement compris`);
+  if (x.row.price_type === "fixe") r.push("Prix du kWh fixe : il ne bouge pas pendant la durée de l'offre");
+  if (x.row.price_type === "indexé") r.push("Prix indexé : il suit le prix repère chaque mois");
+  r.push("Changement gratuit, sans coupure ni intervention : le nouveau fournisseur s'occupe de tout");
+  return r;
+}

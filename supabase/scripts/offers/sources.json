@@ -1,5 +1,5 @@
 {
-  "_doc": "Pages officielles lues chaque jour par le workflow « Offres mobiles et box ». Une page qui ne répond pas est ignorée : les offres relevées les jours précédents restent (7 jours au plus).",
+  "_doc": "Pages et grilles officielles lues chaque jour par le workflow « Offres mobiles, box et gaz ». « pdf » : grille PDF lue telle quelle ; « pdf_link » : la page est ouverte et le premier lien PDF dont l'adresse correspond est lu. Une page qui ne répond pas est ignorée : les offres relevées les jours précédents restent (7 jours au plus).",
   "telecom_mobile": [
     {
       "provider": "Free Mobile",
@@ -126,6 +126,41 @@
     {
       "provider": "Orange",
       "url": "https://boutique.orange.fr/internet/offres-adsl"
+    }
+  ],
+  "gaz": [
+    {
+      "provider": "EDF",
+      "url": "https://particulier.edf.fr/fr/accueil/electricite-gaz/avantage-gaz-deux-ans.html"
+    },
+    {
+      "provider": "EDF",
+      "url": "https://particulier.edf.fr/fr/accueil/electricite-gaz/avantage-gaz-optimise.html"
+    },
+    {
+      "provider": "Octopus Energy",
+      "url": "https://octopusenergy.fr/offre-gaz",
+      "pdf_link": "grille-tarifaire-gaz"
+    },
+    {
+      "provider": "TotalEnergies",
+      "url": "https://www.totalenergies.fr/fileadmin/Digital/Groupe/PDF/Documents_contractuels/Particuliers/Tarifs_TotalEnergies/fr/grille-tarifaire-speciale-particuliers.pdf",
+      "pdf": true
+    },
+    {
+      "provider": "Ohm Energie",
+      "url": "https://ohm-energie.com/grilles/gaz/2026/11/GAZ-Classique.pdf",
+      "pdf": true
+    },
+    {
+      "provider": "ilek",
+      "url": "https://ilek.s3.amazonaws.com/uploads/producer/price_list_file/365/grille_365.pdf",
+      "pdf": true
+    },
+    {
+      "provider": "Plenitude",
+      "url": "https://www.eniplenitude.fr/content/dam/plenitude-fr/documents/pages-offres/offre-plenifix-1-an/offre-plenifix_1an_gaz.pdf",
+      "pdf": true
     }
   ]
 }

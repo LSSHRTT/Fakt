@@ -156,3 +156,25 @@ test("assurance : un seul assureur conseillé, en ligne d'abord", () => {
   assert.equal(pickInsurer([o("AXA"), o("MAIF")], ONLINE_INSURERS.auto)!.name, "AXA");
   assert.equal(pickInsurer([], ONLINE_INSURERS.auto), null);
 });
+
+import { searchGas } from "./search.ts";
+test("gaz : tranche qui contient la consommation, abonnement compris, le moins cher par fournisseur", () => {
+  const g = (provider: string, min: number, max: number | null, sub: number, kwh: number) =>
+    ({ provider, offer: `${provider} fixe`, min_kwh: min, max_kwh: max, sub_year: sub, kwh_price: kwh, price_type: "fixe", url: "u" });
+  const rows = [g("A", 0, 4000, 150, 0.19), g("A", 4000, 30000, 360, 0.16), g("B", 4000, null, 300, 0.17), g("C", 0, 4000, 100, 0.15)];
+  const r = searchGas(rows, 10000);
+  assert.deepEqual(r.map((x) => x.row.provider), ["A", "B"]);
+  assert.equal(r[0].annual, 1960);
+  assert.equal(searchGas(rows, 2000)[0].row.provider, "C");
+});
+
+import { decimalAppears, validateGasOffer } from "./offers.ts";
+test("gaz : prix vérifiés dans la grille (euros ou centimes), abonnement ramené à l'année", () => {
+  const t = "Abonnement (€ / mois)  9,40  12,70  21,00  30,07\nZone 1  0,14278  0,19133  0,11635  0,15961\nZone 1 11,17 15,40";
+  assert.ok(decimalAppears(0.19133, t));
+  assert.ok(!decimalAppears(0.1913, t));
+  const o = validateGasOffer({ offer: "Gaz fixe", min_kwh: 0, max_kwh: 4000, subscription_ttc: 12.7, subscription_period: "mois", kwh_price_ttc: 0.19133, price_type: "fixe" }, "Octopus", "u", t)!;
+  assert.equal(o.sub_year, 152.4);
+  assert.equal(validateGasOffer({ offer: "Classique", subscription_ttc: 30.07, kwh_price_ttc: 15.4, kwh_unit: "c€/kWh" }, "Ohm", "u", t)!.kwh_price, 0.154);
+  assert.equal(validateGasOffer({ offer: "X", subscription_ttc: 12.7, kwh_price_ttc: 0.2222 }, "Z", "u", t), null);
+});

@@ -42,3 +42,17 @@ for r in q("""select provider, result from offer_pages where category='telecom_i
     print(f"--- {r['provider']} : lues {res.get('read')}, gardées {res.get('kept')}, erreur {res.get('error')}")
     for o in res.get("raw") or []:
         print("    ", json.dumps(o, ensure_ascii=False))
+
+print("\n=== Gaz : offres actives (zone 1, TTC) ===")
+for r in q("""select provider, offer, min_kwh, max_kwh, sub_year, kwh_price, price_type, checked_at::date as releve
+              from gas_offers where active order by provider, offer, min_kwh"""):
+    print(f"{r['provider']} — {r['offer']} | {r['min_kwh']}-{r['max_kwh'] or '∞'} kWh | {r['sub_year']} €/an | "
+          f"{r['kwh_price']} €/kWh | {r['price_type'] or ''} | {r['releve']}")
+
+print("\n=== Pages gaz du dernier relevé ===")
+for r in q("""select provider, url, result from offer_pages where category='gaz'
+              and fetched_at > now() - interval '2 days' order by fetched_at"""):
+    res = r["result"] or {}
+    print(f"--- {r['provider']} {r['url']} : lues {res.get('read')}, gardées {res.get('kept')}, erreur {res.get('error')}")
+    for o in res.get("raw") or []:
+        print("    ", json.dumps(o, ensure_ascii=False))

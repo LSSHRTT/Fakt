@@ -1,4 +1,4 @@
-name: Offres mobiles et box (sites des opérateurs)
+name: Offres mobiles, box et gaz (sites des opérateurs et fournisseurs)
 
 # Chaque jour : lit les pages officielles des forfaits mobiles (vrai navigateur,
 # supabase/scripts/offers/sources.json), les dépose dans offer_pages, puis appelle
@@ -33,7 +33,7 @@ jobs:
       - name: Installer le navigateur
         if: ${{ !inputs.rapport_seul }}
         working-directory: supabase/scripts/offers
-        run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+        run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium && sudo apt-get install -y poppler-utils   # pdftotext pour les grilles de gaz
       - name: Lire les pages des opérateurs
         if: ${{ !inputs.rapport_seul }}
         working-directory: supabase/scripts/offers
