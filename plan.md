@@ -2011,3 +2011,11 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Qualité-prix : chaque point Arcep sous le meilleur réseau ajoute 2 % au prix pour le classement (le prix affiché reste le vrai prix).
 - **Accueil épuré** (`home_tab.dart`) : salutation, héros « Économies trouvées » (un chiffre, une ligne), deux grands boutons côte à côte **Scanner** / **Chercher**, une seule ligne de quota, série en une bande (12 traits + jokers), catégories, dernières factures. Supprimés : grande carte scan, carte « Tu cherches… », compteur détaillé, texte de série, paliers.
 - **Déployé (12 déc.)** : serveur redéployé, build iOS **148** envoyé (exécution 48983701643).
+
+## 84. Recherche guidée « une seule meilleure offre » + animations premium (12 déc.)
+- **Recherche (`search_screen.dart` réécrit)** : catégories rangées en 3 groupes (Téléphone et internet, Énergie, Assurances) ; puis **une question à la fois** (avance toute seule, barre de progression, vibration), radar d'analyse, et **une seule carte « Notre choix pour toi »** avec les raisons du choix et un bouton vers l'offre. Les autres options sont repliées (« Voir N autres options »), Premium débloque la liste complète.
+- **Questions pour chaque contrat** : mobile (priorité, data, budget), box (fibre), électricité (logement, puissance), gaz, auto (jeune conducteur, conduite accompagnée), **habitation (locataire/propriétaire, appartement/maison)**, mutuelle (personnes), eau.
+- **Fini les moyennes nationales** : box, habitation et mutuelle n'affichent plus « coût moyen en France ». Assurances et énergie : le comparateur (LeLynx / comparateur officiel énergie-info) est proposé comme meilleure option tant qu'aucun partenariat ne donne de vrais devis.
+- **Serveur** : `search-offers` renvoie la meilleure offre en premier avec `reasons` ; `search.ts` gagne `toolAsOffer` et `mobileReasons`.
+- **Animations (`ui/premium.dart`)** : apparitions flou → net, carte d'économies vivante (halos qui dérivent + reflet), faisceau lumineux sur « Scanner », icônes qui défilent sur « Chercher », radar, parallaxe au défilement, vibrations. Respecte « réduire les animations ».
+- Vérifié : `flutter analyze` propre, 37 tests app + tests serveur OK. Build 149.

@@ -20,30 +20,43 @@ void main() {
       'total': 5,
       'limited': true,
       'links': [{'label': 'Arcep', 'url': 'https://monreseaumobile.arcep.fr', 'note': 'carte'}],
+      'reasons': ['Réseau Orange'],
     });
     expect(r.offers.single.monthlyPrice, 17.49);
     expect(r.total - r.offers.length, 4);
     expect(r.limited, isTrue);
     expect(r.estimateAnnual, 150);
     expect(r.links.single.url, contains('arcep'));
+    expect(r.best!.name, 'NRJ Mobile');
+    expect(r.reasons.single, 'Réseau Orange');
   });
 
-  testWidgets('choix des catégories, puis questions jeune conducteur, sans débordement sur iPhone SE', (tester) async {
+  testWidgets('parcours guidé : univers, une question à la fois, sans débordement sur iPhone SE', (tester) async {
     tester.view.physicalSize = const Size(750, 1334);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: SearchScreen()));
     await settle(tester);
-    expect(find.text('Tu cherches quoi ?'), findsOneWidget);
+    expect(find.text('Tu veux payer moins cher quoi ?'), findsOneWidget);
 
-    await tester.tap(find.text('Assurance auto'));
+    await tester.pumpWidget(MaterialApp(home: SearchScreen(key: UniqueKey(), initialCategory: 'assurance_auto')));
     await settle(tester);
-    expect(find.text('Tu es jeune conducteur ?'), findsOneWidget);
-    expect(find.text('Conduite accompagnée ?'), findsNothing);
+    expect(find.text('Tu as ton permis depuis moins de 3 ans ?'), findsOneWidget);
 
-    await tester.tap(find.text('Oui'));
+    await tester.tap(find.text('Oui, je suis jeune conducteur'));
     await settle(tester);
-    expect(find.text('Conduite accompagnée ?'), findsOneWidget);
-    expect(find.text('Voir les offres'), findsOneWidget);
+    expect(find.text('Tu as fait la conduite accompagnée ?'), findsOneWidget);
+  });
+
+  testWidgets('mobile : la question facultative du budget peut être passée', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SearchScreen(initialCategory: 'telecom_mobile')));
+    await settle(tester);
+    expect(find.text('Ce qui compte le plus pour toi ?'), findsOneWidget);
+    await tester.tap(find.text('Le meilleur rapport qualité-prix'));
+    await settle(tester);
+    await tester.tap(find.text('Illimité'));
+    await settle(tester);
+    expect(find.text('Un budget maximum ?'), findsOneWidget);
+    expect(find.text('Passer'), findsOneWidget);
   });
 }

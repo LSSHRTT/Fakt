@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide toDouble;
 
 import '../models.dart';
@@ -6,6 +9,7 @@ import '../theme.dart';
 import '../ui/app_icons.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
+import '../ui/premium.dart';
 import '../widgets.dart';
 import 'home_shell.dart' show CategoryBadge;
 import 'paywall_screen.dart';
@@ -25,6 +29,7 @@ class SearchResult {
     required this.total,
     required this.limited,
     required this.links,
+    this.reasons = const [],
     this.estimateLabel,
     this.estimateMonthly,
     this.estimateAnnual,
@@ -36,14 +41,19 @@ class SearchResult {
   final int total;
   final bool limited;
   final List<SearchLink> links;
+  final List<String> reasons;
   final String? estimateLabel;
   final double? estimateMonthly, estimateAnnual;
+
+  Offer? get best => offers.isEmpty ? null : offers.first;
+  List<Offer> get alternatives => offers.length <= 1 ? const [] : offers.sublist(1);
 
   factory SearchResult.fromJson(Map<String, dynamic> j) {
     final est = j['estimate'] is Map ? Map<String, dynamic>.from(j['estimate'] as Map) : null;
     return SearchResult(
       headline: (j['headline'] as String?) ?? 'Résultats',
       facts: [for (final f in (j['facts'] as List? ?? const [])) f.toString()],
+      reasons: [for (final f in (j['reasons'] as List? ?? const [])) f.toString()],
       offers: [
         for (final o in (j['offers'] as List? ?? const []))
           if (o is Map) Offer.fromJson(Map<String, dynamic>.from(o)),
@@ -61,72 +71,136 @@ class SearchResult {
   }
 }
 
-/// Une question de la recherche : une ligne de choix (chips).
+/// Une question, posée seule à l'écran.
 class _Question {
-  const _Question(this.key, this.title, this.why, this.choices);
+  const _Question(this.key, this.title, this.why, this.choices, {this.optional = false});
   final String key, title, why;
-  final List<(Object, String)> choices;
+  final List<(Object, String, String?)> choices; // valeur, texte, précision
+  final bool optional;
 }
 
-const searchCategories = [
-  ('telecom_mobile', 'Forfait mobile'),
-  ('telecom_internet', 'Box internet'),
-  ('electricite', 'Électricité'),
-  ('gaz', 'Gaz'),
-  ('assurance_auto', 'Assurance auto'),
-  ('assurance_habitation', 'Assurance habitation'),
-  ('assurance_sante', 'Mutuelle'),
-  ('eau', 'Eau'),
+/// Catégories regroupées par univers, pour que le choix soit immédiat.
+const searchGroups = [
+  ('Téléphone et internet', [
+    ('telecom_mobile', 'Forfait mobile', 'Le meilleur réseau au meilleur prix'),
+    ('telecom_internet', 'Box internet', 'Fibre, ADSL, 4G'),
+  ]),
+  ('Énergie', [
+    ('electricite', 'Électricité', 'Ton juste prix au kWh'),
+    ('gaz', 'Gaz', 'Cuisson ou chauffage'),
+    ('eau', 'Eau', 'Ta facture estimée'),
+  ]),
+  ('Assurances', [
+    ('assurance_auto', 'Auto', 'Jeune conducteur compris'),
+    ('assurance_habitation', 'Habitation', 'Locataire ou propriétaire'),
+    ('assurance_sante', 'Mutuelle', 'Pour toi ou ta famille'),
+  ]),
 ];
 
-List<_Question> _questionsFor(String category) {
+String labelOf(String category) {
+  for (final g in searchGroups) {
+    for (final c in g.$2) {
+      if (c.$1 == category) return c.$2;
+    }
+  }
+  return category;
+}
+
+// Gardé pour les écrans qui listent toutes les catégories à plat.
+final searchCategories = [for (final g in searchGroups) for (final c in g.$2) (c.$1, c.$2)];
+
+List<_Question> _questionsFor(String category, Map<String, Object?> a) {
   switch (category) {
     case 'telecom_mobile':
       return const [
-        _Question('priority', 'Ce qui compte le plus ?', 'On classe les offres selon ta priorité. Qualité réseau : mesures officielles de l\'Arcep.', [
-          ('value', 'Qualité-prix'), ('network', 'Meilleur réseau'), ('price', 'Prix le plus bas'),
+        _Question('priority', 'Ce qui compte le plus pour toi ?', 'On classe les forfaits selon ta priorité.', [
+          ('value', 'Le meilleur rapport qualité-prix', 'Bon réseau, bon prix : notre conseil'),
+          ('network', 'Le meilleur réseau', 'Mesures officielles de l\'Arcep 2026'),
+          ('price', 'Le prix le plus bas', 'Peu importe le réseau'),
         ]),
-        _Question('data', 'Combien de Go par mois ?', 'Pour ne te montrer que des forfaits qui te suffisent.', [
-          (5, '5 Go'), (20, '20 Go'), (50, '50 Go'), (100, '100 Go'), (200, '200 Go'), ('unlimited', 'Illimité'),
+        _Question('data', 'Combien d\'internet par mois ?', 'Pour ne te proposer que des forfaits qui te suffisent.', [
+          (20, '20 Go', 'Réseaux sociaux, messages, GPS'),
+          (100, '100 Go', 'Vidéos et musique en déplacement'),
+          (200, '200 Go', 'Gros usage, partage de connexion'),
+          ('unlimited', 'Illimité', 'Je ne veux jamais y penser'),
         ]),
-        _Question('budget', 'Budget maximum ?', 'Facultatif : on cache ce qui le dépasse.', [
-          (10, '10 €'), (15, '15 €'), (20, '20 €'), (30, '30 €'),
+        _Question('budget', 'Un budget maximum ?', 'Facultatif : on cache ce qui le dépasse.', [
+          (10, '10 € par mois', null),
+          (15, '15 € par mois', null),
+          (20, '20 € par mois', null),
+          (30, '30 € par mois', null),
+        ], optional: true),
+      ];
+    case 'telecom_internet':
+      return const [
+        _Question('fibre', 'La fibre arrive chez toi ?', 'Elle change le débit, le prix et les opérateurs possibles.', [
+          ('yes', 'Oui', null),
+          ('no', 'Non', null),
+          ('unknown', 'Je ne sais pas', 'On te montre comment vérifier en 30 secondes'),
         ]),
       ];
     case 'electricite':
       return const [
-        _Question('kva', 'Puissance du compteur ?', 'Elle est écrite sur ta facture ou ton contrat. Dans le doute : 6 kVA.', [
-          (3, '3 kVA'), (6, '6 kVA'), (9, '9 kVA'), (12, '12 kVA'), (15, '15 kVA'),
+        _Question('kwh', 'Tu vis dans quoi ?', 'Pour estimer ta consommation par an.', [
+          (2500, 'Un studio', 'Environ 2 500 kWh par an'),
+          (4500, 'Un appartement', 'Environ 4 500 kWh par an'),
+          (8000, 'Une maison', 'Environ 8 000 kWh par an'),
+          (14000, 'Un logement chauffé à l\'électricité', 'Environ 14 000 kWh par an'),
         ]),
-        _Question('kwh', 'Consommation par an ?', 'Pour calculer le prix réel, abonnement compris.', [
-          (2500, 'Studio · 2 500 kWh'), (4500, 'Appartement · 4 500 kWh'), (8000, 'Maison · 8 000 kWh'), (14000, 'Chauffage élec. · 14 000 kWh'),
+        _Question('kva', 'La puissance de ton compteur ?', 'Écrite sur ta facture. Dans le doute, choisis 6 kVA.', [
+          (3, '3 kVA', null),
+          (6, '6 kVA', 'Le plus courant'),
+          (9, '9 kVA', null),
+          (12, '12 kVA', null),
         ]),
       ];
     case 'gaz':
       return const [
-        _Question('kwh', 'Usage du gaz ?', 'Le prix de référence dépend de ton usage.', [
-          (2000, 'Cuisson / eau chaude'), (10000, 'Chauffage appartement'), (17000, 'Chauffage maison'),
+        _Question('kwh', 'Le gaz, tu l\'utilises pour ?', 'Le prix de référence dépend de ton usage.', [
+          (2000, 'Cuisiner et l\'eau chaude', null),
+          (10000, 'Chauffer un appartement', null),
+          (17000, 'Chauffer une maison', null),
         ]),
       ];
     case 'assurance_auto':
-      return const [
-        _Question('young', 'Tu es jeune conducteur ?', 'Permis depuis moins de 3 ans : on te montre les offres dédiées.', [
-          (true, 'Oui'), (false, 'Non'),
+      return [
+        const _Question('young', 'Tu as ton permis depuis moins de 3 ans ?', 'Les jeunes conducteurs ont des offres dédiées.', [
+          (true, 'Oui, je suis jeune conducteur', null),
+          (false, 'Non', null),
         ]),
-        _Question('aac', 'Conduite accompagnée ?', 'Elle divise la surprime par deux : la loi l\'impose.', [
-          (true, 'Oui'), (false, 'Non'),
+        if (a['young'] == true)
+          const _Question('aac', 'Tu as fait la conduite accompagnée ?', 'La loi divise alors ta surprime par deux.', [
+            (true, 'Oui', null),
+            (false, 'Non', null),
+          ]),
+      ];
+    case 'assurance_habitation':
+      return const [
+        _Question('status', 'Tu es…', 'Les garanties obligatoires ne sont pas les mêmes.', [
+          ('tenant', 'Locataire', null),
+          ('owner', 'Propriétaire', null),
+        ]),
+        _Question('home', 'Tu habites…', 'Le prix dépend du type de logement.', [
+          ('flat', 'Un appartement', null),
+          ('house', 'Une maison', null),
         ]),
       ];
     case 'assurance_sante':
       return const [
-        _Question('persons', 'Combien de personnes à couvrir ?', 'Le prix d\'une mutuelle dépend du nombre de personnes.', [
-          (1, '1'), (2, '2'), (3, '3'), (4, '4'), (5, '5+'),
+        _Question('persons', 'Combien de personnes à couvrir ?', 'Le prix dépend du nombre de personnes.', [
+          (1, 'Moi seul·e', null),
+          (2, 'Nous deux', null),
+          (3, '3 personnes', null),
+          (4, '4 personnes ou plus', null),
         ]),
       ];
     case 'eau':
       return const [
-        _Question('m3', 'Combien de personnes au foyer ?', 'Pour estimer ta consommation d\'eau.', [
-          (55, '1'), (90, '2'), (120, '3'), (150, '4+'),
+        _Question('m3', 'Combien êtes-vous à la maison ?', 'Pour estimer ta consommation d\'eau.', [
+          (55, '1 personne', null),
+          (90, '2 personnes', null),
+          (120, '3 personnes', null),
+          (150, '4 personnes ou plus', null),
         ]),
       ];
     default:
@@ -134,11 +208,18 @@ List<_Question> _questionsFor(String category) {
   }
 }
 
-/// « Trouver une offre » : sans facture, on répond à ce que la personne cherche.
+enum _Step { pick, ask, search, result }
+
+/// « Trouver une offre » : parcours guidé, une question à la fois, puis UNE
+/// recommandation claire (les autres options restent repliées).
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, this.initialCategory});
+  const SearchScreen({super.key, this.initialCategory, this.previewResult});
 
   final String? initialCategory;
+
+  /// Pour les tests et les captures : affiche directement ce résultat.
+  @visibleForTesting
+  final SearchResult? previewResult;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -148,14 +229,24 @@ class _SearchScreenState extends State<SearchScreen> {
   String? _category;
   final Map<String, Object?> _answers = {};
   Map<String, dynamic> _saved = {};
-  Future<SearchResult>? _result;
+  _Step _step = _Step.pick;
+  int _q = 0;
+  SearchResult? _result;
+  bool _failed = false;
 
   SupabaseClient get _db => Supabase.instance.client;
 
   @override
   void initState() {
     super.initState();
-    _category = widget.initialCategory;
+    if (widget.initialCategory != null) {
+      _category = widget.initialCategory;
+      _step = _Step.ask;
+    }
+    if (widget.previewResult != null) {
+      _result = widget.previewResult;
+      _step = _Step.result;
+    }
     _loadSaved();
   }
 
@@ -165,99 +256,199 @@ class _SearchScreenState extends State<SearchScreen> {
       if (uid == null) return;
       final row = await _db.from('profiles').select('search_profile').eq('id', uid).maybeSingle();
       final sp = row?['search_profile'];
-      if (sp is Map && mounted) {
-        setState(() {
-          _saved = Map<String, dynamic>.from(sp);
-          _prefill();
-        });
-      }
+      if (sp is Map && mounted) setState(() => _saved = Map<String, dynamic>.from(sp));
     } catch (_) {
       // Colonne absente ou hors ligne : on part de zéro.
     }
   }
 
-  void _prefill() {
-    final c = _category;
-    if (c == null || _answers.isNotEmpty) return;
-    final prev = _saved[c];
-    if (prev is Map) _answers.addAll(Map<String, Object?>.from(prev));
-    if (c == 'telecom_mobile') _answers.putIfAbsent('priority', () => 'value');
-  }
+  List<_Question> get _questions => _category == null ? const [] : _questionsFor(_category!, _answers);
 
   void _pick(String category) {
+    final prev = _saved[category];
     setState(() {
       _category = category;
-      _answers.clear();
-      _result = null;
-      _prefill();
+      _answers
+        ..clear()
+        ..addAll(prev is Map ? Map<String, Object?>.from(prev) : const {});
+      _q = 0;
+      _step = _Step.ask;
     });
   }
 
-  Future<SearchResult> _search() async {
-    final res = await _db.functions.invoke('search-offers', body: {'category': _category, 'answers': _answers});
-    final data = res.data;
-    if (data is Map && data['error'] == null) return SearchResult.fromJson(Map<String, dynamic>.from(data));
-    throw Exception('search-offers');
+  void _answer(Object? value) {
+    final q = _questions[_q];
+    HapticFeedback.selectionClick();
+    setState(() => _answers[q.key] = value);
+    Future<void>.delayed(const Duration(milliseconds: 260), () {
+      if (!mounted) return;
+      _next();
+    });
   }
 
-  void _run() => setState(() => _result = _search());
+  void _next() {
+    final qs = _questions;
+    if (_q + 1 < qs.length) {
+      setState(() => _q++);
+    } else {
+      _run();
+    }
+  }
+
+  Future<void> _run() async {
+    setState(() {
+      _step = _Step.search;
+      _failed = false;
+    });
+    final started = DateTime.now();
+    SearchResult? r;
+    try {
+      final res = await _db.functions.invoke('search-offers', body: {'category': _category, 'answers': _answers});
+      final data = res.data;
+      if (data is Map && data['error'] == null) r = SearchResult.fromJson(Map<String, dynamic>.from(data));
+    } catch (_) {}
+    // Le radar tourne au moins 1,6 s : le temps de comprendre qu'on compare.
+    final wait = const Duration(milliseconds: 1600) - DateTime.now().difference(started);
+    if (wait > Duration.zero) await Future<void>.delayed(wait);
+    if (!mounted) return;
+    if (r != null) successHaptic();
+    setState(() {
+      _result = r;
+      _failed = r == null;
+      _step = _Step.result;
+    });
+  }
+
+  void _back() {
+    setState(() {
+      switch (_step) {
+        case _Step.result:
+        case _Step.search:
+          _step = _Step.ask;
+          _q = 0;
+        case _Step.ask:
+          if (_q > 0) {
+            _q--;
+          } else if (widget.initialCategory == null) {
+            _step = _Step.pick;
+          } else {
+            Navigator.of(context).pop();
+          }
+        case _Step.pick:
+          Navigator.of(context).pop();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final cat = _category;
-    return Scaffold(
-      body: AuroraBackground(
-        intensity: .7,
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Row(
-                  children: [
-                    GlassIconButton(
-                      icon: AppIcons.back,
-                      size: 42,
-                      onTap: () {
-                        if (_result != null) {
-                          setState(() => _result = null);
-                        } else if (cat != null && widget.initialCategory == null) {
-                          setState(() => _category = null);
-                        } else {
-                          Navigator.of(context).pop();
-                        }
-                      },
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text('Trouver une offre', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                    ),
-                  ],
+    final qs = _questions;
+    final progress = switch (_step) {
+      _Step.pick => 0.0,
+      _Step.ask => qs.isEmpty ? 0.0 : (_q + 1) / (qs.length + 1),
+      _ => 1.0,
+    };
+    return PopScope(
+      canPop: _step == _Step.pick || (widget.initialCategory != null && _step == _Step.ask && _q == 0),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        body: AuroraBackground(
+          intensity: .75,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                  child: Row(
+                    children: [
+                      GlassIconButton(icon: AppIcons.back, size: 42, onTap: _back),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: _step == _Step.pick
+                            ? const Text('Trouver une offre', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))
+                            : _ProgressLine(value: progress),
+                      ),
+                      if (_step != _Step.pick && _category != null) ...[
+                        const SizedBox(width: 14),
+                        CategoryBadge(category: _category!, size: 34),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  child: cat == null
-                      ? _CategoryPicker(key: const ValueKey('pick'), onPick: _pick)
-                      : _result == null
-                          ? _Questions(
-                              key: ValueKey('q$cat'),
-                              category: cat,
-                              answers: _answers,
-                              onChanged: () => setState(() {}),
-                              onSearch: _run,
-                            )
-                          : _Results(key: ValueKey('r$cat'), future: _result!, onRetry: _run),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 520),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: SlideTransition(
+                        position: Tween(begin: const Offset(.08, 0), end: Offset.zero).animate(anim),
+                        child: ScaleTransition(scale: Tween(begin: .97, end: 1.0).animate(anim), child: child),
+                      ),
+                    ),
+                    child: switch (_step) {
+                      _Step.pick => _CategoryPicker(key: const ValueKey('pick'), onPick: _pick),
+                      _Step.ask => qs.isEmpty
+                          ? const SizedBox.shrink()
+                          : _QuestionView(
+                              key: ValueKey('q$_category$_q'),
+                              question: qs[_q],
+                              selected: _answers[qs[_q].key],
+                              onAnswer: _answer,
+                              onSkip: qs[_q].optional ? () {
+                                setState(() => _answers.remove(qs[_q].key));
+                                _next();
+                              } : null,
+                            ),
+                      _Step.search => _Searching(key: const ValueKey('search'), category: _category!),
+                      _Step.result => _failed || _result == null
+                          ? _Failed(key: const ValueKey('fail'), onRetry: _run)
+                          : _ResultView(key: ValueKey('r$_category'), result: _result!, onRestart: () => setState(() {
+                                _step = _Step.ask;
+                                _q = 0;
+                              })),
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
+
+class _ProgressLine extends StatelessWidget {
+  const _ProgressLine({required this.value});
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        height: 6,
+        color: Colors.white.withValues(alpha: .08),
+        alignment: Alignment.centerLeft,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: value),
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeOutCubic,
+          builder: (context, v, _) => FractionallySizedBox(
+            widthFactor: v.clamp(0.02, 1.0),
+            child: Container(decoration: const BoxDecoration(gradient: AppGradients.primary)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── Choix de la catégorie ─────────────────────────────
 
 class _CategoryPicker extends StatelessWidget {
   const _CategoryPicker({super.key, required this.onPick});
@@ -266,126 +457,132 @@ class _CategoryPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    var i = 0;
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 36),
       children: [
-        const Text('Tu cherches quoi ?', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -.6)),
-        const SizedBox(height: 6),
-        const Text('Pas besoin de facture : dis-nous ce qu\'il te faut, on te montre les meilleures offres.',
-            style: TextStyle(color: AppColors.muted, fontSize: 14.5, height: 1.35)),
-        const SizedBox(height: 18),
-        for (final (i, c) in searchCategories.indexed)
-          Reveal(
-            index: i,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Pressable(
-                onTap: () => onPick(c.$1),
-                scale: .97,
-                child: LiquidGlass(
-                  radius: 22,
-                  shadow: false,
-                  padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
-                  child: Row(
-                    children: [
-                      CategoryBadge(category: c.$1, size: 44),
-                      const SizedBox(width: 14),
-                      Expanded(child: Text(c.$2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-                      const AppIcon(AppIcons.chevron, color: AppColors.muted, size: 20),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+        const FocusIn(
+          child: Text('Tu veux payer moins cher quoi ?',
+              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: -1, height: 1.1)),
+        ),
+        const SizedBox(height: 8),
+        const FocusIn(
+          delay: Duration(milliseconds: 80),
+          child: Text('Deux questions, et on te montre la meilleure offre.',
+              style: TextStyle(color: AppColors.muted, fontSize: 15)),
+        ),
+        for (final g in searchGroups) ...[
+          const SizedBox(height: 26),
+          Reveal(index: i++, child: SectionTitle(g.$1)),
+          LayoutBuilder(
+            builder: (context, box) {
+              final w = (box.maxWidth - 12) / 2;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final c in g.$2)
+                    Reveal(
+                      index: i++,
+                      child: SizedBox(width: w, child: _CategoryTile(category: c.$1, label: c.$2, tagline: c.$3, onTap: () => onPick(c.$1))),
+                    ),
+                ],
+              );
+            },
           ),
+        ],
       ],
     );
   }
 }
 
-class _Questions extends StatelessWidget {
-  const _Questions({
-    super.key,
-    required this.category,
-    required this.answers,
-    required this.onChanged,
-    required this.onSearch,
-  });
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({required this.category, required this.label, required this.tagline, required this.onTap});
 
-  final String category;
-  final Map<String, Object?> answers;
-  final VoidCallback onChanged;
-  final VoidCallback onSearch;
+  final String category, label, tagline;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final label = searchCategories.firstWhere((c) => c.$1 == category).$2;
-    final qs = _questionsFor(category)
-        .where((q) => q.key != 'aac' || answers['young'] == true)
-        .toList();
+    return Pressable(
+      onTap: onTap,
+      scale: .94,
+      child: LiquidGlass(
+        radius: 24,
+        shadow: false,
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CategoryBadge(category: category, size: 46),
+            const SizedBox(height: 14),
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, letterSpacing: -.3)),
+            const SizedBox(height: 2),
+            Text(tagline, maxLines: 2, style: const TextStyle(color: AppColors.muted, fontSize: 12.5, height: 1.25)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── Une question ─────────────────────────────
+
+class _QuestionView extends StatelessWidget {
+  const _QuestionView({super.key, required this.question, required this.selected, required this.onAnswer, this.onSkip});
+
+  final _Question question;
+  final Object? selected;
+  final ValueChanged<Object?> onAnswer;
+  final VoidCallback? onSkip;
+
+  @override
+  Widget build(BuildContext context) {
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 36),
       children: [
-        Row(children: [
-          CategoryBadge(category: category, size: 48),
-          const SizedBox(width: 12),
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -.5))),
-        ]),
-        const SizedBox(height: 18),
-        for (final q in qs) ...[
-          Text(q.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 3),
-          Text(q.why, style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.3)),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final (value, text) in q.choices)
-                _Choice(
-                  text: text,
-                  selected: answers[q.key] == value,
-                  onTap: () {
-                    answers[q.key] = answers[q.key] == value ? null : value;
-                    if (q.key == 'young' && value == false) answers.remove('aac');
-                    onChanged();
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 22),
-        ],
-        const SizedBox(height: 4),
-        const Text('Tes réponses sont gardées pour ta prochaine recherche. Tu peux les changer à tout moment.',
-            style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.3)),
-        const SizedBox(height: 14),
-        Pressable(
-          onTap: onSearch,
-          scale: .97,
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            decoration: BoxDecoration(gradient: AppGradients.primary, borderRadius: BorderRadius.circular(18)),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AppIcon(AppIcons.search, size: 20, color: AppColors.background),
-                SizedBox(width: 8),
-                Text('Voir les offres', style: TextStyle(color: AppColors.background, fontWeight: FontWeight.w900, fontSize: 16)),
-              ],
+        FocusIn(
+          child: Text(question.title,
+              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: -1, height: 1.1)),
+        ),
+        const SizedBox(height: 8),
+        FocusIn(
+          delay: const Duration(milliseconds: 70),
+          child: Text(question.why, style: const TextStyle(color: AppColors.muted, fontSize: 15, height: 1.35)),
+        ),
+        const SizedBox(height: 26),
+        for (final (i, c) in question.choices.indexed)
+          Reveal(
+            index: i + 1,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _ChoiceCard(
+                text: c.$2,
+                detail: c.$3,
+                selected: selected == c.$1,
+                onTap: () => onAnswer(c.$1),
+              ),
             ),
           ),
-        ),
+        if (onSkip != null)
+          Center(
+            child: TextButton(
+              onPressed: onSkip,
+              child: const Text('Passer', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+            ),
+          ),
       ],
     );
   }
 }
 
-class _Choice extends StatelessWidget {
-  const _Choice({required this.text, required this.selected, required this.onTap});
+class _ChoiceCard extends StatelessWidget {
+  const _ChoiceCard({required this.text, required this.selected, required this.onTap, this.detail});
 
   final String text;
+  final String? detail;
   final bool selected;
   final VoidCallback onTap;
 
@@ -393,114 +590,366 @@ class _Choice extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      scale: .95,
+      haptic: false,
+      scale: .96,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
         decoration: BoxDecoration(
-          color: selected ? AppColors.green.withValues(alpha: .18) : AppColors.surface.withValues(alpha: .55),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: selected ? AppColors.green : AppColors.border, width: selected ? 1.6 : 1),
+          borderRadius: BorderRadius.circular(22),
+          color: selected ? AppColors.green.withValues(alpha: .16) : Colors.white.withValues(alpha: .06),
+          border: Border.all(
+            color: selected ? AppColors.greenLight : Colors.white.withValues(alpha: .12),
+            width: selected ? 1.6 : 1,
+          ),
+          boxShadow: selected
+              ? [BoxShadow(color: AppColors.green.withValues(alpha: .25), blurRadius: 22, offset: const Offset(0, 8))]
+              : const [],
         ),
-        child: Text(text, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? AppColors.green : AppColors.text)),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.2)),
+                  if (detail != null) ...[
+                    const SizedBox(height: 3),
+                    Text(detail!, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                  ],
+                ],
+              ),
+            ),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: selected ? AppGradients.primary : null,
+                border: selected ? null : Border.all(color: Colors.white.withValues(alpha: .25), width: 1.5),
+              ),
+              alignment: Alignment.center,
+              child: AnimatedScale(
+                scale: selected ? 1 : 0,
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutBack,
+                child: const AppIcon(AppIcons.check, size: 15, color: AppColors.background),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _Results extends StatelessWidget {
-  const _Results({super.key, required this.future, required this.onRetry});
+// ───────────────────────────── Recherche en cours ─────────────────────────────
 
-  final Future<SearchResult> future;
+class _Searching extends StatefulWidget {
+  const _Searching({super.key, required this.category});
+  final String category;
+
+  @override
+  State<_Searching> createState() => _SearchingState();
+}
+
+class _SearchingState extends State<_Searching> {
+  int _i = 0;
+  Timer? _t;
+
+  List<String> get _lines => switch (widget.category) {
+        'telecom_mobile' => const ['On relève les prix des opérateurs…', 'On compare la qualité des réseaux…', 'On garde le meilleur choix…'],
+        'electricite' || 'gaz' => const ['On lit les tarifs officiels de la CRE…', 'On calcule ton prix à l\'année…', 'On prépare ta recommandation…'],
+        _ => const ['On regarde les offres du marché…', 'On adapte à ton profil…', 'On prépare ta recommandation…'],
+      };
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(milliseconds: 650), (_) {
+      if (mounted) setState(() => _i = (_i + 1) % _lines.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const RadarLoader(size: 200),
+          const SizedBox(height: 30),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: Text(_lines[_i],
+                key: ValueKey(_i),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Failed extends StatelessWidget {
+  const _Failed({super.key, required this.onRetry});
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<SearchResult>(
-      future: future,
-      builder: (context, snap) {
-        if (snap.hasError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('Recherche indisponible pour le moment.', textAlign: TextAlign.center,
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                const SizedBox(height: 12),
-                TextButton(onPressed: onRetry, child: const Text('Réessayer')),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('La recherche n\'a pas abouti.', textAlign: TextAlign.center,
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+          const SizedBox(height: 6),
+          const Text('Vérifie ta connexion et réessaie.', style: TextStyle(color: AppColors.muted)),
+          const SizedBox(height: 16),
+          TextButton(onPressed: onRetry, child: const Text('Réessayer')),
+        ]),
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── Résultat : UNE recommandation ─────────────────────────────
+
+class _ResultView extends StatefulWidget {
+  const _ResultView({super.key, required this.result, required this.onRestart});
+
+  final SearchResult result;
+  final VoidCallback onRestart;
+
+  @override
+  State<_ResultView> createState() => _ResultViewState();
+}
+
+class _ResultViewState extends State<_ResultView> {
+  bool _more = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.result;
+    final best = r.best;
+    final alts = r.alternatives;
+    final hidden = r.total - r.offers.length;
+    return ListView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+      children: [
+        FocusIn(
+          child: Text(r.headline, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: -1, height: 1.1)),
+        ),
+        const SizedBox(height: 18),
+        if (r.estimateAnnual != null) ...[
+          FocusIn(delay: const Duration(milliseconds: 80), child: _EstimateCard(result: r)),
+          const SizedBox(height: 14),
+        ],
+        if (best != null)
+          FocusIn(delay: const Duration(milliseconds: 160), child: _BestCard(offer: best, reasons: r.reasons)),
+        if (alts.isNotEmpty || hidden > 0) ...[
+          const SizedBox(height: 18),
+          Pressable(
+            onTap: () => setState(() => _more = !_more),
+            scale: .97,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(_more ? 'Masquer les autres options' : 'Voir ${alts.length} autre${alts.length > 1 ? 's' : ''} option${alts.length > 1 ? 's' : ''}',
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.greenLight)),
+                const SizedBox(width: 6),
+                AnimatedRotation(
+                  turns: _more ? .25 : 0,
+                  duration: const Duration(milliseconds: 250),
+                  child: const AppIcon(AppIcons.chevron, size: 16, color: AppColors.greenLight),
+                ),
+              ],
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: !_more
+                ? const SizedBox(width: double.infinity)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 14),
+                      for (final (i, o) in alts.indexed) Reveal(index: i, child: SearchOfferTile(offer: o)),
+                      if (r.limited)
+                        Pressable(
+                          onTap: () => showPaywall(context),
+                          scale: .97,
+                          child: LiquidGlass(
+                            radius: 20,
+                            shadow: false,
+                            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                            child: Row(children: [
+                              const AppIcon(AppIcons.magic, size: 18, color: AppColors.gold),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text('$hidden autre${hidden > 1 ? 's' : ''} avec Premium',
+                                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.gold)),
+                              ),
+                              const AppIcon(AppIcons.chevron, color: AppColors.gold, size: 18),
+                            ]),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+        if (r.facts.isNotEmpty || r.links.isNotEmpty) ...[
+          const SizedBox(height: 26),
+          const SectionTitle('Bon à savoir'),
+          for (final f in r.facts)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.idea, color: AppColors.muted, size: 16)),
+                const SizedBox(width: 10),
+                Expanded(child: Text(f, style: const TextStyle(color: AppColors.muted, height: 1.35, fontSize: 13.5))),
               ]),
             ),
-          );
-        }
-        final r = snap.data;
-        if (r == null) return const Center(child: CircularProgressIndicator());
-        return ListView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
-          children: [
-            Text(r.headline, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -.5)),
-            const SizedBox(height: 14),
-            if (r.estimateAnnual != null)
-              LiquidGlass(
-                radius: 22,
-                shadow: false,
-                tint: AppColors.green.withValues(alpha: .12),
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(r.estimateLabel ?? '', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-                  const SizedBox(height: 4),
-                  Text('${euros(r.estimateAnnual!, decimals: 0)} / an'
-                      '${r.estimateMonthly != null ? '  ·  ${euros(r.estimateMonthly!, decimals: 0)} / mois' : ''}',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-                ]),
-              ),
-            if (r.offers.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              const SectionTitle('Les offres'),
-              for (final o in r.offers) SearchOfferTile(offer: o),
-            ],
-            if (r.limited)
-              Pressable(
-                onTap: () => showPaywall(context),
-                scale: .97,
-                child: LiquidGlass(
-                  radius: 20,
-                  shadow: false,
-                  padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                  child: Row(children: [
-                    Expanded(
-                      child: Text('Voir les ${r.total - r.offers.length} autres offres avec Premium',
-                          style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.green)),
+          for (final l in r.links) SearchOfferTile(offer: Offer(name: l.label, url: l.url, label: l.note)),
+        ],
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            onPressed: widget.onRestart,
+            child: const Text('Modifier mes réponses', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EstimateCard extends StatelessWidget {
+  const _EstimateCard({required this.result});
+  final SearchResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    return LiquidGlass(
+      radius: 24,
+      shadow: false,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(result.estimateLabel ?? '', style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.3)),
+        const SizedBox(height: 6),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          CountUp(
+            value: result.estimateAnnual!,
+            format: (v) => euros(v, decimals: 0),
+            style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -1.2, height: 1),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(left: 6, bottom: 4),
+            child: Text('par an', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// La carte « Notre choix » : grande, vivante, avec les raisons du choix.
+class _BestCard extends StatelessWidget {
+  const _BestCard({required this.offer, required this.reasons});
+
+  final Offer offer;
+  final List<String> reasons;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = offer.url;
+    return SpinningBorder(
+      child: ShimmerSweep(
+        radius: 28,
+        child: Container(
+          decoration: const BoxDecoration(gradient: AppGradients.hero),
+          child: LiveBlobs(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(gradient: AppGradients.primary, borderRadius: BorderRadius.circular(20)),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      AppIcon(AppIcons.magic, size: 13, color: AppColors.background),
+                      SizedBox(width: 5),
+                      Text('Notre choix pour toi',
+                          style: TextStyle(color: AppColors.background, fontSize: 12, fontWeight: FontWeight.w900)),
+                    ]),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(offer.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -.8, height: 1.1)),
+                  if (offer.monthlyPrice != null) ...[
+                    const SizedBox(height: 8),
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      CountUp(
+                        value: offer.monthlyPrice!,
+                        format: (v) => euros(v),
+                        style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: -1.6, height: 1),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.only(left: 6, bottom: 5),
+                        child: Text('par mois', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+                      ),
+                    ]),
+                  ] else if (offer.label != null) ...[
+                    const SizedBox(height: 6),
+                    Text(offer.label!, style: const TextStyle(color: AppColors.muted, fontSize: 14, height: 1.35)),
+                  ],
+                  if (reasons.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    for (final (i, why) in reasons.indexed)
+                      Reveal(
+                        index: i + 3,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 9),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Container(
+                              width: 20,
+                              height: 20,
+                              margin: const EdgeInsets.only(top: 1),
+                              decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.green.withValues(alpha: .22)),
+                              alignment: Alignment.center,
+                              child: const AppIcon(AppIcons.check, size: 12, color: AppColors.greenLight),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(child: Text(why, style: const TextStyle(fontSize: 14, height: 1.35))),
+                          ]),
+                        ),
+                      ),
+                  ],
+                  if (url != null) ...[
+                    const SizedBox(height: 10),
+                    GradientButton(
+                      label: offer.monthlyPrice != null ? 'Voir l\'offre chez ${offer.name}' : 'Y aller',
+                      icon: AppIcons.outward,
+                      onTap: () => openLink(context, url),
                     ),
-                    const AppIcon(AppIcons.chevron, color: AppColors.green, size: 20),
-                  ]),
-                ),
+                  ],
+                ],
               ),
-            if (r.links.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              const SectionTitle('Pour aller plus loin'),
-              for (final l in r.links)
-                SearchOfferTile(offer: Offer(name: l.label, url: l.url, label: l.note)),
-            ],
-            if (r.facts.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              const SectionTitle('Bon à savoir'),
-              for (final f in r.facts)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: AppIcon(AppIcons.idea, color: AppColors.green, size: 18),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(f, style: const TextStyle(height: 1.35, fontSize: 14))),
-                  ]),
-                ),
-            ],
-          ],
-        );
-      },
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -522,24 +971,12 @@ class SearchOfferTile extends StatelessWidget {
         child: LiquidGlass(
           radius: 22,
           shadow: false,
-          tint: offer.highlight ? AppColors.green.withValues(alpha: .14) : null,
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
           child: Row(
             children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Flexible(child: Text(offer.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5))),
-                    if (offer.highlight) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(gradient: AppGradients.primary, borderRadius: BorderRadius.circular(20)),
-                        child: const Text('Meilleur choix',
-                            style: TextStyle(color: AppColors.background, fontSize: 11, fontWeight: FontWeight.w900)),
-                      ),
-                    ],
-                  ]),
+                  Text(offer.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
                   if (offer.label != null) ...[
                     const SizedBox(height: 3),
                     Text(offer.label!, style: const TextStyle(color: AppColors.muted, fontSize: 13)),

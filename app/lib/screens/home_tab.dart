@@ -13,6 +13,7 @@ import '../savings_goal.dart';
 import '../ui/mascot.dart';
 import '../services/bill_service.dart' show ScanUsage;
 import '../streak.dart';
+import '../ui/premium.dart';
 
 /// Accueil : bonjour, compteur d'économies, grand bouton scanner, catégories,
 /// dernières factures.
@@ -42,6 +43,13 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   late final Future<Map<String, dynamic>?> _profile = AuthService.instance.profile();
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +60,7 @@ class _HomeTabState extends State<HomeTab> {
         backgroundColor: AppColors.surface,
         onRefresh: widget.onRefresh,
         child: ListView(
+          controller: _scroll,
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, tabBarClearance),
           children: [
@@ -69,7 +78,21 @@ class _HomeTabState extends State<HomeTab> {
                       index: 1,
                       child: loading
                           ? const Skeleton(height: 168, radius: 28)
-                          : _SavingsHero(data: data, error: snap.hasError),
+                          // Parallaxe : en défilant, la carte recule et s'estompe.
+                          : AnimatedBuilder(
+                              animation: _scroll,
+                              child: _SavingsHero(data: data, error: snap.hasError),
+                              builder: (context, child) {
+                                final o = _scroll.hasClients ? _scroll.offset.clamp(0.0, 220.0) : 0.0;
+                                return Opacity(
+                                  opacity: 1 - o / 330,
+                                  child: Transform.translate(
+                                    offset: Offset(0, o * .35),
+                                    child: Transform.scale(scale: 1 - o / 1600, child: child),
+                                  ),
+                                );
+                              },
+                            ),
                     ),
                     const SizedBox(height: 14),
                     Reveal(
@@ -197,9 +220,13 @@ class _SavingsHero extends StatelessWidget {
     final total = data?.totalSavings ?? 0;
     final count = data?.bills.length ?? 0;
     return SpinningBorder(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+      child: ShimmerSweep(
+        radius: 28,
+        child: Container(
         decoration: const BoxDecoration(gradient: AppGradients.hero),
+        child: LiveBlobs(
+        child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
         child: Stack(
           children: [
             // Entièrement dans la carte : rien n'est rogné par le bord.
@@ -248,6 +275,9 @@ class _SavingsHero extends StatelessWidget {
             ),
           ],
         ),
+        ),
+        ),
+      ),
       ),
     );
   }
@@ -283,6 +313,7 @@ class _QuickActions extends StatelessWidget {
             Expanded(
               child: _ActionButton(
                 icon: AppIcons.search,
+                cycle: const [AppIcons.search, AppIcons.mobile, AppIcons.internet, AppIcons.energy, AppIcons.car, AppIcons.house],
                 label: 'Chercher',
                 caption: 'une offre',
                 onTap: () => Navigator.of(context).push(smoothRoute(const SearchScreen())),
@@ -333,9 +364,11 @@ class _ActionButton extends StatelessWidget {
     required this.caption,
     required this.onTap,
     this.primary = false,
+    this.cycle,
   });
 
-  final dynamic icon;
+  final AppIconData icon;
+  final List<AppIconData>? cycle;
   final String label;
   final String caption;
   final VoidCallback onTap;
@@ -357,7 +390,9 @@ class _ActionButton extends StatelessWidget {
               color: primary ? Colors.black.withValues(alpha: .12) : AppColors.green.withValues(alpha: .14),
             ),
             alignment: Alignment.center,
-            child: AppIcon(icon, size: 21, color: primary ? AppColors.background : AppColors.greenLight),
+            child: cycle != null
+                ? CyclingIcon(icons: cycle!)
+                : AppIcon(icon, size: 21, color: primary ? AppColors.background : AppColors.greenLight),
           ),
           const SizedBox(height: 18),
           Text(label, style: TextStyle(color: fg, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.3)),
@@ -377,7 +412,7 @@ class _ActionButton extends StatelessWidget {
         onTap: onTap,
         scale: .95,
         child: primary
-            ? DecoratedBox(
+            ? ScanBeam(radius: 24, child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: AppGradients.primary,
                   borderRadius: BorderRadius.circular(24),
@@ -386,7 +421,7 @@ class _ActionButton extends StatelessWidget {
                   ],
                 ),
                 child: content,
-              )
+              ))
             : LiquidGlass(radius: 24, shadow: false, padding: EdgeInsets.zero, child: content),
       ),
     );

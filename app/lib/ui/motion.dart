@@ -680,8 +680,8 @@ class Reveal extends StatefulWidget {
 
 class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   late final AnimationController _controller =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
-  late final Animation<double> _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 760));
+  late final Animation<double> _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutQuart);
   bool _started = false;
 
   @override
@@ -711,13 +711,21 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     // FadeTransition + Transform : seul le calque bouge, le contenu n'est
     // jamais reconstruit pendant l'animation.
+    // Le contenu passe du flou au net en montant et en grossissant légèrement.
     return FadeTransition(
       opacity: _curve,
       child: AnimatedBuilder(
         animation: _curve,
         child: widget.child,
-        builder: (context, child) =>
-            Transform.translate(offset: Offset(0, (1 - _curve.value) * widget.offset), child: child),
+        builder: (context, child) {
+          final v = _curve.value;
+          final w = Transform.translate(
+            offset: Offset(0, (1 - v) * widget.offset),
+            child: Transform.scale(scale: .965 + .035 * v, child: child),
+          );
+          final blur = (1 - v) * 10;
+          return blur > .3 ? ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: w) : w;
+        },
       ),
     );
   }

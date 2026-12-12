@@ -18,6 +18,29 @@ export interface SearchResult {
   total: number;
   limited: boolean;
   links: SearchLink[];
+  /** Pourquoi la 1re offre est recommandée (affiché sous la carte « Notre choix »). */
+  reasons: string[];
+}
+
+/** Un outil (comparateur, carte officielle) présenté comme recommandation principale. */
+export function toolAsOffer(l: SearchLink, label?: string): OfferOut {
+  return { name: l.label, url: l.url, label: label ?? l.note, monthly_price: null, highlight: true };
+}
+
+/** Raisons concrètes du choix d'un forfait mobile (rien d'inventé : tout vient de l'offre relevée). */
+export function mobileReasons(o: MarketOffer, priority: MobilePriority): string[] {
+  const r: string[] = [];
+  const net = hostNetwork(o.provider, o.url);
+  if (net) r.push(`Réseau ${net} : note ${Math.round(ARCEP_QUALITY[net])}/100 aux mesures Arcep 2026`);
+  r.push(o.data_go == null ? "Data illimitée" : `${o.data_go} Go par mois`);
+  r.push(o.commitment_months ? `Engagement ${o.commitment_months} mois` : "Sans engagement : tu pars quand tu veux");
+  if (o.price_after_promo != null && o.promo_months != null) {
+    r.push(`${eur(o.monthly_price)} pendant ${o.promo_months} mois, puis ${eur(o.price_after_promo)} : déjà compté dans le classement`);
+  }
+  r.push(priority === "price" ? "Le prix le plus bas pour ce que tu demandes"
+    : priority === "network" ? "Le meilleur réseau pour ce que tu demandes"
+    : "Le meilleur rapport qualité-prix pour ce que tu demandes");
+  return r;
 }
 
 /** Coupe la liste pour l'offre gratuite. */
