@@ -1959,7 +1959,7 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 ## 79. Onboarding : objectif d'épargne (12 déc.)
 - Nouvelle étape entre le prénom et le code postal : « Et avec l'argent récupéré ? » — Des vacances 🏖️, Mettre de côté 🐷, Me faire plaisir 🍽️, Souffler en fin de mois 😮‍💨, Un projet 🏠. Facultative (bouton « Passer »).
 - L'accueil remplace « Prêt à faire baisser tes factures ? » par « Objectif : des vacances 🏖️ » quand un objectif est choisi.
-- Stockage : `profiles.savings_goal` (migration `0034_savings_goal.sql`, à déployer avant la sortie du build). L'enregistrement est séparé et ne bloque jamais l'inscription si la colonne manque ; le profil est lu avec `select()` (toutes les colonnes).
+- Stockage : `profiles.savings_goal` (migration `0034_savings_goal.sql`, déployée en production le 12 déc.). L'enregistrement est séparé et ne bloque jamais l'inscription si la colonne manque ; le profil est lu avec `select()` (toutes les colonnes).
 - Liste des objectifs : `app/lib/savings_goal.dart`. Page Confidentialité : « objectif d'épargne (optionnel) » ajouté aux données du profil.
 - Tests : `flutter analyze` sans erreur, 31 tests Flutter (dont `onboarding_goal_test.dart` : étape facultative, pas de débordement sur iPhone SE).
 - Pas encore : changer d'objectif depuis l'écran Compte.
