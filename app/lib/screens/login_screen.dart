@@ -373,7 +373,7 @@ class _Hero extends StatelessWidget {
                       child: ShaderMask(
                         shaderCallback: (rect) => AppGradients.primary.createShader(rect),
                         child: const Text(
-                          'On te dit combien.',
+                          'Récupère ton argent.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 34,
@@ -389,7 +389,7 @@ class _Hero extends StatelessWidget {
                     const Reveal(
                       index: 4,
                       child: Text(
-                        'Scanne une facture : MyFakt la compare aux prix du marché et te montre l’économie possible.',
+                        'Découvre en une photo ce que tes factures te coûtent en trop, et garde-le pour toi.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppColors.muted, fontSize: 15, height: 1.45),
                       ),
@@ -400,9 +400,9 @@ class _Hero extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        Reveal(index: 5, child: _Chip('📸', 'Scanne')),
-                        Reveal(index: 6, child: _Chip('🔍', 'Compare')),
-                        Reveal(index: 7, child: _Chip('💸', 'Économise')),
+                        Reveal(index: 5, child: _Chip('💶', 'Plus d’argent chaque mois')),
+                        Reveal(index: 6, child: _Chip('🧘', 'Zéro paperasse')),
+                        Reveal(index: 7, child: _Chip('✅', 'Le juste prix')),
                       ],
                     ),
                   ],

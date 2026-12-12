@@ -306,10 +306,10 @@ class _ScanCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Scanner une facture',
+                  const Text('Combien tu paies en trop ?',
                       style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.5)),
                   const SizedBox(height: 6),
-                  const Text('Électricité, box, mobile, assurance… Résultat en 20 secondes.',
+                  const Text('Une photo de ta facture, la réponse en 20 secondes. Électricité, box, mobile, assurance…',
                       style: TextStyle(color: AppColors.muted, height: 1.35, fontSize: 13.5)),
                   if (usage != null) ...[
                     const SizedBox(height: 12),

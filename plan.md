@@ -1947,3 +1947,11 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Résultat vérifié (11 déc.) : environ 60 offres de 13 opérateurs. Cas de Valentin : Free Max illimité 29,99 € → NRJ Mobile illimité 17,49 € (≈ 150 €/an d'économie).
 - Limites : Auchan Telecom (0 offre gardée) et Cdiscount Mobile (site injoignable) restent sans offres ; un opérateur qui refait son site peut ne plus être lu (visible dans le récapitulatif).
 - Tests : 119/119.
+
+## 78. Accueil et onboarding : le résultat, pas les fonctionnalités (12 déc.)
+- Demande de Valentin : « on n'achète pas une perceuse, on achète des trous ». Les textes mettent en avant ce que l'utilisateur gagne (argent, tranquillité, certitude du juste prix) au lieu de ce que fait l'app (scanner, lire, comparer).
+- Site (`landing/index.html`, en ligne via Vercel) : titres « Tu paies trop. / Zéro paperasse. / Rien à décoder. / Le juste prix. / 216 € par an. » avec des sous-titres orientés bénéfice ; descriptions Google / réseaux sociaux réécrites (et « dix secondes » corrigé en « 20 secondes », le chiffre annoncé partout ailleurs).
+- App (nouveau build nécessaire) :
+  - écran de connexion : « Tu paies trop. Récupère ton argent. » + pastilles « Plus d'argent chaque mois · Zéro paperasse · Le juste prix » (au lieu de Scanne / Compare / Économise) ;
+  - onboarding : « On va faire baisser tes factures », code postal « pour savoir ce que tu pourrais vraiment payer en moins là où tu vis », bouton « Commencer à économiser » ;
+  - accueil : carte de scan « Combien tu paies en trop ? — une photo de ta facture, la réponse en 20 secondes ».

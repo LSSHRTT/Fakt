@@ -123,8 +123,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   children: [
                     _Page(
                       emoji: '👋',
-                      title: 'Bienvenue sur MyFakt',
-                      body: 'Comment veux-tu qu’on t’appelle ?',
+                      title: 'On va faire baisser tes factures',
+                      body: 'D’abord, comment veux-tu qu’on t’appelle ?',
                       field: TextField(
                         controller: _name,
                         autofocus: false,
@@ -142,8 +142,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     _Page(
                       emoji: '📍',
                       title: 'Où habites-tu ?',
-                      body: 'Ton code postal sert à comparer tes factures aux prix de ta région. '
-                          'Il n’est jamais partagé.',
+                      body: 'Pour savoir ce que tu pourrais vraiment payer en moins là où tu vis. '
+                          'Ton code postal n’est jamais partagé.',
                       field: Shake(
                         trigger: _shake,
                         child: TextField(
@@ -162,7 +162,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                       ),
                       button: GradientButton(
-                        label: 'C’est parti',
+                        label: 'Commencer à économiser',
                         icon: AppIcons.rocket,
                         busy: _busy,
                         success: _done,
