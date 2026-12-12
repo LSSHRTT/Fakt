@@ -1,5 +1,5 @@
 {
-  "_doc": "Pages officielles lues chaque lundi par le workflow « Offres mobiles ». Une page qui ne répond pas est ignorée : les offres de la semaine précédente de cet opérateur restent (3 semaines au plus).",
+  "_doc": "Pages officielles lues chaque jour par le workflow « Offres mobiles et box ». Une page qui ne répond pas est ignorée : les offres relevées les jours précédents restent (7 jours au plus).",
   "telecom_mobile": [
     {
       "provider": "Free Mobile",
@@ -80,6 +80,36 @@
     {
       "provider": "Syma Mobile",
       "url": "https://www.symamobile.com/"
+    }
+  ],
+  "telecom_internet": [
+    {
+      "provider": "Free",
+      "url": "https://www.free.fr/freebox/"
+    },
+    {
+      "provider": "Orange",
+      "url": "https://boutique.orange.fr/internet/offres-fibre"
+    },
+    {
+      "provider": "SFR",
+      "url": "https://www.sfr.fr/offre-internet/"
+    },
+    {
+      "provider": "Bouygues Telecom",
+      "url": "https://www.bouyguestelecom.fr/offres-internet/fibre-ftth"
+    },
+    {
+      "provider": "Sosh",
+      "url": "https://shop.sosh.fr/box-internet"
+    },
+    {
+      "provider": "RED by SFR",
+      "url": "https://www.red-by-sfr.fr/offre-internet/"
+    },
+    {
+      "provider": "B&You",
+      "url": "https://www.bouyguestelecom.fr/offres-internet/sans-engagement"
     }
   ]
 }

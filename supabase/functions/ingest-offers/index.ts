@@ -1,5 +1,5 @@
 // Supabase Edge Function : ingest-offers
-// Traite UNE page d'offres déposée dans offer_pages par le workflow « Offres mobiles » :
+// Traite UNE page d'offres (forfaits mobiles ou box) déposée dans offer_pages par le workflow « Offres mobiles et box » :
 // l'IA (passerelle compatible OpenAI, mêmes clés que extract-bill) en extrait les offres,
 // _shared/offers.ts ne garde que celles dont le prix figure tel quel sur la page,
 // puis market_offers est mise à jour pour cet opérateur.
@@ -11,7 +11,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { collectKeys, KeyRing, LlmHttpError, parseRetryAfter, stripReasoning } from "../_shared/llm_retry.ts";
-import { trimPageText, validateOffer, type MarketOffer, type RawOffer } from "../_shared/offers.ts";
+import { trimPageText, validateBoxOffer, validateOffer, type MarketOffer, type RawOffer } from "../_shared/offers.ts";
 
 const KEYS = new KeyRing(collectKeys((n) => Deno.env.get(n)));
 // Modèles texte essayés dans l'ordre (un modèle retiré par le fournisseur passe au suivant).
@@ -38,6 +38,24 @@ Règles :
   aux étudiants ou aux clients d'un autre produit.
 - Ignore les options, recharges, cartes prépayées à l'unité et forfaits pour objets connectés.`;
 
+const BOX_PROMPT = `Tu lis le texte d'une page officielle d'un fournisseur d'accès internet français.
+Liste TOUTES les offres box internet proposées sur la page, sans en inventer aucune.
+Réponds uniquement en JSON : {"offers":[{"name":texte,"monthly_price":nombre,"promo_months":nombre|null,
+"price_after_promo":nombre|null,"tech":"fibre"|"adsl"|"4g"|"5g","speed":nombre|null,"speed_unit":"Mb/s"|"Gb/s"|null,
+"tv_included":booléen,"setup_fee":nombre|null,"commitment_months":nombre,"requires_other_subscription":booléen}]}
+Règles :
+- monthly_price = le prix mensuel affiché, exactement comme sur la page (promo comprise).
+- Si le prix augmente après quelques mois : promo_months = durée, price_after_promo = prix ensuite.
+- tech = la technologie de l'offre telle qu'écrite (fibre ; adsl/vdsl ; box 4G ; box 5G). Une même offre
+  vendue en fibre ET en ADSL à des prix différents = deux offres.
+- speed = débit descendant maximal annoncé (ex. « jusqu'à 8 Gbit/s » → 8 et "Gb/s").
+- tv_included = true si la TV (décodeur ou chaînes) est incluse dans ce prix.
+- setup_fee = frais de mise en service / d'activation, s'ils sont écrits ; sinon null.
+- commitment_months = durée d'engagement (0 si sans engagement).
+- requires_other_subscription=true si ce prix est réservé aux clients d'un forfait mobile du même opérateur,
+  à une offre groupée box + mobile, aux moins de 26 ans, ou à une autre condition particulière.
+- Ignore les options, décodeurs ou équipements vendus à part et les offres professionnelles.`;
+
 Deno.serve(async () => {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   try {
@@ -56,11 +74,12 @@ Deno.serve(async () => {
     let raw: RawOffer[] = [];
     let error: string | null = null;
     try {
-      raw = await extractOffers(text);
+      raw = await extractOffers(text, page.category === "telecom_internet" ? BOX_PROMPT : PROMPT);
     } catch (e) {
       error = String(e instanceof Error ? e.message : e).slice(0, 300);
     }
-    const valid = raw.map((r) => validateOffer(r, page.provider, page.url, text))
+    const validate = page.category === "telecom_internet" ? validateBoxOffer : validateOffer;
+    const valid = raw.map((r) => validate(r, page.provider, page.url, text))
       .filter((o): o is MarketOffer => o != null);
 
     const now = new Date().toISOString();
@@ -69,7 +88,12 @@ Deno.serve(async () => {
       // On ne touche à rien si la lecture a échoué : les offres de la semaine dernière restent.
       await admin.from("market_offers").update({ active: false })
         .eq("category", page.category).eq("provider", page.provider).lt("checked_at", page.fetched_at);
-      const rows = valid.map((o) => ({ ...o, category: page.category, active: true, checked_at: now }));
+      // Une même clé deux fois dans un upsert fait échouer tout le lot : on garde la première.
+      const seen = new Set<string>();
+      const rows = valid.filter((o) => {
+        const k = `${o.name}|${o.monthly_price}|${o.data_go}`;
+        return !seen.has(k) && seen.add(k);
+      }).map((o) => ({ ...o, category: page.category, active: true, checked_at: now }));
       const { error: upErr } = await admin.from("market_offers")
         .upsert(rows, { onConflict: "category,provider,name,monthly_price,data_go" });
       if (upErr) error = upErr.message;
@@ -84,7 +108,7 @@ Deno.serve(async () => {
   }
 });
 
-async function extractOffers(text: string): Promise<RawOffer[]> {
+async function extractOffers(text: string, prompt: string): Promise<RawOffer[]> {
   const base = (Deno.env.get("OPENAI_BASE_URL") ?? "").replace(/\/$/, "");
   if (!base) throw new Error("OPENAI_BASE_URL manquant");
   let last: unknown = null;
@@ -99,7 +123,7 @@ async function extractOffers(text: string): Promise<RawOffer[]> {
             model, temperature: 0, max_tokens: strict ? 2500 : 4000,
             // Sans format JSON forcé en second essai : certaines pages font échouer la validation JSON de l'API.
             ...(strict ? { response_format: { type: "json_object" } } : {}),
-            messages: [{ role: "system", content: PROMPT }, { role: "user", content: text }],
+            messages: [{ role: "system", content: prompt }, { role: "user", content: text }],
           }),
         });
         if (!res.ok) throw new LlmHttpError(res.status, await res.text(), parseRetryAfter(res.headers));

@@ -1,4 +1,4 @@
-name: Offres mobiles (sites des opérateurs)
+name: Offres mobiles et box (sites des opérateurs)
 
 # Chaque jour : lit les pages officielles des forfaits mobiles (vrai navigateur,
 # supabase/scripts/offers/sources.json), les dépose dans offer_pages, puis appelle

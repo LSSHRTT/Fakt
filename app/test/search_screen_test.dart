@@ -15,7 +15,7 @@ void main() {
       'facts': ['Prix relevés chaque jour'],
       'estimate': {'label': 'x', 'monthly': 12.5, 'annual': 150},
       'offers': [
-        {'name': 'NRJ Mobile', 'url': 'https://nrj.fr', 'label': 'Data illimitée', 'monthly_price': 17.49},
+        {'name': 'NRJ Mobile', 'url': 'https://nrj.fr', 'label': 'Data illimitée', 'monthly_price': 17.49, 'highlight': true},
       ],
       'total': 5,
       'limited': true,
@@ -29,6 +29,19 @@ void main() {
     expect(r.links.single.url, contains('arcep'));
     expect(r.best!.name, 'NRJ Mobile');
     expect(r.reasons.single, 'Réseau Orange');
+  });
+
+  test('sans meilleure offre désignée (assurances) : tout est listé à égalité', () {
+    final r = SearchResult.fromJson({
+      'headline': 'Assureurs auto',
+      'offers': [
+        {'name': 'A', 'url': 'https://a.fr', 'highlight': false},
+        {'name': 'B', 'url': 'https://b.fr', 'highlight': false},
+      ],
+      'total': 2,
+    });
+    expect(r.best, isNull);
+    expect(r.alternatives.length, 2);
   });
 
   testWidgets('parcours guidé : univers, une question à la fois, sans débordement sur iPhone SE', (tester) async {

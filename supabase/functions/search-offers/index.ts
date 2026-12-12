@@ -1,7 +1,7 @@
 // Supabase Edge Function : search-offers
 // « Trouver une offre » sans facture : l'utilisateur dit ce qu'il cherche
 // (Go, kWh, jeune conducteur…), on répond avec les vraies offres relevées ou
-// les grilles officielles. Gratuit : 3 offres ; Premium : toute la liste.
+// les grilles officielles, sans renvoyer vers un comparateur. Gratuit : 3 offres ; Premium : toute la liste.
 // Les réponses sont gardées dans profiles.search_profile pour la fois suivante.
 // Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 
@@ -10,8 +10,9 @@ import { parseBearer } from "../_shared/account.ts";
 import { regionFrom, round, sortOffers } from "../_shared/comparison.ts";
 import { avgMonthlyFirstYear, type MarketOffer } from "../_shared/offers.ts";
 import {
-  ARCEP_BOX_MAP, ARCEP_MOBILE_MAP, OFFICIAL_ENERGY_COMPARATOR, energyMetrics, eur, insuranceComparators,
-  insurerOffers, limitOffers, parseData, regulatedAnnual, searchMobile, youngDriverFacts, type MobilePriority, type SearchResult, mobileReasons, toolAsOffer,
+  ARCEP_BOX_MAP, ARCEP_MOBILE_MAP, HC_SHARE, boxReasons, boxToOffer, electricityReasons, electricityToOffer, energyMetrics, eur,
+  insurerOffers, limitOffers, mobileReasons, nearestKva, parseData, regulatedAnnual, regulatedAnnualOf, searchBox, searchElectricity,
+  searchMobile, youngDriverFacts, type BoxLine, type BoxPriority, type EnergyOfferRow, type MobilePriority, type SearchResult,
 } from "../_shared/search.ts";
 
 const CATEGORIES = new Set([
@@ -76,100 +77,116 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
   }
 
   if (category === "telecom_internet") {
-    const fibre = a.fibre;
-    const providers = sortOffers(await listProviders(admin, category));
-    const offers = fibre === "unknown" || fibre == null
-      ? [toolAsOffer(ARCEP_BOX_MAP, "Étape 1 : vérifie en 30 secondes si la fibre arrive chez toi, et quels opérateurs la proposent"), ...providers]
-      : providers;
+    const line: BoxLine = a.fibre === true || a.fibre === "yes" ? "fibre" : a.fibre === false || a.fibre === "no" ? "other" : "unknown";
+    const priority = (["price", "speed", "value"].includes(String(a.priority)) ? a.priority : "value") as BoxPriority;
+    const tv = a.tv === true || a.tv === "yes" ? true : null;
+    const found = searchBox(await listMarketOffers(admin, category), line, priority, tv, num(a.budget));
     return {
       ...base,
-      headline: fibre === "unknown" || fibre == null ? "Commence par ici" : "Les box à comparer",
-      reasons: fibre === "unknown" || fibre == null
-        ? ["La fibre change tout : débit, prix et choix d'opérateurs", "Carte officielle de l'Arcep, gratuite, à ton adresse exacte"]
-        : [],
-      facts: [
-        "Regarde toujours le prix après la promo : c'est lui que tu paieras la 2e année.",
-        "La plupart des opérateurs résilient l'ancienne box pour toi et remboursent les frais de résiliation jusqu'à un plafond.",
-      ],
-      ...limitOffers(offers, premium),
+      headline: found.length ? "Ta meilleure box" : "Aucune box ne correspond",
+      reasons: found.length ? boxReasons(found[0], priority) : [],
+      facts: found.length
+        ? [
+          "Prix relevés chaque jour sur les sites des opérateurs : promo et frais de mise en service comptés sur 12 mois.",
+          ...(line === "unknown" ? ["Toutes les technologies sont comparées : vérifie que la fibre arrive chez toi avant de choisir une offre fibre."] : []),
+          "La plupart des opérateurs résilient l'ancienne box pour toi et remboursent une partie des frais de résiliation.",
+        ]
+        : ["Aucune offre relevée ces 7 derniers jours ne correspond. Essaie sans la TV ou avec un budget plus large."],
+      ...limitOffers(found.map(boxToOffer), premium),
+      links: line === "unknown" ? [ARCEP_BOX_MAP] : [],
     };
   }
 
-  if (category === "electricite" || category === "gaz") {
-    const kwh = num(a.kwh) ?? (category === "electricite" ? 4500 : 10000);
-    const m = energyMetrics(category, num(a.kva), kwh)!;
+  if (category === "electricite") {
+    const kwh = num(a.kwh) ?? 4500;
+    const kva = nearestKva(num(a.kva));
+    const option = a.option === "hp_hc" ? "hp_hc" : "base";
+    const rows = await listEnergyOffers(admin, kva, option);
+    const ranked = searchElectricity(rows, kwh, a.green === true || a.green === "yes");
+    const regulated = rows.length ? regulatedAnnualOf(rows[0], kwh) : null;
+    const optLabel = option === "hp_hc" ? `heures pleines / creuses (${Math.round(HC_SHARE * 100)} % en heures creuses)` : "option base";
+    return {
+      ...base,
+      headline: ranked.length ? "Ta meilleure offre d'électricité" : "Offres indisponibles pour l'instant",
+      estimate: regulated != null ? { label: `Au tarif réglementé (${kwh.toLocaleString("fr-FR")} kWh/an, ${kva} kVA, ${optLabel})`, monthly: round(regulated / 12), annual: regulated } : null,
+      reasons: ranked.length ? electricityReasons(ranked[0], kwh, regulated) : [],
+      facts: ranked.length
+        ? [
+          `Toutes les offres du comparateur officiel du Médiateur national de l'énergie, relevé du ${new Date(rows[0].surveyed_on).toLocaleDateString("fr-FR")} (open data).`,
+          "Avant de signer, vérifie si le prix est fixe ou indexé, et pour combien de temps.",
+        ]
+        : ["Le relevé des offres n'a pas pu être lu. Réessaie un peu plus tard."],
+      ...limitOffers(ranked.map(electricityToOffer), premium),
+    };
+  }
+
+  if (category === "gaz") {
+    const kwh = num(a.kwh) ?? 10000;
+    const m = energyMetrics(category, null, kwh)!;
     const { data } = await admin.from("market_prices").select("metric, avg_value")
       .eq("category", category).eq("region_code", "FR").in("metric", [m.fixed, m.variable]);
     const get = (k: string) => (data ?? []).find((r: { metric: string }) => r.metric === k)?.avg_value;
     const fixed = get(m.fixed), variable = get(m.variable);
     const annual = fixed != null && variable != null ? regulatedAnnual(Number(fixed), Number(variable), kwh) : null;
-    const offers = [
-      toolAsOffer(OFFICIAL_ENERGY_COMPARATOR, "Toutes les offres de France classées par prix pour ta consommation. Service public, gratuit, sans démarchage."),
-      ...sortOffers(await listProviders(admin, category)),
-    ];
     return {
       ...base,
-      headline: "Ton meilleur prix d'énergie",
-      estimate: annual != null ? { label: `Ce que tu paierais au tarif de référence (${kwh.toLocaleString("fr-FR")} kWh/an, ${m.profile})`, monthly: round(annual / 12), annual } : null,
-      reasons: [
-        "Le comparateur officiel liste toutes les offres, sans en favoriser aucune",
-        annual != null ? `Ton repère : une bonne offre coûte moins de ${eur(annual)} par an, abonnement compris` : "Compare toujours abonnement compris",
-        "Changer de fournisseur est gratuit, sans coupure ni intervention",
+      headline: "Ton repère pour le gaz",
+      estimate: annual != null ? { label: `Prix repère de la CRE pour ${kwh.toLocaleString("fr-FR")} kWh/an (${m.profile})`, monthly: round(annual / 12), annual } : null,
+      reasons: [],
+      facts: [
+        annual != null ? `Une bonne offre de gaz coûte moins de ${eur(annual)} par an pour ta consommation, abonnement compris.` : "Compare toujours abonnement compris.",
+        "Les prix des offres de gaz ne sont pas encore publiés en données ouvertes : on ne peut pas encore te désigner la moins chère. Scanne ta facture de gaz pour savoir si tu paies plus que le repère.",
+        "Changer de fournisseur est gratuit, sans coupure ni intervention.",
       ],
-      facts: ["Méfie-toi des prix « fixes » très bas la 1re année : regarde le prix sur toute la durée du contrat."],
-      ...limitOffers(offers, premium),
+      ...limitOffers(sortOffers(await listProviders(admin, category)).map((o) => ({ ...o, highlight: false })), premium),
     };
   }
 
+  // Assurances : les assureurs ne publient pas de prix. On n'en invente pas et on n'envoie
+  // pas vers un comparateur : on liste les assureurs (offre jeune conducteur vérifiée si besoin),
+  // sans « meilleure offre » (aucun prix pour la désigner).
   if (category === "assurance_auto") {
     const young = a.young === true;
     const aac = a.aac === true;
-    const insurers = insurerOffers(await listProviders(admin, category, true), young);
-    const offers = [toolAsOffer(insuranceComparators("auto")[0], "Tes vrais prix chez plusieurs assureurs, en un seul formulaire de 3 minutes"), ...insurers];
     return {
       ...base,
-      headline: young ? "Ta meilleure assurance jeune conducteur" : "Ta meilleure assurance auto",
-      reasons: [
-        "Les assureurs ne publient pas leurs prix : seul un devis donne le vrai prix pour ton profil",
-        "Un seul formulaire, plusieurs devis chiffrés côte à côte : le moins cher saute aux yeux",
-        ...(young ? [aac ? "Dis bien que tu as fait la conduite accompagnée : la surprime est plafonnée à 50 % au lieu de 100 %" : "Ta surprime est plafonnée par la loi à 100 % la 1re année, puis elle baisse chaque année sans accident"] : []),
+      headline: young ? "Assurances jeune conducteur" : "Assureurs auto",
+      facts: [
+        "Les assureurs ne publient pas leurs prix : le prix dépend de ton profil et de la voiture. Demande 2 ou 3 devis, c'est gratuit et sans engagement.",
+        ...(young ? youngDriverFacts(aac) : ["Après 1 an de contrat, tu peux résilier à tout moment : le nouvel assureur s'occupe de tout."]),
+        "Une fois assuré, scanne ton avis d'échéance : on te dira si tu paies plus que la moyenne.",
       ],
-      facts: young ? youngDriverFacts(aac) : ["Après 1 an de contrat, tu peux résilier à tout moment : le nouvel assureur s'occupe de tout."],
-      ...limitOffers(offers, premium),
+      ...limitOffers(insurerOffers(await listProviders(admin, category, true), young).map((o) => ({ ...o, highlight: false })), premium),
     };
   }
 
   if (category === "assurance_habitation") {
     const tenant = a.status !== "owner";
     const flat = a.home !== "house";
-    const offers = [toolAsOffer(insuranceComparators("habitation")[0], "Tes vrais prix chez plusieurs assureurs, en un seul formulaire"), ...sortOffers(await listProviders(admin, category))];
     return {
       ...base,
-      headline: "Ta meilleure assurance habitation",
-      reasons: [
-        "Le prix dépend de ton logement : seul un devis donne le vrai prix",
-        "Un formulaire, plusieurs devis chiffrés côte à côte",
-        tenant ? "Locataire : l'assurance est obligatoire, ton propriétaire peut te demander l'attestation chaque année"
-          : flat ? "Propriétaire en copropriété : la responsabilité civile est obligatoire" : "Propriétaire d'une maison : l'assurance n'est pas obligatoire, mais fortement conseillée",
+      headline: "Assureurs habitation",
+      facts: [
+        tenant ? "Locataire : l'assurance est obligatoire, ton propriétaire peut te demander l'attestation chaque année."
+          : flat ? "Propriétaire en copropriété : la responsabilité civile est obligatoire." : "Propriétaire d'une maison : l'assurance n'est pas obligatoire, mais fortement conseillée.",
+        "Les assureurs ne publient pas leurs prix : le prix dépend de ton logement. Demande 2 ou 3 devis, c'est gratuit et sans engagement.",
+        "Après 1 an de contrat, tu peux résilier à tout moment : le nouvel assureur s'occupe de la résiliation.",
       ],
-      facts: ["Après 1 an de contrat, tu peux résilier à tout moment : le nouvel assureur s'occupe de la résiliation."],
-      ...limitOffers(offers, premium),
+      ...limitOffers(sortOffers(await listProviders(admin, category)).map((o) => ({ ...o, highlight: false })), premium),
     };
   }
 
   if (category === "assurance_sante") {
     const persons = num(a.persons) ?? 1;
-    const offers = [toolAsOffer(insuranceComparators("sante")[0], `Tes vrais prix pour ${persons} personne${persons > 1 ? "s" : ""}, chez plusieurs mutuelles`), ...sortOffers(await listProviders(admin, category))];
     return {
       ...base,
-      headline: "Ta meilleure mutuelle",
-      reasons: [
-        "Le prix dépend de l'âge et du nombre de personnes : seul un devis donne le vrai prix",
-        "Un formulaire, plusieurs devis chiffrés côte à côte",
-        "Avec le 100 % Santé, une partie des lunettes, des soins dentaires et des aides auditives est remboursée sans reste à charge avec toute mutuelle responsable",
+      headline: persons > 1 ? `Mutuelles pour ${persons} personnes` : "Mutuelles",
+      facts: [
+        "Les mutuelles ne publient pas leurs prix : ils dépendent de l'âge et du nombre de personnes. Demande 2 ou 3 devis, c'est gratuit.",
+        "Avec le 100 % Santé, une partie des lunettes, des soins dentaires et des aides auditives est remboursée sans reste à charge avec toute mutuelle responsable.",
+        "Après 1 an de contrat, tu peux changer de mutuelle à tout moment, sans frais.",
       ],
-      facts: ["Après 1 an de contrat, tu peux changer de mutuelle à tout moment, sans frais."],
-      ...limitOffers(offers, premium),
+      ...limitOffers(sortOffers(await listProviders(admin, category)).map((o) => ({ ...o, highlight: false })), premium),
     };
   }
 
@@ -201,7 +218,7 @@ async function findRef(admin: any, category: string, metric: string, region: str
 async function listMarketOffers(admin: any, category: string): Promise<MarketOffer[]> {
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const { data, error } = await admin.from("market_offers")
-    .select("provider, name, monthly_price, promo_months, price_after_promo, data_go, network, commitment_months, url, checked_at")
+    .select("provider, name, monthly_price, promo_months, price_after_promo, data_go, network, commitment_months, url, checked_at, speed_mbps, tech, tv, setup_fee")
     .eq("category", category).eq("active", true).gte("checked_at", since).limit(500);
   if (error || !data) return [];
   // deno-lint-ignore no-explicit-any
@@ -210,6 +227,24 @@ async function listMarketOffers(admin: any, category: string): Promise<MarketOff
     monthly_price: Number(o.monthly_price),
     price_after_promo: o.price_after_promo != null ? Number(o.price_after_promo) : null,
     data_go: o.data_go != null ? Number(o.data_go) : null,
+    setup_fee: o.setup_fee != null ? Number(o.setup_fee) : null,
+  }));
+}
+
+/** Offres d'électricité du dernier relevé officiel, pour une puissance et une option. */
+// deno-lint-ignore no-explicit-any
+async function listEnergyOffers(admin: any, kva: number, option: string): Promise<EnergyOfferRow[]> {
+  const { data: last } = await admin.from("energy_offers").select("surveyed_on").eq("energy", "electricite")
+    .order("surveyed_on", { ascending: false }).limit(1).maybeSingle();
+  if (!last) return [];
+  const { data, error } = await admin.from("energy_offers").select("*")
+    .eq("energy", "electricite").eq("kva", kva).eq("option", option).eq("surveyed_on", last.surveyed_on).limit(500);
+  if (error || !data) return [];
+  const n = (v: unknown) => v == null ? null : Number(v);
+  // deno-lint-ignore no-explicit-any
+  return data.map((r: any) => ({
+    ...r, sub_month: Number(r.sub_month), kwh_base: n(r.kwh_base), kwh_hp: n(r.kwh_hp), kwh_hc: n(r.kwh_hc),
+    trv_sub_month: n(r.trv_sub_month), trv_kwh_base: n(r.trv_kwh_base), trv_kwh_hp: n(r.trv_kwh_hp), trv_kwh_hc: n(r.trv_kwh_hc),
   }));
 }
 

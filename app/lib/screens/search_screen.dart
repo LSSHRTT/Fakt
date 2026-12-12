@@ -45,8 +45,10 @@ class SearchResult {
   final String? estimateLabel;
   final double? estimateMonthly, estimateAnnual;
 
-  Offer? get best => offers.isEmpty ? null : offers.first;
-  List<Offer> get alternatives => offers.length <= 1 ? const [] : offers.sublist(1);
+  /// La « meilleure offre » n'existe que si le serveur l'a désignée (un vrai prix la départage).
+  /// Sinon (assurances, gaz : pas de prix publiés) toutes les offres sont listées à égalité.
+  Offer? get best => offers.isNotEmpty && offers.first.highlight ? offers.first : null;
+  List<Offer> get alternatives => best == null ? offers : offers.sublist(1);
 
   factory SearchResult.fromJson(Map<String, dynamic> j) {
     final est = j['estimate'] is Map ? Map<String, dynamic>.from(j['estimate'] as Map) : null;
@@ -86,7 +88,7 @@ const searchGroups = [
     ('telecom_internet', 'Box internet', 'Fibre, ADSL, 4G'),
   ]),
   ('Énergie', [
-    ('electricite', 'Électricité', 'Ton juste prix au kWh'),
+    ('electricite', 'Électricité', 'Toutes les offres de France'),
     ('gaz', 'Gaz', 'Cuisson ou chauffage'),
     ('eau', 'Eau', 'Ta facture estimée'),
   ]),
@@ -136,8 +138,23 @@ List<_Question> _questionsFor(String category, Map<String, Object?> a) {
         _Question('fibre', 'La fibre arrive chez toi ?', 'Elle change le débit, le prix et les opérateurs possibles.', [
           ('yes', 'Oui', null),
           ('no', 'Non', null),
-          ('unknown', 'Je ne sais pas', 'On te montre comment vérifier en 30 secondes'),
+          ('unknown', 'Je ne sais pas', 'On compare toutes les technologies'),
         ]),
+        _Question('priority', 'Ce qui compte le plus pour toi ?', 'On classe les box selon ta priorité.', [
+          ('value', 'Le meilleur rapport débit-prix', 'Bon débit, bon prix : notre conseil'),
+          ('speed', 'Le débit le plus rapide', 'Télétravail, jeux, grosse famille'),
+          ('price', 'Le prix le plus bas', 'Internet, et c\'est tout'),
+        ]),
+        _Question('tv', 'Tu veux la TV avec ta box ?', 'Sans TV, les box sont souvent moins chères.', [
+          ('yes', 'Oui, avec la TV', null),
+          ('no', 'Non, internet suffit', 'Je regarde tout en streaming'),
+        ]),
+        _Question('budget', 'Un budget maximum ?', 'Facultatif : on cache ce qui le dépasse.', [
+          (25, '25 € par mois', null),
+          (30, '30 € par mois', null),
+          (40, '40 € par mois', null),
+          (50, '50 € par mois', null),
+        ], optional: true),
       ];
     case 'electricite':
       return const [
@@ -152,6 +169,15 @@ List<_Question> _questionsFor(String category, Map<String, Object?> a) {
           (6, '6 kVA', 'Le plus courant'),
           (9, '9 kVA', null),
           (12, '12 kVA', null),
+        ]),
+        _Question('option', 'Ton option tarifaire ?', 'Écrite sur ta facture, à côté de la puissance.', [
+          ('base', 'Base', 'Le même prix toute la journée'),
+          ('hp_hc', 'Heures pleines / heures creuses', 'Moins cher la nuit'),
+          ('unknown', 'Je ne sais pas', 'On prend l\'option la plus courante'),
+        ]),
+        _Question('green', 'Une électricité verte ?', 'Produite par des énergies renouvelables.', [
+          ('no', 'Peu importe', 'Le moins cher d\'abord'),
+          ('yes', 'Oui, seulement verte', null),
         ]),
       ];
     case 'gaz':
@@ -469,7 +495,7 @@ class _CategoryPicker extends StatelessWidget {
         const SizedBox(height: 8),
         const FocusIn(
           delay: Duration(milliseconds: 80),
-          child: Text('Deux questions, et on te montre la meilleure offre.',
+          child: Text('Quelques questions, et on te montre la meilleure offre.',
               style: TextStyle(color: AppColors.muted, fontSize: 15)),
         ),
         for (final g in searchGroups) ...[
@@ -661,7 +687,9 @@ class _SearchingState extends State<_Searching> {
 
   List<String> get _lines => switch (widget.category) {
         'telecom_mobile' => const ['On relève les prix des opérateurs…', 'On compare la qualité des réseaux…', 'On garde le meilleur choix…'],
-        'electricite' || 'gaz' => const ['On lit les tarifs officiels de la CRE…', 'On calcule ton prix à l\'année…', 'On prépare ta recommandation…'],
+        'electricite' => const ['On lit toutes les offres du comparateur officiel…', 'On calcule ton prix à l\'année…', 'On garde la moins chère…'],
+        'gaz' => const ['On lit les tarifs officiels de la CRE…', 'On calcule ton prix à l\'année…', 'On prépare ton repère…'],
+        'telecom_internet' => const ['On relève les prix des box…', 'On compare débit et options…', 'On garde le meilleur choix…'],
         _ => const ['On regarde les offres du marché…', 'On adapte à ton profil…', 'On prépare ta recommandation…'],
       };
 
@@ -756,7 +784,12 @@ class _ResultViewState extends State<_ResultView> {
         ],
         if (best != null)
           FocusIn(delay: const Duration(milliseconds: 160), child: _BestCard(offer: best, reasons: r.reasons)),
-        if (alts.isNotEmpty || hidden > 0) ...[
+        // Pas de meilleure offre désignée (aucun prix public) : la liste s'affiche directement.
+        if (best == null && alts.isNotEmpty) ...[
+          for (final (i, o) in alts.indexed) Reveal(index: i, child: SearchOfferTile(offer: o)),
+          if (r.limited) _PremiumMore(hidden: hidden),
+        ],
+        if (best != null && (alts.isNotEmpty || hidden > 0)) ...[
           const SizedBox(height: 18),
           Pressable(
             onTap: () => setState(() => _more = !_more),
@@ -786,25 +819,7 @@ class _ResultViewState extends State<_ResultView> {
                     children: [
                       const SizedBox(height: 14),
                       for (final (i, o) in alts.indexed) Reveal(index: i, child: SearchOfferTile(offer: o)),
-                      if (r.limited)
-                        Pressable(
-                          onTap: () => showPaywall(context),
-                          scale: .97,
-                          child: LiquidGlass(
-                            radius: 20,
-                            shadow: false,
-                            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                            child: Row(children: [
-                              const AppIcon(AppIcons.magic, size: 18, color: AppColors.gold),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text('$hidden autre${hidden > 1 ? 's' : ''} avec Premium',
-                                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.gold)),
-                              ),
-                              const AppIcon(AppIcons.chevron, color: AppColors.gold, size: 18),
-                            ]),
-                          ),
-                        ),
+                      if (r.limited) _PremiumMore(hidden: hidden),
                     ],
                   ),
           ),
@@ -994,6 +1009,35 @@ class SearchOfferTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Ligne « N autres avec Premium » (ouvre l'abonnement).
+class _PremiumMore extends StatelessWidget {
+  const _PremiumMore({required this.hidden});
+
+  final int hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: () => showPaywall(context),
+      scale: .97,
+      child: LiquidGlass(
+        radius: 20,
+        shadow: false,
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+        child: Row(children: [
+          const AppIcon(AppIcons.magic, size: 18, color: AppColors.gold),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text('$hidden autre${hidden > 1 ? 's' : ''} avec Premium',
+                style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.gold)),
+          ),
+          const AppIcon(AppIcons.chevron, color: AppColors.gold, size: 18),
+        ]),
       ),
     );
   }

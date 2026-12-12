@@ -65,3 +65,67 @@ test("qualité-prix : un réseau bien mieux noté peut passer devant une offre u
   assert.equal(v[0].highlight, true);
   assert.match(v[0].label!, /réseau Orange \(note Arcep 87\/100\)/);
 });
+
+// ───── Box ─────
+import { boxReasons, electricityToOffer, nearestKva, providerDisplay, regulatedAnnualOf, searchBox, searchElectricity, type EnergyOfferRow } from "./search.ts";
+import { boxMonthlyFirstYear, validateBoxOffer } from "./offers.ts";
+
+const box = (provider: string, price: number, tech: string, speed: number | null, extra: Partial<MarketOffer> = {}): MarketOffer => ({
+  ...off(provider, price, null), name: `${provider} box`, tech: tech as MarketOffer["tech"], speed_mbps: speed, tv: false, setup_fee: null, ...extra,
+});
+
+test("box : fibre seulement, TV demandée, une par opérateur, la moins chère d'abord", () => {
+  const all = [
+    box("A", 30, "fibre", 1000), box("A", 25, "fibre", 500, { tv: true }), box("B", 20, "adsl", 20),
+    box("C", 22, "fibre", 2000, { tv: true }), box("D", 15, "fibre", 1000, { tv: true, promo_months: 12, price_after_promo: 35 }),
+  ];
+  const r = searchBox(all, "fibre", "price", true, null);
+  assert.deepEqual(r.map((o) => o.provider), ["D", "C", "A"]);
+  assert.equal(searchBox(all, "other", "price", null, null).map((o) => o.provider).join(), "B");
+});
+
+test("box : frais de mise en service comptés ; priorité débit ; malus qualité-prix pour l'ADSL", () => {
+  assert.equal(boxMonthlyFirstYear(box("A", 20, "fibre", 1000, { setup_fee: 48 })), 24);
+  const all = [box("A", 25, "fibre", 8000), box("B", 22, "fibre", 1000), box("C", 20, "adsl", 15)];
+  assert.equal(searchBox(all, "unknown", "speed", null, null)[0].provider, "A");
+  assert.equal(searchBox(all, "unknown", "value", null, null)[0].provider, "B");
+  assert.equal(searchBox(all, "unknown", "price", null, null)[0].provider, "C");
+  assert.ok(boxReasons(all[0], "speed").some((r) => r.includes("8 Gb/s")));
+});
+
+test("box : prix et frais vérifiés sur la page, technologie obligatoire", () => {
+  const page = "Freebox Pop\n29,99 €/mois pendant 1 an puis 39,99 €\nFibre jusqu'à 5 Gbit/s\nFrais de mise en service 49 €";
+  const o = validateBoxOffer({ name: "Freebox Pop", monthly_price: 29.99, promo_months: 12, price_after_promo: 39.99, tech: "fibre", speed: 5, speed_unit: "Gb/s", setup_fee: 49, tv_included: true }, "Free", "https://free.fr", page)!;
+  assert.equal(o.speed_mbps, 5000);
+  assert.equal(o.setup_fee, 49);
+  assert.equal(validateBoxOffer({ name: "X", monthly_price: 19.99, tech: "fibre" }, "Free", "u", page), null); // prix absent
+  assert.equal(validateBoxOffer({ name: "Freebox Pop", monthly_price: 29.99, tech: "?" }, "Free", "u", page), null);
+  assert.equal(validateBoxOffer({ name: "Freebox Pop", monthly_price: 29.99, tech: "fibre", requires_other_subscription: true }, "Free", "u", page), null);
+});
+
+// ───── Électricité ─────
+const eo = (provider: string, sub: number, base: number, extra: Partial<EnergyOfferRow> = {}): EnergyOfferRow => ({
+  provider, offer: `${provider} offre`, kva: 6, option: "base", green: false, green_pct: null, sub_month: sub,
+  kwh_base: base, kwh_hp: null, kwh_hc: null, trv_sub_month: 15.65, trv_kwh_base: 0.2001, trv_kwh_hp: null, trv_kwh_hc: null,
+  surveyed_on: "2026-12-11", ...extra,
+});
+
+test("électricité : coût annuel abonnement compris, une offre par fournisseur, verte au besoin", () => {
+  const rows = [eo("EDF", 15.65, 0.2001), eo("ALPIQ", 15, 0.19), eo("ALPIQ", 15, 0.18, { offer: "moins chère" }), eo("Enercoop", 16, 0.21, { green: true })];
+  const r = searchElectricity(rows, 4000, false);
+  assert.equal(r[0].row.offer, "moins chère");
+  assert.equal(r[0].annual, 12 * 15 + 4000 * 0.18);
+  assert.equal(r.length, 3);
+  assert.deepEqual(searchElectricity(rows, 4000, true).map((x) => x.row.provider), ["Enercoop"]);
+  assert.equal(regulatedAnnualOf(rows[0], 4000), Math.round(12 * 15.65 + 4000 * 0.2001));
+});
+
+test("électricité : heures creuses à 40 %, puissance la plus proche, nom et site", () => {
+  const r = eo("GAZ DE BORDEAUX", 16, 0, { option: "hp_hc", kwh_base: null, kwh_hp: 0.22, kwh_hc: 0.16 });
+  assert.equal(searchElectricity([r], 1000, false)[0].annual, Math.round(192 + 1000 * (0.22 * 0.6 + 0.16 * 0.4)));
+  assert.equal(nearestKva(7), 6);
+  assert.equal(nearestKva(null), 6);
+  assert.equal(providerDisplay("GAZ DE BORDEAUX"), "Gaz de Bordeaux");
+  assert.equal(providerDisplay("EDF"), "EDF");
+  assert.equal(electricityToOffer({ row: r, annual: 400 }, 0).url, "https://www.gazdebordeaux.fr");
+});

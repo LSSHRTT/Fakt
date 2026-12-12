@@ -15,13 +15,21 @@ export interface MarketOffer {
   commitment_months: number;      // 0 = sans engagement
   url: string;
   checked_at?: string;
+  // Box internet uniquement
+  speed_mbps?: number | null;     // débit descendant max
+  tech?: BoxTech | null;
+  tv?: boolean | null;
+  setup_fee?: number | null;      // frais de mise en service
 }
+
+export type BoxTech = "fibre" | "adsl" | "4g" | "5g";
 
 /** Réponse brute de l'IA pour une page (forme attendue, non fiable). */
 export interface RawOffer {
   name?: unknown; monthly_price?: unknown; promo_months?: unknown; price_after_promo?: unknown;
   data_go?: unknown; unlimited_data?: unknown; network?: unknown; commitment_months?: unknown;
   phone_included?: unknown; requires_other_subscription?: unknown;
+  speed?: unknown; speed_unit?: unknown; tech?: unknown; tv_included?: unknown; setup_fee?: unknown;
 }
 
 const num = (v: unknown): number | null => {
@@ -95,6 +103,49 @@ export function validateOffer(raw: RawOffer, provider: string, url: string, page
     data_go: data, network: net.includes("5G") ? "5G" : net.includes("4G") ? "4G" : null,
     commitment_months: commitment, url,
   };
+}
+
+/**
+ * Valide une offre box extraite par l'IA : prix (et prix après promo, frais de mise en
+ * service) retrouvés tels quels sur la page, technologie connue, pas d'offre groupée
+ * avec un forfait mobile ni réservée à une partie du public.
+ */
+export function validateBoxOffer(raw: RawOffer, provider: string, url: string, pageText: string): MarketOffer | null {
+  const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 80) : "";
+  const price = num(raw.monthly_price);
+  if (!name || price == null || price < 8 || price > 90) return null;
+  if (raw.requires_other_subscription === true || raw.phone_included === true) return null;
+  if (isRestrictedOffer(name)) return null;
+  if (!priceAppears(price, pageText)) return null;
+
+  let after = num(raw.price_after_promo);
+  let promo = num(raw.promo_months);
+  if (after != null && (after <= price || after > 150 || !priceAppears(after, pageText))) after = null;
+  if (after == null) promo = null;
+  else if (promo == null || promo < 1 || promo > 36) promo = 12;
+
+  const t = String(raw.tech ?? "").toLowerCase();
+  const tech: BoxTech | null = /fib/.test(t) ? "fibre" : /adsl|vdsl|cuivre/.test(t) ? "adsl" : /5g/.test(t) ? "5g" : /4g/.test(t) ? "4g" : null;
+  if (!tech) return null;
+
+  let speed = num(raw.speed);
+  if (speed != null && /g/i.test(String(raw.speed_unit ?? ""))) speed = speed * 1000;
+  if (speed != null && (speed < 1 || speed > 10000)) speed = null;
+
+  let fee = num(raw.setup_fee);
+  if (fee != null && (fee <= 0 || fee > 150 || !priceAppears(fee, pageText))) fee = null;
+
+  const commitment = Math.max(0, Math.min(24, Math.round(num(raw.commitment_months) ?? 0)));
+  return {
+    provider, name, monthly_price: price, promo_months: promo, price_after_promo: after,
+    data_go: null, network: null, commitment_months: commitment, url,
+    speed_mbps: speed != null ? Math.round(speed) : null, tech, tv: raw.tv_included === true, setup_fee: fee,
+  };
+}
+
+/** Coût réel moyen par mois la 1re année pour une box : promo, prix ensuite et frais de mise en service. */
+export function boxMonthlyFirstYear(o: MarketOffer): number {
+  return avgMonthlyFirstYear(o) + (o.setup_fee ?? 0) / 12;
 }
 
 /** Coût moyen par mois sur les 12 premiers mois (promo puis prix normal). */
@@ -176,7 +227,7 @@ export function trimPageText(text: string, maxChars = 9000): string {
   const lines = normalizePrices(text).split(/\n+/).map((l) => l.trim()).filter(Boolean);
   const keep = new Set<number>();
   lines.forEach((l, i) => {
-    if (/(\d\s*(Go|GO)\b|€|\/mois|engagement|illimit|5G|4G)/i.test(l)) {
+    if (/(\d\s*(Go|GO)\b|€|\/mois|engagement|illimit|5G|4G|[GM]b(it)?\/s|fibre|adsl|mise en service|\bTV\b)/i.test(l)) {
       for (let k = i - 2; k <= i + 2; k++) if (k >= 0 && k < lines.length) keep.add(k);
     }
   });

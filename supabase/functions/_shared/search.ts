@@ -3,7 +3,7 @@
 // des opérateurs (market_offers), des grilles officielles (CRE, SISPEA, INSEE) ou
 // ne sont pas affichés (assurances : prix sur devis uniquement).
 
-import { avgMonthlyFirstYear, cheapestEquivalent, offerLabel, type MarketOffer, type UserData } from "./offers.ts";
+import { avgMonthlyFirstYear, boxMonthlyFirstYear, cheapestEquivalent, isRestrictedOffer, offerLabel, type MarketOffer, type UserData } from "./offers.ts";
 import { gasProfile, powerBucket, round, sortOffers, type OfferOut, type ProviderRow } from "./comparison.ts";
 
 export const FREE_LIMIT = 3;
@@ -164,16 +164,6 @@ export function youngDriverFacts(aac: boolean): string[] {
       ];
 }
 
-/** Comparateurs multi-assureurs : de vrais prix sur devis, en un seul formulaire. */
-export function insuranceComparators(kind: "auto" | "habitation" | "sante"): SearchLink[] {
-  const path = { auto: "assurance-auto", habitation: "assurance-habitation", sante: "mutuelle-sante" }[kind];
-  return [
-    { label: "LeLynx", url: `https://www.lelynx.fr/${path}/`, note: "Devis chiffrés de plusieurs assureurs en un formulaire" },
-    { label: "LesFurets", url: `https://www.lesfurets.com/${path}`, note: "Devis chiffrés de plusieurs assureurs en un formulaire" },
-    { label: "Assurland", url: `https://www.assurland.com/${path}/`, note: "Devis chiffrés de plusieurs assureurs en un formulaire" },
-  ];
-}
-
 /** Assureurs à proposer : pour un jeune conducteur, seulement ceux qui ont une offre dédiée vérifiée. */
 export function insurerOffers(rows: (ProviderRow & { young_driver_url?: string | null })[], young: boolean): OfferOut[] {
   if (!young) return sortOffers(rows);
@@ -188,12 +178,6 @@ export function insurerOffers(rows: (ProviderRow & { young_driver_url?: string |
   );
 }
 
-export const OFFICIAL_ENERGY_COMPARATOR: SearchLink = {
-  label: "Comparateur officiel du Médiateur national de l'énergie",
-  url: "https://comparateur.energie-info.fr",
-  note: "Service public gratuit : toutes les offres, classées par prix pour ta consommation",
-};
-
 export const ARCEP_BOX_MAP: SearchLink = {
   label: "Ma connexion internet (Arcep)",
   url: "https://maconnexioninternet.arcep.fr",
@@ -207,3 +191,149 @@ export const ARCEP_MOBILE_MAP: SearchLink = {
 };
 
 export { eur };
+
+// ───────────────────────────── Box internet ─────────────────────────────
+
+export type BoxPriority = "price" | "speed" | "value";
+/** Ce que l'utilisateur sait de sa ligne : fibre, pas de fibre (ADSL, box 4G/5G), ou inconnu. */
+export type BoxLine = "fibre" | "other" | "unknown";
+
+const speedText = (mbps: number) => mbps >= 1000 ? `${(mbps / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Gb/s` : `${mbps} Mb/s`;
+const TECH_LABEL: Record<string, string> = { fibre: "Fibre", adsl: "ADSL / VDSL", "4g": "Box 4G", "5g": "Box 5G" };
+
+/**
+ * Classement « qualité-prix » d'une box : coût réel la 1re année (promo et frais de mise en
+ * service compris), avec un malus pour un débit faible (moins de 300 Mb/s : +5 €/mois,
+ * moins de 1 Gb/s : +2 €/mois). Le prix affiché reste le vrai prix.
+ */
+export function boxValuePrice(o: MarketOffer): number {
+  const sp = o.speed_mbps ?? 0;
+  return boxMonthlyFirstYear(o) + (sp < 300 ? 5 : sp < 1000 ? 2 : 0);
+}
+
+/** Box correspondant aux réponses, la meilleure d'abord, une par opérateur. */
+export function searchBox(all: MarketOffer[], line: BoxLine, priority: BoxPriority, tv: boolean | null, budget: number | null): MarketOffer[] {
+  const ok = all.filter((o) => o.tech && !isRestrictedOffer(o.name)
+    && (line === "fibre" ? o.tech === "fibre" : line === "other" ? o.tech !== "fibre" : true)
+    && (tv !== true || o.tv === true)
+    && (budget == null || boxMonthlyFirstYear(o) <= budget));
+  const key = (o: MarketOffer) =>
+    priority === "price" ? boxMonthlyFirstYear(o)
+      : priority === "speed" ? -(o.speed_mbps ?? 0) * 1000 + boxMonthlyFirstYear(o)
+      : boxValuePrice(o);
+  const best = new Map<string, MarketOffer>();
+  for (const o of ok) {
+    const cur = best.get(o.provider);
+    if (!cur || key(o) < key(cur)) best.set(o.provider, o);
+  }
+  return [...best.values()].sort((a, b) => key(a) - key(b) || a.provider.localeCompare(b.provider));
+}
+
+export function boxLabel(o: MarketOffer): string {
+  const parts = [TECH_LABEL[o.tech ?? ""] ?? "Box"];
+  if (o.speed_mbps) parts.push(`jusqu'à ${speedText(o.speed_mbps)}`);
+  parts.push(o.tv ? "TV incluse" : "sans TV");
+  parts.push(o.commitment_months ? `engagement ${o.commitment_months} mois` : "sans engagement");
+  if (o.price_after_promo != null && o.promo_months != null) parts.push(`${eur(o.monthly_price)} pendant ${o.promo_months} mois, puis ${eur(o.price_after_promo)}`);
+  if (o.setup_fee) parts.push(`${eur(o.setup_fee)} de mise en service`);
+  return `${o.name} · ${parts.join(" · ")}`;
+}
+
+export function boxToOffer(o: MarketOffer, i: number): OfferOut {
+  return { name: o.provider, url: o.url, label: boxLabel(o), monthly_price: round(boxMonthlyFirstYear(o)), highlight: i === 0 };
+}
+
+/** Pourquoi cette box (tout vient de l'offre relevée). */
+export function boxReasons(o: MarketOffer, priority: BoxPriority): string[] {
+  const r: string[] = [];
+  r.push(`${TECH_LABEL[o.tech ?? ""] ?? "Box"}${o.speed_mbps ? ` jusqu'à ${speedText(o.speed_mbps)}` : ""}`);
+  r.push(o.tv ? "TV incluse dans le prix" : "Sans TV : tu ne paies pas ce que tu ne regardes pas");
+  r.push(o.commitment_months ? `Engagement ${o.commitment_months} mois` : "Sans engagement : tu pars quand tu veux");
+  if (o.price_after_promo != null && o.promo_months != null) {
+    r.push(`${eur(o.monthly_price)} pendant ${o.promo_months} mois, puis ${eur(o.price_after_promo)} : déjà compté dans le prix affiché`);
+  }
+  if (o.setup_fee) r.push(`${eur(o.setup_fee)} de mise en service, répartis sur 12 mois dans le prix affiché`);
+  r.push(priority === "price" ? "La box la moins chère pour ce que tu demandes"
+    : priority === "speed" ? "Le meilleur débit pour ce que tu demandes"
+    : "Le meilleur rapport débit-prix pour ce que tu demandes");
+  return r;
+}
+
+// ───────────────────────────── Électricité ─────────────────────────────
+
+/** Une offre du comparateur officiel (table energy_offers). Prix TTC. */
+export interface EnergyOfferRow {
+  provider: string; offer: string; kva: number; option: "base" | "hp_hc"; green: boolean; green_pct: number | null;
+  sub_month: number; kwh_base: number | null; kwh_hp: number | null; kwh_hc: number | null;
+  trv_sub_month: number | null; trv_kwh_base: number | null; trv_kwh_hp: number | null; trv_kwh_hc: number | null;
+  surveyed_on: string;
+}
+
+/** Part de la consommation en heures creuses retenue pour l'option heures pleines / creuses. */
+export const HC_SHARE = 0.4;
+
+/** Puissance du relevé la plus proche (3, 6, 9, 12… kVA). */
+export function nearestKva(kva: number | null): number {
+  const k = kva ?? 6;
+  return [3, 6, 9, 12, 15, 18, 24, 30, 36].reduce((a, b) => Math.abs(b - k) < Math.abs(a - k) ? b : a);
+}
+
+function annualCost(sub: number | null, base: number | null, hp: number | null, hc: number | null, option: string, kwh: number): number | null {
+  if (sub == null) return null;
+  const v = option === "hp_hc"
+    ? (hp != null && hc != null ? hp * (1 - HC_SHARE) + hc * HC_SHARE : null)
+    : base;
+  return v == null ? null : round(12 * sub + kwh * v);
+}
+
+export const offerAnnual = (r: EnergyOfferRow, kwh: number) => annualCost(r.sub_month, r.kwh_base, r.kwh_hp, r.kwh_hc, r.option, kwh);
+export const regulatedAnnualOf = (r: EnergyOfferRow, kwh: number) => annualCost(r.trv_sub_month, r.trv_kwh_base, r.trv_kwh_hp, r.trv_kwh_hc, r.option, kwh);
+
+/** Offres classées par coût annuel, la moins chère par fournisseur. */
+export function searchElectricity(rows: EnergyOfferRow[], kwh: number, greenOnly: boolean): { row: EnergyOfferRow; annual: number }[] {
+  const best = new Map<string, { row: EnergyOfferRow; annual: number }>();
+  for (const row of rows) {
+    if (greenOnly && !row.green) continue;
+    const annual = offerAnnual(row, kwh);
+    if (annual == null) continue;
+    const cur = best.get(row.provider);
+    if (!cur || annual < cur.annual) best.set(row.provider, { row, annual });
+  }
+  return [...best.values()].sort((a, b) => a.annual - b.annual || a.row.provider.localeCompare(b.row.provider));
+}
+
+/** Sites officiels des fournisseurs du comparateur (vérifiés le 12/12/2026). */
+export const ENERGY_SITES: Record<string, string> = {
+  "alpiq": "https://www.alpiq.fr", "dyneff": "https://www.dyneff.fr", "edf": "https://particulier.edf.fr",
+  "engie": "https://particuliers.engie.fr", "enercoop": "https://www.enercoop.fr", "energie d'ici": "https://www.energiedici.fr",
+  "gaz de bordeaux": "https://www.gazdebordeaux.fr", "gedia energies & services": "https://www.gedia-energies.com",
+  "geg source d'energies": "https://www.geg.fr", "octopus energy": "https://octopusenergy.fr", "ohm energie": "https://ohm-energie.com",
+  "plenitude france": "https://eniplenitude.fr", "primeo energie": "https://www.primeo-energie.fr", "selia": "https://www.selia-energies.fr",
+  "totalenergies": "https://www.totalenergies.fr", "urban solar energy": "https://urbansolarenergy.fr", "ilek": "https://www.ilek.fr",
+  "la bellenergie": "https://labellenergie.fr", "mylight150": "https://www.mylight150.com",
+};
+
+/** Nom affichable : « GAZ DE BORDEAUX » → « Gaz de Bordeaux », « EDF » reste « EDF ». */
+export function providerDisplay(name: string): string {
+  if (name !== name.toUpperCase() || name.length <= 4) return name;
+  return name.toLowerCase().replace(/(^|\s|-)(\p{L})/gu, (_m, a, b) => a + b.toUpperCase()).replace(/\b(De|Du|Des|La|Le)\b/g, (w) => w.toLowerCase());
+}
+
+export function electricityToOffer(x: { row: EnergyOfferRow; annual: number }, i: number): OfferOut {
+  const r = x.row;
+  const prices = r.option === "hp_hc"
+    ? `${r.kwh_hp!.toFixed(4).replace(".", ",")} € HP / ${r.kwh_hc!.toFixed(4).replace(".", ",")} € HC le kWh`
+    : `${r.kwh_base!.toFixed(4).replace(".", ",")} € le kWh`;
+  const label = [r.offer, `${eur(Number(r.sub_month))}/mois d'abonnement`, prices, `${eur(x.annual)} par an`, ...(r.green ? ["offre verte"] : [])].join(" · ");
+  return { name: providerDisplay(r.provider), url: ENERGY_SITES[r.provider.toLowerCase()] ?? null, label, monthly_price: round(x.annual / 12), highlight: i === 0 };
+}
+
+export function electricityReasons(x: { row: EnergyOfferRow; annual: number }, kwh: number, regulated: number | null): string[] {
+  const r: string[] = [];
+  if (regulated != null && regulated - x.annual >= 1) r.push(`${eur(regulated - x.annual)} de moins par an que le tarif réglementé (${eur(regulated)})`);
+  else if (regulated != null) r.push("Au niveau du tarif réglementé : aucune offre n'est moins chère pour ton profil");
+  r.push(`${eur(x.annual)} par an pour ${kwh.toLocaleString("fr-FR")} kWh, abonnement compris`);
+  if (x.row.green) r.push(`Offre verte${x.row.green_pct ? ` (${x.row.green_pct} % renouvelable)` : ""}`);
+  r.push("Changement gratuit, sans coupure ni intervention : le nouveau fournisseur s'occupe de tout");
+  return r;
+}

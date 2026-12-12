@@ -1,0 +1,27 @@
+name: Offres d'électricité (comparateur officiel)
+
+# Importe chaque jour le dernier relevé des offres du comparateur du Médiateur
+# national de l'énergie (open data, Licence Ouverte 2.0) dans energy_offers.
+on:
+  schedule:
+    - cron: "41 6 * * *"   # tous les jours 06:41 UTC (le fichier est mis à jour vers 05:15)
+  workflow_dispatch:
+
+concurrency:
+  group: energy-offers
+  cancel-in-progress: false
+
+jobs:
+  energy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PROJECT_REF: uwdmdgzjbkxhxyrwpjqe
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Importer les offres
+        run: python3 supabase/scripts/refresh_energy_offers.py
