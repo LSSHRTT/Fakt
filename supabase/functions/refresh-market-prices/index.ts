@@ -107,7 +107,9 @@ async function fetchGasFromCre(url: string | undefined): Promise<number | null> 
     let lastTtc: number | null = null;
     for (const r of rows) {
       const ttc = Number(r?.[2]); // colonne C : TTC €/MWh
-      if (Number.isFinite(ttc) && ttc > 0) lastTtc = ttc;
+      // seulement les lignes datées (colonne A) : la dernière ligne de la feuille est une évolution en %
+      const dated = r?.[0] instanceof Date || Number(r?.[0]) > 40000;
+      if (dated && Number.isFinite(ttc) && ttc > 0) lastTtc = ttc;
     }
     return lastTtc != null ? Number((lastTtc / 1000).toFixed(5)) : null;
   } catch {
