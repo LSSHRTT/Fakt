@@ -1974,4 +1974,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - App : carte « Ton forfait » sur le résultat (5 / 20 / 50 / 100 / 200 / 350 Go / Illimité) → enregistre le choix (`bills.data_set_by_user`, migration 0035) et recompare aussitôt ; lien « Ce n'est pas un forfait mobile ? C'est une box internet » (et l'inverse).
 - Rappel : rouvrir une facture depuis l'historique recalcule déjà la comparaison avec les offres du jour (pas besoin de rescanner).
 - Tests : 122 tests serveur, 33 tests Flutter (dont `plan_facts_test.dart`), `flutter analyze` sans erreur.
-- À faire : déployer (migration 0035 + fonctions). Tant que le nouveau build n'est pas sorti, l'ancien affiche « Comparaison indisponible » pour un forfait au volume inconnu (au lieu de forfaits de 1 Go).
+- Déployé en production le 12 déc. (migration 0035 + fonctions). Tant que le nouveau build n'est pas sorti, l'ancien affiche « Comparaison indisponible » pour un forfait au volume inconnu (au lieu de forfaits de 1 Go).
