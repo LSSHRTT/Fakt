@@ -134,3 +134,8 @@ test("box : un débit non écrit sur la page n'est pas pénalisé", () => {
   const all = [box("A", 25, "fibre", null), box("B", 24, "fibre", 200)];
   assert.equal(searchBox(all, "fibre", "value", null, null)[0].provider, "A");
 });
+
+test("box : une offre groupée avec un forfait mobile est écartée", () => {
+  const page = "Livebox Lite + 130Go 5G+ 49,98 €";
+  assert.equal(validateBoxOffer({ name: "Livebox Lite + 130Go 5G+", monthly_price: 49.98, tech: "fibre" }, "Orange", "u", page), null);
+});

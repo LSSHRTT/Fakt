@@ -116,6 +116,8 @@ export function validateBoxOffer(raw: RawOffer, provider: string, url: string, p
   if (!name || price == null || price < 8 || price > 90) return null;
   if (raw.requires_other_subscription === true || raw.phone_included === true) return null;
   if (isRestrictedOffer(name)) return null;
+  // Box + forfait mobile vendus ensemble (« Livebox Lite + 130Go 5G+ ») : pas comparable.
+  if (/\+\s*(forfait|mobile|\d+\s*go)/i.test(name)) return null;
   if (!priceAppears(price, pageText)) return null;
 
   let after = num(raw.price_after_promo);
