@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../savings_goal.dart';
 import '../services/auth_service.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
@@ -66,6 +67,35 @@ class _AccountScreenState extends State<AccountScreen> {
     final value = await _ask('Prénom', current);
     if (value == null || value.isEmpty || !mounted) return;
     await _save(() => AuthService.instance.saveProfile(firstName: value, postalCode: postal));
+  }
+
+  Future<void> _editGoal(String? current) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 18, 20, 8),
+              child: Text('Et avec l’argent récupéré ?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            ),
+            for (final g in SavingsGoal.all)
+              ListTile(
+                leading: Text(g.emoji, style: const TextStyle(fontSize: 22)),
+                title: Text(g.label),
+                trailing: g.key == current ? const AppIcon(AppIcons.check, size: 18, color: AppColors.green) : null,
+                onTap: () => Navigator.pop(ctx, g.key),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked == current || !mounted) return;
+    await _save(() => AuthService.instance.saveProfile(savingsGoal: picked));
   }
 
   Future<void> _save(Future<void> Function() op) async {
@@ -192,6 +222,12 @@ class _AccountScreenState extends State<AccountScreen> {
                       title: 'Code postal',
                       value: postal ?? '—',
                       onTap: () => _editPostalCode(postal),
+                    ),
+                    _Tile(
+                      icon: AppIcons.savings,
+                      title: 'Objectif',
+                      value: SavingsGoal.of(profile?['savings_goal'] as String?)?.label ?? 'Choisir',
+                      onTap: () => _editGoal(profile?['savings_goal'] as String?),
                     ),
                   ],
                 ),

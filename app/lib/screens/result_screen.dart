@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../services/bill_service.dart';
+import '../services/notification_service.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart' show CategoryBadge;
+import 'share_card.dart';
 import '../ui/app_icons.dart';
 import '../ui/mascot.dart';
 
@@ -39,6 +41,20 @@ class _ResultScreenState extends State<ResultScreen> {
   // Les confettis ne partent que juste après une analyse, pas en revenant
   // consulter une ancienne facture.
   late final bool _fresh = widget.comparison != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Juste après une économie trouvée : bon moment pour demander un avis
+    // (iOS décide s'il l'affiche, 3 fois par an au maximum).
+    if (_fresh) {
+      _data.then((d) async {
+        if (!d.$2.hasSavings) return;
+        await Future<void>.delayed(const Duration(seconds: 4));
+        if (mounted) await NotificationService.askReview();
+      }).catchError((_) {});
+    }
+  }
 
   Future<(Bill, Comparison)> _load({bool fresh = false}) async {
     final service = BillService.instance;
@@ -193,6 +209,21 @@ class _ResultScreenState extends State<ResultScreen> {
                   },
           ),
         ),
+        if (comparison.hasSavings) ...[
+          const SizedBox(height: 12),
+          Reveal(
+            index: 3,
+            child: GlassButton(
+              label: 'Partager ma trouvaille',
+              icon: AppIcons.share,
+              onTap: () => showShareSavings(context, bill: bill, savings: comparison.bestSavings),
+            ),
+          ),
+        ],
+        if (_fresh) ...[
+          const SizedBox(height: 12),
+          Reveal(index: 3, child: _AlertOptIn(mobile: bill.category == 'telecom_mobile')),
+        ],
         const SizedBox(height: 16),
         Reveal(index: 3, child: _Details(bill: bill, comparison: comparison)),
         if (comparison.offers.isNotEmpty) ...[
@@ -832,6 +863,79 @@ class _PersonsPickerState extends State<_PersonsPicker> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Propose d'activer les notifications, une seule fois (tant qu'iOS n'a pas eu de réponse).
+class _AlertOptIn extends StatefulWidget {
+  const _AlertOptIn({required this.mobile});
+
+  final bool mobile;
+
+  @override
+  State<_AlertOptIn> createState() => _AlertOptInState();
+}
+
+class _AlertOptInState extends State<_AlertOptIn> {
+  late final Future<bool> _canAsk = NotificationService.canAsk();
+  bool? _done;
+  bool _busy = false;
+
+  Future<void> _enable() async {
+    setState(() => _busy = true);
+    final ok = await NotificationService.enable();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _done = ok;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _canAsk,
+      builder: (context, snap) {
+        if (snap.data != true) return const SizedBox.shrink();
+        if (_done != null) {
+          return Text(
+            _done! ? 'C’est noté : on te prévient dès qu’il y a du nouveau.' : 'D’accord, pas de notifications.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+          );
+        }
+        return LiquidGlass(
+          radius: 24,
+          shadow: false,
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                const AppIcon(AppIcons.bell, size: 20, color: AppColors.green),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    widget.mobile ? 'Une offre moins chère sort ?' : 'Ne rate plus une économie',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              Text(
+                widget.mobile
+                    ? 'On surveille les prix chaque jour et on te prévient si un forfait équivalent devient moins cher. '
+                        'Et un petit rappel en fin de mois pour ta série.'
+                    : 'Un rappel en fin de mois pour ta série, et une alerte avant la fin de ton engagement.',
+                style: const TextStyle(color: AppColors.muted, fontSize: 13.5, height: 1.35),
+              ),
+              const SizedBox(height: 12),
+              GlassButton(label: 'Activer les alertes', icon: AppIcons.bell, onTap: _busy ? null : _enable),
+            ],
+          ),
+        );
+      },
     );
   }
 }

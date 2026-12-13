@@ -2057,3 +2057,17 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Rapport de plantage : `TCC` — « l'Info.plist doit contenir NSCameraUsageDescription ». La clé manquait.
 - Cause : `tool/prepare_ios.sh` écrivait les textes avec PlistBuddy ; l'apostrophe de « l'appareil photo » cassait la commande, rien n'était écrit. Touchait tous les builds (iPhone compris), pas seulement l'iPad.
 - Correctif : écriture avec `plutil -replace`, et garde-fou qui arrête le build si NSCameraUsageDescription ou NSPhotoLibraryUsageDescription manque.
+
+## 90. Notifications, partage, avis, objectif, économies vérifiées (13 déc.)
+- **Notifications push** : plugin local `app/packages/apns_token` (Swift, sans Firebase) → jeton APNs → RPC `register_device_token`. Proposé sur l'écran résultat juste après un scan (« Activer les alertes »), une seule fois ; renouvelé au lancement si déjà accepté. `prepare_ios.sh` ajoute `Runner.entitlements` (aps-environment = production) et `CODE_SIGN_ENTITLEMENTS`, avec garde-fou.
+- **Alertes serveur** (`generate-smart-alerts`, réécrite pour l'app actuelle, `_shared/watch.ts` + `watch.test.ts`) :
+  - *Forfait mobile moins cher* : dernière facture mobile de chaque utilisateur ; repère `bills.best_offer_monthly` (migration 0041, posé par `compare-bill`) ; alerte si une offre équivalente passe ≥ 1 €/mois sous le repère et ≥ 2 €/mois sous ce que paie l'utilisateur ; le repère descend ensuite.
+  - *Rappel de série* : à partir du 25 du mois, entre 18 h et 21 h (Paris), si aucune facture scannée ce mois-ci (une fois par mois).
+  - *Fin d'engagement* : 30 jours avant `engagement_end_date`.
+  - Retirés (bruyants ou hérités de l'ancienne app) : échéance de paiement, « économie repérée » juste après le scan, courriers, factures attendues, récap.
+- **Partager ma trouvaille** (si économie) : carte 9:16 aux couleurs MyFakt avec le vrai chiffre, exportée en PNG (`share_card.dart`, `share_plus`).
+- **Avis App Store** : `in_app_review`, 4 s après un résultat avec économie (iOS limite à 3 fois par an).
+- **Objectif modifiable** dans Compte → Profil.
+- **Économies vérifiées** (onglet Économies) : deux factures successives de la même catégorie chez deux fournisseurs différents, la nouvelle moins chère → (ancien − nouveau) × 12 (`confirmed_savings.dart`, 3 tests).
+- Pas fait : zone tarifaire du gaz par commune (il faut la table officielle commune → zone et des prix par zone) ; parrainage (mis de côté par Valentin).
+- À déployer : migration 0041 + fonctions (workflow « Supabase — déploiement »), puis un build iOS pour tester sur TestFlight.

@@ -3,15 +3,22 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
-  digestBucket,
-  nextDigestAt,
   preferenceAllows,
-  recurringBillEstimates,
   type DigestFrequency,
   type NotificationPreferences,
-  type RecurringBillRow,
   type SmartAlertType,
 } from "../_shared/smart_alerts.ts";
+import type { MarketOffer } from "../_shared/offers.ts";
+import { frenchDay, streakReminderMonth, watchMobile } from "../_shared/watch.ts";
+
+type BillRow = Record<string, unknown> & {
+  id: string;
+  user_id: string;
+  category: string;
+  provider_raw_name: string | null;
+  engagement_end_date: string | null;
+  created_at: string;
+};
 
 type AlertCandidate = {
   user_id: string;
@@ -24,34 +31,6 @@ type AlertCandidate = {
   payload: Record<string, unknown>;
   scheduled_for?: string;
   expires_at?: string;
-};
-
-type BillRow = RecurringBillRow & {
-  engagement_end_date?: string | null;
-};
-
-type SavingsActionRow = {
-  id: string;
-  user_id: string;
-  bill_id: string;
-  title: string;
-  estimated_savings: number | string | null;
-  status: string;
-};
-
-type GeneratedLetterRow = {
-  id: string;
-  user_id: string;
-  bill_id: string | null;
-  action_id: string | null;
-  letter_type: string;
-};
-
-type LetterFollowupRow = {
-  id: string;
-  user_id: string;
-  generated_letter_id: string;
-  follow_up_at: string;
 };
 
 function json(body: unknown, status = 200) {
@@ -124,43 +103,34 @@ Deno.serve(async (request) => {
   );
   const now = new Date();
   const today = dateOnly(now.toISOString())!;
-  const confirmedSavingsCutoff = new Date(now.getTime() - 40 * 86_400_000).toISOString();
+  const offersSince = new Date(now.getTime() - 7 * 86_400_000).toISOString();
 
-  const [billsResult, actionsResult, lettersResult, followupsResult, savingsResult, prefsResult] =
-    await Promise.all([
-      allRows<BillRow>((from, to) =>
-        admin.from("bills").select(
-          "id,user_id,category,provider_raw_name,total_amount_incl_tax,due_date," +
-            "engagement_end_date,issue_date,created_at",
-        ).range(from, to)
-      ),
-      allRows<SavingsActionRow>((from, to) =>
-        admin.from("savings_actions").select(
-          "id,user_id,bill_id,title,estimated_savings,status",
-        ).in("status", ["suggested", "in_progress"]).range(from, to)
-      ),
-      allRows<GeneratedLetterRow>((from, to) =>
-        admin.from("generated_letters").select("id,user_id,bill_id,action_id,letter_type")
-          .range(from, to)
-      ),
-      allRows<LetterFollowupRow>((from, to) =>
-        admin.from("letter_followups").select("id,user_id,generated_letter_id,follow_up_at")
-          .eq("status", "pending").lte("follow_up_at", now.toISOString()).range(from, to)
-      ),
-      allRows<{ user_id: string; amount: number | string; confirmed_at: string }>((from, to) =>
-        admin.from("confirmed_savings").select("user_id,amount,confirmed_at")
-          .gte("confirmed_at", confirmedSavingsCutoff).range(from, to)
-      ),
-      allRows<Record<string, unknown>>((from, to) =>
-        admin.from("notification_preferences").select("*").range(from, to)
-      ),
-    ]);
+  const [billsResult, prefsResult, offersResult] = await Promise.all([
+    allRows<BillRow>((from, to) =>
+      admin.from("bills").select(
+        "id,user_id,category,provider_raw_name,engagement_end_date,created_at," +
+          "plan_name,data_go,data_unlimited,data_set_by_user,raw_extraction," +
+          "subscription_monthly,total_amount_incl_tax,best_offer_monthly",
+      ).range(from, to)
+    ),
+    allRows<Record<string, unknown>>((from, to) =>
+      admin.from("notification_preferences").select("*").range(from, to)
+    ),
+    admin.from("market_offers")
+      .select("provider,name,monthly_price,promo_months,price_after_promo,data_go,network,commitment_months,url,checked_at")
+      .eq("category", "telecom_mobile").eq("active", true).gte("checked_at", offersSince).limit(1000),
+  ]);
 
-  const error = billsResult.error ?? actionsResult.error ?? lettersResult.error ??
-    followupsResult.error ?? savingsResult.error ?? prefsResult.error;
+  const error = billsResult.error ?? prefsResult.error ?? offersResult.error;
   if (error) return json({ error: error.message }, 500);
 
   const bills = (billsResult.data ?? []) as BillRow[];
+  const mobileOffers: MarketOffer[] = (offersResult.data ?? []).map((o: Record<string, unknown>) => ({
+    ...o,
+    monthly_price: Number(o.monthly_price),
+    price_after_promo: o.price_after_promo != null ? Number(o.price_after_promo) : null,
+    data_go: o.data_go != null ? Number(o.data_go) : null,
+  })) as MarketOffer[];
   const preferenceMap = new Map<string, NotificationPreferences>();
   for (const row of prefsResult.data ?? []) {
     preferenceMap.set(String(row.user_id), preferencesFrom(row));
@@ -170,170 +140,88 @@ Deno.serve(async (request) => {
 
   const candidates: AlertCandidate[] = [];
 
-  // Échéances réelles extraites des factures.
+  // 1. Fin d'engagement dans 30 jours ou moins : le bon moment pour comparer.
   for (const bill of bills) {
-    const preferences = getPreferences(bill.user_id);
-    const dueIn = daysUntil(today, bill.due_date);
-    if (
-      dueIn != null && dueIn >= 0 && dueIn <= 7 &&
-      preferenceAllows("contract_deadline", preferences)
-    ) {
-      candidates.push({
-        user_id: bill.user_id,
-        type: "contract_deadline",
-        idempotency_key: `bill:${bill.id}:due:${bill.due_date}`,
-        title: "Échéance de facture à venir",
-        body: `${bill.provider_raw_name?.trim() || "Ta facture"} arrive à échéance le ${bill.due_date}.`,
-        deep_link: "/alertes",
-        refs: { bill_id: bill.id },
-        payload: { deadline_kind: "due_date", due_date: bill.due_date, days_remaining: dueIn },
-        expires_at: new Date(dateOnly(bill.due_date)!.getTime() + 86_400_000).toISOString(),
-      });
-    }
-
     const engagementIn = daysUntil(today, bill.engagement_end_date);
     if (
-      engagementIn != null && engagementIn >= 0 && engagementIn <= 30 &&
-      preferenceAllows("contract_deadline", preferences)
-    ) {
-      candidates.push({
-        user_id: bill.user_id,
-        type: "contract_deadline",
-        idempotency_key: `bill:${bill.id}:engagement:${bill.engagement_end_date}`,
-        title: "Fin d’engagement à venir",
-        body: `Ton engagement ${bill.provider_raw_name?.trim() || "contractuel"} se termine le ${bill.engagement_end_date}.`,
-        deep_link: "/alertes",
-        refs: { bill_id: bill.id },
-        payload: {
-          deadline_kind: "engagement_end_date",
-          engagement_end_date: bill.engagement_end_date,
-          days_remaining: engagementIn,
-        },
-        expires_at: new Date(dateOnly(bill.engagement_end_date)!.getTime() + 86_400_000).toISOString(),
-      });
-    }
+      engagementIn == null || engagementIn < 0 || engagementIn > 30 ||
+      !preferenceAllows("contract_deadline", getPreferences(bill.user_id))
+    ) continue;
+    const who = bill.provider_raw_name?.trim();
+    candidates.push({
+      user_id: bill.user_id,
+      type: "contract_deadline",
+      idempotency_key: `bill:${bill.id}:engagement:${bill.engagement_end_date}`,
+      title: "Ton engagement se termine bientôt",
+      body: `${who ? `Chez ${who}, ton` : "Ton"} engagement se termine le ${frenchDay(bill.engagement_end_date!)}. ` +
+        "Tu pourras changer sans frais : c'est le bon moment pour comparer.",
+      deep_link: "/",
+      refs: { bill_id: bill.id },
+      payload: { engagement_end_date: bill.engagement_end_date, days_remaining: engagementIn },
+      expires_at: new Date(dateOnly(bill.engagement_end_date)!.getTime() + 86_400_000).toISOString(),
+    });
   }
 
-  // Opportunités issues uniquement d'actions déjà calculées par compare-bill.
-  for (const action of (actionsResult.data ?? []) as SavingsActionRow[]) {
-    const amount = Number(action.estimated_savings);
-    if (!(amount > 0) || !preferenceAllows("savings_opportunity", getPreferences(action.user_id))) {
-      continue;
+  // 2. Forfait mobile : une offre équivalente devient moins chère (dernière facture de chaque utilisateur).
+  const latestMobile = new Map<string, BillRow>();
+  for (const bill of bills) {
+    if (bill.category !== "telecom_mobile") continue;
+    const cur = latestMobile.get(bill.user_id);
+    if (!cur || bill.created_at > cur.created_at) latestMobile.set(bill.user_id, bill);
+  }
+  let baselines = 0;
+  for (const bill of latestMobile.values()) {
+    const watch = watchMobile(bill, mobileOffers);
+    if (watch.baseline != null) {
+      await admin.from("bills").update({ best_offer_monthly: watch.baseline }).eq("id", bill.id);
+      baselines++;
     }
+    if (!watch.alert || !preferenceAllows("savings_opportunity", getPreferences(bill.user_id))) continue;
+    const a = watch.alert;
     candidates.push({
-      user_id: action.user_id,
+      user_id: bill.user_id,
       type: "savings_opportunity",
-      idempotency_key: `action:${action.id}`,
-      title: "Économie repérée",
-      body: `${action.title} (${amount.toFixed(0)} €/an estimés).`,
-      deep_link: "/alertes",
-      refs: { action_id: action.id, bill_id: action.bill_id },
-      payload: { estimated_savings: amount, status: action.status, estimated: true },
+      idempotency_key: `offer:${bill.id}:${a.provider}:${a.monthly.toFixed(2)}`,
+      title: "Un forfait moins cher vient de sortir",
+      body: `${a.provider} propose un forfait équivalent au tien à ${a.monthly.toFixed(2).replace(".", ",")} €/mois. ` +
+        `Jusqu'à ${a.savingsYear} €/an d'économie.`,
+      deep_link: "/",
+      refs: { bill_id: bill.id },
+      payload: { provider: a.provider, offer: a.offer, monthly: a.monthly, savings_year: a.savingsYear, url: a.url },
     });
   }
 
-  // Suivis explicitement programmés, reliés à une vraie lettre générée.
-  const letters = new Map(
-    ((lettersResult.data ?? []) as GeneratedLetterRow[]).map((letter) => [letter.id, letter]),
-  );
-  for (const followup of (followupsResult.data ?? []) as LetterFollowupRow[]) {
-    const letter = letters.get(followup.generated_letter_id);
-    if (!letter || letter.user_id !== followup.user_id) continue;
-    if (!preferenceAllows("letter_followup", getPreferences(followup.user_id))) continue;
-    candidates.push({
-      user_id: followup.user_id,
-      type: "letter_followup",
-      idempotency_key: `followup:${followup.id}:${followup.follow_up_at}`,
-      title: "Suivi de ton courrier",
-      body: `Il est temps de vérifier la réponse à ton courrier ${letter.letter_type}.`,
-      deep_link: "/alertes",
-      refs: {
-        followup_id: followup.id,
-        generated_letter_id: letter.id,
-        bill_id: letter.bill_id,
-        action_id: letter.action_id,
-      },
-      payload: { follow_up_at: followup.follow_up_at },
-    });
+  // 3. Rappel de la série mensuelle (à partir du 25, à 18 h à Paris).
+  const billDatesByUser = new Map<string, string[]>();
+  for (const bill of bills) {
+    const list = billDatesByUser.get(bill.user_id) ?? [];
+    list.push(bill.created_at);
+    billDatesByUser.set(bill.user_id, list);
   }
-
-  // Factures attendues : au moins trois occurrences réelles, estimation explicite.
-  for (const estimate of recurringBillEstimates(bills, now, 14)) {
-    if (!preferenceAllows("bill_expected", getPreferences(estimate.userId))) continue;
-    candidates.push({
-      user_id: estimate.userId,
-      type: "bill_expected",
-      idempotency_key: `recurrence:${estimate.sourceBillIds.at(-1)}:${estimate.estimatedDueDate}`,
-      title: "Facture attendue (estimation)",
-      body: `${estimate.provider} pourrait émettre une facture vers le ${estimate.estimatedDueDate}. Cette date est estimée à partir de ${estimate.occurrenceCount} occurrences.`,
-      deep_link: "/scan",
-      refs: { source_bill_ids: estimate.sourceBillIds },
-      payload: {
-        category: estimate.category,
-        provider: estimate.provider,
-        occurrence_count: estimate.occurrenceCount,
-        estimated_due_date: estimate.estimatedDueDate,
-        estimated_amount: estimate.estimatedAmount,
-        interval_days: estimate.intervalDays,
-        estimated: true,
-      },
-      expires_at: new Date(dateOnly(estimate.estimatedDueDate)!.getTime() + 2 * 86_400_000)
-        .toISOString(),
-    });
-  }
-
-  // Un digest ne résume que les candidats réels ci-dessus et les économies
-  // confirmées existantes. Aucun quota_reset n'est généré : le schéma actuel ne
-  // contient aucune source de vérité de quota/réinitialisation.
-  const candidateCounts = new Map<string, number>();
-  for (const candidate of candidates) {
-    candidateCounts.set(candidate.user_id, (candidateCounts.get(candidate.user_id) ?? 0) + 1);
-  }
-  const confirmedByUser = new Map<string, number>();
-  for (const saving of savingsResult.data ?? []) {
-    const amount = Number(saving.amount);
-    if (Number.isFinite(amount)) {
-      const userId = String(saving.user_id);
-      confirmedByUser.set(userId, (confirmedByUser.get(userId) ?? 0) + amount);
-    }
-  }
-
-  for (const [userId, itemCount] of candidateCounts) {
-    const preferences = getPreferences(userId);
-    const bucket = digestBucket(now, preferences.digest_frequency, preferences.timezone);
-    const scheduledFor = nextDigestAt(now, preferences.digest_frequency, preferences.timezone);
-    if (!bucket || !scheduledFor || !preferenceAllows("monthly_digest", preferences)) continue;
-    const confirmedAmount = Number((confirmedByUser.get(userId) ?? 0).toFixed(2));
+  for (const [userId, dates] of billDatesByUser) {
+    const month = streakReminderMonth(now, dates);
+    if (!month || !preferenceAllows("bill_expected", getPreferences(userId))) continue;
     candidates.push({
       user_id: userId,
-      type: "monthly_digest",
-      idempotency_key: `${preferences.digest_frequency}:${bucket}`,
-      title: "Ton point contrats",
-      body: `${itemCount} élément${itemCount > 1 ? "s" : ""} réel${itemCount > 1 ? "s" : ""} à vérifier.`,
-      deep_link: "/alertes",
+      type: "bill_expected",
+      idempotency_key: `streak:${month}`,
+      title: "Ta facture du mois t'attend",
+      body: "Un scan suffit pour garder ta série. Une photo, 20 secondes.",
+      deep_link: "/scan",
       refs: {},
-      payload: {
-        digest_frequency: preferences.digest_frequency,
-        bucket,
-        item_count: itemCount,
-        confirmed_savings: confirmedAmount,
-      },
-      scheduled_for: scheduledFor.toISOString(),
+      payload: { month },
     });
   }
 
   let inserted = 0;
   if (candidates.length > 0) {
-    // Uniformise les colonnes du bulk upsert : PostgREST ne doit jamais
-    // matérialiser scheduled_for à NULL pour les alertes non-digest.
     const rows = candidates.map((candidate) => ({
       ...candidate,
       scheduled_for: candidate.scheduled_for ?? now.toISOString(),
     }));
     const { data, error: insertError } = await admin.from("alerts").upsert(rows, {
       onConflict: "user_id,type,idempotency_key",
-      ignoreDuplicates: false,
-      defaultToNull: false,
+      ignoreDuplicates: true,
     }).select("id");
     if (insertError) return json({ error: insertError.message }, 500);
     inserted = data?.length ?? 0;
@@ -342,10 +230,10 @@ Deno.serve(async (request) => {
   return json({
     ok: true,
     ran_at: now.toISOString(),
-    real_bills_scanned: bills.length,
+    bills: bills.length,
+    mobile_offers: mobileOffers.length,
+    baselines_updated: baselines,
     candidates: candidates.length,
-    alerts_upserted: inserted,
-    quota_reset_created: 0,
-    quota_reset_note: "Aucune source de vérité de quota n'existe dans le schéma actuel.",
+    alerts_inserted: inserted,
   });
 });

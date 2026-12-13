@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../confirmed_savings.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
@@ -62,6 +63,10 @@ class SavingsTab extends StatelessWidget {
                 else ...[
                   Reveal(index: 1, child: _RingCard(total: total, found: byBill.length, scanned: d!.bills.length)),
                   const SizedBox(height: 22),
+                  if (confirmedSavings(d.bills).isNotEmpty) ...[
+                    Reveal(index: 2, child: _ConfirmedCard(items: confirmedSavings(d.bills))),
+                    const SizedBox(height: 22),
+                  ],
                   if (byBill.isEmpty)
                     Reveal(
                       index: 2,
@@ -301,6 +306,52 @@ class _CategoryBar extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Économies vérifiées : avant / après un vrai changement de fournisseur.
+class _ConfirmedCard extends StatelessWidget {
+  const _ConfirmedCard({required this.items});
+
+  final List<ConfirmedSaving> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = items.fold<double>(0, (a, b) => a + b.perYear);
+    return LiquidGlass(
+      radius: 24,
+      shadow: false,
+      tint: AppColors.green.withValues(alpha: .12),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(children: [
+            AppIcon(AppIcons.checkCircle, size: 18, color: AppColors.green),
+            SizedBox(width: 8),
+            Text('ÉCONOMIES VÉRIFIÉES',
+                style: TextStyle(fontSize: 12, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: AppColors.muted)),
+          ]),
+          const SizedBox(height: 8),
+          Text('${euros(total, decimals: 0)}/an',
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.green)),
+          const Text('Constatées sur tes factures, avant et après ton changement.',
+              style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          const SizedBox(height: 10),
+          for (final c in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(children: [
+                Expanded(
+                  child: Text('${categoryLabel(c.category)} : ${c.from} → ${c.to}',
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                ),
+                Text('${euros(c.perYear, decimals: 0)}/an', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ]),
+            ),
         ],
       ),
     );

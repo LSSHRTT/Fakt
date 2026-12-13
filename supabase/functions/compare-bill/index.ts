@@ -23,8 +23,9 @@ import {
   type ProviderRow,
 } from "../_shared/comparison.ts";
 import { loadPrograms, withAffiliate } from "../_shared/affiliate.ts";
-import { avgMonthlyFirstYear, cheapestEquivalent, offerLabel, userDataFromBill, type MarketOffer, type UserData } from "../_shared/offers.ts";
-import { netMonthly, volumeFromPlanName } from "../_shared/telecom.ts";
+import { trustedData } from "../_shared/watch.ts";
+import { avgMonthlyFirstYear, cheapestEquivalent, offerLabel, type MarketOffer, type UserData } from "../_shared/offers.ts";
+import { netMonthly } from "../_shared/telecom.ts";
 
 const SAVINGS_THRESHOLD = 50; // €/an : en dessous, pas d'action « changement » créée
 const MAX_OFFERS = 4; // nombre d'offres « du moment » affichées
@@ -106,6 +107,12 @@ Deno.serve(async (req) => {
     } else if (equivalent.length) {
       bestOffers = equivalent.map((o) => ({ name: o.provider, url: o.url, label: offerLabel(o), monthly_price: o.monthly_price, highlight: false }));
       if (userGo != null) result = vsBestOffer(bill as BillLike, result, equivalent[0], userGo === "unlimited");
+      // Repère pour l'alerte « nouvelle offre moins chère » (tâche generate-smart-alerts).
+      if (mobile) {
+        await admin.from("bills")
+          .update({ best_offer_monthly: Math.round(avgMonthlyFirstYear(equivalent[0]) * 100) / 100 })
+          .eq("id", bill.id);
+      }
     } else {
       const providerRows = await listProviders(admin, bill.category);
       bestOffers = sortOffers(providerRows as ProviderRow[]).slice(0, MAX_OFFERS);
@@ -253,24 +260,3 @@ function json(body: unknown, status = 200) {
   });
 }
 
-/**
- * Volume de data du forfait, seulement quand on peut s'y fier :
- * choisi par l'utilisateur > écrit dans le nom du forfait > lu par une extraction
- * qui distingue volume inclus et consommation (sinon les anciennes lectures ont pu
- * prendre « 10 Go consommés » pour la taille du forfait).
- */
-function trustedData(bill: Record<string, unknown>): UserData {
-  if (bill.data_set_by_user === true) {
-    if (bill.data_unlimited === true) return "unlimited";
-    const go = Number(bill.data_go);
-    return Number.isFinite(go) && go > 0 ? go : null;
-  }
-  if (bill.data_unlimited === true) return "unlimited";
-  const fromName = volumeFromPlanName(bill.plan_name as string | null);
-  if (fromName != null) return fromName;
-  const plan = userDataFromBill({ plan_name: bill.plan_name });
-  if (plan === "unlimited") return plan;
-  const conso = (bill.raw_extraction as { consumption?: Record<string, unknown> } | null)?.consumption;
-  if (conso && "data_used_go" in conso) return userDataFromBill({ data_go: bill.data_go });
-  return null;
-}

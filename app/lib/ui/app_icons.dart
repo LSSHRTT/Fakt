@@ -18,6 +18,8 @@ class AppIcons {
   static const forward = HugeIcons.strokeRoundedArrowRight02;
   static const chevron = HugeIcons.strokeRoundedArrowRight01;
   static const outward = HugeIcons.strokeRoundedArrowUpRight01;
+  static const share = HugeIcons.strokeRoundedShare08;
+  static const bell = HugeIcons.strokeRoundedNotification03;
   static const close = HugeIcons.strokeRoundedCancel01;
   static const add = HugeIcons.strokeRoundedAdd01;
 

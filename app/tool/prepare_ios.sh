@@ -26,6 +26,22 @@ pb "Delete :UISupportedInterfaceOrientations" 2>/dev/null || true
 pb "Add :UISupportedInterfaceOrientations array"
 pb "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait"
 sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' ios/Runner.xcodeproj/project.pbxproj
+# Notifications push (APNs) : droit aps-environment sur la cible Runner.
+# Le workflow active Push sur l'App ID avant de créer le profil de signature.
+cat > ios/Runner/Runner.entitlements <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>aps-environment</key>
+	<string>production</string>
+</dict>
+</plist>
+XML
+perl -0pi -e 's/(PRODUCT_BUNDLE_IDENTIFIER = com\.valentindelaunay\.fakt;)/$1\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = Runner\/Runner.entitlements;/g' ios/Runner.xcodeproj/project.pbxproj
+if ! grep -q "CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;" ios/Runner.xcodeproj/project.pbxproj; then
+  echo "ERREUR : droit Push non branché sur la cible Runner" >&2; exit 1
+fi
 # iOS 14 minimum : exigé par file_picker (import depuis l'app Fichiers).
 sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/g' ios/Runner.xcodeproj/project.pbxproj
 if [ -f ios/Podfile ]; then

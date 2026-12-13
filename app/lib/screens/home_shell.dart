@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../models.dart';
 import '../services/bill_service.dart';
 import '../services/billing_service.dart';
+import '../services/notification_service.dart';
 import '../services/scan_service.dart';
 import '../streak.dart';
 import '../theme.dart';
@@ -98,6 +99,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     // Écoute les achats dès la connexion (dont ceux restés à valider).
     BillingService.instance.start().catchError((_) {});
     BillingService.instance.premiumGranted.addListener(_onPremium);
+    NotificationService.refresh();
   }
 
   void _onPremium() {
