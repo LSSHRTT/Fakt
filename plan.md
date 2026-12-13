@@ -2090,4 +2090,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - **Électricité** (`watchElectricity`) : offres du dernier relevé officiel (comparateur du Médiateur, open data) pour la même puissance et la même option (base ou heures creuses), à la consommation annuelle de la facture. Il faut la consommation et les dates de la période, sinon rien.
 - `generate-smart-alerts` : une table de surveillants par catégorie (mobile, box, électricité), dernière facture de chaque utilisateur par catégorie ; repère tenu à jour pour tous, alerte seulement pour Premium.
 - App : la carte « surveillance » du résultat parle d'« offre équivalente » pour mobile, box et électricité.
-- Tests : 155 serveur (5 nouveaux), 42 app, analyse sans erreur. À déployer (Supabase) ; texte de la carte livré au prochain build.
+- Tests : 155 serveur (5 nouveaux), 42 app, analyse sans erreur. Déployé le 13 déc. (run 49173629249) ; texte de la carte livré au prochain build.
