@@ -166,10 +166,15 @@ class _ResultScreenState extends State<ResultScreen> {
         Reveal(child: _Header(bill: bill)),
         const SizedBox(height: 18),
         Reveal(index: 1, offset: 40, child: _Verdict(comparison: comparison)),
+        // La réponse d'abord : l'offre à prendre, juste sous l'économie.
+        if (comparison.offers.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Reveal(index: 2, child: _BestOffer(offer: comparison.offers.first, comparison: comparison, bill: bill)),
+        ],
         if (bill.category == 'telecom_mobile' || bill.category == 'telecom_internet') ...[
           const SizedBox(height: 16),
           Reveal(
-            index: 2,
+            index: 3,
             child: _PlanFacts(
               bill: bill,
               comparison: comparison,
@@ -183,33 +188,25 @@ class _ResultScreenState extends State<ResultScreen> {
         if (bill.category == 'assurance_sante') ...[
           const SizedBox(height: 16),
           Reveal(
-            index: 2,
+            index: 3,
             child: _PersonsPicker(
               current: comparison.persons,
               onPick: (n) => _correct(() => BillService.instance.setInsuredPersons(bill.id, n)),
             ),
           ),
         ],
-        if (comparison.annualUser != null && comparison.marketAvgAnnual != null) ...[
+        // Sans offre à proposer, la comparaison au marché reste le seul repère.
+        if (comparison.offers.isEmpty && comparison.annualUser != null && comparison.marketAvgAnnual != null) ...[
           const SizedBox(height: 16),
           Reveal(
-            index: 2,
+            index: 3,
             child: _Duel(user: comparison.annualUser!, market: comparison.marketAvgAnnual!),
           ),
         ],
-        const SizedBox(height: 16),
-        Reveal(
-          index: 3,
-          child: _NextSteps(
-            comparison: comparison,
-            onScanAnother: widget.onScanAnother == null
-                ? null
-                : () {
-                    Navigator.of(context).pop();
-                    widget.onScanAnother!();
-                  },
-          ),
-        ),
+        if (_fresh) ...[
+          const SizedBox(height: 16),
+          Reveal(index: 3, child: _AlertOptIn(watchesOffers: const {'telecom_mobile', 'telecom_internet', 'electricite'}.contains(bill.category))),
+        ],
         if (comparison.hasSavings) ...[
           const SizedBox(height: 12),
           Reveal(
@@ -221,19 +218,25 @@ class _ResultScreenState extends State<ResultScreen> {
             ),
           ),
         ],
-        if (_fresh) ...[
-          const SizedBox(height: 12),
-          Reveal(index: 3, child: _AlertOptIn(watchesOffers: const {'telecom_mobile', 'telecom_internet', 'electricite'}.contains(bill.category))),
-        ],
         const SizedBox(height: 16),
-        Reveal(index: 3, child: _Details(bill: bill, comparison: comparison)),
-        if (comparison.offers.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          Reveal(
-            index: 4,
-            child: SectionTitle(comparison.hasSavings ? 'Offres moins chères' : 'Offres du moment'),
+        Reveal(
+          index: 4,
+          child: _NextSteps(
+            comparison: comparison,
+            onScanAnother: widget.onScanAnother == null
+                ? null
+                : () {
+                    Navigator.of(context).pop();
+                    widget.onScanAnother!();
+                  },
           ),
-          for (var i = 0; i < comparison.offers.length; i++)
+        ),
+        const SizedBox(height: 16),
+        Reveal(index: 4, child: _Details(bill: bill, comparison: comparison)),
+        if (comparison.offers.length > 1) ...[
+          const SizedBox(height: 24),
+          const Reveal(index: 5, child: SectionTitle('Autres offres')),
+          for (var i = 1; i < comparison.offers.length; i++)
             Reveal(index: 5 + i, child: _OfferTile(offer: comparison.offers[i])),
         ],
         const SizedBox(height: 18),
@@ -421,6 +424,129 @@ class _Verdict extends StatelessWidget {
   }
 }
 
+/// La meilleure offre, juste sous le verdict : ce que tu paies, ce que tu paierais, et le bouton.
+class _BestOffer extends StatelessWidget {
+  const _BestOffer({required this.offer, required this.comparison, required this.bill});
+
+  final Offer offer;
+  final Comparison comparison;
+  final Bill bill;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = offer.url;
+    final savings = comparison.hasSavings;
+    final yours = comparison.annualUser != null ? comparison.annualUser! / 12 : bill.monthly;
+    final theirs = offer.monthlyPrice;
+    final showDuel = savings && yours != null && theirs != null && theirs < yours;
+    return LiquidGlass(
+      radius: 28,
+      tint: savings ? AppColors.green.withValues(alpha: .10) : null,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            savings ? 'TA MEILLEURE OPTION' : 'OFFRE DU MOMENT',
+            style: const TextStyle(fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800, color: AppColors.muted),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(offer.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+                    if (offer.label != null) ...[
+                      const SizedBox(height: 2),
+                      Text(offer.label!, style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+                    ],
+                  ],
+                ),
+              ),
+              if (theirs != null && !showDuel)
+                Text('${euros(theirs)}/mois', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            ],
+          ),
+          if (showDuel) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(child: _PriceBox(label: 'Aujourd’hui', value: yours, muted: true)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10),
+                  child: AppIcon(AppIcons.forward, size: 20, color: AppColors.green),
+                ),
+                Expanded(child: _PriceBox(label: 'Avec ${offer.name}', value: theirs, muted: false)),
+              ],
+            ),
+          ],
+          if (url != null) ...[
+            const SizedBox(height: 16),
+            savings
+                ? GradientButton(label: 'Voir l’offre', icon: AppIcons.outward, onTap: () => openLink(context, url))
+                : GlassButton(label: 'Voir l’offre', icon: AppIcons.outward, onTap: () => openLink(context, url)),
+          ],
+          if (offer.partner) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Lien partenaire : MyFakt peut toucher une commission, sans surcoût pour toi. Le classement n’en tient pas compte.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted, fontSize: 11.5, height: 1.35),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PriceBox extends StatelessWidget {
+  const _PriceBox({required this.label, required this.value, required this.muted});
+
+  final String label;
+  final double value;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: muted ? Colors.white.withValues(alpha: .05) : AppColors.green.withValues(alpha: .14),
+        border: Border.all(color: muted ? Colors.white.withValues(alpha: .10) : AppColors.green.withValues(alpha: .45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text.rich(TextSpan(children: [
+              TextSpan(
+                text: euros(value),
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: muted ? AppColors.text : AppColors.green,
+                  decoration: muted ? TextDecoration.lineThrough : null,
+                  decorationColor: AppColors.muted,
+                ),
+              ),
+              const TextSpan(text: '/mois', style: TextStyle(color: AppColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            ])),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Deux barres qui poussent : ton coût annuel face à la moyenne du marché.
 class _Duel extends StatelessWidget {
   const _Duel({required this.user, required this.market});
@@ -502,7 +628,8 @@ class _Details extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <(AppIconData, String, String)>[
       if (bill.total != null) (AppIcons.receipt, 'Montant de la facture', euros(bill.total!)),
-      if (bill.monthly != null) (AppIcons.calendar, 'Abonnement mensuel', euros(bill.monthly!)),
+      if (bill.monthly != null && (bill.total == null || (bill.total! - bill.monthly!).abs() >= .01))
+        (AppIcons.calendar, 'Abonnement mensuel', euros(bill.monthly!)),
       if (bill.planName != null && bill.planName!.trim().isNotEmpty) (AppIcons.tag, 'Offre', bill.planName!),
       if (bill.period != null) (AppIcons.calendar, 'Période', bill.period!),
     ];
@@ -620,7 +747,7 @@ class _NextSteps extends StatelessWidget {
   Widget build(BuildContext context) {
     final steps = comparison.hasSavings
         ? const [
-            (AppIcons.search, 'Choisis une offre', 'Les offres moins chères sont juste en dessous.'),
+            (AppIcons.outward, 'Ouvre l’offre', 'Le bouton plus haut mène directement au site de l’opérateur.'),
             (AppIcons.document, 'Souscris en ligne', 'Pour l’énergie et la box, le nouveau fournisseur s’occupe souvent de résilier l’ancien contrat.'),
             (AppIcons.checkCircle, 'Vérifie l’économie', 'Scanne ta prochaine facture : on compare avant / après.'),
           ]
