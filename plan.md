@@ -2080,4 +2080,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Serveur : `generate-smart-alerts` et `watch-prices` n'écrivent ces alertes que pour `profiles.is_premium` (`premiumUserIds` dans `_shared/watch.ts`). Le repère de prix mobile reste calculé pour tous : l'alerte marche dès l'abonnement. Alerte de hausse en français (« Ta facture de box internet a augmenté »). `watch-prices` passe du lundi à **chaque jour à 07:10 UTC** (migration `0042_watch_prices_daily.sql`).
 - App : écran Premium « Le gardien de tes factures » (4 avantages : offre moins chère, hausses, échéances, analyses illimitées). Carte d'alertes du résultat : sans Premium, bouton « Activer la surveillance · Premium » qui ouvre le paywall puis demande l'autorisation des notifications.
 - `docs/15` : nouvelles descriptions d'abonnement et texte App Store à recopier dans App Store Connect.
-- Tests : 150 serveur, 42 app, analyse sans erreur. À déployer (Supabase) et à livrer dans un build.
+- Tests : 150 serveur, 42 app, analyse sans erreur. Déployé le 13 déc. (Supabase, run 49157550483) ; build 155 envoyé sur TestFlight (run 49157552550).
