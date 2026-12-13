@@ -2046,3 +2046,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Champ `partner: true` sur l'offre ; l'app affiche « Lien partenaire : MyFakt peut toucher une commission, sans surcoût pour toi. Le classement n'en tient pas compte. » (nouveau build nécessaire).
 - ID éditeur Awin (awinaffid) : 3185829.
 - Reste à faire (Valentin) : postuler dans Awin aux programmes des marques que l'app recommande (opérateurs, fournisseurs d'énergie, assureurs en ligne), puis me donner l'ID éditeur et l'ID de chaque annonceur accepté.
+
+## 88. Google Ads : textes et images (13 déc.)
+- Textes (titres 30 car., titres longs et descriptions 90 car.) donnés dans la conversation : 3 scans offerts, 20 secondes, prix officiels CRE/INSEE ; aucun chiffre d'économie.
+- Images : `marketing/google_ads/make_ads.js` → `marketing/google_ads/images/` (paysage 1200×628, carré 1200×1200, portrait 960×1200, logo 1200×1200), charte des posts Instagram.
+- Conseil : campagne en pause tant qu'Apple n'a pas validé l'app (le site affiche « Bientôt sur l'App Store »).
