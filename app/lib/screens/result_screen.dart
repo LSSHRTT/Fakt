@@ -223,7 +223,7 @@ class _ResultScreenState extends State<ResultScreen> {
         ],
         if (_fresh) ...[
           const SizedBox(height: 12),
-          Reveal(index: 3, child: _AlertOptIn(mobile: bill.category == 'telecom_mobile')),
+          Reveal(index: 3, child: _AlertOptIn(watchesOffers: const {'telecom_mobile', 'telecom_internet', 'electricite'}.contains(bill.category))),
         ],
         const SizedBox(height: 16),
         Reveal(index: 3, child: _Details(bill: bill, comparison: comparison)),
@@ -870,9 +870,10 @@ class _PersonsPickerState extends State<_PersonsPicker> {
 
 /// Propose d'activer les notifications, une seule fois (tant qu'iOS n'a pas eu de réponse).
 class _AlertOptIn extends StatefulWidget {
-  const _AlertOptIn({required this.mobile});
+  const _AlertOptIn({required this.watchesOffers});
 
-  final bool mobile;
+  /// Catégorie où l'on surveille les offres (mobile, box, électricité).
+  final bool watchesOffers;
 
   @override
   State<_AlertOptIn> createState() => _AlertOptInState();
@@ -933,15 +934,15 @@ class _AlertOptInState extends State<_AlertOptIn> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    widget.mobile ? 'Une offre moins chère sort ?' : 'Laisse MyFakt surveiller ta facture',
+                    widget.watchesOffers ? 'Une offre moins chère sort ?' : 'Laisse MyFakt surveiller ta facture',
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
                   ),
                 ),
               ]),
               const SizedBox(height: 6),
               Text(
-                widget.mobile
-                    ? 'On surveille les prix chaque jour et on te prévient si un forfait équivalent devient moins cher, '
+                widget.watchesOffers
+                    ? 'On surveille les prix chaque jour et on te prévient si une offre équivalente devient moins chère, '
                         'si ton prix augmente ou si ton engagement se termine.'
                     : 'On te prévient si ton prix augmente et 30 jours avant la fin de ton engagement.',
                 style: const TextStyle(color: AppColors.muted, fontSize: 13.5, height: 1.35),

@@ -2082,3 +2082,12 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - `docs/15` : nouvelles descriptions d'abonnement et texte App Store à recopier dans App Store Connect.
 - Tests : 150 serveur, 42 app, analyse sans erreur. Déployé le 13 déc. (Supabase, run 49157550483) ; build 155 envoyé sur TestFlight (run 49157552550).
 - **Maquette validée en cours (13 déc.)** : écran Premium inversé, avantages d'abord (une ligne chacun), puis les formules Mensuel et Annuel juste au-dessus du bouton, Fakto plus petit. Tout tient sans défiler sur un iPhone 6,1 pouces. Livré dans le build 156 (run 49160000469).
+
+## 92. Alerte « offre moins chère » étendue à la box et à l'électricité (13 déc.)
+- But : tenir la promesse Premium (« on te prévient dès qu'une offre équivalente coûte moins cher »), qui ne valait que pour le forfait mobile.
+- `_shared/watch.ts` : règle commune `decide` (repère posé sans alerte la première fois ; alerte si la meilleure offre passe d'au moins 1 €/mois sous le repère ET coûte au moins 3 €/mois de moins que ce que paie l'utilisateur ; 2 €/mois pour le mobile, inchangé).
+  - **Box** (`watchBox`) : même technologie que la facture (fibre ou non, lue dans le nom du forfait ou l'extraction : `boxLineFromBill`) ; coût réel la 1re année (promo et frais de mise en service). Technologie inconnue : aucune alerte, pour ne jamais proposer la fibre à qui ne peut pas l'avoir.
+  - **Électricité** (`watchElectricity`) : offres du dernier relevé officiel (comparateur du Médiateur, open data) pour la même puissance et la même option (base ou heures creuses), à la consommation annuelle de la facture. Il faut la consommation et les dates de la période, sinon rien.
+- `generate-smart-alerts` : une table de surveillants par catégorie (mobile, box, électricité), dernière facture de chaque utilisateur par catégorie ; repère tenu à jour pour tous, alerte seulement pour Premium.
+- App : la carte « surveillance » du résultat parle d'« offre équivalente » pour mobile, box et électricité.
+- Tests : 155 serveur (5 nouveaux), 42 app, analyse sans erreur. À déployer (Supabase) ; texte de la carte livré au prochain build.

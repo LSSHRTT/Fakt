@@ -9,7 +9,8 @@ import {
   type SmartAlertType,
 } from "../_shared/smart_alerts.ts";
 import type { MarketOffer } from "../_shared/offers.ts";
-import { frenchDay, premiumUserIds, streakReminderMonth, watchMobile } from "../_shared/watch.ts";
+import { frenchDay, premiumUserIds, streakReminderMonth, watchBox, watchElectricity, watchMobile, type OfferWatch } from "../_shared/watch.ts";
+import type { EnergyOfferRow } from "../_shared/search.ts";
 
 type BillRow = Record<string, unknown> & {
   id: string;
@@ -105,12 +106,12 @@ Deno.serve(async (request) => {
   const today = dateOnly(now.toISOString())!;
   const offersSince = new Date(now.getTime() - 7 * 86_400_000).toISOString();
 
-  const [billsResult, prefsResult, offersResult] = await Promise.all([
+  const [billsResult, prefsResult, offersResult, boxResult, energyRows] = await Promise.all([
     allRows<BillRow>((from, to) =>
       admin.from("bills").select(
         "id,user_id,category,provider_raw_name,engagement_end_date,created_at," +
           "plan_name,data_go,data_unlimited,data_set_by_user,raw_extraction," +
-          "subscription_monthly,total_amount_incl_tax,best_offer_monthly",
+          "subscription_monthly,total_amount_incl_tax,best_offer_monthly,period_start,period_end,energy_kwh",
       ).range(from, to)
     ),
     allRows<Record<string, unknown>>((from, to) =>
@@ -119,9 +120,13 @@ Deno.serve(async (request) => {
     admin.from("market_offers")
       .select("provider,name,monthly_price,promo_months,price_after_promo,data_go,network,commitment_months,url,checked_at")
       .eq("category", "telecom_mobile").eq("active", true).gte("checked_at", offersSince).limit(1000),
+    admin.from("market_offers")
+      .select("provider,name,monthly_price,promo_months,price_after_promo,url,checked_at,tech,speed_mbps,tv,setup_fee")
+      .eq("category", "telecom_internet").eq("active", true).gte("checked_at", offersSince).limit(1000),
+    latestElectricityOffers(admin),
   ]);
 
-  const error = billsResult.error ?? prefsResult.error ?? offersResult.error;
+  const error = billsResult.error ?? prefsResult.error ?? offersResult.error ?? boxResult.error;
   if (error) return json({ error: error.message }, 500);
 
   const bills = (billsResult.data ?? []) as BillRow[];
@@ -130,6 +135,14 @@ Deno.serve(async (request) => {
     monthly_price: Number(o.monthly_price),
     price_after_promo: o.price_after_promo != null ? Number(o.price_after_promo) : null,
     data_go: o.data_go != null ? Number(o.data_go) : null,
+  })) as MarketOffer[];
+  const boxOffers: MarketOffer[] = (boxResult.data ?? []).map((o: Record<string, unknown>) => ({
+    ...o,
+    monthly_price: Number(o.monthly_price),
+    price_after_promo: o.price_after_promo != null ? Number(o.price_after_promo) : null,
+    setup_fee: o.setup_fee != null ? Number(o.setup_fee) : null,
+    speed_mbps: o.speed_mbps != null ? Number(o.speed_mbps) : null,
+    data_go: null,
   })) as MarketOffer[];
   const preferenceMap = new Map<string, NotificationPreferences>();
   for (const row of prefsResult.data ?? []) {
@@ -164,16 +177,37 @@ Deno.serve(async (request) => {
     });
   }
 
-  // 2. Forfait mobile : une offre équivalente devient moins chère (dernière facture de chaque utilisateur).
-  const latestMobile = new Map<string, BillRow>();
+  // 2. Offre moins chère : forfait mobile, box, électricité (dernière facture de chaque
+  //    utilisateur par catégorie). Le repère est tenu à jour pour tous ; l'alerte part
+  //    seulement aux abonnés Premium.
+  const WATCHERS: Record<string, { watch: (bill: BillRow) => OfferWatch; title: string; body: (a: NonNullable<OfferWatch["alert"]>) => string }> = {
+    telecom_mobile: {
+      watch: (bill) => watchMobile(bill, mobileOffers),
+      title: "Un forfait moins cher vient de sortir",
+      body: (a) => `${a.provider} propose un forfait équivalent au tien à ${euros(a.monthly)} €/mois. Jusqu'à ${a.savingsYear} €/an d'économie.`,
+    },
+    telecom_internet: {
+      watch: (bill) => watchBox(bill, boxOffers),
+      title: "Une box moins chère vient de sortir",
+      body: (a) => `${a.provider} propose une box de même technologie à ${euros(a.monthly)} €/mois en moyenne la 1re année. Jusqu'à ${a.savingsYear} €/an d'économie.`,
+    },
+    electricite: {
+      watch: (bill) => watchElectricity(bill, energyRows),
+      title: "Une offre d'électricité moins chère",
+      body: (a) => `Chez ${a.provider}, ta consommation coûterait environ ${euros(a.monthly)} €/mois. Jusqu'à ${a.savingsYear} €/an d'économie.`,
+    },
+  };
+  const latest = new Map<string, BillRow>();
   for (const bill of bills) {
-    if (bill.category !== "telecom_mobile") continue;
-    const cur = latestMobile.get(bill.user_id);
-    if (!cur || bill.created_at > cur.created_at) latestMobile.set(bill.user_id, bill);
+    if (!WATCHERS[bill.category]) continue;
+    const key = `${bill.user_id}:${bill.category}`;
+    const cur = latest.get(key);
+    if (!cur || bill.created_at > cur.created_at) latest.set(key, bill);
   }
   let baselines = 0;
-  for (const bill of latestMobile.values()) {
-    const watch = watchMobile(bill, mobileOffers);
+  for (const bill of latest.values()) {
+    const w = WATCHERS[bill.category];
+    const watch = w.watch(bill);
     if (watch.baseline != null) {
       await admin.from("bills").update({ best_offer_monthly: watch.baseline }).eq("id", bill.id);
       baselines++;
@@ -184,12 +218,11 @@ Deno.serve(async (request) => {
       user_id: bill.user_id,
       type: "savings_opportunity",
       idempotency_key: `offer:${bill.id}:${a.provider}:${a.monthly.toFixed(2)}`,
-      title: "Un forfait moins cher vient de sortir",
-      body: `${a.provider} propose un forfait équivalent au tien à ${a.monthly.toFixed(2).replace(".", ",")} €/mois. ` +
-        `Jusqu'à ${a.savingsYear} €/an d'économie.`,
+      title: w.title,
+      body: w.body(a),
       deep_link: "/",
       refs: { bill_id: bill.id },
-      payload: { provider: a.provider, offer: a.offer, monthly: a.monthly, savings_year: a.savingsYear, url: a.url },
+      payload: { category: bill.category, provider: a.provider, offer: a.offer, monthly: a.monthly, savings_year: a.savingsYear, url: a.url },
     });
   }
 
@@ -234,8 +267,34 @@ Deno.serve(async (request) => {
     ran_at: now.toISOString(),
     bills: bills.length,
     mobile_offers: mobileOffers.length,
+    box_offers: boxOffers.length,
+    electricity_offers: energyRows.length,
     baselines_updated: baselines,
     candidates: candidates.length,
     alerts_inserted: inserted,
   });
 });
+
+const euros = (n: number) => n.toFixed(2).replace(".", ",");
+
+/** Offres d'électricité du dernier relevé officiel (toutes puissances et options). */
+// deno-lint-ignore no-explicit-any
+async function latestElectricityOffers(admin: any): Promise<EnergyOfferRow[]> {
+  const { data: last } = await admin.from("energy_offers").select("surveyed_on").eq("energy", "electricite")
+    .order("surveyed_on", { ascending: false }).limit(1).maybeSingle();
+  if (!last) return [];
+  const rows: EnergyOfferRow[] = [];
+  const n = (v: unknown) => v == null ? null : Number(v);
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await admin.from("energy_offers").select("*")
+      .eq("energy", "electricite").eq("surveyed_on", last.surveyed_on).range(from, from + 999);
+    if (error || !data) break;
+    // deno-lint-ignore no-explicit-any
+    rows.push(...data.map((r: any) => ({
+      ...r, kva: Number(r.kva), sub_month: Number(r.sub_month), kwh_base: n(r.kwh_base), kwh_hp: n(r.kwh_hp), kwh_hc: n(r.kwh_hc),
+      trv_sub_month: n(r.trv_sub_month), trv_kwh_base: n(r.trv_kwh_base), trv_kwh_hp: n(r.trv_kwh_hp), trv_kwh_hc: n(r.trv_kwh_hc),
+    })));
+    if (data.length < 1000) break;
+  }
+  return rows;
+}
