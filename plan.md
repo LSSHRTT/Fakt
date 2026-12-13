@@ -2092,7 +2092,7 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - App : la carte « surveillance » du résultat parle d'« offre équivalente » pour mobile, box et électricité.
 - Tests : 155 serveur (5 nouveaux), 42 app, analyse sans erreur. Déployé le 13 déc. (run 49173629249) ; texte de la carte livré au prochain build.
 
-## 93. Écran de résultat refait (13 déc., maquette en attente de validation)
+## 93. Écran de résultat refait (13 déc., maquette validée)
 - La meilleure offre juste sous l'économie : carte « Ta meilleure option » (nom, volume, « Aujourd'hui X €/mois → Avec l'offre Y €/mois », bouton « Voir l'offre », mention partenaire si besoin).
 - « Toi vs le marché » seulement quand aucune offre n'est proposée (évite deux chiffres d'économie différents).
 - Ordre : économie, offre, correction du forfait, surveillance Premium, partage, « Et maintenant ? », détails. « Abonnement mensuel » masqué s'il est égal au montant. Autres offres éventuelles en bas.
