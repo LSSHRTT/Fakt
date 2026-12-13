@@ -7,5 +7,5 @@ build/
 pubspec.lock
 
 # Projet iOS : régénéré à chaque build par tool/prepare_ios.sh
-ios/
+/ios/
 android/
