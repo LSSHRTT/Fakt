@@ -11,7 +11,9 @@ rm -f test/widget_test.dart
 
 PLIST=ios/Runner/Info.plist
 pb() { /usr/libexec/PlistBuddy -c "$1" "$PLIST"; }
-set_string() { pb "Set :$1 $2" 2>/dev/null || pb "Add :$1 string $2"; }
+# plutil plutôt que PlistBuddy : PlistBuddy lit les apostrophes comme des guillemets
+# (« l'appareil ») et n'écrivait rien, d'où le plantage du build 144 à l'ouverture du scanner.
+set_string() { plutil -replace "$1" -string "$2" "$PLIST"; }
 
 set_string CFBundleDisplayName "MyFakt"
 set_string CFBundleName "MyFakt"
@@ -42,6 +44,13 @@ sips -Z 288 assets/icon/logo_mark.png --out "$LAUNCH/LaunchImage@3x.png" >/dev/n
 
 flutter pub get
 dart run flutter_launcher_icons
+
+# Garde-fou : sans ces textes, iOS tue l'app dès qu'elle demande la caméra ou les photos.
+for key in NSCameraUsageDescription NSPhotoLibraryUsageDescription; do
+  value=$(plutil -extract "$key" raw -o - "$PLIST" 2>/dev/null || true)
+  if [ -z "$value" ]; then echo "ERREUR : $key absent de Info.plist" >&2; exit 1; fi
+  echo "$key = $value"
+done
 
 echo "Projet iOS prêt :"
 /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PLIST" || true

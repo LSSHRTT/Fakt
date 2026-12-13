@@ -2051,3 +2051,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Textes (titres 30 car., titres longs et descriptions 90 car.) donnés dans la conversation : 3 scans offerts, 20 secondes, prix officiels CRE/INSEE ; aucun chiffre d'économie.
 - Images : `marketing/google_ads/make_ads.js` → `marketing/google_ads/images/` (paysage 1200×628, carré 1200×1200, portrait 960×1200, logo 1200×1200), charte des posts Instagram.
 - Conseil : campagne en pause tant qu'Apple n'a pas validé l'app (le site affiche « Bientôt sur l'App Store »).
+
+## 89. Refus Apple : plantage à l'ouverture du scanner (13 déc.)
+- Apple (examen accéléré, iPad Air M3, iPadOS 27.2.1, build 144) : plantage en touchant « Ouvrir le scanner ».
+- Rapport de plantage : `TCC` — « l'Info.plist doit contenir NSCameraUsageDescription ». La clé manquait.
+- Cause : `tool/prepare_ios.sh` écrivait les textes avec PlistBuddy ; l'apostrophe de « l'appareil photo » cassait la commande, rien n'était écrit. Touchait tous les builds (iPhone compris), pas seulement l'iPad.
+- Correctif : écriture avec `plutil -replace`, et garde-fou qui arrête le build si NSCameraUsageDescription ou NSPhotoLibraryUsageDescription manque.
