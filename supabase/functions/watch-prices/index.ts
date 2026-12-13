@@ -2,6 +2,7 @@
 // générique price_increase, sans modifier le contrat historique du feed.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { detectIncreasesForUser, type BillRow } from "../_shared/price_watch.ts";
+import { categoryLabel, premiumUserIds } from "../_shared/watch.ts";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   type SmartAlertType,
@@ -87,10 +88,13 @@ Deno.serve(async (request) => {
     });
   }
 
+  // La surveillance des hausses est réservée à Premium.
+  const premium = await premiumUserIds(admin);
   const legacyRows: Array<Record<string, unknown>> = [];
   const genericRows: Array<Record<string, unknown>> = [];
 
   for (const [userId, bills] of byUser) {
+    if (!premium.has(userId)) continue;
     // Le flux price_alerts conserve exactement les seuils historiques (5 % et 1 €).
     for (const increase of detectIncreasesForUser(bills)) {
       const delta = increase.currentMonthly - increase.previousMonthly;
@@ -125,9 +129,10 @@ Deno.serve(async (request) => {
         user_id: userId,
         type: "price_increase",
         idempotency_key: `bill:${increase.currentBillId}`,
-        title: `Hausse de prix détectée · ${increase.category}`,
-        body: `+${delta.toFixed(2)} €/mois (+${Math.round(deltaPercent * 100)} %).`,
-        deep_link: "/alertes",
+        title: `Ta facture de ${categoryLabel(increase.category)} a augmenté`,
+        body: `+${delta.toFixed(2).replace(".", ",")} €/mois (+${Math.round(deltaPercent * 100)} %) par rapport à ta facture précédente. ` +
+          "Ouvre MyFakt pour voir l'offre la moins chère.",
+        deep_link: "/",
         refs: { current_bill_id: increase.currentBillId },
         payload: {
           category: increase.category,

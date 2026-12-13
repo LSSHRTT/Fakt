@@ -37,7 +37,9 @@ Future<bool> showPaywall(
   return ok ?? false;
 }
 
-/// MyFakt Premium : analyses illimitées. Prix lus dans l'App Store.
+/// MyFakt Premium, « le gardien de tes factures » : surveillance quotidienne des prix,
+/// alertes (offre moins chère, hausse, fin d'engagement) et analyses illimitées.
+/// Prix lus dans l'App Store.
 class PaywallScreen extends StatefulWidget {
   const PaywallScreen({
     super.key,
@@ -304,19 +306,19 @@ class _Headline extends StatelessWidget {
     final sub = switch (reason) {
       PaywallReason.quota when found =>
         'Tes ${freeLimit ?? 3} analyses du mois sont utilisées.$back '
-            'Tu as déjà repéré $euros d’économies par an : continue tout de suite.',
+            'Tu as déjà repéré $euros d’économies par an : avec Premium, MyFakt veille pour que ça dure.',
       PaywallReason.quota => 'Tes ${freeLimit ?? 3} analyses gratuites du mois sont utilisées.$back '
-          'Avec Premium, continue tout de suite.',
+          'Avec Premium, scanne sans limite et laisse MyFakt surveiller tes factures.',
       PaywallReason.browse when found =>
-        'Tu as déjà repéré $euros d’économies par an. Passe chaque facture au crible, sans compter.',
-      PaywallReason.browse => 'Passe chaque facture au crible, sans compter tes analyses.',
+        'Tu as déjà repéré $euros d’économies par an. Avec Premium, MyFakt surveille tes factures chaque jour pour que ça dure.',
+      PaywallReason.browse => 'Tu scannes une fois, MyFakt surveille tes factures toute l’année.',
     };
     return Column(
       children: [
         ShaderMask(
           shaderCallback: (r) => AppGradients.primary.createShader(r),
           child: const Text(
-            'Scanne sans limite',
+            'Le gardien de tes factures',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1.4, height: 1.05, color: Colors.white),
           ),
@@ -332,9 +334,10 @@ class _Benefits extends StatelessWidget {
   const _Benefits();
 
   static const _items = [
-    (AppIcons.scan, 'Analyses illimitées', 'Au lieu de 3 par mois.'),
-    (AppIcons.energy, 'Toutes tes factures', 'Électricité, gaz, box, mobile, assurances.'),
-    (AppIcons.shield, 'Sans engagement', 'Annulable à tout moment dans Réglages.'),
+    (AppIcons.bell, 'Alerte offre moins chère', 'On relève les prix chaque jour et on te prévient dès qu’une offre équivalente coûte moins cher.'),
+    (AppIcons.stats, 'Hausses de prix repérées', 'Ton fournisseur augmente en douce ? Tu le sais dès la facture suivante.'),
+    (AppIcons.calendar, 'Rappel avant chaque échéance', 'Fin d’engagement : on te prévient 30 jours avant, quand changer ne coûte rien.'),
+    (AppIcons.scan, 'Analyses illimitées', 'Au lieu de 3 par mois. Sans engagement.'),
   ];
 
   @override

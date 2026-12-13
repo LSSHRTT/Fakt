@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { streakReminderMonth, watchMobile } from "./watch.ts";
+import { categoryLabel, streakReminderMonth, watchMobile } from "./watch.ts";
 
 const offer = (provider: string, price: number, go: number | null) => ({
   provider, name: `${provider} ${go ?? "illimité"}`, monthly_price: price, promo_months: null,
@@ -40,4 +40,10 @@ test("streakReminderMonth : le 25 à 19 h, sans scan du mois", () => {
   assert.equal(streakReminderMonth(now, []), null);
   assert.equal(streakReminderMonth(new Date("2026-12-20T18:00:00Z"), ["2026-11-10T10:00:00Z"]), null);
   assert.equal(streakReminderMonth(new Date("2026-12-25T10:00:00Z"), ["2026-11-10T10:00:00Z"]), null);
+});
+
+test("categoryLabel : libellés lisibles, repli sur « facture »", () => {
+  assert.equal(categoryLabel("telecom_internet"), "box internet");
+  assert.equal(categoryLabel("assurance_sante"), "mutuelle");
+  assert.equal(categoryLabel("inconnue"), "facture");
 });

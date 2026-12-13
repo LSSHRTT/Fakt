@@ -9,7 +9,7 @@ import {
   type SmartAlertType,
 } from "../_shared/smart_alerts.ts";
 import type { MarketOffer } from "../_shared/offers.ts";
-import { frenchDay, streakReminderMonth, watchMobile } from "../_shared/watch.ts";
+import { frenchDay, premiumUserIds, streakReminderMonth, watchMobile } from "../_shared/watch.ts";
 
 type BillRow = Record<string, unknown> & {
   id: string;
@@ -138,13 +138,15 @@ Deno.serve(async (request) => {
   const getPreferences = (userId: string) =>
     preferenceMap.get(userId) ?? { ...DEFAULT_NOTIFICATION_PREFERENCES };
 
+  // Surveillance (fin d'engagement, offre moins chère) : réservée à Premium.
+  const premium = await premiumUserIds(admin);
   const candidates: AlertCandidate[] = [];
 
   // 1. Fin d'engagement dans 30 jours ou moins : le bon moment pour comparer.
   for (const bill of bills) {
     const engagementIn = daysUntil(today, bill.engagement_end_date);
     if (
-      engagementIn == null || engagementIn < 0 || engagementIn > 30 ||
+      engagementIn == null || engagementIn < 0 || engagementIn > 30 || !premium.has(bill.user_id) ||
       !preferenceAllows("contract_deadline", getPreferences(bill.user_id))
     ) continue;
     const who = bill.provider_raw_name?.trim();
@@ -176,7 +178,7 @@ Deno.serve(async (request) => {
       await admin.from("bills").update({ best_offer_monthly: watch.baseline }).eq("id", bill.id);
       baselines++;
     }
-    if (!watch.alert || !preferenceAllows("savings_opportunity", getPreferences(bill.user_id))) continue;
+    if (!watch.alert || !premium.has(bill.user_id) || !preferenceAllows("savings_opportunity", getPreferences(bill.user_id))) continue;
     const a = watch.alert;
     candidates.push({
       user_id: bill.user_id,

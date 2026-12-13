@@ -2072,3 +2072,12 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Pas fait : zone tarifaire du gaz par commune (il faut la table officielle commune → zone et des prix par zone) ; parrainage (mis de côté par Valentin).
 - À déployer : migration 0041 + fonctions (workflow « Supabase — déploiement »), puis un build iOS pour tester sur TestFlight.
 - **Build 154 échoué (13 déc.)** : « Module 'apns_token' not found ». Cause : `app/.gitignore` ignorait tout dossier `ios/`, donc le code iOS du plugin local `packages/apns_token/ios/` n'était pas sur GitHub. Correctif : la règle devient `/ios/` (seul le projet iOS régénéré reste ignoré) et le plugin est ajouté au dépôt. Build 154 réussi et envoyé sur TestFlight (run 49154186396).
+
+## 91. Nouveau Premium : « le gardien de tes factures » (13 déc.)
+- Constat : Premium ne vendait que des scans illimités ; or on vérifie ses factures une fois, et 3 scans gratuits par mois suffisent. Ce qu'un utilisateur ne peut pas faire seul (ni avec Google ou une IA) : surveiller dans le temps et être prévenu au bon moment.
+- **Gratuit** : scanner ses factures (3 par mois), voir la meilleure offre, série mensuelle et son rappel de fin de mois.
+- **Premium (2,99 €/mois, 24,99 €/an)** : alerte offre moins chère (mobile, relevé quotidien), hausse de prix repérée (facture suivante plus chère, toutes catégories), rappel 30 jours avant la fin d'engagement, analyses illimitées.
+- Serveur : `generate-smart-alerts` et `watch-prices` n'écrivent ces alertes que pour `profiles.is_premium` (`premiumUserIds` dans `_shared/watch.ts`). Le repère de prix mobile reste calculé pour tous : l'alerte marche dès l'abonnement. Alerte de hausse en français (« Ta facture de box internet a augmenté »). `watch-prices` passe du lundi à **chaque jour à 07:10 UTC** (migration `0042_watch_prices_daily.sql`).
+- App : écran Premium « Le gardien de tes factures » (4 avantages : offre moins chère, hausses, échéances, analyses illimitées). Carte d'alertes du résultat : sans Premium, bouton « Activer la surveillance · Premium » qui ouvre le paywall puis demande l'autorisation des notifications.
+- `docs/15` : nouvelles descriptions d'abonnement et texte App Store à recopier dans App Store Connect.
+- Tests : 150 serveur, 42 app, analyse sans erreur. À déployer (Supabase) et à livrer dans un build.

@@ -89,3 +89,31 @@ export function frenchDay(iso: string): string {
   const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
   return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
 }
+
+/** Libellé lisible d'une catégorie de facture, pour les alertes. */
+export function categoryLabel(category: string): string {
+  return ({
+    electricite: "électricité",
+    gaz: "gaz",
+    energie_duale: "électricité et gaz",
+    telecom_mobile: "forfait mobile",
+    telecom_internet: "box internet",
+    assurance_auto: "assurance auto",
+    assurance_habitation: "assurance habitation",
+    assurance_sante: "mutuelle",
+    banque: "banque",
+    eau: "eau",
+  } as Record<string, string>)[category] ?? "facture";
+}
+
+/** Utilisateurs Premium : la surveillance (offres, hausses, échéances) leur est réservée. */
+export async function premiumUserIds(admin: any): Promise<Set<string>> {
+  const ids = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await admin.from("profiles").select("id").eq("is_premium", true).range(from, from + 999);
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) ids.add(String(row.id));
+    if (!data || data.length < 1000) break;
+  }
+  return ids;
+}

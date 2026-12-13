@@ -8,6 +8,7 @@ import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart' show CategoryBadge;
+import 'paywall_screen.dart';
 import 'share_card.dart';
 import '../ui/app_icons.dart';
 import '../ui/mascot.dart';
@@ -878,7 +879,12 @@ class _AlertOptIn extends StatefulWidget {
 }
 
 class _AlertOptInState extends State<_AlertOptIn> {
-  late final Future<bool> _canAsk = NotificationService.canAsk();
+  /// La surveillance est réservée à Premium : sans abonnement, la carte mène au paywall.
+  late final Future<(bool, bool)> _state = () async {
+    final premium = await BillService.instance.usage().then((u) => u.limit == null).catchError((_) => false);
+    final canAsk = await NotificationService.canAsk();
+    return (premium, canAsk);
+  }();
   bool? _done;
   bool _busy = false;
 
@@ -892,12 +898,22 @@ class _AlertOptInState extends State<_AlertOptIn> {
     });
   }
 
+  Future<void> _subscribe() async {
+    final ok = await showPaywall(context);
+    if (!ok || !mounted) return;
+    if (await NotificationService.canAsk()) await _enable();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<bool>(
-      future: _canAsk,
+    return FutureBuilder<(bool, bool)>(
+      future: _state,
       builder: (context, snap) {
-        if (snap.data != true) return const SizedBox.shrink();
+        final state = snap.data;
+        if (state == null) return const SizedBox.shrink();
+        final (premium, canAsk) = state;
+        // Premium déjà autorisé (ou refusé) : rien à proposer.
+        if (premium && !canAsk) return const SizedBox.shrink();
         if (_done != null) {
           return Text(
             _done! ? 'C’est noté : on te prévient dès qu’il y a du nouveau.' : 'D’accord, pas de notifications.',
@@ -917,7 +933,7 @@ class _AlertOptInState extends State<_AlertOptIn> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    widget.mobile ? 'Une offre moins chère sort ?' : 'Ne rate plus une économie',
+                    widget.mobile ? 'Une offre moins chère sort ?' : 'Laisse MyFakt surveiller ta facture',
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
                   ),
                 ),
@@ -925,13 +941,15 @@ class _AlertOptInState extends State<_AlertOptIn> {
               const SizedBox(height: 6),
               Text(
                 widget.mobile
-                    ? 'On surveille les prix chaque jour et on te prévient si un forfait équivalent devient moins cher. '
-                        'Et un petit rappel en fin de mois pour ta série.'
-                    : 'Un rappel en fin de mois pour ta série, et une alerte avant la fin de ton engagement.',
+                    ? 'On surveille les prix chaque jour et on te prévient si un forfait équivalent devient moins cher, '
+                        'si ton prix augmente ou si ton engagement se termine.'
+                    : 'On te prévient si ton prix augmente et 30 jours avant la fin de ton engagement.',
                 style: const TextStyle(color: AppColors.muted, fontSize: 13.5, height: 1.35),
               ),
               const SizedBox(height: 12),
-              GlassButton(label: 'Activer les alertes', icon: AppIcons.bell, onTap: _busy ? null : _enable),
+              premium
+                  ? GlassButton(label: 'Activer les alertes', icon: AppIcons.bell, onTap: _busy ? null : _enable)
+                  : GlassButton(label: 'Activer la surveillance · Premium', icon: AppIcons.bell, onTap: _busy ? null : _subscribe),
             ],
           ),
         );
