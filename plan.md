@@ -2096,4 +2096,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - La meilleure offre juste sous l'économie : carte « Ta meilleure option » (nom, volume, « Aujourd'hui X €/mois → Avec l'offre Y €/mois », bouton « Voir l'offre », mention partenaire si besoin).
 - « Toi vs le marché » seulement quand aucune offre n'est proposée (évite deux chiffres d'économie différents).
 - Ordre : économie, offre, correction du forfait, surveillance Premium, partage, « Et maintenant ? », détails. « Abonnement mensuel » masqué s'il est égal au montant. Autres offres éventuelles en bas.
-- Tests app : 42, analyse sans erreur. Pas encore livré dans un build.
+- Tests app : 42, analyse sans erreur. Livré dans le build 157 (run 49174916528).
