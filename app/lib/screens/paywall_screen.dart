@@ -209,10 +209,12 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
                 children: [
-                  // Offres au-dessus de la ligne de flottaison, même sur iPhone SE.
-                  Reveal(child: Center(child: Mascot(mood: MascotMood.celebrate, size: compact ? 66 : 100))),
+                  // Ce qu'on achète d'abord (les avantages), puis les formules, juste au-dessus du bouton.
+                  Reveal(child: Center(child: Mascot(mood: MascotMood.celebrate, size: compact ? 56 : 84))),
                   Reveal(index: 1, child: _Headline(reason: widget.reason, savings: widget.savingsFound, freeLimit: widget.freeLimit, resetsOn: widget.resetsOn)),
-                  SizedBox(height: compact ? 16 : 22),
+                  SizedBox(height: compact ? 14 : 18),
+                  const Reveal(index: 2, child: _Benefits()),
+                  SizedBox(height: compact ? 14 : 18),
                   if (snap.hasError)
                     _Unavailable(onRetry: () => setState(() => _offers = _load()))
                   else if (offers == null)
@@ -224,7 +226,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   else
                     for (var i = 0; i < offers.length; i++) ...[
                       Reveal(
-                        index: 2 + i,
+                        index: 3 + i,
                         child: _PlanCard(
                           offer: offers[i],
                           selected: offers[i].id == _selected,
@@ -237,10 +239,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                  const SizedBox(height: 10),
-                  const Reveal(index: 4, child: _Benefits()),
-                  const SizedBox(height: 18),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
                   _Legal(trial: selected?.trialDays != null),
                 ],
               ),
@@ -334,10 +333,10 @@ class _Benefits extends StatelessWidget {
   const _Benefits();
 
   static const _items = [
-    (AppIcons.bell, 'Alerte offre moins chère', 'On relève les prix chaque jour et on te prévient dès qu’une offre équivalente coûte moins cher.'),
-    (AppIcons.stats, 'Hausses de prix repérées', 'Ton fournisseur augmente en douce ? Tu le sais dès la facture suivante.'),
-    (AppIcons.calendar, 'Rappel avant chaque échéance', 'Fin d’engagement : on te prévient 30 jours avant, quand changer ne coûte rien.'),
-    (AppIcons.scan, 'Analyses illimitées', 'Au lieu de 3 par mois. Sans engagement.'),
+    (AppIcons.bell, 'Alerte offre moins chère', 'Prix relevés chaque jour.'),
+    (AppIcons.stats, 'Hausses de prix repérées', 'Dès la facture suivante.'),
+    (AppIcons.calendar, 'Rappel avant chaque échéance', '30 jours avant la fin d’engagement.'),
+    (AppIcons.scan, 'Analyses illimitées', 'Au lieu de 3 par mois.'),
   ];
 
   @override
@@ -348,7 +347,7 @@ class _Benefits extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < _items.length; i++) ...[
-            if (i > 0) const SizedBox(height: 12),
+            if (i > 0) const SizedBox(height: 10),
             Row(
               children: [
                 Container(

@@ -2081,3 +2081,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - App : écran Premium « Le gardien de tes factures » (4 avantages : offre moins chère, hausses, échéances, analyses illimitées). Carte d'alertes du résultat : sans Premium, bouton « Activer la surveillance · Premium » qui ouvre le paywall puis demande l'autorisation des notifications.
 - `docs/15` : nouvelles descriptions d'abonnement et texte App Store à recopier dans App Store Connect.
 - Tests : 150 serveur, 42 app, analyse sans erreur. Déployé le 13 déc. (Supabase, run 49157550483) ; build 155 envoyé sur TestFlight (run 49157552550).
+- **Maquette validée en cours (13 déc.)** : écran Premium inversé, avantages d'abord (une ligne chacun), puis les formules Mensuel et Annuel juste au-dessus du bouton, Fakto plus petit. Tout tient sans défiler sur un iPhone 6,1 pouces. Pas encore livré dans un build.
