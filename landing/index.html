@@ -299,6 +299,68 @@
     .tilt[hidden]{display:none}
     @media(min-width:901px){.tilt{display:none}}
     @media(prefers-reduced-motion:reduce){.phone-slot:before{transition:none}}
+      .stage{touch-action:pinch-zoom}
+    .cinema{overflow:clip;isolation:isolate;perspective:1800px}
+    .cinema .rig{pointer-events:none}
+    .cinema .tabbar{display:flex}
+    .cinema:before{opacity:var(--light,0);transition:none}
+    .cinema>.view{position:absolute;inset:auto;align-self:center;justify-self:center;width:min(87%,25em);height:auto;padding:0;pointer-events:none;font-size:clamp(12px,min(2.2svh,3.8vw),19px)}
+    .cinema>.view .t{font-size:.77em;text-transform:uppercase;letter-spacing:.16em;color:var(--mint);font-weight:600}
+    .cinema>.view h5{font-size:1.55em}
+    .cinema>.view .glass{background:linear-gradient(125deg,#0d312dd9,#00130fee);box-shadow:inset 0 1px 1px #b4ffd580,0 12px 25px #0005}
+    .cinema .v3 .src{margin:1em 0;color:#ccded9}
+    .cinema .v4 .go,.cinema .v4 .ring,.modeled.cinema .v4{display:none}
+    .cinema .v4 .num{font-size:4.7em}
+    .cinema .v4 small{color:white}
+    .cinema .mcta{bottom:4%}
+    .cinema .chip{display:none}
+    .cinema .chip[data-s="1"]{display:flex;font-size:clamp(10px,1.4svh,14px);background:#02251dda}
+    .cinema .studio{pointer-events:none}
+    .cinema .fakto-tap{border-radius:50%}
+    .orbit{display:none;pointer-events:none;position:absolute;left:50%;top:80%;width:min(95%,62svh);aspect-ratio:1;border:1px solid #6affc9aa;box-shadow:0 0 35px #00ff9a66,inset 0 0 40px #00ff9944;border-radius:50%;background:conic-gradient(transparent 35%,#37ffac99,transparent 58%,#13ff8c44,transparent);mask-image:radial-gradient(closest-side,transparent 64%,#000 85%);z-index:-1}
+    .cinema .orbit{display:block}
+    .cinema .orbit:after{content:"";position:absolute;inset:7%;border-radius:50%;border:2px solid #68ffca;box-shadow:0 0 18px #00fc9a}
+    #sound{width:40px;height:40px;margin-left:auto;border-radius:50%;display:grid;place-items:center}
+    #sound[hidden],#scrub[hidden],#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
+    #sound[aria-pressed=true]{color:var(--mint)}
+    .transport{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;width:min(100%,440px)}
+    #chapter{font-size:11px;letter-spacing:.1em;color:var(--mint);font-variant-numeric:tabular-nums}
+    #scrub{appearance:none;-webkit-appearance:none;width:100%;height:28px;touch-action:none;cursor:ew-resize;background:linear-gradient(to right,#19ff8c var(--played),#ffffff36 var(--played)) center / 100% 3px no-repeat}
+    #scrub::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:#c9ffe5;box-shadow:0 0 12px #19ff8c}
+    #scrub::-moz-range-thumb{width:12px;height:12px;border:none;border-radius:50%;background:#c9ffe5}
+    .steps{grid-column:1/-1;width:100%;justify-content:space-between;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+    .steps:before,.steps:after,.steps .p{display:none}
+    .steps button{padding:0 8px;min-width:0}
+    .steps button[aria-current=step]{color:var(--mint);background:#16ff9514}
+    @media(max-width:900px){
+      .navbar{padding-top:0;row-gap:2px}
+      .legal{font-size:.63rem}
+      .top{gap:7px}
+      .steps button{padding:0 6px}
+      .dl{padding:0 10px;font-size:.81rem}
+      .head{font-size:min(10.6vw,4.1rem)}
+      .sub{font-size:clamp(.78rem,3.45vw,.9rem)}
+      .brand{gap:5px;font-size:1.1rem}
+      .brand img{width:28px;height:28px}
+    }
+    @media(max-width:355px){.steps button{padding:0 3px;font-size:.64rem}.dl{font-size:.73rem}}
+    @media(max-height:700px){.cinema>.view{font-size:clamp(9px,1.8svh,12px)}}
+    @media(max-height:480px) and (orientation:landscape){
+      .stage{grid-template:"top top" auto "copy phone" minmax(0,1fr) "bar bar" auto / 1fr 1fr;padding-block:4px}
+      .top{height:42px}.copy{align-self:center}.head{font-size:5vw}.sub,.kick{display:none}
+      .cinema>.view{font-size:min(2.5svh,10px)}.navbar{flex-wrap:nowrap}.legal{max-width:45%;gap:0 7px}
+    }
+    .head,.sub{overflow:clip;overflow-clip-margin:.1em}
+    .head .h{line-height:1.05}
+    .sub{color:#d4ede4}
+    .veil{background:linear-gradient(180deg,#000a09a6,transparent 58%,#000604bd)}
+    .cinema .chip[data-s="1"]{color:#b4ffda;background:#03271ff2;border-color:#96ffd599;box-shadow:0 6px 16px #01151066,inset 0 1px 1px #eafffa55}
+    .cinema .v3 .tr{box-shadow:0 4px 0 #0009,inset 0 2px 6px #000a}
+    .cinema .v3 .fi{box-shadow:inset 0 2px 2px #fff9,inset 0 -4px 4px #0005}
+    @media(min-width:901px){.veil{background:linear-gradient(90deg,#000705b0,transparent 74%),linear-gradient(transparent 62%,#000604ce)}}
+    .cinema .v3 .card{transform-style:preserve-3d}
+    .cinema .view.v2,.cinema .view.v3{filter:drop-shadow(0 10px 24px #0005)}
+    @media(min-width:901px){.head{font-size:clamp(3rem,6.6vw,7.6rem)}}
   </style>
 </head>
 <body>
@@ -310,6 +372,9 @@
   <main class="stage" id="stage" tabindex="-1">
     <header class="top">
       <a href="/" class="brand" aria-label="MyFakt, accueil"><img src="logo-mark.png" width="34" height="34" alt=""><span>my<b>fakt</b></span></a>
+      <button id="sound" class="glass" hidden aria-pressed="false" aria-label="Son des transitions">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+      </button>
       <a href="__APPSTORE_URL__" class="dl glass" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg>Télécharger</a>
     </header>
 
@@ -317,18 +382,18 @@
       <p class="kick glass"><i></i>Sur iPhone · 3 scans offerts chaque mois</p>
       <h1 class="sr">MyFakt — scanne tes factures, paie moins cher</h1>
       <div class="head" aria-live="polite">
-        <p class="h on"><span class="fill">Tu paies trop.</span></p>
-        <p class="h"><span class="fill">Zéro paperasse.</span></p>
+        <p class="h on"><span class="fill">Paie moins cher.</span></p>
+        <p class="h"><span class="fill">Un simple scan.</span></p>
         <p class="h"><span class="fill">Rien à décoder.</span></p>
         <p class="h"><span class="fill">Le juste prix.</span></p>
         <p class="h"><span class="fill">216 € par an.</span></p>
       </div>
       <div class="sub">
-        <p class="s on">Garde pour toi l'argent que tes factures te prennent en trop. Énergie, box, mobile, assurance.</p>
+        <p class="s on">Scanne tes factures d’énergie, de box, de mobile ou d’assurance. MyFakt repère tes économies.</p>
         <p class="s">Pas de comparateur à remplir ni de contrat à relire : une photo de ta facture suffit, même froissée.</p>
         <p class="s">Tu n'as plus à comprendre ta facture : en 20 secondes, tu sais ce que tu paies vraiment.</p>
         <p class="s">La certitude de payer le bon prix, chiffres officiels de la CRE et de l'ARCEP à l'appui.</p>
-        <p class="s">De l'argent en plus chaque mois, sans changer tes habitudes. Exemple illustratif.</p>
+        <p class="s">18 € par mois × 12 mois. Exemple illustratif.</p>
       </div>
       <div class="ctas">
         <a href="__APPSTORE_URL__" class="store glass green" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span><small>Télécharger dans l'</small><b>App Store</b></span></a>
@@ -337,8 +402,9 @@
     </div>
 
     <div class="phone-slot" id="slot">
-      <div class="chip glass" data-s="1" style="left:2%;top:22%"><i></i>Facture détectée</div>
-      <div class="chip glass" data-s="1" style="right:2%;top:62%"><i></i>Recadrée automatiquement</div>
+      <div id="orbit" class="orbit" aria-hidden="true"></div>
+      <div class="chip glass" data-s="1" style="left:2%;top:19%"><i></i>412 kWh</div>
+      <div class="chip glass" data-s="1" style="right:2%;top:71%"><i></i>94,30 €</div>
       <div class="chip glass" data-s="2" style="right:0;top:18%"><i></i>Électricité · Tarif Bleu</div>
       <div class="chip glass" data-s="2" style="left:0;top:58%"><i></i><b>412 kWh</b>&nbsp;lus</div>
       <div class="chip glass" data-s="3" style="right:-2%;top:30%"><i class="bad"></i>Tu paies <b class="bad">+19 %</b></div>
@@ -427,6 +493,9 @@
     </div>
 
     <nav class="navbar" aria-label="Étapes">
+      <div class="transport">
+      <span id="chapter">01 / 05</span>
+      <input id="scrub" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progression de la démonstration">
       <div class="steps glass" id="steps">
         <button type="button" data-go="0" aria-current="step">MyFakt<span class="p"><i></i></span></button>
         <button type="button" data-go="1">Photo<span class="p"><i></i></span></button>
@@ -434,6 +503,7 @@
         <button type="button" data-go="3">Marché<span class="p"><i></i></span></button>
         <button type="button" data-go="4">Économie<span class="p"><i></i></span></button>
         <button type="button" class="play" id="play" aria-label="Mettre en pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
       </div>
       <div class="legal">
         <span>© <span id="year"></span> MyFakt</span>
@@ -448,7 +518,7 @@
   </main>
 
   <script src="js/gsap.min.js"></script>
-  <script src="js/SplitText.min.js"></script>
+
   <script>
   (() => {
     const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -465,7 +535,7 @@
       if (!gl) { cv.remove(); return; }
       const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
       const fs = `precision highp float;
-        uniform vec2 r;uniform float t;uniform float b;uniform float m;
+        uniform vec2 r;uniform float t;uniform float b;uniform float m;uniform float phase;
         float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
           return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -476,7 +546,7 @@
           for(int i=0;i<4;i++){
             float fi=float(i);
             float sp=t*(.018+.006*fi);
-            float base=.66-.085*fi+.16*(fbm(vec2(p.x*.55+sp+fi*4.1+m*.06,t*.04+fi*1.7))-.5)+.05*sin(p.x*1.3+t*.12+fi);
+            float base=.66+.095*sin(phase+p.x*2.+fi*.35)-.085*fi+.16*(fbm(vec2(p.x*.55+sp+fi*4.1+m*.06,t*.04+fi*1.7))-.5)+.05*sin(p.x*1.3+t*.12+fi);
             float d=uv.y-base;
             float edge=smoothstep(-.012,.004,d);
             float tail=exp(-max(d,0.)*(3.+fi*1.1));
@@ -498,7 +568,7 @@
             float dist=length(fract(grid)-.5);
             col+=vec3(.25,1.,.72)*step(.94,seed)*exp(-dist*36.)*(.56+.4*sin(t+seed*80.));
           }
-          col*=b;
+          col*=b*vec3(1.,1.,.96+.18*sin(phase));
           col*=1.-smoothstep(.25,1.35,length((uv-vec2(.5,.62))*vec2(1.,1.2)));
           col=1.-exp(-col*1.25);
           gl_FragColor=vec4(col,1.);
@@ -512,7 +582,7 @@
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       const U = (k) => gl.getUniformLocation(pr, k);
-      const ur = U('r'), ut = U('t'), ub = U('b'), um = U('m');
+      const up=U('phase'), ur = U('r'), ut = U('t'), ub = U('b'), um = U('m');
       const scale = Math.min(.75, Math.sqrt(850000 / (innerWidth * innerHeight)));
       const size = () => { cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); gl.viewport(0, 0, cv.width, cv.height); };
       size();
@@ -526,7 +596,7 @@
         gl.uniform2f(ur, cv.width, cv.height);
         gl.uniform1f(ut, RM ? 20 : (now - t0) / 1000);
         gl.uniform1f(ub, RM ? sky.target : sky.boost);
-        gl.uniform1f(um, sky.mx);
+        gl.uniform1f(um, sky.mx); gl.uniform1f(up,sky.phase||0);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (!RM) raf = requestAnimationFrame(draw);
       };
@@ -551,7 +621,7 @@
     new ResizeObserver(fit).observe(slot); fit();
 
     if (!RM && hasGsap && !navigator.connection?.saveData && !matchMedia('(max-height: 480px)').matches) {
-      const loadStudio=()=>import('./js/studio.js?v=motion-4').catch(() => slot.classList.remove('modeled'));
+      const loadStudio=()=>import('./js/studio.js?v=orbit-5').catch(() => slot.classList.remove('modeled'));
       if('requestIdleCallback' in window)window.requestIdleCallback(loadStudio,{timeout:450});
       else requestAnimationFrame(loadStudio);
     }
@@ -613,227 +683,218 @@
     }, { passive: true });
 
     /* ───────── Chorégraphie des cinq scènes ───────── */
-    const N = 5, HOLD = [4200, 4600, 4400, 4600, 6200];
-    const heads = $$('.h'), subs = $$('.s'), views = $$('.view'), chips = $$('.chip');
-    const stepBtns = $$('#steps [data-go]'), bars = stepBtns.map((b) => $('.p i', b));
-    const playBtn = $('#play'), mcta = $('#mcta'), num = $('#num');
-    const TILT = [[-20, 6], [-4, 2], [14, 4], [-12, 3], [0, 0]];
-    let cur = 0, busy = false, paused = RM, timer = null, progress = null;
-
-    // Titres découpés en lettres ; chaque lettre reçoit sa teinte d'aurore selon sa position.
-    const STOPS = [[200, 255, 228], [25, 255, 140], [16, 217, 138], [46, 230, 214]];
-    const tint = (t) => {
-      const s = Math.min(STOPS.length - 1.001, Math.max(0, t * (STOPS.length - 1)));
-      const i = Math.floor(s), f = s - i, a = STOPS[i], b = STOPS[i + 1];
-      return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',')})`;
+    const heads=$$('.h'), subs=$$('.s'), views=$$('.view'), chips=$$('.chip');
+    const stepBtns=$$('#steps [data-go]'), playBtn=$('#play'), mcta=$('#mcta'), num=$('#num');
+    // One playhead, in percent. All controls seek the same reversible shot.
+    const stops=[0,28,51,73,100], cuts=[15,40,61,83];
+    const clamp=n=>Math.min(1,Math.max(0,n));
+    const ramp=(p,a,b)=>clamp((p-a)/(b-a));
+    const smooth=(p,a,b)=>{const u=ramp(p,a,b);return u*u*(3-2*u);};
+    const range=$('#scrub'), caption=$('#chapter'), reduced=RM||!hasGsap;
+    let pos=0, target=0, paused=reduced, cur=-1, drag=null, film;
+    const orbit=$('#orbit');
+    const headline=$('.head');
+    const finalAmount=$('.h:last-child .fill');
+    const zoomLabel=$('.chipcam');
+    let audio;
+    const sound=$('#sound');
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    sound.hidden=!Audio;
+    function chime(i){
+      if(audio?.state!=='running')return;
+      const note=audio.createOscillator(), gain=audio.createGain(), now=audio.currentTime;
+      note.frequency.value=[330,392,494,587,660][i];
+      gain.gain.setValueAtTime(0,now);
+      gain.gain.linearRampToValueAtTime(.035,now+.03);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+.55);
+      note.connect(gain).connect(audio.destination);
+      note.start();note.stop(now+.6);
+    }
+    sound.onclick=async()=>{
+      try{
+        audio??=new Audio();
+        if(sound.getAttribute('aria-pressed')==='true')await audio.suspend();
+        else await audio.resume();
+        sound.setAttribute('aria-pressed',String(audio.state==='running'));
+        chime(cur);
+      }catch{sound.hidden=true;}
     };
-    let splits = null;
-    if (hasGsap && typeof SplitText !== 'undefined') {
-      gsap.registerPlugin(SplitText);
-      splits = heads.map((h) => {
-        const fill = $('.fill', h); fill.classList.remove('fill');
-        const sp = new SplitText(fill, { type: 'words,chars', charsClass: 'char', wordsClass: 'word' });
-        sp.chars.forEach((c, k) => { c.style.color = tint(k / Math.max(1, sp.chars.length - 1)); });
-        return sp;
+    const heights=[];
+    function measure(){
+      heads.forEach((h,i)=>heights[i]=h.offsetHeight);
+      if(cur>=0)paint(pos);
+    }
+    measure();
+    addEventListener('resize',measure);
+    document.fonts?.ready.then(measure);
+    if(!reduced){
+      slot.classList.add('cinema');
+      // Cards leave the phone's clipping plane as the lens passes the paper.
+      for(const i of [2,3,4])slot.append(views[i]);
+      const tl=film=gsap.timeline({paused:true,defaults:{ease:'sine.inOut'}});
+      tl.to({clock:0},{clock:100,duration:100,ease:'none'},0);
+      gsap.set(phone,{rotationY:-24,rotationX:7,rotationZ:5,scale:.91});
+      tl
+        .to(phone,{rotationY:-7,rotationZ:0,scale:.97,duration:9},0)
+        .to(phone,{rotationY:29,rotationX:-5,rotationZ:-9,scale:1.08,duration:12},9)
+        .to(phone,{rotationY:3,rotationX:3,rotationZ:2,scale:1.21,duration:10},21)
+        .to(phone,{rotationY:-14,rotationX:8,rotationZ:0,scale:2.55,duration:14},31)
+        .to(phone,{autoAlpha:0,duration:8},36)
+        .to(views[0],{autoAlpha:0,scale:.76,yPercent:-14,duration:7},10)
+        .to('.tabbar',{autoAlpha:0,duration:4},9)
+        .fromTo(views[1],{autoAlpha:0},{autoAlpha:1,duration:6},11)
+        .fromTo('#paper',{rotationX:-72,rotationZ:-19,yPercent:-80,scale:1.35},
+          {rotationX:0,rotationZ:-3,yPercent:0,scale:1,duration:9},13)
+        .fromTo('#laser',{top:'15%',opacity:0},{opacity:1,duration:2},20)
+        .to(zoomLabel,{autoAlpha:0,duration:4},22)
+        .to('#laser',{top:'74%',duration:13,ease:'none'},22)
+        .to('#laser',{opacity:0,duration:2},35)
+        .to('#paper',{rotationX:25,rotationZ:8,scale:1.24,opacity:0,duration:7},35);
+      // The extracted rows fan out and turn on the same axis as the chart.
+      tl.set(views[2],{autoAlpha:1},34)
+        .fromTo('.v2 .r',{autoAlpha:0,rotationY:66,scale:.45,y:42},
+          {autoAlpha:1,rotationY:0,scale:1,y:0,duration:9,stagger:1.5},34)
+        .fromTo('.v2 h5,.v2 .t',{autoAlpha:0,y:18},{autoAlpha:1,y:0,duration:5},42)
+        .fromTo(views[2],{rotationY:14,rotationX:-4},{rotationY:-8,rotationX:4,duration:18,immediateRender:false},36)
+        .to(views[2],{autoAlpha:0,rotationY:-80,scale:.74,xPercent:-54,duration:10},54)
+        .fromTo(views[3],{autoAlpha:0,rotationY:78,xPercent:62,scale:.7},
+          {autoAlpha:1,rotationY:0,xPercent:0,scale:1,duration:13},56)
+        .fromTo('.v3 .bar',{rotationY:50,z:-100},{rotationY:0,z:0,duration:10,stagger:1},60)
+        .to('.v3 .bar',{rotationY:-28,scaleX:.35,z:80,autoAlpha:0,duration:7,stagger:1},75)
+        .fromTo('.v3 .fi',{scaleX:0,transformOrigin:'left center'},{scaleX:1,duration:10,stagger:1.5},59)
+        .fromTo('.v3 .gap,.v3 .src',{autoAlpha:0,y:22},{autoAlpha:1,y:0,duration:5},67)
+        .to(views[3],{rotationX:62,rotationY:-22,scale:.28,yPercent:20,autoAlpha:0,duration:11},76)
+        .fromTo(views[4],{autoAlpha:0,yPercent:22,scale:.55},{autoAlpha:1,yPercent:0,scale:1,duration:10},81)
+        .fromTo(mcta,{autoAlpha:0,yPercent:25},{autoAlpha:1,yPercent:0,duration:6},92);
+      for(const chip of chips){
+        const i=+chip.dataset.s;
+        if(i!==1)continue;
+        const start=chip===chips[0]?24:28;
+        tl.fromTo(chip,{autoAlpha:0,scale:.62,yPercent:90},{autoAlpha:1,scale:1,yPercent:0,duration:5},start)
+          .to(chip,{autoAlpha:0,scale:1.15,yPercent:-120,duration:5},34);
+      }
+      gsap.to(phone,{y:-6,duration:3.2,yoyo:true,repeat:-1,ease:'sine.inOut'});
+    }
+    function paint(p){
+      pos=p;
+      const k=cuts.filter(n=>p>=n).length;
+      if(k!==cur){
+        cur=k; slot.dataset.scene=String(k);
+        stepBtns.forEach((b,i)=>i===k?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+        caption.textContent='0'+(k+1)+' / 05';
+        chime(k);
+        if(reduced){
+          views.forEach((v,i)=>v.classList.toggle('on',i===k));
+          mcta.style.cssText=k===4?'opacity:1;visibility:visible':'';
+        }
+      }
+      slot.filmPosition=p;
+      range.value=String(p);
+      range.style.setProperty('--played',p+'%');
+      range.setAttribute('aria-valuetext',stepBtns[k].textContent+' '+Math.round(p)+' %');
+      let h=0;
+      const amount=reduced?216:Math.round(216*smooth(p,82,94));
+      const title=amount+' € par an.';
+      if(finalAmount.textContent!==title)finalAmount.textContent=title;
+      heads.forEach((head,i)=>{
+        const a=i?smooth(p,cuts[i-1]-4,cuts[i-1]+4):1;
+        const b=i<4?smooth(p,cuts[i]-4,cuts[i]+4):0;
+        const weight=reduced?+(i===k):a-b;
+        const ink=reduced?weight:clamp((weight-.48)*2.5);
+        h+=weight*heights[i];
+        for(const node of [head,subs[i]]){
+          node.style.visibility=ink>0?'visible':'hidden';
+          node.style.opacity=ink;
+          node.setAttribute('aria-hidden',String(i!==k));
+          if(!reduced)node.style.transform='translateY('+((1-a-b)*36)+'%) rotateX('+((1-a-b)*86)+'deg)';
+        }
       });
+      headline.style.height=h+'px';
+      sky.target=.64+.15*Math.sin(p*.13)+.52*smooth(p,80,98);
+      sky.phase=p*.0628;
+      if(reduced){if(RM)sky.redraw?.();return;}
+      film.time(p,false);
+      num.textContent=amount+' €';
+      orbit.style.transform='translate(-50%,-50%) rotateX('+(69+12*Math.sin(p*.095))+'deg) rotateZ('+(p*4)+'deg)';
+      orbit.style.opacity=.32+.5*smooth(p,78,94);
+      slot.style.setProperty('--light',String(smooth(p,76,98)));
     }
-
-    // Temporary effects live outside the phone so the screen never clips them.
-    function effect(kind){
-      const el=document.createElement('span');
-      el.className=kind;
-      el.setAttribute('aria-hidden','true');
-      slot.append(el);
-      return el;
-    }
-    function burst(final){
-      const count=isMob()?20:36;
-      const h=phone.offsetHeight;
-      const radius=Math.min(slot.clientWidth*.46,h*.56);
-      for(let j=0;j<count;j++){
-        const a=j*2.4, r=radius*(.64+.35*Math.random());
-        const dot=effect('mote');
-        const size=2+Math.random()*3;
-        const x=Math.cos(a)*r, y=Math.sin(a)*r;
-        gsap.set(dot,{left:'50%',top:final?'54%':'44%',width:size,height:size,
-          x:final?0:x*.38,y:final?0:y*.45,opacity:0});
-        gsap.timeline({delay:Math.random()*.17,onComplete:()=>dot.remove()})
-          .to(dot,{opacity:1,duration:.14})
-          .to(dot,{x,y:y+(final?0:-h*.09),scale:.2,opacity:0,duration:1.05,ease:'power2.out'},0.1);
-      }
-      if(final){
-        const pulse=effect('pulse');
-        gsap.fromTo(pulse,{scale:.1,opacity:.85},{scale:1.9,opacity:0,duration:1.25,ease:'power2.out',onComplete:()=>pulse.remove()});
-      }
-    }
-    function extract(){
-      const box=slot.getBoundingClientRect();
-      const h=phone.offsetHeight;
-      const rows=[$('#paper .ph b'),$$('#paper .l span')[1],$('#paper .tt b')];
-      const rects=rows.map(el=>el.getBoundingClientRect());
-      rows.forEach((row,i)=>{
-        const tag=effect('readout'),r=rects[i];
-        tag.textContent=row.textContent.replace('Conso ','');
-        const dx=(i%2?-1:1)*Math.min(box.width*.27,h*.32);
-        gsap.set(tag,{left:'50%',top:'50%',xPercent:-50,yPercent:-50,
-          x:r.left+r.width/2-box.left-box.width/2,y:r.top+r.height/2-box.top-box.height/2,opacity:0,scale:.6});
-        gsap.timeline({delay:i*.12,onComplete:()=>tag.remove()})
-          .to(tag,{opacity:1,x:dx,y:(i-1)*h*.16,scale:1,duration:.5,ease:'power3.out'})
-          .to(tag,{x:0,y:(i-1)*h*.08,opacity:0,scale:.6,duration:.42,ease:'power2.in'},.88);
-      });
-      burst(false);
-    }
-    function sceneIn(i) {
-      if (!hasGsap || RM) return;
-      const v = views[i];
-      const tl = gsap.timeline();
-      if (i === 0) {
-        tl.fromTo($$('.v0 .glass', v), { y: 30, opacity: 0, scale: .96 }, { y: 0, opacity: 1, scale: 1, duration: .8, stagger: .1, ease: 'expo.out' });
-      } else if (i === 1) {
-        tl.fromTo('#paper', { yPercent: -65, rotate: -18, rotationX: -84, z: 120, scale: 1.15 }, { yPercent: 0, rotate: -3, rotationX:0, z:0, scale: 1, duration: 1, ease: 'expo.out' })
-          .fromTo('.v1 .crn', { scale: 1.3, opacity: 0 }, { scale: 1, opacity: 1, duration: .6, stagger: .06, ease: 'back.out(2)' }, .2)
-          .fromTo('#laser', { top: '15%', opacity: 0 }, { opacity: 1, duration: .2 }, .8)
-          .to('#laser', { top: '74%', duration: 1.3, ease: 'sine.inOut' })
-          .to('#laser', { opacity: 0, duration: .2 })
-          .fromTo('#flash', { opacity: 0 }, { opacity: .85, duration: .08, yoyo: true, repeat: 1 }, '-=.1');
-      } else if (i === 2) {
-        tl.fromTo($$('.r', v), { x: -24, z:-125, rotationX:-36, opacity: 0, filter: 'blur(8px)' }, { x: 0, z:0, rotationX:0, opacity: 1, filter: 'blur(0px)', duration: .7, stagger: .18, ease: 'expo.out' })
-          .fromTo($$('.ok', v), { scale: 0 }, { scale: 1, duration: .5, stagger: .18, ease: 'back.out(3)' }, .3);
-      } else if (i === 3) {
-        tl.fromTo('.v3 .card', { y: 30, rotationX:55, transformPerspective:500, opacity: 0 }, { y: 0, rotationX:0, opacity: 1, duration: .7, ease: 'expo.out' })
-          .fromTo('.v3 .bar',{rotationY:54,z:-60},{rotationY:0,z:0,stagger:.15,duration:.85,ease:'power3.out'},.16)
-          .fromTo('.v3 .fi', { width: '0%' }, { width: (k, el) => el.style.getPropertyValue('--w'), duration: 1.2, stagger: .3, ease: 'expo.out' }, '-=.3')
-          .fromTo('.v3 .gap', { scale: .85, opacity: 0 }, { scale: 1, opacity: 1, duration: .7, ease: 'back.out(2)' }, '-=.5');
-      } else if (i === 4) {
-        const o = { v: 0 };
-        tl.fromTo('.v4 .num', { scale: .6, opacity: 0, filter: 'blur(12px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: .9, ease: 'expo.out' })
-          .to(o, { v: 216, duration: 1.6, ease: 'expo.out', onUpdate: () => { num.textContent = Math.round(o.v) + ' €'; } }, 0)
-          .fromTo('.v4 .ring', { scale: .3, opacity: .9 }, { scale: 1.7, opacity: 0, duration: 1.8, stagger: .3, ease: 'expo.out' }, .2)
-          .fromTo('.v4 .go', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'expo.out' }, .8);
-        tl.call(()=>{if(cur===4)burst(true);},[],1.15);
-        if (isMob()) tl.fromTo(mcta, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .7, ease: 'expo.out' }, 1);
-      }
-      return tl;
-    }
-
-    // Le bloc titre prend la hauteur du titre affiché (une ou deux lignes).
-    const headBox = $('.head');
-    const sizeHead = (anim) => {
-      const hh = heads[cur].offsetHeight;
-      if (anim && hasGsap && !RM) gsap.to(headBox, { height: hh, duration: .9, ease: 'expo.inOut' });
-      else headBox.style.height = hh + 'px';
-    };
-    addEventListener('resize', () => sizeHead(false));
-    if (document.fonts) document.fonts.ready.then(() => sizeHead(false));
-
-    function markSteps() {
-      stepBtns.forEach((b, k) => k === cur ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-      bars.forEach((b, k) => { b.style.transform = `scaleX(${k < cur ? 1 : 0})`; });
-    }
-
-    function go(next, dir = 1) {
-      next = (next + N) % N;
-      if (next === cur || busy) return;
-      busy = true;
-      const prev = cur; cur = next;
-      slot.dataset.scene = String(cur);
-      markSteps();
-      sizeHead(true);
-      sky.target = cur === 4 ? 1.6 : cur === 3 ? 1.15 : 1;
-
-      if (!hasGsap || RM || !splits) {
-        heads.forEach((h, k) => h.classList.toggle('on', k === cur));
-        subs.forEach((s, k) => s.classList.toggle('on', k === cur));
-        views.forEach((v, k) => v.classList.toggle('on', k === cur));
-        chips.forEach((c) => { c.style.opacity = +c.dataset.s === cur ? 1 : 0; });
-        if (mcta) mcta.style.cssText = cur === 4 ? 'opacity:1;visibility:visible' : '';
-        num.textContent = '216 €';
-        sky.redraw && sky.redraw();
-        busy = false; schedule(); return;
-      }
-
-      const tl = gsap.timeline({ onComplete: () => { busy = false; schedule(); } });
-      if(prev===1 && cur===2)extract();
-
-      const pc = splits[prev].chars, nc = splits[cur].chars;
-      // Sortie : les lettres s'envolent et se brouillent
-      tl.to(pc, { yPercent: -110 * dir, opacity: 0, filter: 'blur(10px)', rotateX: 50 * dir, duration: .55, stagger: .012, ease: 'power3.in' }, 0)
-        .to(subs[prev], { opacity: 0, y: -12 * dir, filter: 'blur(6px)', duration: .4, ease: 'power2.in' }, 0)
-        .to(chips.filter((c) => +c.dataset.s === prev), { opacity: 0, scale: .8, y: -20, duration: .35, ease: 'power2.in' }, 0)
-        .to('#paper', {scale:prev===1 && cur===2 ? .5 : 1,z:cur===2?-160:0,rotationX:cur===2?65:0,duration:.45},0)
-        .to(views[prev], { opacity: 0, scale: .94, filter: 'blur(10px)', duration: .45, ease: 'power2.in' }, .05)
-        .to(mcta, { autoAlpha: 0, duration: .3 }, 0)
-        .add(() => {
-          heads.forEach((h, k) => h.classList.toggle('on', k === cur));
-          views[prev].classList.remove('on');
-          subs[prev].classList.remove('on');
-        })
-        // L'iPhone pivote vers sa nouvelle pose
-        .to(phone, { scale:[1,1.025,1.015,1.01,1][cur], rotateY: TILT[cur][0] * (isMob() ? .5 : 1), rotateX: TILT[cur][1], duration: 1.4, ease: 'expo.inOut' }, .1)
-        // Entrée : les lettres montent de la profondeur
-        .fromTo(nc, { yPercent: 110 * dir, opacity: 0, filter: 'blur(14px)', rotateX: -70 * dir },
-          { yPercent: 0, opacity: 1, filter: 'blur(0px)', rotateX: 0, duration: 1.1, stagger: .028, ease: 'expo.out' }, .5)
-        .fromTo(subs[cur], { opacity: 0, y: 16 * dir, filter: 'blur(6px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .8, ease: 'expo.out', onStart: () => subs[cur].classList.add('on') }, .75)
-        .fromTo(views[cur], { opacity: 0, scale: 1.06, filter: 'blur(12px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: .8, ease: 'expo.out', onStart: () => { views[cur].classList.add('on'); sceneIn(cur); } }, .5)
-        .fromTo(chips.filter((c) => +c.dataset.s === cur), { opacity: 0, scale: .7, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: .9, stagger: .25, ease: 'back.out(1.8)' }, 1.1);
-    }
-
-    function schedule() {
-      clearTimeout(timer); if (progress) progress.kill();
-      if (paused || !hasGsap) return;
-      progress = gsap.fromTo(bars[cur], { scaleX: 0 }, { scaleX: 1, duration: HOLD[cur] / 1000, ease: 'none' });
-      timer = setTimeout(() => go(cur + 1), HOLD[cur]);
-    }
-
-    function setPaused(p) {
-      paused = p;
-      playBtn.setAttribute('aria-label', p ? 'Relancer' : 'Mettre en pause');
-      playBtn.innerHTML = p
+    function pause(value){
+      initialHold=0;
+      paused=value;
+      playBtn.setAttribute('aria-label',paused?'Relancer':'Mettre en pause');
+      playBtn.innerHTML=paused
         ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>'
         : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-      if (p) { clearTimeout(timer); if (progress) progress.pause(); } else schedule();
     }
-    playBtn.addEventListener('click', () => setPaused(!paused));
-    if (RM) playBtn.hidden = true;
-    // Toucher aux étapes à la main arrête la lecture automatique (▶ pour la relancer).
-    const manual = (k, d) => { if (!paused) setPaused(true); go(k, d); };
-    stepBtns.forEach((b) => b.addEventListener('click', () => { const k = +b.dataset.go; manual(k, k < cur ? -1 : 1); }));
-
-    let acc = 0, lock = 0;
-    addEventListener('wheel', (e) => {
-      const now = performance.now(); if (now < lock) return;
-      acc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      if (Math.abs(acc) > 40) { const d = acc > 0 ? 1 : -1; manual(cur + d, d); acc = 0; lock = now + 1200; }
-    }, { passive: true });
-    addEventListener('keydown', (e) => {
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
-      if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); manual(cur + 1, 1); }
-      if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); manual(cur - 1, -1); }
+    let replaying=false, initialHold=2;
+    function seek(p,immediate=false){
+      replaying=false;
+      if(!paused)pause(true);
+      target=clamp(p/100)*100;
+      if(reduced||immediate)paint(target);
+    }
+    function step(d){seek(stops[Math.max(0,Math.min(4,cur+d))]);}
+    playBtn.hidden=range.hidden=reduced;
+    playBtn.onclick=()=>{
+      if(paused && pos>=99.99){seek(0);replaying=true;return;}
+      target=pos; pause(!paused);
+    };
+    stepBtns.forEach((button,i)=>button.onclick=()=>seek(stops[i]));
+    range.oninput=()=>seek(+range.value,true);
+    range.onpointerdown=()=>{replaying=false;if(!paused)pause(true);target=pos;};
+    addEventListener('keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||e.target===range)return;
+      if(['ArrowRight','ArrowDown','PageDown'].includes(e.key)){e.preventDefault();step(1);}
+      if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();step(-1);}
+      if(e.key==='Home'||e.key==='End'){e.preventDefault();seek(e.key==='Home'?0:100);}
     });
-    let tx = 0, ty = 0;
-    addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
-    addEventListener('touchend', (e) => {
-      const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 45) return;
-      const d = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : (dy < 0 ? 1 : -1);
-      manual(cur + d, d);
-    }, { passive: true });
+    let lastStep=-Infinity;
+    addEventListener('wheel',e=>{
+      if(e.ctrlKey||e.metaKey)return;
+      const delta=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;
+      if(!delta)return;
+      if(reduced){
+        if(performance.now()-lastStep>450){step(Math.sign(delta));lastStep=performance.now();}
+      }else seek(target+delta*(e.deltaMode===1?16:e.deltaMode===2?600:1)/26);
+    },{passive:true});
+    addEventListener('touchstart',e=>{
+      drag=null;
+      if(e.touches.length!==1||e.target.closest('a,button,input'))return;
+      const pt=e.touches[0];
+      drag={x:pt.clientX,y:pt.clientY,p:pos};
+      if(!reduced)seek(pos,true);
+    },{passive:true});
+    function slide(e){
+      if(!drag||e.touches.length>1){drag=null;return;}
+      const pt=e.changedTouches[0];
+      const dx=drag.x-pt.clientX,dy=drag.y-pt.clientY;
+      const d=Math.abs(dy)>Math.abs(dx)?dy:dx;
+      if(reduced){
+        if(e.type==='touchend' && Math.abs(d)>40)step(Math.sign(d));
+      }else seek(drag.p+d/Math.min(15,innerHeight*.017),true);
+      if(e.type==='touchend')drag=null;
+    }
+    addEventListener('touchmove',slide,{passive:true});
+    addEventListener('touchend',slide,{passive:true});
+    addEventListener('touchcancel',()=>{drag=null;});
+    paint(0);
+    if(!reduced){
 
-    /* ───────── Ouverture : une seule séquence orchestrée ───────── */
-    markSteps(); sizeHead(false);
-    if (hasGsap && !RM && splits) {
-      gsap.set(phone, { rotateY: TILT[0][0] * (isMob() ? .5 : 1), rotateX: TILT[0][1] });
-      const intro = gsap.timeline({ delay: .15, onComplete: schedule });
-      intro.from('#sky', { opacity: 0, duration: 2.6, ease: 'power2.out' }, 0)
-        .from('.top > *', { y: -20, opacity: 0, duration: 1, stagger: .1, ease: 'expo.out' }, .3)
-        .from('.kick', { y: 20, opacity: 0, filter: 'blur(8px)', duration: 1, ease: 'expo.out' }, .5)
-        .from(splits[0].chars, { yPercent: 120, opacity: 0, rotateX: -80, filter: 'blur(16px)', duration: 1.4, stagger: .045, ease: 'expo.out' }, .6)
-        .from(subs[0], { y: 20, opacity: 0, filter: 'blur(6px)', duration: 1, ease: 'expo.out' }, 1.1)
-        .from('.copy .ctas > *', { y: 20, opacity: 0, duration: .9, stagger: .1, ease: 'expo.out' }, 1.25)
-        .from(rig, { y: 180, opacity: 0, rotateY: -50, rotateZ: 8, scale: .82, duration: 2.1, ease: 'expo.out' }, .45)
-        .add(() => sceneIn(0), 1.3)
-        .from('.navbar > *', { y: 20, opacity: 0, duration: .8, stagger: .1, ease: 'expo.out' }, 1.4);
-      gsap.to(phone, { y: -7, duration: 3.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      gsap.ticker.add((_,ms)=>{
+        if(document.hidden)return;
+        const dt=Math.min(.09,ms/1000);
+        if(replaying && pos===0){replaying=false;pause(false);}
+        if(!paused){
+          if(initialHold>0){initialHold-=dt;return;}
+          target=Math.min(100,pos+dt*3.35);
+          paint(target);
+          if(pos===100)pause(true);
+        }else if(target!==pos){
+          const gap=target-pos;
+          paint(Math.abs(gap)<.01?target:pos+Math.sign(gap)*Math.min(65*dt,Math.abs(gap)*(1-Math.exp(-11*dt))));
+        }
+      });
     }
   })();
   </script>

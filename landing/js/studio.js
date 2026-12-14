@@ -24,6 +24,7 @@ function mesh(parent, geometry, material, x=0, y=0, z=0) {
   return m;
 }
 const metal = new T.MeshPhongMaterial({color:0x788881, specular:0xffffff, shininess:32});
+metal.transparent=true;
 const mount = group(scene);
 mount.matrixAutoUpdate = false;
 const device = group(mount);
@@ -224,27 +225,55 @@ slot.addEventListener('pointermove',e=>{
   y=.5-(e.clientY-box.top)/box.height;
 });
 slot.addEventListener('pointerleave',()=>{x=y=0;});
-const state={show:0, paper:0, scan:0, joy:0};
-function change(){
-  const step=Number(slot.dataset.scene||0);
-  jump?.kill();
-  Object.assign(bounce,{lift:0,stretch:0,spin:0});
-  if(step===4)leap(1.33);
-  gsap.to(state,{show:step===0||step===4?1:0, joy:step===4?1:0,
-    paper:step===0||step===1?1:0,scan:step===1?1:0,
-    duration:.85,ease:'power2.inOut',overwrite:true});
-  if(step===1)gsap.to(state,{paper:0,delay:.85,duration:.65});
+// The HTML timeline and the 3D meshes sample a common position, including on rewind.
+const smooth=(p,a,b)=>T.MathUtils.smoothstep(p,a,b);
+const mix=T.MathUtils.lerp;
+const coins=Array.from({length:12},()=>{
+  const c=coin.clone();
+  scene.add(c);
+  return c;
+});
+function orbitCoins(p,t,span){
+  const turn=smooth(p,76,97);
+  coins.forEach((c,i)=>{
+    const start=75+(i%6)*.8;
+    const grow=smooth(p,start,start+6);
+    const fade=i<3?1:1-smooth(p,87,98);
+    c.visible=grow*fade>.005;
+    if(!c.visible)return;
+    const angle=i*2.4+turn*5.7+t*.18;
+    const radius=span*(.37+.06*Math.sin(i+2*t));
+    const dx=[-.36,.36,.33][i]??0;
+    const dy=[.23,.12,-.20][i]??0;
+    const settle=i<3?smooth(p,88,98):0;
+    const u=mix(Math.sin(angle)*radius,span*dx,settle);
+    const v=mix(Math.cos(angle)*radius*.75,height*dy,settle);
+    c.position.set(mix((i%6-2.5)*span*.09,u,turn),
+      mix((i<6 ? .065 : -.065)*height,v,turn)+span*.016*Math.sin(t*2+i),
+      Math.cos(angle)*span*.23*(1-settle));
+    c.rotation.set(.22*Math.sin(t+i),turn*Math.PI*4+.55*Math.cos(angle),.35*Math.sin(angle));
+    c.scale.setScalar(span*grow*fade*(.095+settle*.085));
+  });
 }
 function render(now){
   const t=now*.001;
+  const p=slot.filmPosition||0;
+  const joy=smooth(p,81,98), scan=smooth(p,5,21);
+  const state={joy,scan,show:1-smooth(p,6,16)+smooth(p,80,95),paper:1-smooth(p,10,20)};
+  const span=Math.min(width,height*.83);
+  orbitCoins(p,t,span);
+  device.visible=p<44;
+  const chassisAlpha=1-smooth(p,36,44);
+  metal.opacity=chassisAlpha;
   mount.matrix.copy(flip).multiply(cssMatrix(rig)).multiply(cssMatrix(phone)).multiply(flip);
   mount.matrixWorldNeedsUpdate=true;
-  canvas.style.opacity=getComputedStyle(rig).opacity;
+
   key.position.x=-4+2*x+1.6*state.joy;
   key.intensity=2+.35*state.scan+.6*state.joy;
   const edge=height*.245;
   const space=width*.5-edge;
-  const size=Math.min(height*.105,space*.46);
+  const size=mix(Math.min(height*.119,space*.5),span*.254,joy);
+  const hop=Math.sin(Math.PI*smooth(p,89,99));
   hero.visible=state.show>.01 && size>12;
   tap.hidden=!hero.visible || state.show<.85;
   if(hero.visible){
@@ -260,14 +289,15 @@ function render(now){
       eye.scale.y=blink*(1-.18*state.joy);
     });
     mouth.scale.set(1+.26*state.joy,1+.3*state.joy,1);
-    hero.position.set(edge+size*.87, height*(-.235+.1*state.joy)+size*(.07+.15*state.joy)*Math.sin(t*3),0);
-    hero.position.y+=size*bounce.lift*1.35;
+    hero.position.set(mix(edge+size*.87,0,smooth(p,79,94)),
+      height*mix(-.235,.015,joy)+size*(.07+.04*joy)*Math.sin(t*3),0);
+    hero.position.y+=size*(bounce.lift*(1.15-.54*joy)+.33*hop);
     hero.rotation.set(-lookY*.38,-.22+lookX*.52,.08*Math.sin(t*2)-.16*bounce.lift);
     const diameter=Math.max(44,size*2.4);
     tap.style.width=tap.style.height=diameter+'px';
     tap.style.transform='translate(-50%,-50%) translate('+hero.position.x+'px,'+(-hero.position.y)+'px)';
     illuminate(t);
-    coin.rotation.y=.35*Math.sin(t*2)+bounce.spin;
+    coin.rotation.y=.35*Math.sin(t*2)+bounce.spin+joy*2*Math.PI;
     arms[0].rotation.z=.8-state.joy*1.8-bounce.lift*.65;
     arms[1].rotation.z=.9+.3*Math.sin(t*5);
     leaves.forEach((leaf,i)=>leaf.rotation.z=(i?1:-1)*(.57+.11*Math.sin(t*3)+bounce.stretch*1.6));
@@ -278,8 +308,10 @@ function render(now){
     if(!sheet.visible)continue;
     const a=state.paper;
     const scale=Math.min(height*.26,space*1.12);
-    sheet.scale.setScalar(scale*(.6+.4*a));
-    sheet.position.set(s*(edge+.24*scale)*a,height*(.14+.09*s+.014*Math.sin(t+s)), -90);
+    sheet.scale.setScalar(scale*(.6+.4*a+1.24*Math.sin(Math.PI*smooth(p,3,18))));
+    const transit=smooth(p,3,18);
+    sheet.position.set(s*(edge+.24*scale)*a,height*(.14+.09*s+.014*Math.sin(t+s)+.1*Math.sin(transit*Math.PI)),
+      -90+440*transit);
     sheet.rotation.set(.16*Math.sin(t+s),s*.32,-s*(.33+.07*Math.sin(t)+state.scan*.35));
     sheet.material.opacity=a*.94;
     const pos=sheet.geometry.attributes.position;
@@ -299,8 +331,7 @@ slot.append(tap);
 slot.classList.add('modeled');
 new ResizeObserver(fit).observe(slot);
 new ResizeObserver(fit).observe(phone);
-new MutationObserver(change).observe(slot,{attributes:true,attributeFilter:['data-scene']});
-change();
+
 gsap.ticker.add(now=>{
   if(document.hidden || now-last<.015)return;
   adapt((now-last)*1000);
