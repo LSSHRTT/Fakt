@@ -54,30 +54,40 @@ function light(color,intensity,x,y,z) {
 const key = light(0xffffff,2,-4,6,5);
 light(0x33ffa1,3,4,-2,-2);
 
-// Keep the body on the same sRGB lighting path as the leaves and arms.
-// The aurora is part of the shell, independent of the page behind it.
+// Reproduce the original aurora and Fresnel highlights in display sRGB.
+// Per-vertex RGBA lets Three.js handle output conversion on every device.
 const hero = group(scene);
 const sphere = new T.SphereGeometry(1,36,24);
 const shell = new T.SphereGeometry(1,64,40);
 const points = shell.attributes.position;
-const colors = new T.BufferAttribute(new Float32Array(points.count*3),3);
+const colors = new T.BufferAttribute(new Float32Array(points.count*4),4);
 colors.setUsage(T.DynamicDrawUsage);
 shell.setAttribute('color',colors);
-const emerald = new T.Color(0x079957);
-const mint = new T.Color(0x19ff8c);
-const tint = new T.Color();
-const glass = new T.MeshPhongMaterial({
-  vertexColors:true, emissive:0x00562b, specular:0xdeffec, shininess:44
+const glass = new T.MeshBasicMaterial({
+  transparent:true, depthWrite:false, vertexColors:true, toneMapped:false
 });
 const body = mesh(hero,shell,glass);
 body.scale.set(1,1.08,.82);
+const normal = new T.Vector3();
+const highlight = new T.Vector3(-.5,.7,.5).normalize();
+const reflection = new T.Vector3(.9,.2,.3).normalize();
+const tint = new T.Color();
 function illuminate(t){
   for(let i=0;i<points.count;i++){
     const u=points.getX(i), v=points.getY(i);
-    const wave=v+.18*Math.sin(3*u+t)+.08*Math.cos(7*u-t)+.18;
-    const glow=Math.exp(-5*wave*wave);
-    tint.copy(emerald).lerp(mint,.16+.84*glow);
-    colors.setXYZ(i,tint.r,tint.g,tint.b);
+    normal.fromBufferAttribute(points,i).divide(body.scale).normalize().applyQuaternion(hero.quaternion);
+    const rim=(1-Math.max(0,normal.z))**2;
+    const wave=v+.25*Math.sin(3*u+t)+.1*Math.cos(7*u-t);
+    const glow=Math.exp(-3*Math.abs(wave+.24));
+    const top=T.MathUtils.smoothstep(v,.15,.95);
+    const shine=.95*Math.max(0,normal.dot(highlight))**28;
+    const edge=Math.max(0,normal.dot(reflection))**18;
+    const red=.016+.044*glow+.06*top+.79*rim+shine+.55*edge;
+    const green=.21+.79*glow+.48*top+1.65*rim+shine+edge;
+    const blue=.105+.445*glow+.32*top+1.4*rim+shine+.85*edge;
+    // Keep dark areas emerald even over a cool background.
+    tint.setRGB(Math.min(1,red),Math.min(1,green),Math.min(1,blue),T.SRGBColorSpace);
+    colors.setXYZW(i,tint.r,tint.g,tint.b,.87+.13*rim);
   }
   colors.needsUpdate=true;
 }
