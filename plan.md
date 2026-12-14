@@ -2108,3 +2108,12 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Onglet Économies : phrase sous le cercle (« 3 factures sur 4 peuvent baisser ») ; « Par catégorie » masqué quand il répète la liste « Meilleures pistes » (une facture par catégorie).
 - Contraste du gris mesuré : environ 9:1 sur le fond, suffisant ; pas modifié.
 - Tests : 42 app, analyse sans erreur. Sur la branche, pas encore sur `main` ni dans un build (attente de l'accord).
+
+## 95. Rafale de 8 notifications « Économie repérée » (14 déc.)
+- Constat : en activant les notifications, Valentin a reçu 8 « Économie repérée — Changez et économisez ~90 €/an (90 €/an estimés) » d'un coup.
+- Cause : alertes créées par l'ANCIENNE version de `generate-smart-alerts` (type retiré le 13 déc.), restées « pending » faute d'iPhone inscrit ; dès le jeton APNs reçu, `dispatch-alerts` (toutes les 5 min, 10 par passage) a tout envoyé.
+- Correctif (migration `0043_alerts_no_backlog.sql`) :
+  - nettoyage : alertes en attente depuis plus de 48 h, et toutes les « Économie repérée », passées en « skipped » ;
+  - `claim_pending_alerts` : une alerte en attente depuis plus de 48 h n'est plus envoyée ; au plus 1 alerte par personne et par passage ; pas plus d'une notification par personne toutes les 6 heures.
+- Testé sur un Postgres local (cas : ancienne alerte, 8 alertes d'un coup, alerte envoyée il y a 1 h).
+- À déployer (workflow « Supabase — déploiement »).
