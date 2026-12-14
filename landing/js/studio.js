@@ -1,0 +1,233 @@
+import * as T from './three.module.min.js';
+
+// The HTML display and the camera share a projection, in CSS pixels.
+const slot = document.querySelector('#slot');
+const rig = document.querySelector('#rig');
+const phone = document.querySelector('#phone');
+const canvas = document.createElement('canvas');
+canvas.className = 'studio';
+canvas.setAttribute('aria-hidden', 'true');
+const renderer = new T.WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:'low-power'});
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(35,1,1,5000);
+camera.position.z = 1800;
+const group = parent => {
+  const g = new T.Group();
+  parent.add(g);
+  return g;
+};
+function mesh(parent, geometry, material, x=0, y=0, z=0) {
+  const m = new T.Mesh(geometry,material);
+  m.position.set(x,y,z);
+  parent.add(m);
+  return m;
+}
+const metal = new T.MeshPhongMaterial({color:0x788881, specular:0xffffff, shininess:32});
+const mount = group(scene);
+mount.matrixAutoUpdate = false;
+const device = group(mount);
+const outline = new T.Shape();
+const w = 13.72, h = 28, r = 3.6;
+outline.moveTo(-w+r,-h);
+outline.lineTo(w-r,-h);
+outline.absarc(w-r,-h+r,r,-Math.PI/2,0);
+outline.lineTo(w,h-r);
+outline.absarc(w-r,h-r,r,0,Math.PI/2);
+outline.lineTo(-w+r,h);
+outline.absarc(-w+r,h-r,r,Math.PI/2,Math.PI);
+outline.lineTo(-w,-h+r);
+outline.absarc(-w+r,-h+r,r,Math.PI,Math.PI*1.5);
+mesh(device,new T.ExtrudeGeometry(outline,{
+  depth:2.55,bevelSegments:5,bevelSize:.12,bevelThickness:.14,curveSegments:12
+}),metal,0,0,-2.7);
+for (const [side,y,len] of [[1,6,7],[-1,18,2.6],[-1,12,4.6],[-1,6,4.6]]) {
+  mesh(device,new T.BoxGeometry(.4,len,1.15),metal,side*w,y,-1.45);
+}
+scene.add(new T.HemisphereLight(0xeefffa,0x36665a,1.5));
+function light(color,intensity,x,y,z) {
+  const l = new T.DirectionalLight(color,intensity);
+  l.position.set(x,y,z);
+  scene.add(l);
+  return l;
+}
+const key = light(0xffffff,2,-4,6,5);
+light(0x33ffa1,3,4,-2,-2);
+
+// A glass belly with a moving band of light and a Fresnel rim.
+const hero = group(scene);
+const sphere = new T.SphereGeometry(1,36,24);
+const glass = new T.ShaderMaterial({
+  uniforms:{time:{value:0}},
+  vertexShader:`
+    varying vec3 n;
+    varying vec3 p;
+    void main(){
+      p=position;
+      n=normalize(normalMatrix*normal);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+  fragmentShader:`
+    uniform float time;
+    varying vec3 n;
+    varying vec3 p;
+    void main(){
+      vec3 N=normalize(n);
+      float rim=pow(1.-max(0.,N.z),2.);
+      float wave=p.y+.25*sin(p.x*3.+time)+.1*cos(7.*p.x-time);
+      vec3 c=mix(vec3(.016,.16,.14),vec3(.06,1.,.55),exp(-3.*abs(wave+.24)));
+      c+=vec3(.06,.48,.35)*smoothstep(.15,.95,p.y);
+      c+=vec3(.48,1.,.92)*rim*1.65;
+      c+=vec3(.95)*pow(max(0.,dot(N,normalize(vec3(-.5,.7,.5)))),28.);
+      c+=vec3(.55,1.,.9)*pow(max(0.,dot(N,normalize(vec3(.9,.2,.3)))),18.);
+      gl_FragColor=vec4(c,.87+.13*rim);
+    }`, transparent:true
+});
+function oval(parent,mat,x,y,z,a,b,c,angle=0) {
+  const o = mesh(parent,sphere,mat,x,y,z);
+  o.scale.set(a,b,c);
+  o.rotation.z=angle;
+  return o;
+}
+const jade = new T.MeshPhongMaterial({color:0x11df86,shininess:60,specular:0xbaffea});
+const dark = new T.MeshBasicMaterial({color:0x021b1b});
+const white = new T.MeshBasicMaterial({color:0xffffff});
+oval(hero,glass,0,0,0,1,1.08,.82);
+const arms=[], leaves=[];
+for(const s of [-1,1]) {
+  oval(hero,jade,s*.45,-1,0,.32,.2,.34);
+  const arm = group(hero);
+  arm.position.set(s*.87,-.19,0);
+  oval(arm,jade,s*.25,0,0,.41,.19,.21);
+  arms.push(arm);
+  leaves.push(oval(hero,jade,s*.3,1.24,0,.42,.18,.16,s*.57));
+  oval(hero,dark,s*.35,.27,.76,.116,.156,.085);
+  oval(hero,white,s*.35-.032,.327,.84,.036,.046,.026);
+}
+const smile = new T.QuadraticBezierCurve3(
+  new T.Vector3(-.14,.11,.84),new T.Vector3(0,-.07,.87),new T.Vector3(.14,.11,.84));
+mesh(hero,new T.TubeGeometry(smile,16,.028,8,false),dark);
+const coin = group(hero);
+coin.position.set(0,-.47,.79);
+const gold = new T.MeshPhongMaterial({color:0xffbd36,specular:0xffedb5,shininess:22});
+mesh(coin,new T.CylinderGeometry(.31,.31,.08,48),gold).rotation.x=Math.PI/2;
+mesh(coin,new T.TorusGeometry(.284,.018,8,48),white,0,0,.05);
+function texture(width,height,paint) {
+  const c=document.createElement('canvas');
+  c.width=width; c.height=height;
+  paint(c.getContext('2d'));
+  const map=new T.CanvasTexture(c);
+  map.colorSpace=T.SRGBColorSpace;
+  return map;
+}
+const euro=texture(128,128,ctx=>{
+  ctx.font='bold 104px Arial'; ctx.fillStyle='#78420b'; ctx.textAlign='center';
+  ctx.fillText('€',64,101);
+});
+mesh(coin,new T.PlaneGeometry(.48,.48),new T.MeshBasicMaterial({map:euro,transparent:true}),0,0,.055);
+
+// Use the same sample values as the readable HTML scan.
+const receipt=texture(384,540,ctx=>{
+  ctx.fillStyle='#f6fff9'; ctx.fillRect(0,0,384,540);
+  ctx.fillStyle='#004536'; ctx.font='bold 36px sans-serif'; ctx.fillText('Électricité',28,64);
+  ctx.fillStyle='#7e9d92';
+  for(let i=0;i<5;i++)ctx.fillRect(28,92+i*14,i===4?180:324,5);
+  ctx.font='23px sans-serif'; ctx.fillStyle='#153f31';
+  document.querySelectorAll('#paper .l, #paper .tt').forEach((row,i)=>{
+    if(i===3)ctx.font='bold 26px sans-serif';
+    ctx.textAlign='left'; ctx.fillText(row.firstElementChild.textContent,28,220+i*58);
+    ctx.textAlign='right'; ctx.fillText(row.lastElementChild.textContent,356,220+i*58);
+  });
+  for(let x=28;x<352;x+=7)ctx.fillRect(x,440,2+2*Math.sin(x),56);
+});
+const sheets=[-1,1].map(side=>{
+  const geo=new T.PlaneGeometry(1,1.4,12,28);
+  const m=mesh(scene,geo,new T.MeshLambertMaterial({map:receipt,side:T.DoubleSide,transparent:true}));
+  m.userData.side=side;
+  return m;
+});
+let height, width, mobile;
+function fit(){
+  height=phone.offsetHeight;
+  width=slot.clientWidth;
+  mobile=innerWidth<=900;
+  const ch=slot.clientHeight;
+  camera.aspect=width/ch;
+  camera.fov=2*Math.atan(ch/3600)*180/Math.PI;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));
+  renderer.setSize(width,ch,false);
+  device.scale.setScalar(height/56);
+}
+const flip=new T.Matrix4().makeScale(1,-1,1);
+const cssMatrix=el=>{
+  const value=getComputedStyle(el).transform;
+  return value==='none'?new T.Matrix4():new T.Matrix4().fromArray(new DOMMatrix(value).toFloat32Array());
+};
+let x=0,y=0,last=0;
+slot.addEventListener('pointermove',e=>{
+  const box=slot.getBoundingClientRect();
+  x=(e.clientX-box.left)/width-.5;
+  y=.5-(e.clientY-box.top)/box.height;
+});
+slot.addEventListener('pointerleave',()=>{x=y=0;});
+const state={show:0, paper:0, scan:0, joy:0};
+function change(){
+  const step=Number(slot.dataset.scene||0);
+  gsap.to(state,{show:step===0||step===4?1:0, joy:step===4?1:0,
+    paper:step===0||step===1?1:0,scan:step===1?1:0,
+    duration:.85,ease:'power2.inOut',overwrite:true});
+  if(step===1)gsap.to(state,{paper:0,delay:.85,duration:.65});
+}
+function render(now){
+  const t=now*.001;
+  mount.matrix.copy(flip).multiply(cssMatrix(rig)).multiply(cssMatrix(phone)).multiply(flip);
+  mount.matrixWorldNeedsUpdate=true;
+  canvas.style.opacity=getComputedStyle(rig).opacity;
+  key.position.x=-4+2*x;
+  const edge=height*.245;
+  const space=width*.5-edge;
+  const size=Math.min(height*.105,space*.46);
+  hero.visible=state.show>.01 && size>12;
+  if(hero.visible){
+    hero.scale.setScalar(size*state.show);
+    hero.position.set(edge+size*.87, height*(-.235+.1*state.joy)+size*(.07+.15*state.joy)*Math.sin(t*3),0);
+    hero.rotation.set(-y*.45,-.22+x*.65,.08*Math.sin(t*2));
+    glass.uniforms.time.value=t;
+    coin.rotation.y=.35*Math.sin(t*2)+state.joy*Math.PI*2;
+    arms[0].rotation.z=.8-state.joy*1.8;
+    arms[1].rotation.z=.9+.3*Math.sin(t*5);
+    leaves.forEach((leaf,i)=>leaf.rotation.z=(i?1:-1)*(.57+.11*Math.sin(t*3)));
+  }
+  for(const sheet of sheets){
+    const s=sheet.userData.side;
+    sheet.visible=state.paper>.01 && !(mobile && s===1);
+    if(!sheet.visible)continue;
+    const a=state.paper;
+    const scale=Math.min(height*.26,space*1.12);
+    sheet.scale.setScalar(scale*(.6+.4*a));
+    sheet.position.set(s*(edge+.24*scale)*a,height*(.14+.09*s+.014*Math.sin(t+s)), -90);
+    sheet.rotation.set(.16*Math.sin(t+s),s*.32,-s*(.33+.07*Math.sin(t)+state.scan*.35));
+    sheet.material.opacity=a*.94;
+    const pos=sheet.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const v=pos.getY(i);
+      pos.setZ(i,.065*Math.sin(v*6+t+s)+.25*(1-a)*Math.abs(v)+.08*pos.getX(i)**2);
+    }
+    pos.needsUpdate=true;
+    sheet.geometry.computeVertexNormals();
+  }
+  renderer.render(scene,camera);
+}
+fit();
+render(performance.now());
+slot.prepend(canvas);
+slot.classList.add('modeled');
+new ResizeObserver(fit).observe(slot);
+new ResizeObserver(fit).observe(phone);
+new MutationObserver(change).observe(slot,{attributes:true,attributeFilter:['data-scene']});
+change();
+gsap.ticker.add(now=>{
+  if(document.hidden || (mobile && now-last<.03))return;
+  last=now;
+  render(now*1000);
+});
