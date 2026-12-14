@@ -7,7 +7,8 @@ const phone = document.querySelector('#phone');
 const canvas = document.createElement('canvas');
 canvas.className = 'studio';
 canvas.setAttribute('aria-hidden', 'true');
-const renderer = new T.WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:'low-power'});
+const renderer = new T.WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:'default'});
+renderer.outputColorSpace = T.SRGBColorSpace;
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(35,1,1,5000);
 camera.position.z = 1800;
@@ -53,35 +54,33 @@ function light(color,intensity,x,y,z) {
 const key = light(0xffffff,2,-4,6,5);
 light(0x33ffa1,3,4,-2,-2);
 
-// A glass belly with a moving band of light and a Fresnel rim.
+// Keep the body on the same sRGB lighting path as the leaves and arms.
+// The aurora is part of the shell, independent of the page behind it.
 const hero = group(scene);
 const sphere = new T.SphereGeometry(1,36,24);
-const glass = new T.ShaderMaterial({
-  uniforms:{time:{value:0}},
-  vertexShader:`
-    varying vec3 n;
-    varying vec3 p;
-    void main(){
-      p=position;
-      n=normalize(normalMatrix*normal);
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-    }`,
-  fragmentShader:`
-    uniform float time;
-    varying vec3 n;
-    varying vec3 p;
-    void main(){
-      vec3 N=normalize(n);
-      float rim=pow(1.-max(0.,N.z),2.);
-      float wave=p.y+.25*sin(p.x*3.+time)+.1*cos(7.*p.x-time);
-      vec3 c=mix(vec3(.016,.16,.14),vec3(.06,1.,.55),exp(-3.*abs(wave+.24)));
-      c+=vec3(.06,.48,.35)*smoothstep(.15,.95,p.y);
-      c+=vec3(.48,1.,.92)*rim*1.65;
-      c+=vec3(.95)*pow(max(0.,dot(N,normalize(vec3(-.5,.7,.5)))),28.);
-      c+=vec3(.55,1.,.9)*pow(max(0.,dot(N,normalize(vec3(.9,.2,.3)))),18.);
-      gl_FragColor=vec4(c,.87+.13*rim);
-    }`, transparent:true
+const shell = new T.SphereGeometry(1,64,40);
+const points = shell.attributes.position;
+const colors = new T.BufferAttribute(new Float32Array(points.count*3),3);
+colors.setUsage(T.DynamicDrawUsage);
+shell.setAttribute('color',colors);
+const emerald = new T.Color(0x079957);
+const mint = new T.Color(0x19ff8c);
+const tint = new T.Color();
+const glass = new T.MeshPhongMaterial({
+  vertexColors:true, emissive:0x00562b, specular:0xdeffec, shininess:44
 });
+const body = mesh(hero,shell,glass);
+body.scale.set(1,1.08,.82);
+function illuminate(t){
+  for(let i=0;i<points.count;i++){
+    const u=points.getX(i), v=points.getY(i);
+    const wave=v+.18*Math.sin(3*u+t)+.08*Math.cos(7*u-t)+.18;
+    const glow=Math.exp(-5*wave*wave);
+    tint.copy(emerald).lerp(mint,.16+.84*glow);
+    colors.setXYZ(i,tint.r,tint.g,tint.b);
+  }
+  colors.needsUpdate=true;
+}
 function oval(parent,mat,x,y,z,a,b,c,angle=0) {
   const o = mesh(parent,sphere,mat,x,y,z);
   o.scale.set(a,b,c);
@@ -91,7 +90,7 @@ function oval(parent,mat,x,y,z,a,b,c,angle=0) {
 const jade = new T.MeshPhongMaterial({color:0x11df86,shininess:60,specular:0xbaffea});
 const dark = new T.MeshBasicMaterial({color:0x021b1b});
 const white = new T.MeshBasicMaterial({color:0xffffff});
-oval(hero,glass,0,0,0,1,1.08,.82);
+
 const arms=[], leaves=[];
 for(const s of [-1,1]) {
   oval(hero,jade,s*.45,-1,0,.32,.2,.34);
@@ -100,14 +99,14 @@ for(const s of [-1,1]) {
   oval(arm,jade,s*.25,0,0,.41,.19,.21);
   arms.push(arm);
   leaves.push(oval(hero,jade,s*.3,1.24,0,.42,.18,.16,s*.57));
-  oval(hero,dark,s*.35,.27,.76,.116,.156,.085);
-  oval(hero,white,s*.35-.032,.327,.84,.036,.046,.026);
+  oval(hero,dark,s*.35,.27,.79,.116,.156,.085);
+  oval(hero,white,s*.35-.032,.327,.87,.036,.046,.026);
 }
 const smile = new T.QuadraticBezierCurve3(
   new T.Vector3(-.14,.11,.84),new T.Vector3(0,-.07,.87),new T.Vector3(.14,.11,.84));
 mesh(hero,new T.TubeGeometry(smile,16,.028,8,false),dark);
 const coin = group(hero);
-coin.position.set(0,-.47,.79);
+coin.position.set(0,-.47,.87);
 const gold = new T.MeshPhongMaterial({color:0xffbd36,specular:0xffedb5,shininess:22});
 mesh(coin,new T.CylinderGeometry(.31,.31,.08,48),gold).rotation.x=Math.PI/2;
 mesh(coin,new T.TorusGeometry(.284,.018,8,48),white,0,0,.05);
@@ -145,16 +144,36 @@ const sheets=[-1,1].map(side=>{
   m.userData.side=side;
   return m;
 });
-let height, width, mobile;
+let height, width;
+let quality=1, ceiling=1, frames=0, elapsed=0;
+function resolution(){
+  renderer.setPixelRatio(Math.min(ceiling,Math.max(1.5,ceiling*quality)));
+}
+function adapt(dt){
+  if(dt<=0 || dt>200){ frames=elapsed=0; return; }
+  frames++;
+  elapsed+=dt;
+  if(elapsed<2000)return;
+  const fps=1000*frames/elapsed;
+  frames=elapsed=0;
+  const next=fps<42 ? Math.max(.5,quality-.15) :
+             fps>56 ? Math.min(1,quality+.05) : quality;
+  if(next!==quality){
+    quality=next;
+    resolution();
+  }
+}
 function fit(){
   height=phone.offsetHeight;
   width=slot.clientWidth;
-  mobile=innerWidth<=900;
+
   const ch=slot.clientHeight;
+  if(!width || !ch)return;
   camera.aspect=width/ch;
   camera.fov=2*Math.atan(ch/3600)*180/Math.PI;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));
+  ceiling=Math.min(devicePixelRatio,3,Math.sqrt(2400000/(width*ch)));
+  resolution();
   renderer.setSize(width,ch,false);
   device.scale.setScalar(height/56);
 }
@@ -192,7 +211,7 @@ function render(now){
     hero.scale.setScalar(size*state.show);
     hero.position.set(edge+size*.87, height*(-.235+.1*state.joy)+size*(.07+.15*state.joy)*Math.sin(t*3),0);
     hero.rotation.set(-y*.45,-.22+x*.65,.08*Math.sin(t*2));
-    glass.uniforms.time.value=t;
+    illuminate(t);
     coin.rotation.y=.35*Math.sin(t*2)+state.joy*Math.PI*2;
     arms[0].rotation.z=.8-state.joy*1.8;
     arms[1].rotation.z=.9+.3*Math.sin(t*5);
@@ -200,7 +219,7 @@ function render(now){
   }
   for(const sheet of sheets){
     const s=sheet.userData.side;
-    sheet.visible=state.paper>.01 && !(mobile && s===1);
+    sheet.visible=state.paper>.01 && !(innerWidth<=900 && s===1);
     if(!sheet.visible)continue;
     const a=state.paper;
     const scale=Math.min(height*.26,space*1.12);
@@ -227,7 +246,8 @@ new ResizeObserver(fit).observe(phone);
 new MutationObserver(change).observe(slot,{attributes:true,attributeFilter:['data-scene']});
 change();
 gsap.ticker.add(now=>{
-  if(document.hidden || (mobile && now-last<.03))return;
+  if(document.hidden || now-last<.015)return;
+  adapt((now-last)*1000);
   last=now;
   render(now*1000);
 });
