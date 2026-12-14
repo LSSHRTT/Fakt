@@ -2116,4 +2116,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - nettoyage : alertes en attente depuis plus de 48 h, et toutes les « Économie repérée », passées en « skipped » ;
   - `claim_pending_alerts` : une alerte en attente depuis plus de 48 h n'est plus envoyée ; au plus 1 alerte par personne et par passage ; pas plus d'une notification par personne toutes les 6 heures.
 - Testé sur un Postgres local (cas : ancienne alerte, 8 alertes d'un coup, alerte envoyée il y a 1 h).
-- À déployer (workflow « Supabase — déploiement »).
+- Déployé en production le 14 déc. (run 49207001316, migration 0043 appliquée).
