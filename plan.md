@@ -2097,3 +2097,14 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - « Toi vs le marché » seulement quand aucune offre n'est proposée (évite deux chiffres d'économie différents).
 - Ordre : économie, offre, correction du forfait, surveillance Premium, partage, « Et maintenant ? », détails. « Abonnement mensuel » masqué s'il est égal au montant. Autres offres éventuelles en bas.
 - Tests app : 42, analyse sans erreur. Livré dans le build 157 (run 49174916528).
+
+## 94. Retouches visuelles (maquette du 14 déc.)
+- Tour complet des écrans (connexion, onboarding, factures, compte, accueil vide, grande police) : connexion, onboarding, factures et compte jugés propres.
+- Accueil au premier lancement : la carte « 0 € par an » devient « Combien tu paies en trop ? » + « Scanner ma première facture › » (toute la carte lance le scan). Le bloc « Dernières factures » est masqué tant qu'il n'y a aucune facture (message en double).
+- Carte « Économies trouvées » cliquable, avec « Voir le détail › » : ouvre l'onglet Économies (`HomeTab.onOpenSavings`).
+- Ligne du quota gratuit un peu plus grande (13,5).
+- Série mensuelle : le titre et « Mois validé » sur deux lignes (n'est plus tronqué en grande police).
+- « Trouver une offre » : noms de catégorie sur une ligne (rétrécis si besoin), hauteur adaptée à la taille du texte. Plus de débordement en grande police (× 1,5).
+- Onglet Économies : phrase sous le cercle (« 3 factures sur 4 peuvent baisser ») ; « Par catégorie » masqué quand il répète la liste « Meilleures pistes » (une facture par catégorie).
+- Contraste du gris mesuré : environ 9:1 sur le fond, suffisant ; pas modifié.
+- Tests : 42 app, analyse sans erreur. Sur la branche, pas encore sur `main` ni dans un build (attente de l'accord).

@@ -27,6 +27,7 @@ class HomeTab extends StatefulWidget {
     required this.onSeeAll,
     required this.onOpenAccount,
     required this.onGoPremium,
+    this.onOpenSavings,
   });
 
   final Future<Dashboard> data;
@@ -34,6 +35,9 @@ class HomeTab extends StatefulWidget {
   final VoidCallback onScan;
   final ValueChanged<Bill> onOpenBill;
   final VoidCallback onSeeAll;
+
+  /// Ouvre l'onglet Économies depuis la carte du haut.
+  final VoidCallback? onOpenSavings;
   final VoidCallback onOpenAccount;
   final VoidCallback onGoPremium;
 
@@ -81,7 +85,7 @@ class _HomeTabState extends State<HomeTab> {
                           // Parallaxe : en défilant, la carte recule et s'estompe.
                           : AnimatedBuilder(
                               animation: _scroll,
-                              child: _SavingsHero(data: data, error: snap.hasError),
+                              child: _SavingsHero(data: data, error: snap.hasError, onOpen: widget.onOpenSavings, onScan: widget.onScan),
                               builder: (context, child) {
                                 final o = _scroll.hasClients ? _scroll.offset.clamp(0.0, 220.0) : 0.0;
                                 return Opacity(
@@ -106,6 +110,7 @@ class _HomeTabState extends State<HomeTab> {
                     const SizedBox(height: 26),
                     const Reveal(index: 3, child: SectionTitle('Trouver une offre')),
                     const Reveal(index: 4, child: _CategoryStrip()),
+                    if (loading || snap.hasError || data!.bills.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     Reveal(
                       index: 5,
@@ -122,10 +127,8 @@ class _HomeTabState extends State<HomeTab> {
                         const Padding(padding: EdgeInsets.only(bottom: 10), child: Skeleton(height: 70))
                     else if (snap.hasError)
                       ProblemView.fromError(snap.error!, onRetry: widget.onRefresh, compact: true)
-                    else if (data!.bills.isEmpty)
-                      Reveal(index: 6, child: _EmptyBills(onScan: widget.onScan))
                     else
-                      for (var i = 0; i < data.bills.length && i < 3; i++)
+                      for (var i = 0; i < data!.bills.length && i < 3; i++)
                         Reveal(
                           index: 6 + i,
                           child: BillTile(
@@ -134,6 +137,7 @@ class _HomeTabState extends State<HomeTab> {
                             onTap: () => widget.onOpenBill(data.bills[i]),
                           ),
                         ),
+                    ],
                   ],
                 );
               },
@@ -210,16 +214,22 @@ class _Greeting extends StatelessWidget {
 
 /// Grande carte « Économies détectées », bord tournant + compteur.
 class _SavingsHero extends StatelessWidget {
-  const _SavingsHero({required this.data, required this.error});
+  const _SavingsHero({required this.data, required this.error, this.onOpen, required this.onScan});
 
   final Dashboard? data;
   final bool error;
+  final VoidCallback? onOpen;
+  final VoidCallback onScan;
 
   @override
   Widget build(BuildContext context) {
     final total = data?.totalSavings ?? 0;
     final count = data?.bills.length ?? 0;
-    return SpinningBorder(
+    final first = !error && count == 0;
+    return Pressable(
+      onTap: first ? onScan : (error || count == 0 ? null : onOpen),
+      scale: .98,
+      child: SpinningBorder(
       child: ShimmerSweep(
         radius: 28,
         child: Container(
@@ -238,6 +248,28 @@ class _SavingsHero extends StatelessWidget {
                 child: Floating(amplitude: 4, child: const AppLogo(size: 56)),
               ),
             ),
+            if (first)
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(right: 64),
+                    child: Text(
+                      'Combien tu paies en trop ?',
+                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -.8, height: 1.1),
+                    ),
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    'Une photo de ta facture, la réponse en 20 secondes.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 14.5, height: 1.35),
+                  ),
+                  SizedBox(height: 14),
+                  Text('Scanner ma première facture  ›',
+                      style: TextStyle(color: AppColors.greenLight, fontSize: 14.5, fontWeight: FontWeight.w800)),
+                ],
+              )
+            else
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -246,8 +278,8 @@ class _SavingsHero extends StatelessWidget {
                   style: TextStyle(color: AppColors.muted, fontSize: 13.5, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.end,
                   children: [
                     CountUp(
                       value: total,
@@ -271,12 +303,18 @@ class _SavingsHero extends StatelessWidget {
                               : '${data!.savings.length} économie${data!.savings.length > 1 ? 's' : ''} sur $count facture${count > 1 ? 's' : ''}',
                   style: const TextStyle(color: AppColors.muted, fontSize: 13.5),
                 ),
+                if (!error && count > 0 && onOpen != null) ...[
+                  const SizedBox(height: 10),
+                  const Text('Voir le détail  ›',
+                      style: TextStyle(color: AppColors.greenLight, fontSize: 13.5, fontWeight: FontWeight.w800)),
+                ],
               ],
             ),
           ],
         ),
         ),
         ),
+      ),
       ),
       ),
     );
@@ -344,7 +382,7 @@ class _QuickActions extends StatelessWidget {
                       ),
                   ]),
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                     color: u.exhausted ? AppColors.gold : AppColors.muted,
                   ),
@@ -445,7 +483,7 @@ class _CategoryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 92,
+      height: 70 + 22 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -464,41 +502,18 @@ class _CategoryStrip extends StatelessWidget {
               children: [
                 CategoryBadge(category: _items[i].$1, size: 56),
                 const SizedBox(height: 8),
-                Text(_items[i].$2,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(_items[i].$2,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
+                ),
               ],
             ),
           ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _EmptyBills extends StatelessWidget {
-  const _EmptyBills({required this.onScan});
-
-  final VoidCallback onScan;
-
-  @override
-  Widget build(BuildContext context) {
-    return LiquidGlass(
-      radius: 24,
-      shadow: false,
-      padding: const EdgeInsets.all(20),
-      child: Row(
-        children: [
-          const Mascot(mood: MascotMood.sleepy, size: 40),
-          const SizedBox(width: 6),
-          const Expanded(
-            child: Text(
-              'Je m’ennuie un peu… Ta première facture prend 20 secondes.',
-              style: TextStyle(color: AppColors.muted, height: 1.4),
-            ),
-          ),
-          GlassIconButton(icon: AppIcons.add, onTap: onScan, tooltip: 'Scanner'),
-        ],
       ),
     );
   }
@@ -537,15 +552,20 @@ class _StreakStrip extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: _title, style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.text)),
-                        TextSpan(text: '  ·  $_hint', style: TextStyle(color: streak.thisMonthDone ? AppColors.muted : AppColors.greenLight)),
-                      ]),
-                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
-                      overflow: TextOverflow.ellipsis,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: AppColors.text)),
+                        const SizedBox(height: 2),
+                        Text(_hint,
+                            style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: streak.thisMonthDone ? AppColors.muted : AppColors.greenLight)),
+                      ],
                     ),
                   ),
+                  const SizedBox(width: 8),
                   _JokerPill(count: streak.jokers),
                 ],
               ),

@@ -97,6 +97,9 @@ class SavingsTab extends StatelessWidget {
                       ),
                     )
                   else ...[
+                    // « Par catégorie » n'apporte rien quand chaque catégorie n'a qu'une facture :
+                    // elle répéterait la liste juste en dessous.
+                    if (byCategory.length < byBill.length) ...[
                     const Reveal(index: 2, child: SectionTitle('Par catégorie')),
                     Reveal(
                       index: 3,
@@ -113,6 +116,7 @@ class SavingsTab extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 22),
+                    ],
                     const Reveal(index: 4, child: SectionTitle('Meilleures pistes')),
                     for (var i = 0; i < byBill.length; i++)
                       Reveal(
@@ -170,7 +174,15 @@ class _RingCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 10),
+            Text(
+              scanned == 0
+                  ? 'Le cercle se remplit à chaque facture qui peut baisser.'
+                  : '$found facture${found > 1 ? 's' : ''} sur $scanned peu${found > 1 ? 'vent' : 't'} baisser',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted, fontSize: 13.5, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(child: _Stat(value: '$scanned', label: 'factures analysées')),

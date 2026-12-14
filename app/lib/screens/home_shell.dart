@@ -227,6 +227,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
         onSeeAll: () => _selectTab(1),
         onOpenAccount: () => _selectTab(3),
         onGoPremium: _goPremium,
+        onOpenSavings: () => _selectTab(2),
       ),
       HistoryTab(
         data: _data,
