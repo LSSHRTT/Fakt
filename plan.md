@@ -2107,7 +2107,7 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - « Trouver une offre » : noms de catégorie sur une ligne (rétrécis si besoin), hauteur adaptée à la taille du texte. Plus de débordement en grande police (× 1,5).
 - Onglet Économies : phrase sous le cercle (« 3 factures sur 4 peuvent baisser ») ; « Par catégorie » masqué quand il répète la liste « Meilleures pistes » (une facture par catégorie).
 - Contraste du gris mesuré : environ 9:1 sur le fond, suffisant ; pas modifié.
-- Tests : 42 app, analyse sans erreur. Sur la branche, pas encore sur `main` ni dans un build (attente de l'accord).
+- Tests : 42 app, analyse sans erreur. Poussé sur `main` le 14 déc., build TestFlight réussi (run 49205522113).
 
 ## 95. Rafale de 8 notifications « Économie repérée » (14 déc.)
 - Constat : en activant les notifications, Valentin a reçu 8 « Économie repérée — Changez et économisez ~90 €/an (90 €/an estimés) » d'un coup.
