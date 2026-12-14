@@ -281,6 +281,24 @@
     .steps .play[hidden]{display:none}
     @media(max-width:390px){.steps button{padding:0 6px}.steps{gap:1px}}
     @media(max-width:350px){.steps button{font-size:.64rem;padding:0 4px}}
+    .phone-slot[data-scene="1"] .tabbar{display:none}
+    @media(max-width:900px){.phone-slot[data-scene="4"] .tabbar{display:none}}
+    .paper:after{content:"";position:absolute;bottom:9%;height:13%;left:10%;width:80%;background:repeating-linear-gradient(90deg,#203a30 0 1px,transparent 1px 3px,#203a30 3px 5px,transparent 5px 6px,#203a30 6px 7px,transparent 7px 11px);opacity:.72}
+    .fakto-tap{position:absolute;left:50%;top:50%;border-radius:50%;z-index:6;touch-action:manipulation}
+    .rig:before{content:"";position:absolute;inset:98% 4% -4%;background:radial-gradient(ellipse,#000a,transparent 70%);filter:blur(4px)}
+    .glare:after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(22% 24% at 105% 72%,#19ff8c38,transparent);opacity:var(--reflection,1)}
+    .phone-slot[data-scene="1"],.phone-slot[data-scene="2"],.phone-slot[data-scene="3"]{--reflection:0}
+    .phone-slot:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 62%,#12fb9140,transparent 68%);opacity:.2;transition:opacity 1s}
+    .phone-slot[data-scene="4"]:before{opacity:1}
+    .mote,.readout,.pulse{position:absolute;pointer-events:none;z-index:7}
+    .mote{border-radius:50%;background:#caffdf;box-shadow:0 0 8px #19ff8c}
+    .readout{padding:.32em .65em;color:#d9ffec;background:#042a21ed;border:1px solid #65ffb88c;border-radius:1em;font-size:clamp(11px,1vw,15px);font-weight:700;white-space:nowrap;box-shadow:0 0 16px #10b98152}
+    .pulse{inset:25% 0;margin:auto;aspect-ratio:1;width:60%;border-radius:50%;border:1px solid #87ffccaa;box-shadow:0 0 35px #19ff8c44,inset 0 0 22px #19ff8c38}
+    .tilt{position:absolute;left:0;bottom:4%;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;z-index:6;color:#c0e0d1}
+    .tilt[aria-pressed=true]{color:var(--aurora);border-color:currentColor}
+    .tilt[hidden]{display:none}
+    @media(min-width:901px){.tilt{display:none}}
+    @media(prefers-reduced-motion:reduce){.phone-slot:before{transition:none}}
   </style>
 </head>
 <body>
@@ -328,6 +346,10 @@
       <div class="chip glass" data-s="4" style="right:0;top:22%"><i></i><b>18 €</b>&nbsp;de moins chaque mois</div>
       <div class="chip glass" data-s="4" style="left:0;top:66%"><i></i>Sans engagement</div>
 
+      <button type="button" class="tilt glass" hidden aria-pressed="false" aria-label="Incliner la scène avec le téléphone" title="Incliner la scène" id="tilt">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="7" y="4" width="10" height="16" rx="2" transform="rotate(22 12 12)"/><path d="M3 10a9 9 0 0 1 4-6m14 10a9 9 0 0 1-4 6"/></svg>
+      </button>
+      <span class="sr" id="motion-status" role="status"></span>
       <div class="rig" id="rig">
         <div class="phone" id="phone" aria-hidden="true">
           <i class="btn" style="left:-.3em;top:16%;height:2.6em"></i>
@@ -496,7 +518,10 @@
       size();
       const t0 = performance.now();
       let raf = 0;
+      let lastSky=-100;
       const draw = (now) => {
+        if(!RM && now-lastSky<32){raf=requestAnimationFrame(draw);return;}
+        lastSky=now;
         sky.boost += (sky.target - sky.boost) * .03;
         gl.uniform2f(ur, cv.width, cv.height);
         gl.uniform1f(ut, RM ? 20 : (now - t0) / 1000);
@@ -526,7 +551,46 @@
     new ResizeObserver(fit).observe(slot); fit();
 
     if (!RM && hasGsap && !navigator.connection?.saveData && !matchMedia('(max-height: 480px)').matches) {
-      import('./js/studio.js?v=glass-3').catch(() => slot.classList.remove('modeled'));
+      const loadStudio=()=>import('./js/studio.js?v=motion-4').catch(() => slot.classList.remove('modeled'));
+      if('requestIdleCallback' in window)window.requestIdleCallback(loadStudio,{timeout:450});
+      else requestAnimationFrame(loadStudio);
+    }
+
+    // Motion is opt-in. The first reading sets the neutral orientation.
+    const tilt=$('#tilt');
+    if(!RM && hasGsap && window.DeviceOrientationEvent && navigator.maxTouchPoints){
+      tilt.hidden=false;
+      let origin,active=false;
+      function orient(e){
+        if(!active || e.gamma==null || e.beta==null || document.hidden)return;
+        origin??=[e.gamma,e.beta];
+        const clamp=v=>Math.max(-.5,Math.min(.5,v/50));
+        const x=clamp(e.gamma-origin[0]),y=clamp(origin[1]-e.beta);
+        sky.mx=x*2;
+        slot.dispatchEvent(new CustomEvent('fakt-tilt',{detail:{x,y}}));
+        gsap.to(rig,{rotateY:x*15,rotateX:y*10,duration:.45,overwrite:'auto'});
+      }
+      function stop(){
+        removeEventListener('deviceorientation',orient);
+        active=false; origin=null; sky.mx=0;
+        tilt.setAttribute('aria-pressed','false');
+        slot.dispatchEvent(new CustomEvent('fakt-tilt',{detail:{x:0,y:0}}));
+        gsap.to(rig,{rotateY:0,rotateX:0,duration:.45,overwrite:'auto'});
+      }
+      tilt.addEventListener('click',async()=>{
+        if(active)return stop();
+        try{
+          if(typeof DeviceOrientationEvent.requestPermission==='function' && await DeviceOrientationEvent.requestPermission()!=='granted')throw Error();
+          active=true;
+          tilt.setAttribute('aria-pressed','true');
+          addEventListener('deviceorientation',orient);
+        }catch{
+          $('#motion-status').textContent='Inclinaison indisponible. Le balayage reste actif.';
+          tilt.hidden=true;
+        }
+      });
+      addEventListener('pagehide',()=>{if(active)stop();});
+      addEventListener('resize',()=>{if(active && !isMob())stop();});
     }
 
     /* ───────── Le verre s'éclaire là où passe le pointeur ───────── */
@@ -574,6 +638,51 @@
       });
     }
 
+    // Temporary effects live outside the phone so the screen never clips them.
+    function effect(kind){
+      const el=document.createElement('span');
+      el.className=kind;
+      el.setAttribute('aria-hidden','true');
+      slot.append(el);
+      return el;
+    }
+    function burst(final){
+      const count=isMob()?20:36;
+      const h=phone.offsetHeight;
+      const radius=Math.min(slot.clientWidth*.46,h*.56);
+      for(let j=0;j<count;j++){
+        const a=j*2.4, r=radius*(.64+.35*Math.random());
+        const dot=effect('mote');
+        const size=2+Math.random()*3;
+        const x=Math.cos(a)*r, y=Math.sin(a)*r;
+        gsap.set(dot,{left:'50%',top:final?'54%':'44%',width:size,height:size,
+          x:final?0:x*.38,y:final?0:y*.45,opacity:0});
+        gsap.timeline({delay:Math.random()*.17,onComplete:()=>dot.remove()})
+          .to(dot,{opacity:1,duration:.14})
+          .to(dot,{x,y:y+(final?0:-h*.09),scale:.2,opacity:0,duration:1.05,ease:'power2.out'},0.1);
+      }
+      if(final){
+        const pulse=effect('pulse');
+        gsap.fromTo(pulse,{scale:.1,opacity:.85},{scale:1.9,opacity:0,duration:1.25,ease:'power2.out',onComplete:()=>pulse.remove()});
+      }
+    }
+    function extract(){
+      const box=slot.getBoundingClientRect();
+      const h=phone.offsetHeight;
+      const rows=[$('#paper .ph b'),$$('#paper .l span')[1],$('#paper .tt b')];
+      const rects=rows.map(el=>el.getBoundingClientRect());
+      rows.forEach((row,i)=>{
+        const tag=effect('readout'),r=rects[i];
+        tag.textContent=row.textContent.replace('Conso ','');
+        const dx=(i%2?-1:1)*Math.min(box.width*.27,h*.32);
+        gsap.set(tag,{left:'50%',top:'50%',xPercent:-50,yPercent:-50,
+          x:r.left+r.width/2-box.left-box.width/2,y:r.top+r.height/2-box.top-box.height/2,opacity:0,scale:.6});
+        gsap.timeline({delay:i*.12,onComplete:()=>tag.remove()})
+          .to(tag,{opacity:1,x:dx,y:(i-1)*h*.16,scale:1,duration:.5,ease:'power3.out'})
+          .to(tag,{x:0,y:(i-1)*h*.08,opacity:0,scale:.6,duration:.42,ease:'power2.in'},.88);
+      });
+      burst(false);
+    }
     function sceneIn(i) {
       if (!hasGsap || RM) return;
       const v = views[i];
@@ -601,6 +710,7 @@
           .to(o, { v: 216, duration: 1.6, ease: 'expo.out', onUpdate: () => { num.textContent = Math.round(o.v) + ' €'; } }, 0)
           .fromTo('.v4 .ring', { scale: .3, opacity: .9 }, { scale: 1.7, opacity: 0, duration: 1.8, stagger: .3, ease: 'expo.out' }, .2)
           .fromTo('.v4 .go', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'expo.out' }, .8);
+        tl.call(()=>{if(cur===4)burst(true);},[],1.15);
         if (isMob()) tl.fromTo(mcta, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .7, ease: 'expo.out' }, 1);
       }
       return tl;
@@ -643,12 +753,14 @@
       }
 
       const tl = gsap.timeline({ onComplete: () => { busy = false; schedule(); } });
+      if(prev===1 && cur===2)extract();
+
       const pc = splits[prev].chars, nc = splits[cur].chars;
       // Sortie : les lettres s'envolent et se brouillent
       tl.to(pc, { yPercent: -110 * dir, opacity: 0, filter: 'blur(10px)', rotateX: 50 * dir, duration: .55, stagger: .012, ease: 'power3.in' }, 0)
         .to(subs[prev], { opacity: 0, y: -12 * dir, filter: 'blur(6px)', duration: .4, ease: 'power2.in' }, 0)
         .to(chips.filter((c) => +c.dataset.s === prev), { opacity: 0, scale: .8, y: -20, duration: .35, ease: 'power2.in' }, 0)
-        .to('#paper', {z:cur===2?-160:0,rotationX:cur===2?65:0,duration:.45},0)
+        .to('#paper', {scale:prev===1 && cur===2 ? .5 : 1,z:cur===2?-160:0,rotationX:cur===2?65:0,duration:.45},0)
         .to(views[prev], { opacity: 0, scale: .94, filter: 'blur(10px)', duration: .45, ease: 'power2.in' }, .05)
         .to(mcta, { autoAlpha: 0, duration: .3 }, 0)
         .add(() => {
@@ -657,7 +769,7 @@
           subs[prev].classList.remove('on');
         })
         // L'iPhone pivote vers sa nouvelle pose
-        .to(phone, { rotateY: TILT[cur][0] * (isMob() ? .5 : 1), rotateX: TILT[cur][1], duration: 1.4, ease: 'expo.inOut' }, .1)
+        .to(phone, { scale:[1,1.025,1.015,1.01,1][cur], rotateY: TILT[cur][0] * (isMob() ? .5 : 1), rotateX: TILT[cur][1], duration: 1.4, ease: 'expo.inOut' }, .1)
         // Entrée : les lettres montent de la profondeur
         .fromTo(nc, { yPercent: 110 * dir, opacity: 0, filter: 'blur(14px)', rotateX: -70 * dir },
           { yPercent: 0, opacity: 1, filter: 'blur(0px)', rotateX: 0, duration: 1.1, stagger: .028, ease: 'expo.out' }, .5)

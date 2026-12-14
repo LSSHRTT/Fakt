@@ -101,7 +101,7 @@ const jade = new T.MeshPhongMaterial({color:0x11df86,shininess:60,specular:0xbaf
 const dark = new T.MeshBasicMaterial({color:0x021b1b});
 const white = new T.MeshBasicMaterial({color:0xffffff});
 
-const arms=[], leaves=[];
+const arms=[], leaves=[], eyes=[];
 for(const s of [-1,1]) {
   oval(hero,jade,s*.45,-1,0,.32,.2,.34);
   const arm = group(hero);
@@ -109,12 +109,15 @@ for(const s of [-1,1]) {
   oval(arm,jade,s*.25,0,0,.41,.19,.21);
   arms.push(arm);
   leaves.push(oval(hero,jade,s*.3,1.24,0,.42,.18,.16,s*.57));
-  oval(hero,dark,s*.35,.27,.79,.116,.156,.085);
-  oval(hero,white,s*.35-.032,.327,.87,.036,.046,.026);
+  const eye=group(hero);
+  eye.position.set(s*.35,.27,.79);
+  oval(eye,dark,0,0,0,.116,.156,.085);
+  oval(eye,white,-.032,.057,.08,.036,.046,.026);
+  eyes.push(eye);
 }
 const smile = new T.QuadraticBezierCurve3(
   new T.Vector3(-.14,.11,.84),new T.Vector3(0,-.07,.87),new T.Vector3(.14,.11,.84));
-mesh(hero,new T.TubeGeometry(smile,16,.028,8,false),dark);
+const mouth=mesh(hero,new T.TubeGeometry(smile,16,.028,8,false),dark);
 const coin = group(hero);
 coin.position.set(0,-.47,.87);
 const gold = new T.MeshPhongMaterial({color:0xffbd36,specular:0xffedb5,shininess:22});
@@ -192,7 +195,29 @@ const cssMatrix=el=>{
   const value=getComputedStyle(el).transform;
   return value==='none'?new T.Matrix4():new T.Matrix4().fromArray(new DOMMatrix(value).toFloat32Array());
 };
-let x=0,y=0,last=0;
+let x=0,y=0,last=0,lookX=0,lookY=0;
+const tap=document.createElement('button');
+tap.type='button';
+tap.className='fakto-tap';
+tap.setAttribute('aria-label','Faire sauter Fakto');
+tap.hidden=true;
+const bounce={lift:0,stretch:0,spin:0};
+let jump;
+function leap(delay=0){
+  jump?.kill();
+  jump=gsap.timeline({delay})
+    .to(bounce,{lift:0,stretch:-.14,duration:.14,ease:'sine.in'})
+    .to(bounce,{lift:1,stretch:.11,duration:.32,ease:'power2.out'})
+    .to(bounce,{lift:0,stretch:-.13,duration:.32,ease:'power2.in'})
+    .to(bounce,{stretch:0,duration:.5,ease:'elastic.out(1,.45)'})
+    .to(bounce,{spin:Math.PI*2,duration:.76,ease:'power2.inOut'},.06);
+}
+tap.addEventListener('click',()=>{
+  if(jump?.isActive())return;
+  bounce.spin=0;
+  leap();
+});
+slot.addEventListener('fakt-tilt',e=>{x=e.detail.x;y=e.detail.y;});
 slot.addEventListener('pointermove',e=>{
   const box=slot.getBoundingClientRect();
   x=(e.clientX-box.left)/width-.5;
@@ -202,6 +227,9 @@ slot.addEventListener('pointerleave',()=>{x=y=0;});
 const state={show:0, paper:0, scan:0, joy:0};
 function change(){
   const step=Number(slot.dataset.scene||0);
+  jump?.kill();
+  Object.assign(bounce,{lift:0,stretch:0,spin:0});
+  if(step===4)leap(1.33);
   gsap.to(state,{show:step===0||step===4?1:0, joy:step===4?1:0,
     paper:step===0||step===1?1:0,scan:step===1?1:0,
     duration:.85,ease:'power2.inOut',overwrite:true});
@@ -212,20 +240,37 @@ function render(now){
   mount.matrix.copy(flip).multiply(cssMatrix(rig)).multiply(cssMatrix(phone)).multiply(flip);
   mount.matrixWorldNeedsUpdate=true;
   canvas.style.opacity=getComputedStyle(rig).opacity;
-  key.position.x=-4+2*x;
+  key.position.x=-4+2*x+1.6*state.joy;
+  key.intensity=2+.35*state.scan+.6*state.joy;
   const edge=height*.245;
   const space=width*.5-edge;
   const size=Math.min(height*.105,space*.46);
   hero.visible=state.show>.01 && size>12;
+  tap.hidden=!hero.visible || state.show<.85;
   if(hero.visible){
-    hero.scale.setScalar(size*state.show);
+    const stretch=1+.019*Math.sin(t*2.7)+bounce.stretch;
+    const k=size*state.show;
+    hero.scale.set(k/Math.sqrt(stretch),k*stretch,k/Math.sqrt(stretch));
+    lookX+=(x-lookX)*.12;
+    lookY+=(y-lookY)*.12;
+    const blink=1-.96*Math.max(0,1-Math.abs(t%4.3-2.6)/.105);
+    eyes.forEach((eye,i)=>{
+      eye.position.x=(i?1:-1)*.35+lookX*.09;
+      eye.position.y=.27+lookY*.08;
+      eye.scale.y=blink*(1-.18*state.joy);
+    });
+    mouth.scale.set(1+.26*state.joy,1+.3*state.joy,1);
     hero.position.set(edge+size*.87, height*(-.235+.1*state.joy)+size*(.07+.15*state.joy)*Math.sin(t*3),0);
-    hero.rotation.set(-y*.45,-.22+x*.65,.08*Math.sin(t*2));
+    hero.position.y+=size*bounce.lift*1.35;
+    hero.rotation.set(-lookY*.38,-.22+lookX*.52,.08*Math.sin(t*2)-.16*bounce.lift);
+    const diameter=Math.max(44,size*2.4);
+    tap.style.width=tap.style.height=diameter+'px';
+    tap.style.transform='translate(-50%,-50%) translate('+hero.position.x+'px,'+(-hero.position.y)+'px)';
     illuminate(t);
-    coin.rotation.y=.35*Math.sin(t*2)+state.joy*Math.PI*2;
-    arms[0].rotation.z=.8-state.joy*1.8;
+    coin.rotation.y=.35*Math.sin(t*2)+bounce.spin;
+    arms[0].rotation.z=.8-state.joy*1.8-bounce.lift*.65;
     arms[1].rotation.z=.9+.3*Math.sin(t*5);
-    leaves.forEach((leaf,i)=>leaf.rotation.z=(i?1:-1)*(.57+.11*Math.sin(t*3)));
+    leaves.forEach((leaf,i)=>leaf.rotation.z=(i?1:-1)*(.57+.11*Math.sin(t*3)+bounce.stretch*1.6));
   }
   for(const sheet of sheets){
     const s=sheet.userData.side;
@@ -250,6 +295,7 @@ function render(now){
 fit();
 render(performance.now());
 slot.prepend(canvas);
+slot.append(tap);
 slot.classList.add('modeled');
 new ResizeObserver(fit).observe(slot);
 new ResizeObserver(fit).observe(phone);
