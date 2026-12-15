@@ -1,0 +1,41 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; overflow: hidden; background: #000302; }
+    #art-wrap { position: absolute; inset: 0; overflow: hidden; }
+    #art { position: absolute; left: -60px; top: 120px; width: 1200px; height: 1800px; object-fit: cover; }
+    #shade { position: absolute; inset: 0; background: linear-gradient(180deg, #000302 0%, rgba(0,3,2,.92) 26%, rgba(0,3,2,0) 50%, rgba(0,3,2,0) 75%, rgba(0,3,2,.85) 100%); }
+    .col { position: absolute; left: 90px; width: 900px; text-align: center; }
+    #t1 { top: 300px; font-size: 112px; font-weight: 800; line-height: 1.02; letter-spacing: -5px; }
+    #t1 span { display: inline-block; }
+    #t1 em { font-style: normal; color: #19FF8C; text-shadow: 0 0 70px rgba(25,255,140,.55); }
+    #pill { top: 1370px; display: flex; justify-content: center; }
+    #pill div { display: flex; align-items: center; gap: 22px; padding: 26px 44px; border-radius: 60px; background: #19FF8C; color: #03190f;
+      font-size: 48px; font-weight: 800; box-shadow: 0 0 70px rgba(25,255,140,.5); }
+    #pill img { width: 70px; height: 70px; border-radius: 18px; }
+    #fakto-wrap { position: absolute; left: 760px; top: 1080px; width: 250px; }
+    #fakto { width: 250px; }
+    #sub { top: 1520px; font-size: 38px; font-weight: 600; color: rgba(242,255,248,.85); }
+  </style>
+  <div id="root" data-composition-id="cta" data-width="1080" data-height="1920">
+    <div id="art-wrap" class="clip" data-start="0" data-duration="4" data-track-index="1" data-layout-ignore><img id="art" src="assets/img/launch.jpg" alt="" /><div id="shade"></div></div>
+    <div id="t1" class="col clip" data-start="0" data-duration="4" data-track-index="2"><span id="w1">MyFakt est</span><br><em><span id="w2">sur l'App Store</span></em></div>
+    <div id="fakto-wrap" class="clip" data-start="0" data-duration="4" data-track-index="3" data-layout-allow-overflow><img id="fakto" src="assets/img/fakto_celebrate.png" alt="Fakto" /></div>
+    <div id="pill" class="col clip" data-start="0" data-duration="4" data-track-index="4"><div id="pill-in"><img src="assets/img/logo-mark.png" alt="" />Gratuit sur l'App Store</div></div>
+    <div id="sub" class="col clip" data-start="0" data-duration="4" data-track-index="5">Lien en bio · @faktinapp</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // l'illustration se révèle derrière la lame et la caméra avance lentement
+    tl.fromTo("#art", { scale: 1.25, opacity: 0 }, { scale: 1.05, opacity: 1, duration: 0.8, ease: "expo.out" }, 0);
+    tl.to("#art", { scale: 1.0, y: -40, duration: 3.2, ease: "none" }, 0.8);
+    tl.fromTo("#w1", { opacity: 0, scale: 1.8, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, 0.15);
+    tl.fromTo("#w2", { opacity: 0, scale: 1.8, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, 0.35);
+    tl.fromTo("#pill-in", { y: 200, scale: 0.6, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.55, ease: "back.out(1.8)" }, 0.6);
+    tl.to("#pill-in", { scale: 1.05, duration: 0.35, ease: "sine.inOut", yoyo: true, repeat: 3 }, 1.4);
+    tl.fromTo("#fakto", { scale: 0, rotation: 30, y: 100 }, { scale: 1, rotation: 0, y: 0, duration: 0.5, ease: "back.out(2)" }, 0.8);
+    tl.to("#fakto", { y: -30, duration: 0.3, ease: "sine.out", yoyo: true, repeat: 3 }, 1.4);
+    tl.fromTo("#sub", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 1.0);
+    window.__timelines["cta"] = tl;
+  </script>
+</template>

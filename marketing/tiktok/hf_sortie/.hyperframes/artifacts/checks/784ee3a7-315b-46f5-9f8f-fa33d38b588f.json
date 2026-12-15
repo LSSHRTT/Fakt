@@ -1,0 +1,800 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 7,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "gsap_cold_seek_hidden_fromto_missing_reveal",
+        "severity": "error",
+        "message": "\"#fill\" starts hidden, but its gsap.fromTo() makes it visible only in the from-vars and omits opacity/autoAlpha from the destination. Cold render workers restore the hidden authored state, so the encoded element can stay invisible even when sequential snapshots look correct.",
+        "selector": "#fill",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie/compositions/compare.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add `opacity: 1` (or `autoAlpha: 1`) to the destination vars for \"#fill\" so every seek path establishes the visible end state explicitly."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 10 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie/compositions/compare.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 5 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie/compositions/cta.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#b2\" for y, rotation between 1.00s and 1.12s.",
+        "selector": "#b2",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie/compositions/hook.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 6 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie/compositions/hook.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "gsap_repeated_fromto_without_baseline",
+        "severity": "warning",
+        "message": "2 tl.fromTo() calls target \"#bill\" with no stable baseline. The last-authored fromTo \"from\" values become the element's resting state for any seek before the first tween actually runs, because GSAP applies fromTo from-values at authoring time (immediateRender), not at tween position.",
+        "selector": "#bill",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie/compositions/scan.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add `immediateRender: false` to every fromTo except the earliest-positioned one (at 0s), so pre-first-tween seeks keep its \"from\" values. A hiding `tl.set(..., 0)` baseline trips gsap_timeline_set_initial_hide, and a `gsap.set` authored before the fromTo calls is overwritten by them."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 5 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie/compositions/scan.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie/compositions/verdict.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      }
+    ],
+    "filesScanned": 6
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 14,
+    "infoCount": 2,
+    "findings": [
+      {
+        "selector": "#title",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "3",
+          "data-track-index": "5"
+        },
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 241.05,
+          "y": 504,
+          "width": 597.89,
+          "height": 435.25
+        },
+        "time": 1,
+        "rect": {
+          "left": 241.05,
+          "top": 504,
+          "right": 838.94,
+          "bottom": 939.25,
+          "width": 597.89,
+          "height": 435.25
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Tu paies combien, toi ?",
+        "message": "<div> \"Tu paies combien, toi ?\" is outside the safe area: TikTok (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 1,
+        "lastSeen": 1,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1
+        ]
+      },
+      {
+        "selector": "#scan > div:nth-of-type(1) > div:nth-of-type(4)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "4",
+          "data-track-index": "4"
+        },
+        "sourceFile": "compositions/scan.html",
+        "bbox": {
+          "x": 243.78,
+          "y": 240,
+          "width": 592.42,
+          "height": 212.59
+        },
+        "time": 5,
+        "rect": {
+          "left": 243.78,
+          "top": 240,
+          "right": 836.2,
+          "bottom": 452.59,
+          "width": 592.42,
+          "height": 212.59
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Une photo de ta facture.",
+        "message": "<div> \"Une photo de ta facture.\" is outside the safe area: Instagram Reels (top edge), YouTube Shorts (top edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 5,
+        "lastSeen": 5,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          5
+        ]
+      },
+      {
+        "selector": "#compare > div:nth-of-type(1) > div:nth-of-type(1)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "4",
+          "data-track-index": "1"
+        },
+        "sourceFile": "compositions/compare.html",
+        "bbox": {
+          "x": 185.06,
+          "y": 240,
+          "width": 709.86,
+          "height": 309.19
+        },
+        "time": 9,
+        "rect": {
+          "left": 185.06,
+          "top": 240,
+          "right": 894.92,
+          "bottom": 549.19,
+          "width": 709.86,
+          "height": 309.19
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "En 20 secondes, comparée aux prix officiels",
+        "message": "<div> \"En 20 secondes, comparée aux prix officiels\" is outside the safe area: Instagram Reels (top edge), YouTube Shorts (top and right edges).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 9,
+        "lastSeen": 9,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9
+        ]
+      },
+      {
+        "selector": "#k3",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "4",
+          "data-track-index": "6",
+          "data-layout-allow-overlap": ""
+        },
+        "sourceFile": "compositions/compare.html",
+        "bbox": {
+          "x": 114,
+          "y": 1174.3,
+          "width": 258.08,
+          "height": 48
+        },
+        "time": 9,
+        "rect": {
+          "left": 114,
+          "top": 1174.3,
+          "right": 372.08,
+          "bottom": 1222.3,
+          "width": 258.08,
+          "height": 48
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "⚡ Électricité",
+        "message": "<div> \"⚡ Électricité\" is outside the safe area: TikTok (left edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 9,
+        "lastSeen": 9,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9
+        ]
+      },
+      {
+        "selector": "#k4",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "4",
+          "data-track-index": "7",
+          "data-layout-allow-overlap": ""
+        },
+        "sourceFile": "compositions/compare.html",
+        "bbox": {
+          "x": 694,
+          "y": 1257.21,
+          "width": 261.95,
+          "height": 48
+        },
+        "time": 9,
+        "rect": {
+          "left": 694,
+          "top": 1257.21,
+          "right": 955.95,
+          "bottom": 1305.21,
+          "width": 261.95,
+          "height": 48
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "🛡️ Assurance",
+        "message": "<div> \"🛡️ Assurance\" is outside the safe area: TikTok (right and bottom edges), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 9,
+        "lastSeen": 9,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9
+        ]
+      },
+      {
+        "selector": "#s1",
+        "dataAttributes": {},
+        "sourceFile": "compositions/compare.html",
+        "bbox": {
+          "x": 286.14,
+          "y": 1434,
+          "width": 85.38,
+          "height": 51
+        },
+        "time": 9,
+        "rect": {
+          "left": 286.14,
+          "top": 1434,
+          "right": 371.52,
+          "bottom": 1485,
+          "width": 85.38,
+          "height": 51
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "CRE",
+        "message": "<span> \"CRE\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 9,
+        "lastSeen": 9,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9
+        ]
+      },
+      {
+        "selector": "#s2",
+        "dataAttributes": {},
+        "sourceFile": "compositions/compare.html",
+        "bbox": {
+          "x": 449.52,
+          "y": 1434,
+          "width": 122.64,
+          "height": 51
+        },
+        "time": 9,
+        "rect": {
+          "left": 449.52,
+          "top": 1434,
+          "right": 572.16,
+          "bottom": 1485,
+          "width": 122.64,
+          "height": 51
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "INSEE",
+        "message": "<span> \"INSEE\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 9,
+        "lastSeen": 9,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9
+        ]
+      },
+      {
+        "selector": "#s3",
+        "dataAttributes": {},
+        "sourceFile": "compositions/compare.html",
+        "bbox": {
+          "x": 650.16,
+          "y": 1434,
+          "width": 143.68,
+          "height": 51
+        },
+        "time": 9,
+        "rect": {
+          "left": 650.16,
+          "top": 1434,
+          "right": 793.84,
+          "bottom": 1485,
+          "width": 143.68,
+          "height": 51
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "ARCEP",
+        "message": "<span> \"ARCEP\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 9,
+        "lastSeen": 9,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9
+        ]
+      },
+      {
+        "selector": "#src-l",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "4",
+          "data-track-index": "9"
+        },
+        "sourceFile": "compositions/compare.html",
+        "bbox": {
+          "x": 262.48,
+          "y": 1530,
+          "width": 555.02,
+          "height": 43
+        },
+        "time": 9,
+        "rect": {
+          "left": 262.48,
+          "top": 1530,
+          "right": 817.5,
+          "bottom": 1573,
+          "width": 555.02,
+          "height": 43
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "+ les offres relevées chaque jour",
+        "message": "<div> \"+ les offres relevées chaque jour\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 9,
+        "lastSeen": 9,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9
+        ]
+      },
+      {
+        "selector": "#verdict > div:nth-of-type(1) > div:nth-of-type(2)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "3",
+          "data-track-index": "2"
+        },
+        "sourceFile": "compositions/verdict.html",
+        "bbox": {
+          "x": 168.78,
+          "y": 317,
+          "width": 742.44,
+          "height": 237.08
+        },
+        "time": 13,
+        "rect": {
+          "left": 168.78,
+          "top": 317,
+          "right": 911.22,
+          "bottom": 554.08,
+          "width": 742.44,
+          "height": 237.08
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Tu sais enfin si tu paies trop.",
+        "message": "<div> \"Tu sais enfin si tu paies trop.\" is outside the safe area: YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 13,
+        "lastSeen": 13,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          13
+        ]
+      },
+      {
+        "selector": "#r2",
+        "dataAttributes": {},
+        "sourceFile": "compositions/verdict.html",
+        "bbox": {
+          "x": 297.6,
+          "y": 1024.86,
+          "width": 511.29,
+          "height": 116.26
+        },
+        "time": 13,
+        "rect": {
+          "left": 297.6,
+          "top": 1024.86,
+          "right": 808.89,
+          "bottom": 1141.12,
+          "width": 511.29,
+          "height": 116.26
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "L'offre la moins chère pour toi",
+        "message": "<div> \"L'offre la moins chère pour toi\" is outside the safe area: TikTok (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 13,
+        "lastSeen": 13,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          13
+        ]
+      },
+      {
+        "selector": "#cta > div:nth-of-type(1) > div:nth-of-type(2)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "4",
+          "data-track-index": "2"
+        },
+        "sourceFile": "compositions/cta.html",
+        "bbox": {
+          "x": 152.78,
+          "y": 286,
+          "width": 774.42,
+          "height": 255.23
+        },
+        "time": 15,
+        "rect": {
+          "left": 152.78,
+          "top": 286,
+          "right": 927.2,
+          "bottom": 541.23,
+          "width": 774.42,
+          "height": 255.23
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "MyFakt est sur l'App Store",
+        "message": "<div> \"MyFakt est sur l'App Store\" is outside the safe area: YouTube Shorts (top and right edges).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 15,
+        "lastSeen": 17,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          15,
+          17
+        ]
+      },
+      {
+        "selector": "#pill-in",
+        "dataAttributes": {},
+        "sourceFile": "compositions/cta.html",
+        "bbox": {
+          "x": 302.79,
+          "y": 1384.14,
+          "width": 569.26,
+          "height": 62.88
+        },
+        "time": 15,
+        "rect": {
+          "left": 302.79,
+          "top": 1384.14,
+          "right": 872.05,
+          "bottom": 1447.02,
+          "width": 569.26,
+          "height": 62.88
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Gratuit sur l'App Store",
+        "message": "<div> \"Gratuit sur l'App Store\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 15,
+        "lastSeen": 17,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          15,
+          17
+        ]
+      },
+      {
+        "selector": "#sub",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "4",
+          "data-track-index": "5"
+        },
+        "sourceFile": "compositions/cta.html",
+        "bbox": {
+          "x": 305.34,
+          "y": 1520,
+          "width": 469.32,
+          "height": 48
+        },
+        "time": 17,
+        "rect": {
+          "left": 305.34,
+          "top": 1520,
+          "right": 774.66,
+          "bottom": 1568,
+          "width": 469.32,
+          "height": 48
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Lien en bio · @faktinapp",
+        "message": "<div> \"Lien en bio · @faktinapp\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 17,
+        "lastSeen": 17,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          17
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 11,
+        "selector": "#card",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 127.86,
+          "top": 1467.54,
+          "right": 952.14,
+          "bottom": 1945.21,
+          "width": 824.29,
+          "height": 477.68
+        },
+        "containerSelector": "#verdict > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "bottom": 25.21
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "3",
+          "data-track-index": "3"
+        },
+        "sourceFile": "compositions/verdict.html",
+        "bbox": {
+          "x": 127.86,
+          "y": 1467.54,
+          "width": 824.29,
+          "height": 477.68
+        },
+        "firstSeen": 11,
+        "lastSeen": 11,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          11
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 14.375,
+        "selector": "#cta > div:nth-of-type(1) > div:nth-of-type(2) > span:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 248.06,
+          "top": 285.59,
+          "right": 831.94,
+          "bottom": 427.4,
+          "width": 583.88,
+          "height": 141.81
+        },
+        "containerSelector": "#cta > div:nth-of-type(1) > div:nth-of-type(2) > em:nth-of-type(1) > span:nth-of-type(1)",
+        "text": "MyFakt est",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/cta.html",
+        "bbox": {
+          "x": 248.06,
+          "y": 285.59,
+          "width": 583.88,
+          "height": 141.81
+        },
+        "firstSeen": 14.375,
+        "lastSeen": 14.375,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          14.375
+        ]
+      }
+    ],
+    "duration": 18,
+    "samples": [
+      1,
+      3,
+      5,
+      7,
+      9,
+      11,
+      13,
+      15,
+      17
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 16,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1,
+      5,
+      9,
+      13,
+      17
+    ],
+    "checked": 25,
+    "passed": 25
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 144
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

@@ -1,0 +1,332 @@
+{
+  "version": 1,
+  "historyId": "08f8585c-7fbb-4c95-933e-cce457c5eb95",
+  "currentRevision": "73e1b17c-4039-4be1-9494-e7f3f64389b2",
+  "pendingChanges": false,
+  "files": {
+    "assets/fonts/Sora.ttf": {
+      "hash": "84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/84/84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c"
+    },
+    "assets/img/fakto_celebrate.png": {
+      "hash": "259390aa70ef97cd3925d44767cdc49a3c4754399619b51ba1a65a354e0bec96",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/25/259390aa70ef97cd3925d44767cdc49a3c4754399619b51ba1a65a354e0bec96"
+    },
+    "assets/img/fakto_happy.png": {
+      "hash": "ae2536d223f16f4273dbb9f98a7c82d2b826b88e978c7e25a52b8f8bdf6f3eb4",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/ae/ae2536d223f16f4273dbb9f98a7c82d2b826b88e978c7e25a52b8f8bdf6f3eb4"
+    },
+    "assets/img/fakto_searching.png": {
+      "hash": "d91f9139d8f2f1b228e7da55d706a3cf2c27ea0ae707a40780518ffdf149600d",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/d9/d91f9139d8f2f1b228e7da55d706a3cf2c27ea0ae707a40780518ffdf149600d"
+    },
+    "assets/img/launch.jpg": {
+      "hash": "03bdba277d515086ba9b88239e73f01acaea189f19a5c7a030492442816c8c52",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/03/03bdba277d515086ba9b88239e73f01acaea189f19a5c7a030492442816c8c52"
+    },
+    "assets/img/logo-mark.png": {
+      "hash": "b70272109579c7e8af98f3c2a2eb0cac949f89903af4287eb2f5be72996eadea",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/b7/b70272109579c7e8af98f3c2a2eb0cac949f89903af4287eb2f5be72996eadea"
+    },
+    "compositions/compare.html": {
+      "hash": "6a74eefd02f4b8d9192b4bfa8bdbe603c1e6f77e710f9879608b390efc113859",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/6a/6a74eefd02f4b8d9192b4bfa8bdbe603c1e6f77e710f9879608b390efc113859"
+    },
+    "compositions/cta.html": {
+      "hash": "b3a0dbbffb0763dd4ad51d3476563c86dd3dd92411c8a155139ac7055bac8edc",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/b3/b3a0dbbffb0763dd4ad51d3476563c86dd3dd92411c8a155139ac7055bac8edc"
+    },
+    "compositions/hook.html": {
+      "hash": "90690251e7ce19121a9daa1e7caf1fccd13d86b0ad98e6b5a287ca985f52e80d",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/90/90690251e7ce19121a9daa1e7caf1fccd13d86b0ad98e6b5a287ca985f52e80d"
+    },
+    "compositions/scan.html": {
+      "hash": "78d0b9a4fce5af34e53c0a46f52f0baa2ce47d472955c0acf05d3b43b13d23e8",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/78/78d0b9a4fce5af34e53c0a46f52f0baa2ce47d472955c0acf05d3b43b13d23e8"
+    },
+    "compositions/verdict.html": {
+      "hash": "0938a3a08bbe5dc56a7ef4a3a8620b9bcaab15a633c0a0a89d44475cfdefba7f",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/09/0938a3a08bbe5dc56a7ef4a3a8620b9bcaab15a633c0a0a89d44475cfdefba7f"
+    },
+    "hyperframes.json": {
+      "hash": "35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/35/35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7"
+    },
+    "index.html": {
+      "hash": "2eed2df54e748ee1fccfd0fd304d7a469ca09dc28d344eb39078659a1e4d4321",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/2e/2eed2df54e748ee1fccfd0fd304d7a469ca09dc28d344eb39078659a1e4d4321"
+    },
+    "package.json": {
+      "hash": "b4feb8aab4af5477d7b8389e2247b9e93eff4dbb723500637214a65b9f8ef03f",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/b4/b4feb8aab4af5477d7b8389e2247b9e93eff4dbb723500637214a65b9f8ef03f"
+    },
+    "assets/mix.wav": {
+      "hash": "b57acd52d10803221a036c095c49cb5b94b4818ef38efd80b371b6f780a420c7",
+      "content": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/b5/b57acd52d10803221a036c095c49cb5b94b4818ef38efd80b371b6f780a420c7"
+    }
+  },
+  "revisions": {
+    "24264f54-73fb-4369-b66f-b9c42c0fdebd": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1797340545938,
+      "endedAt": 1797340545942,
+      "files": {
+        "compositions/compare.html": {
+          "before": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/f0/f068a83eec2af47845ea13a75fe8336c21080de7e5b36bf20c988bdf67486232",
+          "after": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/6a/6a74eefd02f4b8d9192b4bfa8bdbe603c1e6f77e710f9879608b390efc113859"
+        },
+        "compositions/hook.html": {
+          "before": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/54/54f315e47875696ca6433106ed6cc1e69e7135292d9d90b5b4d35a5965e11dbe",
+          "after": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/90/90690251e7ce19121a9daa1e7caf1fccd13d86b0ad98e6b5a287ca985f52e80d"
+        },
+        "compositions/scan.html": {
+          "before": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/ed/edd6e2683eadfd7ad11ff18b42f577ed3108bb214b9d455c1c98fc71a4b3afcf",
+          "after": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/78/78d0b9a4fce5af34e53c0a46f52f0baa2ce47d472955c0acf05d3b43b13d23e8"
+        }
+      }
+    },
+    "73e1b17c-4039-4be1-9494-e7f3f64389b2": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1797340561778,
+      "endedAt": 1797340561778,
+      "files": {
+        "compositions/verdict.html": {
+          "before": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/ab/abc21e37d217d46c50710d9fb25c6e90cde80f07f9271e2dfc5267c450f654ea",
+          "after": "/root/.cache/hyperframes/history/08f8585c-7fbb-4c95-933e-cce457c5eb95/blobs/09/0938a3a08bbe5dc56a7ef4a3a8620b9bcaab15a633c0a0a89d44475cfdefba7f"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": null,
+      "id": "554ca73e-0736-44a7-b55d-55881050ad90"
+    },
+    "revisions": {},
+    "unversioned": [
+      {
+        "id": "784ee3a7-315b-46f5-9f8f-fa33d38b588f",
+        "scope": "project",
+        "report": "/home/user/Fakt/marketing/tiktok/hf_sortie/.hyperframes/artifacts/checks/784ee3a7-315b-46f5-9f8f-fa33d38b588f.json",
+        "metadata": {
+          "ok": false,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1797340508352,
+        "contentHash": "f157129c8b1ecdc02925a0428cba437c3f4c470ed7cc41d9b2f5fb903753e34e",
+        "revision": null,
+        "inputFingerprint": "764d8a684ead9b779b53be1d01c23d9893f6ce6f06e3fcaca3f62ca7237d44ea",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "id": "554ca73e-0736-44a7-b55d-55881050ad90",
+        "scope": "project",
+        "report": "/home/user/Fakt/marketing/tiktok/hf_sortie/.hyperframes/artifacts/checks/554ca73e-0736-44a7-b55d-55881050ad90.json",
+        "metadata": {
+          "ok": false,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1797340516403,
+        "contentHash": "f157129c8b1ecdc02925a0428cba437c3f4c470ed7cc41d9b2f5fb903753e34e",
+        "revision": null,
+        "inputFingerprint": "764d8a684ead9b779b53be1d01c23d9893f6ce6f06e3fcaca3f62ca7237d44ea",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": {
+      "revision": "73e1b17c-4039-4be1-9494-e7f3f64389b2",
+      "id": "55ebc537-86ac-4726-bbe0-5f7e6a4401c5-5"
+    },
+    "revisions": {
+      "24264f54-73fb-4369-b66f-b9c42c0fdebd": [],
+      "73e1b17c-4039-4be1-9494-e7f3f64389b2": [
+        {
+          "scope": "full",
+          "id": "55ebc537-86ac-4726-bbe0-5f7e6a4401c5-0",
+          "image": "/home/user/Fakt/marketing/tiktok/hf_sortie/.hyperframes/artifacts/snapshots/060f111a-56d1-4d80-88d6-0450cc525ff1/frame-00-at-11.2s.png",
+          "time": 11.2,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797340565478,
+          "contentHash": "3a593ea286f1098cedadb6198a77ed16b336b7fb4c4e01eeb1571cde85b1f0a5",
+          "revision": "73e1b17c-4039-4be1-9494-e7f3f64389b2",
+          "inputFingerprint": "57a55de9cb9b55752c73052d8b90f30703ad5cc9134a305f49389f6c672b4010",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "55ebc537-86ac-4726-bbe0-5f7e6a4401c5-1",
+          "image": "/home/user/Fakt/marketing/tiktok/hf_sortie/.hyperframes/artifacts/snapshots/060f111a-56d1-4d80-88d6-0450cc525ff1/frame-01-at-12s.png",
+          "time": 12,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797340565478,
+          "contentHash": "e8305559991989b3737de8284a7f4a72f565020abd906c388ac48d3ba6a7aab4",
+          "revision": "73e1b17c-4039-4be1-9494-e7f3f64389b2",
+          "inputFingerprint": "57a55de9cb9b55752c73052d8b90f30703ad5cc9134a305f49389f6c672b4010",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "55ebc537-86ac-4726-bbe0-5f7e6a4401c5-2",
+          "image": "/home/user/Fakt/marketing/tiktok/hf_sortie/.hyperframes/artifacts/snapshots/060f111a-56d1-4d80-88d6-0450cc525ff1/frame-02-at-13s.png",
+          "time": 13,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797340565478,
+          "contentHash": "08884715664e2a891a8990791927b33ed1266994ac827b4ae1f39a6cad9e570b",
+          "revision": "73e1b17c-4039-4be1-9494-e7f3f64389b2",
+          "inputFingerprint": "57a55de9cb9b55752c73052d8b90f30703ad5cc9134a305f49389f6c672b4010",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "55ebc537-86ac-4726-bbe0-5f7e6a4401c5-3",
+          "image": "/home/user/Fakt/marketing/tiktok/hf_sortie/.hyperframes/artifacts/snapshots/060f111a-56d1-4d80-88d6-0450cc525ff1/frame-03-at-13.9s.png",
+          "time": 13.9,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797340565478,
+          "contentHash": "b338d7192930243c44dfa8285399d0de0e66f7d789de937c683f5d2cd0bba77f",
+          "revision": "73e1b17c-4039-4be1-9494-e7f3f64389b2",
+          "inputFingerprint": "57a55de9cb9b55752c73052d8b90f30703ad5cc9134a305f49389f6c672b4010",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "55ebc537-86ac-4726-bbe0-5f7e6a4401c5-4",
+          "image": "/home/user/Fakt/marketing/tiktok/hf_sortie/.hyperframes/artifacts/snapshots/060f111a-56d1-4d80-88d6-0450cc525ff1/frame-04-at-14.1s.png",
+          "time": 14.1,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797340565478,
+          "contentHash": "1a86544cd235b94ceca73de43c8fef120bcf8cbe6222007d3ab98c92b6436d2c",
+          "revision": "73e1b17c-4039-4be1-9494-e7f3f64389b2",
+          "inputFingerprint": "57a55de9cb9b55752c73052d8b90f30703ad5cc9134a305f49389f6c672b4010",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "55ebc537-86ac-4726-bbe0-5f7e6a4401c5-5",
+          "image": "/home/user/Fakt/marketing/tiktok/hf_sortie/.hyperframes/artifacts/snapshots/060f111a-56d1-4d80-88d6-0450cc525ff1/frame-05-at-17.75s.png",
+          "time": 17.75,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797340565478,
+          "contentHash": "dd91287c4c2402de3b4df2aad15514edbc3ac31a2e150de7a7c1e1cf9626ef74",
+          "revision": "73e1b17c-4039-4be1-9494-e7f3f64389b2",
+          "inputFingerprint": "57a55de9cb9b55752c73052d8b90f30703ad5cc9134a305f49389f6c672b4010",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "312c75b5-a9f4-4d98-8279-5d2711243761",
+      "completedAt": 1797340645331,
+      "output": "/home/user/Fakt/marketing/tiktok/visuels/VIDEO_sortie_appstore.mp4",
+      "status": "completed",
+      "revision": "73e1b17c-4039-4be1-9494-e7f3f64389b2"
+    },
+    "retainedRevisions": [
+      "73e1b17c-4039-4be1-9494-e7f3f64389b2"
+    ]
+  },
+  "pendingArtifactCleanup": []
+}

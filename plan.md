@@ -2131,3 +2131,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - En attente de validation de Valentin avant de remplacer la file Buffer.
 - 15 déc. : Instagram programmé du 16 au 22 déc. à 18 h 30 (7 posts image). TikTok : le post image du 16 a été supprimé.
 - **Règle Valentin : sur TikTok, uniquement des vidéos (démo, motion design, face caméra), jamais d'image fixe.** Écrite dans `marketing/social/REFILL.md`.
+- Vidéo TikTok n°1 « sortie App Store » (motion design HyperFrames, 18 s) : storyboard proposé par ChatGPT (gpt-4.1 via Treg, ~0,006 $), adapté (pas de logos d'opérateurs, aucun chiffre). Projet `marketing/tiktok/hf_sortie`, rendu `marketing/tiktok/visuels/VIDEO_sortie_appstore.mp4`, son `sound/mix_sortie.py` (musique CC0 Openverse + bruitages Earshot). En attente de validation, pas programmée.
