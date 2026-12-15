@@ -1,6 +1,17 @@
 /// Modèles et formatage, sans dépendance Flutter (testables en pur Dart).
 library;
 
+import 'dart:convert';
+import 'package:crypto/crypto.dart' show sha256;
+
+// Only a comparison key lives in memory, never the clear contract number.
+String? _contractKey(Object? raw) {
+  if (raw is! Map || raw['customer'] is! Map) return null;
+  final value = raw['customer']['contract_number'];
+  if (value is! String || value.trim().isEmpty || value.contains('*')) return null;
+  return sha256.convert(utf8.encode(value.trim().toUpperCase().replaceAll(RegExp(r'\s+'), ''))).toString();
+}
+
 double? toDouble(Object? v) {
   if (v == null) return null;
   if (v is num) return v.toDouble();
@@ -21,8 +32,7 @@ const categoryLabels = <String, String>{
   'autre': 'Autre',
 };
 
-String categoryLabel(String? category) =>
-    categoryLabels[category] ?? 'Facture';
+String categoryLabel(String? category) => categoryLabels[category] ?? 'Facture';
 
 /// 1234.5 → « 1 234,50 € » ; avec [decimals] = 0 → « 1 235 € ».
 String euros(double value, {int decimals = 2}) {
@@ -58,6 +68,12 @@ class Bill {
     this.monthly,
     this.planName,
     this.issueDate,
+    this.dueDate,
+    this.engagementEnd,
+    this.contractKey,
+    this.currency = 'EUR',
+    this.kwh,
+    this.unitPrice,
     this.periodStart,
     this.periodEnd,
     this.createdAt,
@@ -70,25 +86,36 @@ class Bill {
   final double? monthly;
   final String? planName;
   final String? issueDate;
+  final String? dueDate;
+  final String? engagementEnd;
+  final String? contractKey;
+  final String currency;
+  final double? kwh;
+  final double? unitPrice;
   final String? periodStart;
   final String? periodEnd;
   final DateTime? createdAt;
 
   factory Bill.fromRow(Map<String, dynamic> r) => Bill(
-        id: r['id'] as String,
-        category: (r['category'] as String?) ?? 'autre',
-        provider: r['provider_raw_name'] as String?,
-        total: toDouble(r['total_amount_incl_tax']),
-        monthly: toDouble(r['subscription_monthly']),
-        planName: r['plan_name'] as String?,
-        issueDate: r['issue_date'] as String?,
-        periodStart: r['period_start'] as String?,
-        periodEnd: r['period_end'] as String?,
-        createdAt: DateTime.tryParse((r['created_at'] as String?) ?? ''),
-      );
+    id: r['id'] as String,
+    category: (r['category'] as String?) ?? 'autre',
+    provider: r['provider_raw_name'] as String?,
+    total: toDouble(r['total_amount_incl_tax']),
+    monthly: toDouble(r['subscription_monthly']),
+    planName: r['plan_name'] as String?,
+    issueDate: r['issue_date'] as String?,
+    dueDate: r['due_date'] as String?,
+    engagementEnd: r['engagement_end_date'] as String?,
+    currency: (r['currency'] as String? ?? 'EUR').toUpperCase(),
+    contractKey: _contractKey(r['raw_extraction']),
+    kwh: toDouble(r['energy_kwh']),
+    unitPrice: toDouble(r['unit_price_kwh']),
+    periodStart: r['period_start'] as String?,
+    periodEnd: r['period_end'] as String?,
+    createdAt: DateTime.tryParse((r['created_at'] as String?) ?? ''),
+  );
 
-  String get title =>
-      (provider != null && provider!.trim().isNotEmpty) ? provider! : categoryLabel(category);
+  String get title => (provider != null && provider!.trim().isNotEmpty) ? provider! : categoryLabel(category);
 
   String? get period {
     final a = frDate(periodStart), b = frDate(periodEnd);
@@ -98,7 +125,14 @@ class Bill {
 }
 
 class Offer {
-  const Offer({required this.name, this.url, this.label, this.monthlyPrice, this.highlight = false, this.partner = false});
+  const Offer({
+    required this.name,
+    this.url,
+    this.label,
+    this.monthlyPrice,
+    this.highlight = false,
+    this.partner = false,
+  });
 
   final String name;
   final String? url;
@@ -110,13 +144,13 @@ class Offer {
   final bool partner;
 
   factory Offer.fromJson(Map<String, dynamic> j) => Offer(
-        name: (j['name'] as String?) ?? 'Offre',
-        url: j['url'] as String?,
-        label: j['label'] as String?,
-        monthlyPrice: toDouble(j['monthly_price']),
-        highlight: j['highlight'] == true,
-        partner: j['partner'] == true,
-      );
+    name: (j['name'] as String?) ?? 'Offre',
+    url: j['url'] as String?,
+    label: j['label'] as String?,
+    monthlyPrice: toDouble(j['monthly_price']),
+    highlight: j['highlight'] == true,
+    partner: j['partner'] == true,
+  );
 }
 
 /// Réponse de l'Edge Function `compare-bill`.

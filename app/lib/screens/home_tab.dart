@@ -8,6 +8,7 @@ import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart';
+import 'radar_screen.dart';
 import 'search_screen.dart';
 import '../ui/app_icons.dart';
 import '../savings_goal.dart';
@@ -96,6 +97,10 @@ class _HomeTabState extends State<HomeTab> {
                         usage: data?.usage,
                       ),
                     ),
+                    if (data != null) ...[
+                      const SizedBox(height: 12),
+                      RadarEntry(data: data, hidden: _hidden, onOpenBill: widget.onOpenBill, onScan: widget.onScan),
+                    ],
                     if (data != null && data.bills.isNotEmpty) ...[
                       const SizedBox(height: 14),
                       Reveal(
