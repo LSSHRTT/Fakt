@@ -96,6 +96,8 @@ const highlight = new T.Vector3(-.5,.7,.5).normalize();
 const reflection = new T.Vector3(.9,.2,.3).normalize();
 const tint = new T.Color();
 function illuminate(t){
+  // A second, slower light ribbon seen through the curved glass.
+  const drift=.15*Math.sin(.82*t);
   for(let i=0;i<points.count;i++){
     const u=points.getX(i), v=points.getY(i);
     normal.fromBufferAttribute(shell.attributes.normal,i).divide(body.scale).normalize().applyQuaternion(hero.quaternion);
@@ -105,9 +107,12 @@ function illuminate(t){
     const top=T.MathUtils.smoothstep(v,.15,.95);
     const shine=.95*Math.max(0,normal.dot(highlight))**28;
     const edge=Math.max(0,normal.dot(reflection))**18;
+    const refracted=u-.31*normal.x+drift;
+    const ribbon=v-.36*Math.cos(3.2*refracted-.7*t)+.18*normal.y;
+    const caustic=.16*Math.exp(-32*ribbon*ribbon);
     const red=.016+.044*glow+.06*top+.79*rim+shine+.55*edge;
-    const green=.21+.79*glow+.48*top+1.65*rim+shine+edge;
-    const blue=.105+.445*glow+.32*top+1.4*rim+shine+.85*edge;
+    const green=.21+caustic+.79*glow+.48*top+1.65*rim+shine+edge;
+    const blue=.105+.58*caustic+.445*glow+.32*top+1.4*rim+shine+.85*edge;
     // Keep dark areas emerald even over a cool background.
     tint.setRGB(Math.min(1,red),Math.min(1,green),Math.min(1,blue),T.SRGBColorSpace);
     colors.setXYZW(i,tint.r,tint.g,tint.b,.87+.13*rim);
@@ -169,6 +174,48 @@ const mouth=group(hero);
 mesh(mouth,new T.TubeGeometry(smile,40,.026,16,false),dark);
 for(const end of [smile.v0,smile.v2]){
   oval(mouth,dark,end.x,end.y,end.z,.026,.026,.026);
+}
+// Expressions share the same 3D face and follow the playhead on rewind.
+const closedEyes=[-1,1].map(side=>{
+  const curve=new T.QuadraticBezierCurve3(
+    new T.Vector3(-.12,0,0),new T.Vector3(0,.19,.04),new T.Vector3(.12,0,0));
+  const lid=mesh(hero,new T.TubeGeometry(curve,24,.031,10,false),dark);
+  lid.position.set(side*.36+.035,.21,.83);
+  return lid;
+});
+const openMouth=group(hero);
+oval(openMouth,dark,0,0,0,.175,.137,.044);
+oval(openMouth,new T.MeshBasicMaterial({color:0xff7c91}),0,-.074,.039,.098,.043,.012);
+openMouth.position.set(.03,-.024,.854);
+const lens=group(hero);
+const silver=new T.MeshPhongMaterial({color:0xc9fcec,shininess:84,specular:0xffffff});
+mesh(lens,new T.TorusGeometry(.35,.046,10,48),silver);
+const handle=mesh(lens,new T.CylinderGeometry(.053,.081,.52,16),jade,-.41,-.41,0);
+handle.rotation.z=-Math.PI/4;
+mesh(lens,new T.CircleGeometry(.33,48),new T.MeshBasicMaterial({
+  transparent:true,opacity:.18,color:0xadfff2,depthWrite:false
+}));
+mesh(lens,new T.TorusGeometry(.27,.018,6,18,1.08),white,0,0,.01).rotation.z=1.6;
+lens.position.set(-.33,.27,1.02);
+
+// One draw call for small moving inclusions just under the surface.
+const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,10,8),
+  new T.MeshBasicMaterial({color:0xdcfff5,transparent:true,opacity:.54,depthWrite:false}),12);
+bubbles.frustumCulled=false;
+bubbles.renderOrder=2;
+hero.add(bubbles);
+const bead=new T.Object3D();
+function shimmer(t){
+  for(let i=0;i<bubbles.count;i++){
+    const u=(i*.618+t*.12)%1;
+    const x=(i%2?1:-1)*(.56+.11*Math.cos(13*i+t));
+    const y=u*1.16-.62;
+    bead.position.set(x,y,.82*Math.sqrt(Math.max(.02,1-x*x-y*y))-.035);
+    bead.scale.setScalar((.009+.005*(i%3))*Math.sin(u*Math.PI));
+    bead.updateMatrix();
+    bubbles.setMatrixAt(i,bead.matrix);
+  }
+  bubbles.instanceMatrix.needsUpdate=true;
 }
 const coin = group(hero);
 coin.position.set(0,-.47,.87);
@@ -307,15 +354,34 @@ function orbitCoins(p,t,span){
     c.scale.setScalar(span*grow*fade*(.095+settle*.085));
   });
 }
+// Secondary motion lags behind the body. Bound the time step after a hidden tab.
+let previous=0;
+const springs={};
+function follow(name,goal,dt){
+  const spring=springs[name]??={value:goal,speed:0};
+  for(let i=0;i<4;i++){
+    spring.speed+=((goal-spring.value)*205-17*spring.speed)*dt/4;
+    spring.value+=spring.speed*dt/4;
+  }
+  return spring.value;
+}
 function render(now){
+  const dt=Math.max(0,Math.min(.06,(now-previous)/1000));
+  previous=now;
   const t=now*.001;
   const p=slot.filmPosition||0;
   const joy=smooth(p,81,98), scan=smooth(p,5,21);
-  const state={joy,scan,show:1-smooth(p,6,16)+smooth(p,80,95),paper:1-smooth(p,10,20)};
+  const focus=smooth(p,19,24)*(1-smooth(p,34,40));
+  const study=smooth(p,42,47)*(1-smooth(p,54,60));
+  const surprise=smooth(p,59,67)*(1-smooth(p,75,81));
+  const small=focus+smooth(p,41,47)*(1-smooth(p,77,83));
+  const state={joy,scan,show:1-smooth(p,7,16)+small+smooth(p,82,94),paper:1-smooth(p,10,19)};
   const span=Math.min(width,height*.83);
   orbitCoins(p,t,span);
-  device.visible=p<44;
-  const chassisAlpha=1-smooth(p,36,44);
+  // Once the scan fills the viewport, put the lens above the HTML display.
+  canvas.style.zIndex=p>=19?'4':'0';
+  device.visible=p<19;
+  const chassisAlpha=1-smooth(p,16,19);
   metal.opacity=chassisAlpha;
   mount.matrix.copy(flip).multiply(cssMatrix(rig)).multiply(cssMatrix(phone)).multiply(flip);
   mount.matrixWorldNeedsUpdate=true;
@@ -324,12 +390,29 @@ function render(now){
   key.intensity=2+.35*state.scan+.6*state.joy;
   const edge=height*.245;
   const space=width*.5-edge;
-  const size=mix(Math.min(height*.119,space*.415),span*.254,joy);
-  const hop=Math.sin(Math.PI*smooth(p,89,99));
+  const size=mix(Math.min(height*.119,space*.415),span*.254,joy)
+    +small*(Math.min(span*.094,height*.079)-Math.min(height*.119,space*.415));
+  const hop=Math.sin(Math.PI*smooth(p,89,98));
   hero.visible=state.show>.01 && size>12;
   tap.hidden=!hero.visible || state.show<.85;
   if(hero.visible){
-    const stretch=1+.019*Math.sin(t*2.7)+bounce.stretch;
+    const impact=smooth(p,96,98)*(1-smooth(p,98,100));
+    const stretch=1+.022*Math.sin(t*2.7)+bounce.stretch+.085*hop-.125*impact;
+    const lag=follow('leaf',stretch-1,dt);
+    const swing=follow('coin',bounce.lift+.42*hop,dt);
+    const happy=Math.max(smooth(p,89,94),smooth(bounce.lift,.18,.72));
+    const laugh=smooth(happy,.28,.96);
+    const peek=1-smooth(happy,.05,.55);
+    lens.visible=focus>.02;
+    lens.scale.setScalar(focus);
+    closedEyes.forEach(lid=>{
+      lid.visible=laugh>.02;
+      lid.scale.setScalar(laugh);
+    });
+    const open=Math.max(laugh,surprise);
+    openMouth.visible=open>.01;
+    openMouth.scale.set(open*(1-.5*surprise),open*(1-.25*surprise),1);
+    mouth.visible=open<.98;
     const k=size*state.show;
     hero.scale.set(k/Math.sqrt(stretch),k*stretch,k/Math.sqrt(stretch));
     lookX+=(x-lookX)*.12;
@@ -339,9 +422,10 @@ function render(now){
       eye.position.x=(i?1:-1)*.365+.035+lookX*.09;
       eye.position.z=.785+(i ? .011 : -.008);
       eye.position.y=.27+lookY*.08;
-      eye.scale.y=blink*(1-.18*state.joy);
+      eye.scale.y=blink*peek*(1+.2*surprise+(i===0 ? .37 : -.26)*focus);
+      eye.scale.x=peek*(1+.13*surprise+(i===0 ? .45 : 0)*focus);
     });
-    mouth.scale.set(1+.14*state.joy,1+.3*state.joy,1);
+    mouth.scale.set((1-open)*(1-.3*focus),1-open,1);
     mouth.position.set(.03,-.05,0);
     feet.forEach((foot,i)=>{
       const side=i?1:-1;
@@ -350,16 +434,25 @@ function render(now){
     });
     hero.position.set(mix(edge+size*.81,0,smooth(p,79,94)),
       height*mix(-.235,.015,joy)+size*(.07+.04*joy)*Math.sin(t*3),0);
+    if(small>0){
+      hero.position.x=width*.5-size*1.83;
+      hero.position.y=(focus>0?-1:1)*(slot.clientHeight*.5-size*1.83);
+    }
     hero.position.y+=size*(bounce.lift*(1.15-.54*joy)+.33*hop);
-    hero.rotation.set(-lookY*.38,-.22+lookX*.52,.08*Math.sin(t*2)-.16*bounce.lift);
+    hero.rotation.set(-lookY*.38,-.22+lookX*.52,.08*Math.sin(t*2)-.16*bounce.lift+.26*study-.14*focus);
     const diameter=Math.max(44,size*2.4);
     tap.style.width=tap.style.height=diameter+'px';
     tap.style.transform='translate(-50%,-50%) translate('+hero.position.x+'px,'+(-hero.position.y)+'px)';
     illuminate(t);
+    bubbles.visible=size>55;
+    if(bubbles.visible)shimmer(t);
+    coin.position.y=-.47-.052*laugh+.028*Math.sin(2.5*t)-.096*(bounce.lift+.42*hop-swing);
+    coin.position.x=.025*Math.sin(t*1.63)-.045*lookX;
+    coin.rotation.z=.09*Math.sin(t*1.8)+.22*(swing-bounce.lift);
     coin.rotation.y=.35*Math.sin(t*2)+bounce.spin+joy*2*Math.PI;
-    arms[0].rotation.z=.8-state.joy*1.8-bounce.lift*.65;
-    arms[1].rotation.z=.9+.3*Math.sin(t*5);
-    leaves.forEach((leaf,i)=>leaf.rotation.z=(i?1:-1)*(.49+i*.28+.095*Math.sin(t*3+i*.65)+bounce.stretch*1.35));
+    arms[0].rotation.z=.8-state.joy*1.8-bounce.lift*.65-.72*focus-.8*surprise+.8*lag;
+    arms[1].rotation.z=.91+(.41-.27*small)*Math.sin(t*5.7)+.22*joy-.9*lag;
+    leaves.forEach((leaf,i)=>leaf.rotation.z=(i?1:-1)*(.49+i*.28+.095*Math.sin(t*3+i*.65)+lag*1.72-.11*study));
   }
   for(const sheet of sheets){
     const s=sheet.userData.side;

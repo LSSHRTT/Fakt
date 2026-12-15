@@ -316,6 +316,8 @@
     .cinema .chip{display:none}
     .cinema .chip[data-s="1"]{display:flex;font-size:clamp(10px,1.4svh,14px);background:#02251dda}
     .cinema .studio{pointer-events:none}
+    .cinema.modeled>.v2,.cinema.modeled>.v3{margin-top:5svh;transform-origin:center}
+    @media(max-height:700px){.cinema.modeled>.v2,.cinema.modeled>.v3{font-size:min(1.7svh,12px)}}
     .cinema .fakto-tap{border-radius:50%}
     .orbit{display:none;pointer-events:none;position:absolute;left:50%;top:80%;width:min(95%,62svh);aspect-ratio:1;border:1px solid #6affc9aa;box-shadow:0 0 35px #00ff9a66,inset 0 0 40px #00ff9944;border-radius:50%;background:conic-gradient(transparent 35%,#37ffac99,transparent 58%,#13ff8c44,transparent);mask-image:radial-gradient(closest-side,transparent 64%,#000 85%);z-index:-1}
     .cinema .orbit{display:block}
@@ -621,7 +623,7 @@
     new ResizeObserver(fit).observe(slot); fit();
 
     if (!RM && hasGsap && !navigator.connection?.saveData && !matchMedia('(max-height: 480px)').matches) {
-      const loadStudio=()=>import('./js/studio.js?v=organic-7').catch(() => slot.classList.remove('modeled'));
+      const loadStudio=()=>import('./js/studio.js?v=lively-8').catch(() => slot.classList.remove('modeled'));
       if('requestIdleCallback' in window)window.requestIdleCallback(loadStudio,{timeout:450});
       else requestAnimationFrame(loadStudio);
     }
@@ -827,7 +829,17 @@
         ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>'
         : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
     }
-    let replaying=false, initialHold=2;
+    // Seconds and corresponding positions. Interpolate both directions so
+    // resuming after a drag always starts at the current frame.
+    const cues=[[0,0],[1.8,9],[3.1,21],[5.3,34],[6.4,44],[8.9,54],
+      [10.1,66],[12.9,76],[14.2,87],[15.4,93],[17.6,100]];
+    function mapCue(value,axis){
+      let i=1;
+      while(i<cues.length-1 && cues[i][axis]<value)i++;
+      const a=cues[i-1], b=cues[i], other=1-axis;
+      return a[other]+ramp(value,a[axis],b[axis])*(b[other]-a[other]);
+    }
+    let replaying=false, initialHold=.4;
     function seek(p,immediate=false){
       replaying=false;
       if(!paused)pause(true);
@@ -881,13 +893,17 @@
     paint(0);
     if(!reduced){
 
-      gsap.ticker.add((_,ms)=>{
+      let lastTime=performance.now();
+      document.addEventListener('visibilitychange',()=>{lastTime=performance.now();});
+      gsap.ticker.add(()=>{
+        const now=performance.now();
+        const dt=Math.min(.25,(now-lastTime)/1000);
+        lastTime=now;
         if(document.hidden)return;
-        const dt=Math.min(.09,ms/1000);
         if(replaying && pos===0){replaying=false;pause(false);}
         if(!paused){
           if(initialHold>0){initialHold-=dt;return;}
-          target=Math.min(100,pos+dt*3.35);
+          target=mapCue(mapCue(pos,1)+dt,0);
           paint(target);
           if(pos===100)pause(true);
         }else if(target!==pos){
