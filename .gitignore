@@ -63,3 +63,7 @@ marketing/screenshots_appstore/
 
 # Rushes vidéo bruts (trop lourds pour git)
 marketing/rushes/
+
+# rendus HyperFrames temporaires
+marketing/tiktok/visuels/.*.hf-transaction-*/
+marketing/tiktok/visuels/work-*/
