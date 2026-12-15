@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "historyId": "ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    "assets/fonts/Sora.ttf": {
+      "hash": "84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/84/84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c"
+    },
+    "assets/img/bell.jpg": {
+      "hash": "373e0fd74492340f80e6b7d343618797df6ef97f7df6b8aefedf3b50438bc9d8",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/37/373e0fd74492340f80e6b7d343618797df6ef97f7df6b8aefedf3b50438bc9d8"
+    },
+    "assets/img/calendar.jpg": {
+      "hash": "3de2ed5a146187e2213ee8c4cd93bb8c99472695c32653ca7170d6bd642ec148",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/3d/3de2ed5a146187e2213ee8c4cd93bb8c99472695c32653ca7170d6bd642ec148"
+    },
+    "assets/img/fakto_celebrate.png": {
+      "hash": "259390aa70ef97cd3925d44767cdc49a3c4754399619b51ba1a65a354e0bec96",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/25/259390aa70ef97cd3925d44767cdc49a3c4754399619b51ba1a65a354e0bec96"
+    },
+    "assets/img/fakto_happy.png": {
+      "hash": "ae2536d223f16f4273dbb9f98a7c82d2b826b88e978c7e25a52b8f8bdf6f3eb4",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/ae/ae2536d223f16f4273dbb9f98a7c82d2b826b88e978c7e25a52b8f8bdf6f3eb4"
+    },
+    "assets/img/fakto_searching.png": {
+      "hash": "d91f9139d8f2f1b228e7da55d706a3cf2c27ea0ae707a40780518ffdf149600d",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/d9/d91f9139d8f2f1b228e7da55d706a3cf2c27ea0ae707a40780518ffdf149600d"
+    },
+    "assets/img/logo-mark.png": {
+      "hash": "b70272109579c7e8af98f3c2a2eb0cac949f89903af4287eb2f5be72996eadea",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/b7/b70272109579c7e8af98f3c2a2eb0cac949f89903af4287eb2f5be72996eadea"
+    },
+    "assets/img/s7_phone.jpg": {
+      "hash": "c0d5f8a8afa76c83bb4d823faf99c5c0d7e0345c0889ca9527590e2fa3619708",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/c0/c0d5f8a8afa76c83bb4d823faf99c5c0d7e0345c0889ca9527590e2fa3619708"
+    },
+    "assets/img/shield.jpg": {
+      "hash": "9d652e139fd88c285790fa7d3fecb31b6b05730a88f152458a091c3d8f4fb91d",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/9d/9d652e139fd88c285790fa7d3fecb31b6b05730a88f152458a091c3d8f4fb91d"
+    },
+    "compositions/cta.html": {
+      "hash": "1a12cefb1a002d0941e6e05f90d7dcb92ac42db70a7fe162ccd9c14134dd307b",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/1a/1a12cefb1a002d0941e6e05f90d7dcb92ac42db70a7fe162ccd9c14134dd307b"
+    },
+    "compositions/s0.html": {
+      "hash": "a9b3cba3cf4dba579e63ea34f6a38b6037936c5f3e34cae34d16b6b66878cfbc",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/a9/a9b3cba3cf4dba579e63ea34f6a38b6037936c5f3e34cae34d16b6b66878cfbc"
+    },
+    "compositions/s1.html": {
+      "hash": "ebfb38ff795b1f951e15bf10ef0f7361b610fca737c236b9d18e80c35fccce73",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/eb/ebfb38ff795b1f951e15bf10ef0f7361b610fca737c236b9d18e80c35fccce73"
+    },
+    "compositions/s2.html": {
+      "hash": "0d19b5ea71a612665709d4eeff50f8e89b9754bcfd7b84b2739099a9f6fc084e",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/0d/0d19b5ea71a612665709d4eeff50f8e89b9754bcfd7b84b2739099a9f6fc084e"
+    },
+    "compositions/s3.html": {
+      "hash": "3c1635db6b86577c5436ce01ad1bd3d1a5d09af7bbf7316bf7d38c924446b480",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/3c/3c1635db6b86577c5436ce01ad1bd3d1a5d09af7bbf7316bf7d38c924446b480"
+    },
+    "hyperframes.json": {
+      "hash": "35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/35/35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7"
+    },
+    "index.html": {
+      "hash": "c9442c846d7aba690e14f7054bf99efc2e4c93501533af2ed1538ccd77b6fbd2",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/c9/c9442c846d7aba690e14f7054bf99efc2e4c93501533af2ed1538ccd77b6fbd2"
+    },
+    "meta.json": {
+      "hash": "769271e70273ed26950754648487194655d9e00a5de2f80f7366324caeb0fc74",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/76/769271e70273ed26950754648487194655d9e00a5de2f80f7366324caeb0fc74"
+    },
+    "package.json": {
+      "hash": "b4feb8aab4af5477d7b8389e2247b9e93eff4dbb723500637214a65b9f8ef03f",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/b4/b4feb8aab4af5477d7b8389e2247b9e93eff4dbb723500637214a65b9f8ef03f"
+    },
+    "assets/mix.wav": {
+      "hash": "ed3377fef086de286ee83eb63707ed54062b30789970ba105245e11e02c78d70",
+      "content": "/root/.cache/hyperframes/history/ebc45ae6-24e3-4b44-9d22-1583c2e7d0c4/blobs/ed/ed3377fef086de286ee83eb63707ed54062b30789970ba105245e11e02c78d70"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": {
+      "revision": null,
+      "id": "9d4054b9-4f17-4fcb-acd2-2cbaf5adde7a-3"
+    },
+    "revisions": {},
+    "unversioned": [
+      {
+        "scope": "full",
+        "id": "9d4054b9-4f17-4fcb-acd2-2cbaf5adde7a-0",
+        "image": "/home/user/Fakt/marketing/tiktok/hf_gardien/.hyperframes/artifacts/snapshots/2f9a8630-4b4e-4f3a-9147-bc821a5ddd48/frame-00-at-2s.png",
+        "time": 2,
+        "metadata": {
+          "width": 1080,
+          "height": 1920,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1797345011576,
+        "contentHash": "ab7f489c8d1ea7f83ae5578c59e220dc9b8c9258719a882185015068af1bcb43",
+        "revision": null,
+        "inputFingerprint": "0a23a38687746261ec8c5fc2cea1852b823ef5ec8b704459dd31076150166b54",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "9d4054b9-4f17-4fcb-acd2-2cbaf5adde7a-1",
+        "image": "/home/user/Fakt/marketing/tiktok/hf_gardien/.hyperframes/artifacts/snapshots/2f9a8630-4b4e-4f3a-9147-bc821a5ddd48/frame-01-at-4.4s.png",
+        "time": 4.4,
+        "metadata": {
+          "width": 1080,
+          "height": 1920,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1797345011576,
+        "contentHash": "a25fc2b6078faf1b157c1863c6efb3afb8a61fe01e905b37dfbeb26581e60e9c",
+        "revision": null,
+        "inputFingerprint": "0a23a38687746261ec8c5fc2cea1852b823ef5ec8b704459dd31076150166b54",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "9d4054b9-4f17-4fcb-acd2-2cbaf5adde7a-2",
+        "image": "/home/user/Fakt/marketing/tiktok/hf_gardien/.hyperframes/artifacts/snapshots/2f9a8630-4b4e-4f3a-9147-bc821a5ddd48/frame-02-at-12s.png",
+        "time": 12,
+        "metadata": {
+          "width": 1080,
+          "height": 1920,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1797345011576,
+        "contentHash": "90840ea218c7557b4d5ca3be716c923f94572d904fc7f466c3c3e843711f89a9",
+        "revision": null,
+        "inputFingerprint": "0a23a38687746261ec8c5fc2cea1852b823ef5ec8b704459dd31076150166b54",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "9d4054b9-4f17-4fcb-acd2-2cbaf5adde7a-3",
+        "image": "/home/user/Fakt/marketing/tiktok/hf_gardien/.hyperframes/artifacts/snapshots/2f9a8630-4b4e-4f3a-9147-bc821a5ddd48/frame-03-at-13.49s.png",
+        "time": 13.49,
+        "metadata": {
+          "width": 1080,
+          "height": 1920,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1797345011576,
+        "contentHash": "a81487b176e71edcb4945a528506412e3f0da67ae4c64baee427dae47e737ecb",
+        "revision": null,
+        "inputFingerprint": "0a23a38687746261ec8c5fc2cea1852b823ef5ec8b704459dd31076150166b54",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  }
+}

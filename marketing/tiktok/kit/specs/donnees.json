@@ -1,0 +1,58 @@
+{
+ "name": "donnees",
+ "scenes": [
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/vault.png",
+   "lines": [
+    "ET TES",
+    "!DONNÉES ?"
+   ],
+   "cam": "dive",
+   "exit": "zoom",
+   "mode": "stack",
+   "dur": 2.81,
+   "fakto": {
+    "v": "searching",
+    "t": 1.1
+   }
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/lock.png",
+   "lines": [
+    "JAMAIS",
+    "!VENDUES"
+   ],
+   "cam": "rise",
+   "exit": "wipe",
+   "mode": "stack",
+   "dur": 2.81
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/vault.png",
+   "lines": [
+    "TU LES",
+    "SUPPRIMES",
+    "!QUAND TU VEUX"
+   ],
+   "cam": "push",
+   "exit": "zoom",
+   "mode": "stack",
+   "dur": 2.81
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/lock.png",
+   "lines": [
+    "DIRECTEMENT",
+    "!DANS L'APP"
+   ],
+   "cam": "push",
+   "exit": "iris",
+   "mode": "stack",
+   "dur": 2.81,
+   "fakto": {
+    "v": "happy",
+    "t": 1.0
+   }
+  }
+ ]
+}

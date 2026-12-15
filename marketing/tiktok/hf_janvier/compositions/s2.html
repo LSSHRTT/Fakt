@@ -1,0 +1,38 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; overflow: hidden; background: #000302; }
+    #s2shk { position: absolute; inset: 0; overflow: hidden; }
+    #s2cam { position: absolute; inset: 0; }
+    .half { position: absolute; inset: 0; overflow: hidden; }
+    .half img { position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover; }
+    #s2sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,3,2,.9) 0%, rgba(0,3,2,.45) 34%, rgba(0,3,2,.1) 55%, rgba(0,3,2,.75) 100%); }
+    .w { position: absolute; left: 180px; width: 720px; text-align: center; font-weight: 800; letter-spacing: -4px; line-height: 1; white-space: nowrap; }
+    #s2fl { position: absolute; inset: 0; background: #F2FFF8; }
+    #s2w0 { top: 340px; font-size: 142px; color: #F2FFF8; }
+#s2w1 { top: 493px; font-size: 170px; color: #19FF8C; text-shadow: 0 0 80px rgba(25,255,140,.6); }
+#s2fk { position: absolute; left: 420px; top: 1060px; width: 240px; }
+  </style>
+  <div id="root" data-composition-id="s2" data-width="1080" data-height="1920">
+    <div id="s2shk" class="clip" data-start="0" data-duration="2.81" data-track-index="1" data-layout-ignore>
+      <div id="s2cam"><div class="half"><img src="assets/img/s3_scan.jpg" alt="" /></div></div><div id="s2sh"></div>
+    </div>
+        <div id="s2w0" class="w clip" data-start="0" data-duration="2.81" data-track-index="3" data-layout-allow-overlap>UNE PHOTO</div>
+    <div id="s2w1" class="w clip" data-start="0" data-duration="2.81" data-track-index="4" data-layout-allow-overlap>CHACUNE</div>
+    <img id="s2fk" class="clip" data-start="0" data-duration="2.81" data-track-index="5" src="assets/img/fakto_celebrate.png" alt="Fakto" />
+    <div id="s2fl" class="clip" data-start="0" data-duration="2.81" data-track-index="6" data-layout-ignore style="opacity:0"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s2cam", { scale: 1.7, rotation: -40 }, { scale: 1.0, rotation: 0 , duration: 2.107, ease: "power2.out" }, 0);
+        tl.fromTo("#s2shk", { clipPath: "inset(0px 0px 1920px 0px)" }, { clipPath: "inset(0px 0px 0px 0px)", duration: 0.36, ease: "power2.inOut" }, 0);
+    tl.fromTo("#s2w0", { scale: 2.6, opacity: 0, filter: "blur(14px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "expo.out" }, 0.120);
+    tl.fromTo("#s2w1", { scale: 2.6, opacity: 0, filter: "blur(14px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "expo.out" }, 0.589);
+    tl.fromTo("#s2fk", { scale: 0, y: 220, rotation: -20, opacity: 1 }, { scale: 1, y: 0, rotation: 0, opacity: 1, duration: 0.42, ease: "back.out(2.2)" }, 1.200);
+    tl.to("#s2fk", { y: -36, duration: 0.2344, ease: "sine.inOut", yoyo: true, repeat: 3 }, 1.650);
+    tl.to("#s2cam", { scale: 4.2, duration: 0.42, ease: "expo.in" }, 2.360);
+    tl.to(["#s2w0", "#s2w1", "#s2fk"], { scale: 2.6, opacity: 0, filter: "blur(12px)", duration: 0.28, ease: "power2.in" }, 2.360);
+    tl.fromTo("#s2fl", { opacity: 0 }, { opacity: 1, duration: 0.18, ease: "power2.in", immediateRender: false }, 2.620);
+    window.__timelines["s2"] = tl;
+  </script>
+</template>

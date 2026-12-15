@@ -1,0 +1,40 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; overflow: hidden; background: #000302; }
+    #s1shk { position: absolute; inset: 0; overflow: hidden; }
+    #s1cam { position: absolute; inset: 0; }
+    .half { position: absolute; inset: 0; overflow: hidden; }
+    .half img { position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover; }
+    #s1sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,3,2,.9) 0%, rgba(0,3,2,.45) 34%, rgba(0,3,2,.1) 55%, rgba(0,3,2,.75) 100%); }
+    .w { position: absolute; left: 180px; width: 720px; text-align: center; font-weight: 800; letter-spacing: -4px; line-height: 1; white-space: nowrap; }
+    #s1fl { position: absolute; inset: 0; background: #F2FFF8; }
+    #s1w0 { top: 420px; font-size: 190px; color: #F2FFF8; }
+#s1w1 { top: 420px; font-size: 142px; color: #F2FFF8; }
+#s1w2 { top: 420px; font-size: 107px; color: #19FF8C; text-shadow: 0 0 80px rgba(25,255,140,.6); }
+#s1gl { position: absolute; left: 0; top: 0; width: 1080px; height: 16px; background: #19FF8C; box-shadow: 0 0 50px 12px rgba(25,255,140,.8); }
+  </style>
+  <div id="root" data-composition-id="s1" data-width="1080" data-height="1920">
+    <div id="s1shk" class="clip" data-start="0" data-duration="2.81" data-track-index="1" data-layout-ignore>
+      <div id="s1cam"><div class="half"><img src="assets/img/s2_orbit.jpg" alt="" /></div></div><div id="s1sh"></div>
+    </div>
+        <div id="s1w0" class="w clip" data-start="0" data-duration="2.81" data-track-index="3" data-layout-allow-overlap>1. BOX</div>
+    <div id="s1w1" class="w clip" data-start="0" data-duration="2.81" data-track-index="4" data-layout-allow-overlap>2. MOBILE</div>
+    <div id="s1w2" class="w clip" data-start="0" data-duration="2.81" data-track-index="5" data-layout-allow-overlap>3. ASSURANCE</div>
+    <div id="s1gl" class="clip" data-start="0" data-duration="2.81" data-track-index="6" data-layout-ignore></div>
+    <div id="s1fl" class="clip" data-start="0" data-duration="2.81" data-track-index="7" data-layout-ignore style="opacity:0"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s1cam", { scale: 1.25, rotation: -18 }, { scale: 1.12, rotation: 18 , duration: 2.107, ease: "power2.out" }, 0);
+        tl.fromTo("#s1fl", { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "power2.out" }, 0);
+    tl.fromTo("#s1w0", { x: 1000, scale: 1.5, rotation: 10, opacity: 1 }, { x: 0, scale: 1, rotation: 0, opacity: 1, duration: 0.24, ease: "expo.out" }, 0.120);
+    tl.to("#s1w0", { x: -1100, rotation: -14, duration: 0.2, ease: "power3.in" }, 0.830);
+    tl.fromTo("#s1w1", { x: 1000, scale: 1.5, rotation: 10, opacity: 1 }, { x: 0, scale: 1, rotation: 0, opacity: 1, duration: 0.24, ease: "expo.out" }, 0.870);
+    tl.to("#s1w1", { x: -1100, rotation: -14, duration: 0.2, ease: "power3.in" }, 1.580);
+    tl.fromTo("#s1w2", { x: 1000, scale: 1.5, rotation: 10, opacity: 1 }, { x: 0, scale: 1, rotation: 0, opacity: 1, duration: 0.24, ease: "expo.out" }, 1.620);
+    tl.fromTo("#s1gl", { y: -40, opacity: 1 }, { y: 1940, opacity: 1, duration: 0.36, ease: "power2.inOut" }, 2.450);
+    tl.to(["#s1w0", "#s1w1", "#s1w2"], { opacity: 0, duration: 0.2 }, 2.510);
+    window.__timelines["s1"] = tl;
+  </script>
+</template>

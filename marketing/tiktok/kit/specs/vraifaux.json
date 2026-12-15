@@ -1,0 +1,69 @@
+{
+ "name": "vraifaux",
+ "scenes": [
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/bulb.png",
+   "lines": [
+    "VRAI",
+    "OU",
+    "!FAUX ?"
+   ],
+   "cam": "dive",
+   "exit": "tear",
+   "mode": "stack",
+   "dur": 2.81,
+   "maxsize": 210,
+   "fakto": {
+    "v": "searching",
+    "t": 1.4
+   }
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/pylon.png",
+   "lines": [
+    "CHANGER DE",
+    "FOURNISSEUR",
+    "!= COUPURE ?"
+   ],
+   "cam": "rise",
+   "exit": "zoom",
+   "mode": "stack",
+   "dur": 2.81
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/bulb.png",
+   "lines": [
+    "AUCUNE",
+    "!COUPURE"
+   ],
+   "cam": "push",
+   "exit": "iris",
+   "mode": "stack",
+   "dur": 2.81,
+   "t_words": 1.0,
+   "stamp": {
+    "text": "FAUX",
+    "color": "red",
+    "t": 0.25,
+    "top": 820,
+    "size": 190
+   }
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/pylon.png",
+   "lines": [
+    "MÊME RÉSEAU",
+    "MÊME COMPTEUR",
+    "!AUTRE PRIX"
+   ],
+   "cam": "push",
+   "exit": "zoom",
+   "mode": "stack",
+   "dur": 2.81,
+   "fakto": {
+    "v": "happy",
+    "t": 1.5
+   }
+  }
+ ]
+}

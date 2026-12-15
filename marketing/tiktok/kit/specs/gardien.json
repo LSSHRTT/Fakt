@@ -1,0 +1,57 @@
+{
+ "name": "gardien",
+ "scenes": [
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/shield.png",
+   "lines": [
+    "ET SI QUELQU'UN",
+    "SURVEILLAIT",
+    "!TES FACTURES ?"
+   ],
+   "cam": "dive",
+   "exit": "zoom",
+   "mode": "stack",
+   "dur": 2.81
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/bell.png",
+   "lines": [
+    "ALERTE",
+    "DÈS QU'UNE OFFRE",
+    "!MOINS CHÈRE SORT"
+   ],
+   "cam": "rise",
+   "exit": "wipe",
+   "mode": "stack",
+   "dur": 2.81
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/calendar.png",
+   "lines": [
+    "RAPPEL AVANT",
+    "LA FIN DE TES",
+    "!ENGAGEMENTS"
+   ],
+   "cam": "push",
+   "exit": "zoom",
+   "mode": "stack",
+   "dur": 2.81
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/shield.png",
+   "lines": [
+    "MYFAKT",
+    "!PREMIUM",
+    "2,99 €/MOIS"
+   ],
+   "cam": "push",
+   "exit": "iris",
+   "mode": "stack",
+   "dur": 2.81,
+   "fakto": {
+    "v": "celebrate",
+    "t": 1.4
+   }
+  }
+ ]
+}

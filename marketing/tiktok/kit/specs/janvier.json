@@ -1,0 +1,61 @@
+{
+ "name": "janvier",
+ "scenes": [
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/calendar.png",
+   "lines": [
+    "3 FACTURES",
+    "À VÉRIFIER",
+    "!AVANT JANVIER"
+   ],
+   "cam": "dive",
+   "exit": "zoom",
+   "mode": "stack",
+   "dur": 2.81,
+   "fakto": {
+    "v": "searching",
+    "t": 1.4
+   }
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/s2_orbit.png",
+   "lines": [
+    "1. BOX",
+    "2. MOBILE",
+    "!3. ASSURANCE"
+   ],
+   "cam": "orbit",
+   "exit": "wipe",
+   "mode": "replace",
+   "dur": 2.81,
+   "step": 0.75
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/s3_scan.png",
+   "lines": [
+    "UNE PHOTO",
+    "!CHACUNE"
+   ],
+   "cam": "spiral",
+   "exit": "zoom",
+   "mode": "stack",
+   "dur": 2.81,
+   "fakto": {
+    "v": "celebrate",
+    "t": 1.2
+   }
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/s4_tunnel.png",
+   "lines": [
+    "MYFAKT",
+    "COMPARE",
+    "!AUX PRIX OFFICIELS"
+   ],
+   "cam": "push",
+   "exit": "iris",
+   "mode": "stack",
+   "dur": 2.81
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "name": "forfait",
+ "scenes": [
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/tags.png",
+   "lines": [
+    "TON FORFAIT",
+    "MOBILE, TU L'AS",
+    "!VÉRIFIÉ QUAND ?"
+   ],
+   "cam": "dive",
+   "exit": "tear",
+   "mode": "stack",
+   "dur": 2.81,
+   "fakto": {
+    "v": "searching",
+    "t": 1.5
+   }
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/tags.png",
+   "lines": [
+    "LES OFFRES",
+    "!CHANGENT",
+    "TOUT LE TEMPS"
+   ],
+   "cam": "push",
+   "exit": "zoom",
+   "mode": "stack",
+   "dur": 2.81
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/s4_tunnel.png",
+   "lines": [
+    "MYFAKT RELÈVE",
+    "LES PRIX",
+    "!CHAQUE JOUR"
+   ],
+   "cam": "push",
+   "exit": "wipe",
+   "mode": "stack",
+   "dur": 2.81
+  },
+  {
+   "img": "/home/user/Fakt/marketing/tiktok/kit/img/s5_card.png",
+   "lines": [
+    "ET TE MONTRE",
+    "LA MOINS CHÈRE",
+    "!POUR TOI"
+   ],
+   "cam": "rise",
+   "exit": "iris",
+   "mode": "stack",
+   "dur": 2.81,
+   "fakto": {
+    "v": "celebrate",
+    "t": 1.4,
+    "top": 1000
+   }
+  }
+ ]
+}

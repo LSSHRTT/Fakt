@@ -1,0 +1,40 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; overflow: hidden; background: #000302; }
+    #s3shk { position: absolute; inset: 0; overflow: hidden; }
+    #s3cam { position: absolute; inset: 0; }
+    .half { position: absolute; inset: 0; overflow: hidden; }
+    .half img { position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover; }
+    #s3sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,3,2,.9) 0%, rgba(0,3,2,.45) 34%, rgba(0,3,2,.1) 55%, rgba(0,3,2,.75) 100%); }
+    .w { position: absolute; left: 180px; width: 720px; text-align: center; font-weight: 800; letter-spacing: -4px; line-height: 1; white-space: nowrap; }
+    #s3fl { position: absolute; inset: 0; background: #F2FFF8; }
+    #s3w0 { top: 340px; font-size: 116px; color: #F2FFF8; }
+#s3w1 { top: 465px; font-size: 98px; color: #F2FFF8; }
+#s3w2 { top: 570px; font-size: 128px; color: #19FF8C; text-shadow: 0 0 80px rgba(25,255,140,.6); }
+#s3fk { position: absolute; left: 420px; top: 1060px; width: 240px; }
+  </style>
+  <div id="root" data-composition-id="s3" data-width="1080" data-height="1920">
+    <div id="s3shk" class="clip" data-start="0" data-duration="2.81" data-track-index="1" data-layout-ignore>
+      <div id="s3cam"><div class="half"><img src="assets/img/pylon.jpg" alt="" /></div></div><div id="s3sh"></div>
+    </div>
+        <div id="s3w0" class="w clip" data-start="0" data-duration="2.81" data-track-index="3" data-layout-allow-overlap>MÊME RÉSEAU</div>
+    <div id="s3w1" class="w clip" data-start="0" data-duration="2.81" data-track-index="4" data-layout-allow-overlap>MÊME COMPTEUR</div>
+    <div id="s3w2" class="w clip" data-start="0" data-duration="2.81" data-track-index="5" data-layout-allow-overlap>AUTRE PRIX</div>
+    <img id="s3fk" class="clip" data-start="0" data-duration="2.81" data-track-index="6" src="assets/img/fakto_happy.png" alt="Fakto" />
+    <div id="s3fl" class="clip" data-start="0" data-duration="2.81" data-track-index="7" data-layout-ignore style="opacity:0"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s3cam", { scale: 1.0 }, { scale: 1.35 , duration: 2.107, ease: "power2.out" }, 0);
+        tl.fromTo("#s3w0", { scale: 2.6, opacity: 0, filter: "blur(14px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "expo.out" }, 0.120);
+    tl.fromTo("#s3w1", { scale: 2.6, opacity: 0, filter: "blur(14px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "expo.out" }, 0.589);
+    tl.fromTo("#s3w2", { scale: 2.6, opacity: 0, filter: "blur(14px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "expo.out" }, 1.058);
+    tl.fromTo("#s3fk", { scale: 0, y: 220, rotation: -20, opacity: 1 }, { scale: 1, y: 0, rotation: 0, opacity: 1, duration: 0.42, ease: "back.out(2.2)" }, 1.500);
+    tl.to("#s3fk", { y: -36, duration: 0.2344, ease: "sine.inOut", yoyo: true, repeat: 3 }, 1.950);
+    tl.to("#s3cam", { scale: 4.2, duration: 0.42, ease: "expo.in" }, 2.360);
+    tl.to(["#s3w0", "#s3w1", "#s3w2", "#s3fk"], { scale: 2.6, opacity: 0, filter: "blur(12px)", duration: 0.28, ease: "power2.in" }, 2.360);
+    tl.fromTo("#s3fl", { opacity: 0 }, { opacity: 1, duration: 0.18, ease: "power2.in", immediateRender: false }, 2.620);
+    window.__timelines["s3"] = tl;
+  </script>
+</template>

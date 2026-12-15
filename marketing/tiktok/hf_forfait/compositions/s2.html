@@ -1,0 +1,38 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; overflow: hidden; background: #000302; }
+    #s2shk { position: absolute; inset: 0; overflow: hidden; }
+    #s2cam { position: absolute; inset: 0; }
+    .half { position: absolute; inset: 0; overflow: hidden; }
+    .half img { position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover; }
+    #s2sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,3,2,.9) 0%, rgba(0,3,2,.45) 34%, rgba(0,3,2,.1) 55%, rgba(0,3,2,.75) 100%); }
+    .w { position: absolute; left: 180px; width: 720px; text-align: center; font-weight: 800; letter-spacing: -4px; line-height: 1; white-space: nowrap; }
+    #s2fl { position: absolute; inset: 0; background: #F2FFF8; }
+    #s2w0 { top: 340px; font-size: 98px; color: #F2FFF8; }
+#s2w1 { top: 445px; font-size: 160px; color: #F2FFF8; }
+#s2w2 { top: 617px; font-size: 116px; color: #19FF8C; text-shadow: 0 0 80px rgba(25,255,140,.6); }
+#s2gl { position: absolute; left: 0; top: 0; width: 1080px; height: 16px; background: #19FF8C; box-shadow: 0 0 50px 12px rgba(25,255,140,.8); }
+  </style>
+  <div id="root" data-composition-id="s2" data-width="1080" data-height="1920">
+    <div id="s2shk" class="clip" data-start="0" data-duration="2.81" data-track-index="1" data-layout-ignore>
+      <div id="s2cam"><div class="half"><img src="assets/img/s4_tunnel.jpg" alt="" /></div></div><div id="s2sh"></div>
+    </div>
+        <div id="s2w0" class="w clip" data-start="0" data-duration="2.81" data-track-index="3" data-layout-allow-overlap>MYFAKT RELÈVE</div>
+    <div id="s2w1" class="w clip" data-start="0" data-duration="2.81" data-track-index="4" data-layout-allow-overlap>LES PRIX</div>
+    <div id="s2w2" class="w clip" data-start="0" data-duration="2.81" data-track-index="5" data-layout-allow-overlap>CHAQUE JOUR</div>
+    <div id="s2gl" class="clip" data-start="0" data-duration="2.81" data-track-index="6" data-layout-ignore></div>
+    <div id="s2fl" class="clip" data-start="0" data-duration="2.81" data-track-index="7" data-layout-ignore style="opacity:0"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s2cam", { scale: 1.0 }, { scale: 1.35 , duration: 2.107, ease: "power2.out" }, 0);
+        tl.fromTo("#s2fl", { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "power2.out" }, 0);
+    tl.fromTo("#s2w0", { scale: 2.6, opacity: 0, filter: "blur(14px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "expo.out" }, 0.120);
+    tl.fromTo("#s2w1", { scale: 2.6, opacity: 0, filter: "blur(14px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "expo.out" }, 0.589);
+    tl.fromTo("#s2w2", { scale: 2.6, opacity: 0, filter: "blur(14px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "expo.out" }, 1.058);
+    tl.fromTo("#s2gl", { y: -40, opacity: 1 }, { y: 1940, opacity: 1, duration: 0.36, ease: "power2.inOut" }, 2.450);
+    tl.to(["#s2w0", "#s2w1", "#s2w2"], { opacity: 0, duration: 0.2 }, 2.510);
+    window.__timelines["s2"] = tl;
+  </script>
+</template>
