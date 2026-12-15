@@ -4,6 +4,10 @@
 > à fond avec HyperFrames. Instagram = **un post chaque jour**, en continu, plus des Reels de temps en temps.
 > Pas de tâche automatique (arrêtée le 9 déc.) : le remplissage se fait à la demande de Valentin.
 > Plus jamais de vidéo H* (accroche + mêmes images T2–T5) ni de diaporama d'images fixes.
+>
+> **Règle absolue (Valentin, 15 déc.) : sur TikTok, UNIQUEMENT de la vidéo** (démo de l'app, motion design
+> animé, face caméra, avec son). **Jamais d'image fixe ni de carrousel photo sur TikTok.** Instagram : images
+> et vidéos acceptées.
 
 ## Comptes Buffer
 - Organisation : « My organization » (`6b19bdc65307c68e7137f7ca`), fuseau Europe/Paris.

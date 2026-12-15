@@ -2129,3 +2129,5 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Textes posés par `marketing/social/serie_sortie/compose.py` (police Sora, couleurs MyFakt) : formats Instagram 1080x1350 et TikTok 1080x1920.
 - Posts : P1 sortie App Store, P2 « Combien tu paies en trop ? », P3 vrai/faux fournisseur (FAUX), P4 3 factures avant janvier, P5 Premium gardien, P6 Fakto, P7 données.
 - En attente de validation de Valentin avant de remplacer la file Buffer.
+- 15 déc. : Instagram programmé du 16 au 22 déc. à 18 h 30 (7 posts image). TikTok : le post image du 16 a été supprimé.
+- **Règle Valentin : sur TikTok, uniquement des vidéos (démo, motion design, face caméra), jamais d'image fixe.** Écrite dans `marketing/social/REFILL.md`.
