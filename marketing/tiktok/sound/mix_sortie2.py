@@ -26,7 +26,7 @@ add('pop',7.13,0.55); add('flash',7.60,0.8,peak=0.07)
 # 4 tunnel
 add('whoosh',8.44,0.55,peak=0.05)
 for i in range(4): add('whoosh',8.64+i*0.75+0.6,0.3,peak=0.05)
-for t in [0.3,0.72,1.14,1.56,1.95]: add('pop',8.44+t,0.5)
+for t in [0.25,0.62,1.0,1.55,2.0]: add('pop',8.44+t,0.5)
 add('riser',10.6,0.4,peak=1.6); add('whoosh_deep',11.64,0.6,peak=0.53)
 # 5 resultat (drop)
 add('slam',12.21,0.8,peak=0.18); add('impact',12.21,0.7,peak=0.13)

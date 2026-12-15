@@ -5,15 +5,16 @@
     #cam { position: absolute; left: -40px; top: 80px; width: 1160px; height: 2062px; }
     #cam img { width: 100%; height: 100%; object-fit: cover; }
     #shade { position: absolute; inset: 0; background: linear-gradient(180deg, #000302 0%, rgba(0,3,2,.85) 18%, rgba(0,3,2,0) 40%, rgba(0,3,2,0) 58%, rgba(0,3,2,.92) 72%, #000302 100%); }
-    .col { position: absolute; left: 140px; width: 800px; text-align: center; }
-    #t1 { top: 340px; font-size: 150px; font-weight: 800; letter-spacing: -7px; line-height: 1; }
+    .col { position: absolute; left: 180px; width: 720px; text-align: center; }
+    #t1 { top: 340px; font-size: 140px; font-weight: 800; letter-spacing: -7px; line-height: 1; }
     #t1 em { font-style: normal; color: #19FF8C; text-shadow: 0 0 80px rgba(25,255,140,.6); }
-    #pill { top: 1060px; display: flex; justify-content: center; }
+    #pill { top: 1020px; display: flex; justify-content: center; }
     #pill div { display: flex; align-items: center; gap: 22px; padding: 26px 44px; border-radius: 60px; background: #19FF8C; color: #03190f;
-      font-size: 44px; font-weight: 800; box-shadow: 0 0 70px rgba(25,255,140,.55); }
+      font-size: 40px; font-weight: 800; box-shadow: 0 0 70px rgba(25,255,140,.55); }
     #pill img { width: 72px; height: 72px; border-radius: 18px; }
-    #sub { top: 1195px; font-size: 40px; font-weight: 700; }
-    #arrow { top: 1250px; font-size: 80px; font-weight: 800; color: #19FF8C; }
+    #sub { top: 1150px; font-size: 40px; font-weight: 700; }
+    #arrow { top: 1215px; height: 60px; display: flex; justify-content: center; }
+    #chev { width: 40px; height: 40px; border-right: 10px solid #19FF8C; border-bottom: 10px solid #19FF8C; transform: rotate(45deg); }
     #fk { position: absolute; left: 150px; top: 800px; width: 210px; }
   </style>
   <div id="root" data-composition-id="cta" data-width="1080" data-height="1920">
@@ -23,7 +24,7 @@
     <img id="fk" class="clip" data-start="0" data-duration="2.5" data-track-index="4" src="assets/img/fakto_happy.png" alt="Fakto" />
     <div id="pill" class="col clip" data-start="0" data-duration="2.5" data-track-index="5"><div id="pill-in"><img src="assets/img/logo-mark.png" alt="" />Gratuit sur l'App Store</div></div>
     <div id="sub" class="col clip" data-start="0" data-duration="2.5" data-track-index="6">Lien en bio · @faktinapp</div>
-    <div id="arrow" class="col clip" data-start="0" data-duration="2.5" data-track-index="7">↓</div>
+    <div id="arrow" class="col clip" data-start="0" data-duration="2.5" data-track-index="7"><div id="chev"></div></div>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
