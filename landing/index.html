@@ -408,7 +408,7 @@
   <main class="stage" id="stage" tabindex="-1">
     <header class="top">
       <a href="/" class="brand" aria-label="MyFakt, accueil"><img src="logo-mark.png" width="34" height="34" alt=""><span>my<b>fakt</b></span></a>
-      <button id="sound" class="glass" hidden aria-pressed="false" aria-label="Son des transitions">
+      <button id="sound" class="glass" hidden aria-pressed="false" aria-label="Musique et effets sonores">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
       </button>
       <a href="https://apps.apple.com/fr/app/myfakt-analyse-tes-factures/id6785421193" class="dl glass" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg>Télécharger</a>
@@ -814,67 +814,161 @@
       };
       choices.append(b);
     });
-    let audio,master,bed,noise;
-    const sound=$('#sound');
+    // Music and gestures share the same soft keys and harmonic palette.
+    const sound=$('#sound'), introSound=$('#introSound');
     const Audio=window.AudioContext||window.webkitAudioContext;
-    const introSound=$('#introSound');
-    introSound.hidden=sound.hidden=!Audio;
-    introSound.onclick=()=>sound.onclick();
+    let audio, master, music, keys, rustle, timer, sleeping;
+    let enabled=true, bar=0, nextBar=0, lastCue=-1;
+    const beat=60/94;
+    // Bass, three-note voicing, and two upper voices. Two eight-bar phrases.
+    const score=[
+      [38,54,57,61,64,69], [38,54,57,61,66,64],
+      [45,52,59,61,64,61], [40,52,57,59,61,59],
+      [42,52,57,61,64,69], [42,52,57,61,68,66],
+      [40,52,56,59,64,61], [40,50,57,59,59,64]
+    ];
     function setupAudio(){
       audio=new Audio();
       master=audio.createGain();
-      master.gain.value=.36;
+      master.gain.value=0;
       master.connect(audio.destination);
-      bed=audio.createOscillator();
-      bed.frequency.value=110;
-      const hum=audio.createGain();
-      hum.gain.value=.028;
-      bed.connect(hum).connect(master);
-      bed.start();
-      noise=audio.createBuffer(1,Math.floor(audio.sampleRate*.36),audio.sampleRate);
-      const data=noise.getChannelData(0);
-      for(let i=0;i<data.length;i++)data[i]=(2*Math.random()-1)*(.3+.7*Math.sin(i*.00084)**2);
+      music=audio.createGain();
+      music.gain.value=.64;
+      music.connect(master);
+      // A quiet, single stereo echo, with the dry attack always in the centre.
+      const echo=audio.createDelay(1), tail=audio.createGain();
+      echo.delayTime.value=beat*.75;
+      tail.gain.value=.145;
+      music.connect(echo).connect(tail).connect(master);
+      // Sample one struck key once. Resampling gives lower keys a longer decay.
+      const rate=24000;
+      keys=audio.createBuffer(2,rate*4,rate);
+      for(let channel=0;channel<2;channel++){
+        const data=keys.getChannelData(channel);
+        for(let i=0;i<data.length;i++){
+          const t=i/rate, a=t*2*Math.PI*220;
+          const attack=(1-Math.exp(-t*95))*Math.min(1,(4-t)*8);
+          const body=Math.sin(a)+.21*Math.sin(a*(channel?1.002:.998));
+          data[i]=attack*(.66*body*Math.exp(-2.2*t)+
+            .15*Math.sin(2.003*a)*Math.exp(-4.7*t)+.06*Math.sin(3.01*a)*Math.exp(-9*t));
+        }
+      }
+      rustle=audio.createBuffer(1,rate*.5,rate);
+      const data=rustle.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=(2*Math.random()-1)*Math.sin(Math.PI*i/data.length)**2;
     }
-    function tone(hz,end,length,volume,delay=0){
-      const src=audio.createOscillator(), gain=audio.createGain(), start=audio.currentTime+delay;
-      src.frequency.setValueAtTime(hz,start);
-      src.frequency.exponentialRampToValueAtTime(end,start+length);
-      gain.gain.setValueAtTime(.0001,start);
-      gain.gain.linearRampToValueAtTime(volume,start+.016);
-      gain.gain.exponentialRampToValueAtTime(.0001,start+length);
-      src.connect(gain).connect(master);
-      src.start(start);src.stop(start+length);
+    function key(note,at,level,bus=music){
+      const src=audio.createBufferSource(), gain=audio.createGain();
+      src.buffer=keys;
+      src.playbackRate.value=2**((note-57)/12);
+      gain.gain.setValueAtTime(level,at);
+      gain.gain.setTargetAtTime(0,at+1.35,.17);
+      src.connect(gain).connect(bus);
+      src.start(at);
+      src.stop(at+2.6);
     }
-    function chime(i){
-      if(audio?.state!=='running'||document.hidden)return;
-      if(i===1){
-        const paper=audio.createBufferSource(),band=audio.createBiquadFilter(),level=audio.createGain();
-        paper.buffer=noise;
-        band.type='bandpass';band.frequency.value=2800;level.gain.value=.095;
-        level.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.35);
-        paper.connect(band).connect(level).connect(master);paper.start();
-        tone(410,1360,.64,.065,.16);
-      }else if(i===4){
-        [660,988,1320].forEach((v,k)=>tone(v,v*.993,.62,.12,k*.11));
-      }else if(i===-1){
-        tone(610,1230,.32,.13);tone(1650,1650,.54,.07,.07);
-      }else tone([330,392,494,587][i],660,.39,.09);
+    function schedule(){
+      const now=audio.currentTime;
+      if(nextBar<now)nextBar=now+.04;
+      if(nextBar>now+.4)return;
+      const [bass,a,b,c,high,answer]=score[bar%8];
+      const at=nextBar;
+      key(bass,at,.15);
+      key(a,at+.013,.078);
+      key(b,at+.044,.064);
+      key(c,at+.081,.058);
+      if(bar%2===0)key(bass+12,at+beat*2.52,.047);
+      if(bar%4!==3){
+        key(high,at+beat*(bar<8?1.5:1),.093);
+        if(bar%2===0)key(answer,at+beat*(bar<8?2.75:3.25),.074);
+      }
+      nextBar+=beat*4;
+      bar=(bar+1)%16;
     }
-    slot.addEventListener('impact',()=>chime(-1));
-    document.addEventListener('visibilitychange',()=>{
-      if(audio)master.gain.value=document.hidden?0:.36;
-    });
-    sound.onclick=async()=>{
+    function chime(scene){
+      if(!enabled || audio?.state!=='running' || document.hidden)return;
+      const at=audio.currentTime+.012;
+      if(at-lastCue<.22)return;
+      lastCue=at;
+      const [,a,b,c]=score[(bar+7)%8];
+      if(scene===1){
+        const src=audio.createBufferSource(), band=audio.createBiquadFilter(), level=audio.createGain();
+        src.buffer=rustle;
+        band.type='bandpass';
+        band.frequency.setValueAtTime(750,at);
+        band.frequency.exponentialRampToValueAtTime(2450,at+.46);
+        level.gain.value=.085;
+        src.connect(band).connect(level).connect(master);
+        src.start(at);
+      }else if(scene===4 || scene===-2){
+        key(b+12,at,.106,master);
+        key(c+12,at+.108,.078,master);
+      }else if(scene===-1){
+        key(a-12,at,.17,master);
+        key(b,at+.065,.07,master);
+      }else if(scene>0){
+        key(scene===2?b:c,at,.105,master);
+      }
+    }
+    function showAudioState(){
+      const playing=enabled && audio?.state==='running' && !document.hidden;
+      for(const button of [sound,introSound]){
+        button.setAttribute('aria-pressed',String(playing));
+        button.title=playing?'Couper le son':'Activer le son';
+      }
+      introSound.textContent=introSound.title;
+      if(playing && !timer){
+        master.gain.setTargetAtTime(.68,audio.currentTime,.065);
+        schedule();
+        timer=setInterval(schedule,200);
+      }else if(!playing && timer){
+        clearInterval(timer);
+        timer=null;
+      }
+    }
+    function syncAudio(){
+      clearTimeout(sleeping);
+      if(!enabled || document.hidden){
+        if(audio){
+          master.gain.setTargetAtTime(0,audio.currentTime,.009);
+          sleeping=setTimeout(()=>{
+            if(!enabled || document.hidden)audio.suspend().catch(()=>{});
+          },55);
+        }
+        showAudioState();
+        return;
+      }
       try{
-        if(!audio)setupAudio();
-        if(sound.getAttribute('aria-pressed')==='true')await audio.suspend();
-        else await audio.resume();
-        sound.setAttribute('aria-pressed',String(audio.state==='running'));
-        introSound.setAttribute('aria-pressed',String(audio.state==='running'));
-        introSound.textContent=audio.state==='running'?'Couper le son':'Activer le son';
-        chime(cur);
-      }catch{introSound.hidden=sound.hidden=true;}
-    };
+        if(!audio){
+          setupAudio();
+          audio.onstatechange=showAudioState;
+        }
+        if(audio.state!=='running')audio.resume().then(showAudioState,showAudioState);
+        showAudioState();
+      }catch{
+        showAudioState();
+      }
+    }
+    if(Audio){
+      introSound.hidden=sound.hidden=false;
+      sound.onclick=introSound.onclick=()=>{
+        enabled=!(enabled && audio?.state==='running');
+        syncAudio();
+      };
+      // A mobile browser may defer resume until a trusted gesture. Never
+      // undo an explicit mute, nor consume the gesture meant for the toggle.
+      function unlock(e){
+        if(!enabled || audio?.state==='running' || !e.isTrusted)return;
+        if(e.target.closest?.('#sound,#introSound'))return;
+        syncAudio();
+      }
+      for(const type of ['pointerup','touchend','click','keydown']){
+        document.addEventListener(type,unlock,{capture:true,passive:true});
+      }
+      document.addEventListener('visibilitychange',syncAudio);
+      slot.addEventListener('impact',()=>chime(-1));
+      syncAudio();
+    }
     const heights=[];
     function measure(){
       heads.forEach((h,i)=>heights[i]=h.offsetHeight);
@@ -933,7 +1027,6 @@
         stepBtns.forEach((b,i)=>i===k?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
         caption.textContent='0'+(k+1)+' / 05';
         chime(k);
-        if(bed)bed.frequency.setTargetAtTime([110,147,165,123,196][k],audio.currentTime,.25);
         if(reduced){
           views.forEach((v,i)=>v.classList.toggle('on',i===k));
           mcta.style.cssText=k===4?'opacity:1;visibility:visible':'';
@@ -1000,7 +1093,7 @@
       const frame=((value%period)+period)%period;
       const u=ramp(frame,100,period);
       const p=frame<=100?frame:(u<.5?100:0);
-      if(u>0 && !slot.bridge)chime(-1);
+      if(u>0 && !slot.bridge)chime(-2);
       const returning=u || slot.bridge;
       slot.bridge=u;
       paint(p);
