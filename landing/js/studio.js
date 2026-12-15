@@ -55,53 +55,65 @@ function light(color,intensity,x,y,z) {
 const key = light(0xffffff,2,-4,6,5);
 light(0x33ffa1,3,4,-2,-2);
 
-// Interpolate the sphere coordinates, not the finished highlights. Evaluate
-// the moving aurora and the rim at each pixel so the mesh stays invisible.
+// Reproduce the original aurora and Fresnel highlights in display sRGB.
+// Per-vertex RGBA lets Three.js handle output conversion on every device.
 const hero = group(scene);
 const sphere = new T.SphereGeometry(1,56,36);
-const shell = new T.SphereGeometry(1,128,88);
-const glass = new T.ShaderMaterial({
-  transparent:true, depthWrite:false, toneMapped:false,
-  uniforms:{phase:{value:0}},
-  vertexShader:`
-    varying vec3 localPos;
-    varying vec3 viewNormal;
-    void main(){
-      localPos=position;
-      viewNormal=normalMatrix*normal;
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
-    }`,
-  fragmentShader:`
-    varying vec3 localPos;
-    varying vec3 viewNormal;
-    uniform float phase;
-    void main(){
-      vec3 p=normalize(localPos);
-      vec3 n=normalize(viewNormal);
-      float rim=1.0-clamp(n.z,0.0,1.0);
-      rim*=rim;
-      float wave=p.y+.25*sin(3.0*p.x+phase)+.10*cos(7.0*p.x-phase)+.24;
-      // Rounded crest, with a broad glow under the narrow band.
-      float glow=.78*exp(-3.0*(sqrt(wave*wave+.0049)-.07))
-                +.22*exp(-1.85*wave*wave);
-      float top=smoothstep(.15,.95,p.y);
-      float shine=max(0.0,dot(n,normalize(vec3(-.5,.7,.5))));
-      float edge=max(0.0,dot(n,normalize(vec3(.9,.2,.3))));
-      vec3 c=mix(vec3(.016,.185,.092),vec3(.06,1.,.55),glow);
-      c+=vec3(.06,.48,.32)*top+vec3(.79,1.65,1.4)*rim;
-      c+=vec3(.72,.79,.77)*pow(shine,32.0)+vec3(.23)*pow(shine,125.0);
-      c+=vec3(.55,1.,.85)*pow(edge,22.0);
-      // Palette is defined in sRGB. Feed linear values into Three's output stage.
-      c=clamp(c,0.,1.);
-      c.b=min(c.b,c.g);
-      vec3 linearRGB=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
-      float seamMask=smoothstep(.57,.84,max(abs(p.x),abs(p.y)));
-      gl_FragColor=vec4(linearRGB,.9+.1*max(rim,seamMask));
-      #include <colorspace_fragment>
-    }`
+// Keep the original facet spacing for the light, sculpt the silhouette separately.
+// Merge seam and polar vertices before computing normals on the curved surface.
+function sculpt(cols,rows,shape){
+  const g=new T.SphereGeometry(1,cols,rows);
+  const pos=g.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    pos.setXYZ(i,...shape(pos.getX(i),pos.getY(i),pos.getZ(i)));
+  }
+  const stride=cols+1, last=rows*stride;
+  const idx=g.index;
+  for(let i=0;i<idx.count;i++){
+    const k=idx.getX(i);
+    idx.setX(i,k<stride?0:k>=last?last:k%stride===cols?k-cols:k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+const shell=sculpt(64,40,(x,y,z)=>{
+  // Round shoulders, a plump lower belly and a slightly off-centre crown.
+  const waist=1-.108*y+.18*y*y;
+  const lean=.067*y+.029*Math.sin(3*y);
+  return [x*waist+lean,y+.024*x*(1-y*y),z*(1-.055*y+.09*y*y)];
 });
-const body=mesh(hero,shell,glass);
+const points = shell.attributes.position;
+const colors = new T.BufferAttribute(new Float32Array(points.count*4),4);
+colors.setUsage(T.DynamicDrawUsage);
+shell.setAttribute('color',colors);
+const glass = new T.MeshBasicMaterial({
+  transparent:true, depthWrite:false, vertexColors:true, toneMapped:false
+});
+const body = mesh(hero,shell,glass);
 body.scale.set(1,1.08,.82);
+const normal = new T.Vector3();
+const highlight = new T.Vector3(-.5,.7,.5).normalize();
+const reflection = new T.Vector3(.9,.2,.3).normalize();
+const tint = new T.Color();
+function illuminate(t){
+  for(let i=0;i<points.count;i++){
+    const u=points.getX(i), v=points.getY(i);
+    normal.fromBufferAttribute(shell.attributes.normal,i).divide(body.scale).normalize().applyQuaternion(hero.quaternion);
+    const rim=(1-Math.max(0,normal.z))**2;
+    const wave=v+.25*Math.sin(3*u+t)+.1*Math.cos(7*u-t);
+    const glow=Math.exp(-3*Math.abs(wave+.24));
+    const top=T.MathUtils.smoothstep(v,.15,.95);
+    const shine=.95*Math.max(0,normal.dot(highlight))**28;
+    const edge=Math.max(0,normal.dot(reflection))**18;
+    const red=.016+.044*glow+.06*top+.79*rim+shine+.55*edge;
+    const green=.21+.79*glow+.48*top+1.65*rim+shine+edge;
+    const blue=.105+.445*glow+.32*top+1.4*rim+shine+.85*edge;
+    // Keep dark areas emerald even over a cool background.
+    tint.setRGB(Math.min(1,red),Math.min(1,green),Math.min(1,blue),T.SRGBColorSpace);
+    colors.setXYZW(i,tint.r,tint.g,tint.b,.87+.13*rim);
+  }
+  colors.needsUpdate=true;
+}
 function oval(parent,mat,x,y,z,a,b,c,angle=0) {
   const o = mesh(parent,sphere,mat,x,y,z);
   o.scale.set(a,b,c);
@@ -112,18 +124,43 @@ const jade = new T.MeshPhongMaterial({color:0x11df86,shininess:60,specular:0xbaf
 const dark = new T.MeshBasicMaterial({color:0x021b1b});
 const white = new T.MeshBasicMaterial({color:0xffffff});
 
-const arms=[], leaves=[], eyes=[];
-for(const s of [-1,1]) {
-  oval(hero,jade,s*.45,-1,0,.32,.2,.34);
-  const arm = group(hero);
-  arm.position.set(s*.87,-.19,0);
-  oval(arm,jade,s*.25,0,0,.41,.19,.21);
+const arms=[], leaves=[], eyes=[], feet=[];
+for(const s of [-1,1]){
+  const foot=mesh(hero,sculpt(44,28,(x,y,z)=>[
+    .296*x*(1+.19*z)+s*.06*z,
+    .22*y*(1-.27*z)+.045*z*z,
+    .38*z-.025*y
+  ]),jade,s*.465,-.947,.066);
+  foot.rotation.y=s*.25;
+  feet.push(foot);
+
+  const arm=group(hero);
+  arm.position.set(s*.86,-.18,.05);
+  // Bend around the shoulder and flare at the wrist into a rounded mitten.
+  mesh(arm,sculpt(48,32,(x,y,z)=>{
+    const u=s*x, bend=(1-u*u);
+    const radius=1+.22*u+.32*u*u;
+    return [.414*x+s*.255,.187*y*radius-.102*bend,.193*z*radius+.09*u];
+  }),jade);
   arms.push(arm);
-  leaves.push(oval(hero,jade,s*.3,1.24,0,.42,.18,.16,s*.57));
+
+  // The two blades have different lengths and a softly folded midrib.
+  const leaf=group(hero);
+  leaf.position.set(.085,1.015,0);
+  mesh(leaf,sculpt(52,32,(x,y,z)=>{
+    const u=s*x, arc=Math.max(0,1-u*u);
+    const length=s===1 ? .44 : .376;
+    return [length*x+s*(length-.037),.164*y*arc**.29+.115*arc+.036*u*u*u,
+      .106*z+.07*arc-.065*y*y+.047*u];
+  }),jade);
+  leaves.push(leaf);
+
   const eye=group(hero);
-  eye.position.set(s*.35,.27,.79);
-  oval(eye,dark,0,0,0,.116,.156,.085);
-  oval(eye,white,-.032,.057,.08,.036,.046,.026);
+  mesh(eye,sculpt(36,24,(x,y,z)=>[
+    .115*x*(1-.12*y)+s*.006*y,.151*y+.009*s*x,.086*z
+  ]),dark);
+  oval(eye,white,-.033,.061,.079,.034,.041,.023);
+  oval(eye,white,.036,-.02,.083,.013,.014,.009);
   eyes.push(eye);
 }
 const smile = new T.QuadraticBezierCurve3(
@@ -258,8 +295,8 @@ function orbitCoins(p,t,span){
     if(!c.visible)return;
     const angle=i*2.4+turn*5.7+t*.18;
     const radius=span*(.37+.06*Math.sin(i+2*t));
-    const dx=[-.36,.36,.33][i]??0;
-    const dy=[.23,.12,-.20][i]??0;
+    const dx=[-.36,.375,.33][i]??0;
+    const dy=[.23,.177,-.20][i]??0;
     const settle=i<3?smooth(p,88,98):0;
     const u=mix(Math.sin(angle)*radius,span*dx,settle);
     const v=mix(Math.cos(angle)*radius*.75,height*dy,settle);
@@ -287,7 +324,7 @@ function render(now){
   key.intensity=2+.35*state.scan+.6*state.joy;
   const edge=height*.245;
   const space=width*.5-edge;
-  const size=mix(Math.min(height*.119,space*.5),span*.254,joy);
+  const size=mix(Math.min(height*.119,space*.415),span*.254,joy);
   const hop=Math.sin(Math.PI*smooth(p,89,99));
   hero.visible=state.show>.01 && size>12;
   tap.hidden=!hero.visible || state.show<.85;
@@ -299,23 +336,30 @@ function render(now){
     lookY+=(y-lookY)*.12;
     const blink=1-.96*Math.max(0,1-Math.abs(t%4.3-2.6)/.105);
     eyes.forEach((eye,i)=>{
-      eye.position.x=(i?1:-1)*.35+lookX*.09;
+      eye.position.x=(i?1:-1)*.365+.035+lookX*.09;
+      eye.position.z=.785+(i ? .011 : -.008);
       eye.position.y=.27+lookY*.08;
       eye.scale.y=blink*(1-.18*state.joy);
     });
-    mouth.scale.set(1+.26*state.joy,1+.3*state.joy,1);
-    hero.position.set(mix(edge+size*.87,0,smooth(p,79,94)),
+    mouth.scale.set(1+.14*state.joy,1+.3*state.joy,1);
+    mouth.position.set(.03,-.05,0);
+    feet.forEach((foot,i)=>{
+      const side=i?1:-1;
+      foot.rotation.z=side*(.10+.16*joy+.22*bounce.lift)+.055*Math.sin(t*3);
+      foot.position.y=-.947+.048*side*(hop+bounce.lift);
+    });
+    hero.position.set(mix(edge+size*.81,0,smooth(p,79,94)),
       height*mix(-.235,.015,joy)+size*(.07+.04*joy)*Math.sin(t*3),0);
     hero.position.y+=size*(bounce.lift*(1.15-.54*joy)+.33*hop);
     hero.rotation.set(-lookY*.38,-.22+lookX*.52,.08*Math.sin(t*2)-.16*bounce.lift);
     const diameter=Math.max(44,size*2.4);
     tap.style.width=tap.style.height=diameter+'px';
     tap.style.transform='translate(-50%,-50%) translate('+hero.position.x+'px,'+(-hero.position.y)+'px)';
-    glass.uniforms.phase.value=t%(2*Math.PI);
+    illuminate(t);
     coin.rotation.y=.35*Math.sin(t*2)+bounce.spin+joy*2*Math.PI;
     arms[0].rotation.z=.8-state.joy*1.8-bounce.lift*.65;
     arms[1].rotation.z=.9+.3*Math.sin(t*5);
-    leaves.forEach((leaf,i)=>leaf.rotation.z=(i?1:-1)*(.57+.11*Math.sin(t*3)+bounce.stretch*1.6));
+    leaves.forEach((leaf,i)=>leaf.rotation.z=(i?1:-1)*(.49+i*.28+.095*Math.sin(t*3+i*.65)+bounce.stretch*1.35));
   }
   for(const sheet of sheets){
     const s=sheet.userData.side;
