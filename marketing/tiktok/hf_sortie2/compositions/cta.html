@@ -1,0 +1,44 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; overflow: hidden; background: #000302; }
+    #cam { position: absolute; left: -40px; top: 80px; width: 1160px; height: 2062px; }
+    #cam img { width: 100%; height: 100%; object-fit: cover; }
+    #shade { position: absolute; inset: 0; background: linear-gradient(180deg, #000302 0%, rgba(0,3,2,.85) 18%, rgba(0,3,2,0) 40%, rgba(0,3,2,0) 58%, rgba(0,3,2,.92) 72%, #000302 100%); }
+    .col { position: absolute; left: 140px; width: 800px; text-align: center; }
+    #t1 { top: 340px; font-size: 150px; font-weight: 800; letter-spacing: -7px; line-height: 1; }
+    #t1 em { font-style: normal; color: #19FF8C; text-shadow: 0 0 80px rgba(25,255,140,.6); }
+    #pill { top: 1060px; display: flex; justify-content: center; }
+    #pill div { display: flex; align-items: center; gap: 22px; padding: 26px 44px; border-radius: 60px; background: #19FF8C; color: #03190f;
+      font-size: 44px; font-weight: 800; box-shadow: 0 0 70px rgba(25,255,140,.55); }
+    #pill img { width: 72px; height: 72px; border-radius: 18px; }
+    #sub { top: 1195px; font-size: 40px; font-weight: 700; }
+    #arrow { top: 1250px; font-size: 80px; font-weight: 800; color: #19FF8C; }
+    #fk { position: absolute; left: 150px; top: 800px; width: 210px; }
+  </style>
+  <div id="root" data-composition-id="cta" data-width="1080" data-height="1920">
+    <div id="cam" class="clip" data-start="0" data-duration="2.5" data-track-index="1" data-layout-ignore><img src="assets/img/s7_phone.jpg" alt="" /></div>
+    <div id="shade" class="clip" data-start="0" data-duration="2.5" data-track-index="2" data-layout-ignore></div>
+    <div id="t1" class="col clip" data-start="0" data-duration="2.5" data-track-index="3">My<em>Fakt</em></div>
+    <img id="fk" class="clip" data-start="0" data-duration="2.5" data-track-index="4" src="assets/img/fakto_happy.png" alt="Fakto" />
+    <div id="pill" class="col clip" data-start="0" data-duration="2.5" data-track-index="5"><div id="pill-in"><img src="assets/img/logo-mark.png" alt="" />Gratuit sur l'App Store</div></div>
+    <div id="sub" class="col clip" data-start="0" data-duration="2.5" data-track-index="6">Lien en bio · @faktinapp</div>
+    <div id="arrow" class="col clip" data-start="0" data-duration="2.5" data-track-index="7">↓</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // l'iPhone jaillit du portail puis flotte
+    tl.fromTo("#cam", { scale: 2.2, rotation: 20, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 0);
+    tl.to("#cam", { y: -30, rotation: -2, duration: 1.95, ease: "sine.inOut" }, 0.5);
+    tl.fromTo("#t1", { scale: 2.4, opacity: 0, filter: "blur(16px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, 0.12);
+    tl.fromTo("#pill-in", { y: 180, scale: 0.5, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.45, ease: "back.out(1.9)" }, 0.25);
+    tl.to("#pill-in", { scale: 1.06, duration: 0.234, ease: "sine.inOut", yoyo: true, repeat: 3 }, 0.75);
+    tl.fromTo("#sub", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, 0.35);
+    tl.fromTo("#arrow", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.2, ease: "power2.out" }, 0.45);
+    tl.to("#arrow", { y: 22, duration: 0.234, ease: "sine.inOut", yoyo: true, repeat: 6 }, 0.7);
+    // Fakto s'accroche au téléphone et fait un clin d'oeil
+    tl.fromTo("#fk", { x: -300, rotation: -30, opacity: 1 }, { x: 0, rotation: 0, opacity: 1, duration: 0.4, ease: "back.out(2)" }, 0.5);
+    tl.to("#fk", { scaleY: 0.85, duration: 0.08, ease: "power2.inOut", yoyo: true, repeat: 1 }, 1.2);
+    window.__timelines["cta"] = tl;
+  </script>
+</template>

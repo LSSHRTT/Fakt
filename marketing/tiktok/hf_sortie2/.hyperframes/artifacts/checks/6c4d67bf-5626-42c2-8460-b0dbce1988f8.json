@@ -1,0 +1,2157 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": false,
+    "errorCount": 5,
+    "warningCount": 15,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 7 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/cta.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "duplicate_media_discovery_risk",
+        "severity": "warning",
+        "message": "Detected 2 matching img entries with the same source/start/duration (src=\"assets/img/s1_receipt.jpg\", data-start=\"\", data-duration=\"\").",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/hook.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Avoid duplicated media nodes that can be discovered twice during compilation."
+      },
+      {
+        "code": "gsap_repeated_fromto_without_baseline",
+        "severity": "warning",
+        "message": "3 tl.fromTo() calls target \"#cam\" with no stable baseline. The last-authored fromTo \"from\" values become the element's resting state for any seek before the first tween actually runs, because GSAP applies fromTo from-values at authoring time (immediateRender), not at tween position.",
+        "selector": "#cam",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/hook.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add `immediateRender: false` to every fromTo except the earliest-positioned one (at 0s), so pre-first-tween seeks keep its \"from\" values. A hiding `tl.set(..., 0)` baseline trips gsap_timeline_set_initial_hide, and a `gsap.set` authored before the fromTo calls is overwritten by them."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 5 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/hook.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "missing_local_asset",
+        "severity": "error",
+        "message": "<img> element references local file(s) not found in the project: assets/img/s1_receipt.jpg. The renderer will silently skip these and produce a video with missing visuals.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/hook.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add \"assets/img/s1_receipt.jpg\" to the project directory, or update the src attribute to point to an existing file. Common cause: captured asset filenames are unreliable (heygen-logo.svg often contains Google, nvidia-logo.svg may contain Autodesk, etc.). Open the contact sheets and verify the file actually exists at this path before referencing it."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#cam\" for scale between 2.36s and 2.45s.",
+        "selector": "#cam",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/orbit.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 8 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/orbit.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "missing_local_asset",
+        "severity": "error",
+        "message": "<img> element references local file(s) not found in the project: assets/img/s2_orbit.jpg. The renderer will silently skip these and produce a video with missing visuals.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/orbit.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add \"assets/img/s2_orbit.jpg\" to the project directory, or update the src attribute to point to an existing file. Common cause: captured asset filenames are unreliable (heygen-logo.svg often contains Google, nvidia-logo.svg may contain Autodesk, etc.). Open the contact sheets and verify the file actually exists at this path before referencing it."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 7 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/result.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "missing_local_asset",
+        "severity": "error",
+        "message": "<img> element references local file(s) not found in the project: assets/img/s5_card.jpg. The renderer will silently skip these and produce a video with missing visuals.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/result.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add \"assets/img/s5_card.jpg\" to the project directory, or update the src attribute to point to an existing file. Common cause: captured asset filenames are unreliable (heygen-logo.svg often contains Google, nvidia-logo.svg may contain Autodesk, etc.). Open the contact sheets and verify the file actually exists at this path before referencing it."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#cam\" for scale between 1.97s and 2.27s.",
+        "selector": "#cam",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/scan.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 11 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/scan.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "missing_local_asset",
+        "severity": "error",
+        "message": "<img> element references local file(s) not found in the project: assets/img/s3_scan.jpg. The renderer will silently skip these and produce a video with missing visuals.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/scan.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add \"assets/img/s3_scan.jpg\" to the project directory, or update the src attribute to point to an existing file. Common cause: captured asset filenames are unreliable (heygen-logo.svg often contains Google, nvidia-logo.svg may contain Autodesk, etc.). Open the contact sheets and verify the file actually exists at this path before referencing it."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 6 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/speed.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#r1\" for opacity between 0.95s and 1.10s.",
+        "selector": "#r1",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/tunnel.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#r2\" for opacity between 1.70s and 1.85s.",
+        "selector": "#r2",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/tunnel.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#r3\" for opacity between 2.45s and 2.60s.",
+        "selector": "#r3",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/tunnel.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#r4\" for opacity between 3.20s and 3.35s.",
+        "selector": "#r4",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/tunnel.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 9 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/tunnel.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "missing_local_asset",
+        "severity": "error",
+        "message": "<img> element references local file(s) not found in the project: assets/img/s4_tunnel.jpg. The renderer will silently skip these and produce a video with missing visuals.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/Fakt/marketing/tiktok/hf_sortie2/compositions/tunnel.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add \"assets/img/s4_tunnel.jpg\" to the project directory, or update the src attribute to point to an existing file. Common cause: captured asset filenames are unreliable (heygen-logo.svg often contains Google, nvidia-logo.svg may contain Autodesk, etc.). Open the contact sheets and verify the file actually exists at this path before referencing it."
+      }
+    ],
+    "filesScanned": 8
+  },
+  "runtime": {
+    "ok": false,
+    "errorCount": 6,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/img/s1_receipt.jpg",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "20",
+          "data-width": "1080",
+          "data-height": "1920",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 0,
+        "url": "http://127.0.0.1:38469/assets/img/s1_receipt.jpg"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/img/s2_orbit.jpg",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "20",
+          "data-width": "1080",
+          "data-height": "1920",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 0,
+        "url": "http://127.0.0.1:38469/assets/img/s2_orbit.jpg"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/img/s3_scan.jpg",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "20",
+          "data-width": "1080",
+          "data-height": "1920",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 0,
+        "url": "http://127.0.0.1:38469/assets/img/s3_scan.jpg"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/img/s4_tunnel.jpg",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "20",
+          "data-width": "1080",
+          "data-height": "1920",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 0,
+        "url": "http://127.0.0.1:38469/assets/img/s4_tunnel.jpg"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/img/s5_card.jpg",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "20",
+          "data-width": "1080",
+          "data-height": "1920",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 0,
+        "url": "http://127.0.0.1:38469/assets/img/s5_card.jpg"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/img/s1_receipt.jpg",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "20",
+          "data-width": "1080",
+          "data-height": "1920",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 0,
+        "url": "http://127.0.0.1:38469/assets/img/s1_receipt.jpg"
+      }
+    ]
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 17,
+    "infoCount": 15,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(5)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 949.55,
+          "top": 72.92,
+          "right": 1080,
+          "bottom": 545.08,
+          "width": 130.45,
+          "height": 472.16
+        },
+        "containerSelector": "#orbit > div:nth-of-type(1) > div:nth-of-type(6)",
+        "text": "ÉLECTRICITÉ",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "5"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 949.55,
+          "y": 72.92,
+          "width": 130.45,
+          "height": 472.16
+        },
+        "firstSeen": 2.875,
+        "lastSeen": 4.75,
+        "occurrences": 13,
+        "heldMs": 1875,
+        "times": [
+          2.875,
+          3,
+          3.125,
+          3.25,
+          3.333,
+          3.375,
+          3.5,
+          3.625,
+          3.75,
+          3.875,
+          4,
+          4.125,
+          4.75
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 2.875,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(3)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1057.64,
+          "top": 80.51,
+          "right": 1080,
+          "bottom": 569.48,
+          "width": 22.36,
+          "height": 488.97
+        },
+        "containerSelector": "#orbit > div:nth-of-type(1) > div:nth-of-type(6)",
+        "text": "MOBILE",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "3"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 1057.64,
+          "y": 80.51,
+          "width": 22.36,
+          "height": 488.97
+        },
+        "firstSeen": 2.875,
+        "lastSeen": 3.625,
+        "occurrences": 3,
+        "heldMs": 750,
+        "times": [
+          2.875,
+          3,
+          3.625
+        ]
+      },
+      {
+        "selector": "#hook > div:nth-of-type(1) > div:nth-of-type(4)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.81",
+          "data-track-index": "4"
+        },
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 140.99,
+          "y": 765.3,
+          "width": 798.02,
+          "height": 288.37
+        },
+        "time": 1.111,
+        "rect": {
+          "left": 140.99,
+          "top": 765.3,
+          "right": 939.01,
+          "bottom": 1053.67,
+          "width": 798.02,
+          "height": 288.37
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "TROP ?",
+        "message": "<div> \"TROP ?\" is outside the safe area: TikTok (right edge), YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 1.111,
+        "lastSeen": 1.111,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.111
+        ]
+      },
+      {
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(3)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "3"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 251.98,
+          "y": 230,
+          "width": 576.02,
+          "height": 190
+        },
+        "time": 3.333,
+        "rect": {
+          "left": 251.98,
+          "top": 230,
+          "right": 828,
+          "bottom": 420,
+          "width": 576.02,
+          "height": 190
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "MOBILE",
+        "message": "<div> \"MOBILE\" is outside the safe area: TikTok (top edge), Instagram Reels (top edge), YouTube Shorts (top edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 3.333,
+        "lastSeen": 5.556,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          3.333,
+          5.556
+        ]
+      },
+      {
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(4)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "4"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 1255.55,
+          "y": 122.58,
+          "width": 568.88,
+          "height": 404.84
+        },
+        "time": 3.333,
+        "rect": {
+          "left": 1255.55,
+          "top": 122.58,
+          "right": 1824.43,
+          "bottom": 527.42,
+          "width": 568.88,
+          "height": 404.84
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "BOX",
+        "message": "<div> \"BOX\" is outside the safe area: TikTok (top and right edges), Instagram Reels (top and right edges), YouTube Shorts (top and right edges).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 3.333,
+        "lastSeen": 5.556,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          3.333,
+          5.556
+        ]
+      },
+      {
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(5)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "5"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 949.55,
+          "y": 72.92,
+          "width": 1180.9,
+          "height": 472.16
+        },
+        "time": 3.333,
+        "rect": {
+          "left": 949.55,
+          "top": 72.92,
+          "right": 2130.45,
+          "bottom": 545.08,
+          "width": 1180.9,
+          "height": 472.16
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "ÉLECTRICITÉ",
+        "message": "<div> \"ÉLECTRICITÉ\" is outside the safe area: TikTok (top and right edges), Instagram Reels (top and right edges), YouTube Shorts (top and right edges).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 3.333,
+        "lastSeen": 5.556,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          3.333,
+          5.556
+        ]
+      },
+      {
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(6)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "6"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 879.11,
+          "y": 52.41,
+          "width": 1322.12,
+          "height": 521.61
+        },
+        "time": 3.333,
+        "rect": {
+          "left": 879.11,
+          "top": 52.41,
+          "right": 2201.23,
+          "bottom": 574.02,
+          "width": 1322.12,
+          "height": 521.61
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "ASSURANCE",
+        "message": "<div> \"ASSURANCE\" is outside the safe area: TikTok (top and right edges), Instagram Reels (top and right edges), YouTube Shorts (top and right edges).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 3.333,
+        "lastSeen": 3.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.333
+        ]
+      },
+      {
+        "selector": "#scan > div:nth-of-type(1) > div:nth-of-type(7)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.81",
+          "data-track-index": "4"
+        },
+        "sourceFile": "compositions/scan.html",
+        "bbox": {
+          "x": 292.61,
+          "y": 174,
+          "width": 494.77,
+          "height": 151
+        },
+        "time": 7.778,
+        "rect": {
+          "left": 292.61,
+          "top": 174,
+          "right": 787.38,
+          "bottom": 325,
+          "width": 494.77,
+          "height": 151
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "PRENDS",
+        "message": "<div> \"PRENDS\" is outside the safe area: TikTok (top edge), Instagram Reels (top edge), YouTube Shorts (top edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 7.778,
+        "lastSeen": 7.778,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          7.778
+        ]
+      },
+      {
+        "selector": "#scan > div:nth-of-type(1) > div:nth-of-type(8)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.81",
+          "data-track-index": "5"
+        },
+        "sourceFile": "compositions/scan.html",
+        "bbox": {
+          "x": 179.47,
+          "y": 304,
+          "width": 721.05,
+          "height": 151
+        },
+        "time": 7.778,
+        "rect": {
+          "left": 179.47,
+          "top": 304,
+          "right": 900.52,
+          "bottom": 455,
+          "width": 721.05,
+          "height": 151
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "TA FACTURE",
+        "message": "<div> \"TA FACTURE\" is outside the safe area: YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 7.778,
+        "lastSeen": 7.778,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          7.778
+        ]
+      },
+      {
+        "selector": "#tunnel > div:nth-of-type(1) > div:nth-of-type(4)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "3.75",
+          "data-track-index": "4"
+        },
+        "sourceFile": "compositions/tunnel.html",
+        "bbox": {
+          "x": 97.69,
+          "y": 804,
+          "width": 884.61,
+          "height": 151
+        },
+        "time": 10,
+        "rect": {
+          "left": 97.69,
+          "top": 804,
+          "right": 982.3,
+          "bottom": 955,
+          "width": 884.61,
+          "height": 151
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "PRIX OFFICIELS",
+        "message": "<div> \"PRIX OFFICIELS\" is outside the safe area: TikTok (left and right edges), YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "selector": "#l1",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.81",
+          "data-track-index": "4"
+        },
+        "sourceFile": "compositions/result.html",
+        "bbox": {
+          "x": 122.63,
+          "y": 229,
+          "width": 834.73,
+          "height": 201
+        },
+        "time": 14.444,
+        "rect": {
+          "left": 122.63,
+          "top": 229,
+          "right": 957.36,
+          "bottom": 430,
+          "width": 834.73,
+          "height": 201
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "L'OFFRE LA",
+        "message": "<div> \"L'OFFRE LA\" is outside the safe area: TikTok (top edge), Instagram Reels (top edge), YouTube Shorts (top and right edges).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 14.444,
+        "lastSeen": 14.444,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          14.444
+        ]
+      },
+      {
+        "selector": "#speed > div:nth-of-type(1) > div:nth-of-type(3)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.81",
+          "data-track-index": "4"
+        },
+        "sourceFile": "compositions/speed.html",
+        "bbox": {
+          "x": 447.98,
+          "y": 233,
+          "width": 184.02,
+          "height": 164
+        },
+        "time": 16.667,
+        "rect": {
+          "left": 447.98,
+          "top": 233,
+          "right": 632,
+          "bottom": 397,
+          "width": 184.02,
+          "height": 164
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "EN",
+        "message": "<div> \"EN\" is outside the safe area: TikTok (top edge), Instagram Reels (top edge), YouTube Shorts (top edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 16.667,
+        "lastSeen": 16.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          16.667
+        ]
+      },
+      {
+        "selector": "#speed > div:nth-of-type(1) > div:nth-of-type(4)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.81",
+          "data-track-index": "5"
+        },
+        "sourceFile": "compositions/speed.html",
+        "bbox": {
+          "x": 236.1,
+          "y": 563.68,
+          "width": 607.78,
+          "height": 591.57
+        },
+        "time": 16.667,
+        "rect": {
+          "left": 236.1,
+          "top": 563.68,
+          "right": 843.88,
+          "bottom": 1155.25,
+          "width": 607.78,
+          "height": 591.57
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "20",
+        "message": "<div> \"20\" is outside the safe area: TikTok (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 16.667,
+        "lastSeen": 16.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          16.667
+        ]
+      },
+      {
+        "selector": "#speed > div:nth-of-type(1) > div:nth-of-type(5)",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.81",
+          "data-track-index": "6"
+        },
+        "sourceFile": "compositions/speed.html",
+        "bbox": {
+          "x": 181.75,
+          "y": 1273,
+          "width": 716.48,
+          "height": 164
+        },
+        "time": 16.667,
+        "rect": {
+          "left": 181.75,
+          "top": 1273,
+          "right": 898.23,
+          "bottom": 1437,
+          "width": 716.48,
+          "height": 164
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "SECONDES",
+        "message": "<div> \"SECONDES\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 16.667,
+        "lastSeen": 16.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          16.667
+        ]
+      },
+      {
+        "selector": "#t1",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.19",
+          "data-track-index": "3"
+        },
+        "sourceFile": "compositions/cta.html",
+        "bbox": {
+          "x": 237.98,
+          "y": 178,
+          "width": 604.02,
+          "height": 214
+        },
+        "time": 18.889,
+        "rect": {
+          "left": 237.98,
+          "top": 178,
+          "right": 842,
+          "bottom": 392,
+          "width": 604.02,
+          "height": 214
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "My Fakt",
+        "message": "<div> \"My Fakt\" is outside the safe area: TikTok (top edge), Instagram Reels (top edge), YouTube Shorts (top edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 18.889,
+        "lastSeen": 18.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          18.889
+        ]
+      },
+      {
+        "selector": "#pill-in",
+        "dataAttributes": {},
+        "sourceFile": "compositions/cta.html",
+        "bbox": {
+          "x": 288.5,
+          "y": 1208.55,
+          "width": 601.25,
+          "height": 66.9
+        },
+        "time": 18.889,
+        "rect": {
+          "left": 288.5,
+          "top": 1208.55,
+          "right": 889.75,
+          "bottom": 1275.45,
+          "width": 601.25,
+          "height": 66.9
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Gratuit sur l'App Store",
+        "message": "<div> \"Gratuit sur l'App Store\" is outside the safe area: TikTok (right and bottom edges), Instagram Reels (bottom edge), YouTube Shorts (right and bottom edges).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 18.889,
+        "lastSeen": 18.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          18.889
+        ]
+      },
+      {
+        "selector": "#sub",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.19",
+          "data-track-index": "6"
+        },
+        "sourceFile": "compositions/cta.html",
+        "bbox": {
+          "x": 266.42,
+          "y": 1330,
+          "width": 547.14,
+          "height": 56
+        },
+        "time": 18.889,
+        "rect": {
+          "left": 266.42,
+          "top": 1330,
+          "right": 813.56,
+          "bottom": 1386,
+          "width": 547.14,
+          "height": 56
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Lien en bio · @faktinapp",
+        "message": "<div> \"Lien en bio · @faktinapp\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 18.889,
+        "lastSeen": 18.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          18.889
+        ]
+      },
+      {
+        "selector": "#arrow",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.19",
+          "data-track-index": "7"
+        },
+        "sourceFile": "compositions/cta.html",
+        "bbox": {
+          "x": 520,
+          "y": 1409.48,
+          "width": 40,
+          "height": 101
+        },
+        "time": 18.889,
+        "rect": {
+          "left": 520,
+          "top": 1409.48,
+          "right": 560,
+          "bottom": 1510.48,
+          "width": 40,
+          "height": 101
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "↓",
+        "message": "<div> \"↓\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 18.889,
+        "lastSeen": 18.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          18.889
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(4)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": 1255.55,
+          "top": 122.58,
+          "right": 1824.43,
+          "bottom": 527.42,
+          "width": 568.88,
+          "height": 404.84
+        },
+        "containerSelector": "#root",
+        "text": "BOX",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "right": 744.43
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "4"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 1255.55,
+          "y": 122.58,
+          "width": 568.88,
+          "height": 404.84
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 5.556,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          3.333,
+          5.556
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(5)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 949.55,
+          "top": 69.73,
+          "right": 2130.45,
+          "bottom": 446.18,
+          "width": 1180.9,
+          "height": 376.45
+        },
+        "containerSelector": "#orbit > div:nth-of-type(1)",
+        "text": "ÉLECTRICITÉ",
+        "fixHint": "Text is 1181px x 376px inside 1080px x 1920px and overflows by up to 1050px; widen the container to at least ~2130px or shrink font-size from 118px to ~108px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "right": 1050.45
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "5"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 949.55,
+          "y": 69.73,
+          "width": 1180.9,
+          "height": 376.45
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 3.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.333
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(5)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": 949.55,
+          "top": 72.92,
+          "right": 2130.45,
+          "bottom": 545.08,
+          "width": 1180.9,
+          "height": 472.16
+        },
+        "containerSelector": "#root",
+        "text": "ÉLECTRICITÉ",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "right": 1050.45
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "5"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 949.55,
+          "y": 72.92,
+          "width": 1180.9,
+          "height": 472.16
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 5.556,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          3.333,
+          5.556
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(6)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 879.11,
+          "top": 139.88,
+          "right": 2201.23,
+          "bottom": 463.87,
+          "width": 1322.12,
+          "height": 323.99
+        },
+        "containerSelector": "#orbit > div:nth-of-type(1)",
+        "text": "ASSURANCE",
+        "fixHint": "Text is 1322px x 324px inside 1080px x 1920px and overflows by up to 1121px; widen the container to at least ~2201px or shrink font-size from 128px to ~105px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "right": 1121.23
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "6"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 879.11,
+          "y": 139.88,
+          "width": 1322.12,
+          "height": 323.99
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 3.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.333
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(6)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": 879.11,
+          "top": 52.41,
+          "right": 2201.23,
+          "bottom": 574.02,
+          "width": 1322.12,
+          "height": 521.61
+        },
+        "containerSelector": "#root",
+        "text": "ASSURANCE",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "right": 1121.23
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "6"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 879.11,
+          "y": 52.41,
+          "width": 1322.12,
+          "height": 521.61
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 3.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.333
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(4)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 810.78,
+          "top": 57.93,
+          "right": 2269.22,
+          "bottom": 592.07,
+          "width": 1458.43,
+          "height": 534.15
+        },
+        "containerSelector": "#orbit > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "right": 1189.22
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "4"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 810.78,
+          "y": 57.93,
+          "width": 1458.43,
+          "height": 534.15
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 5.556,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          3.333,
+          5.556
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(5)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 816.11,
+          "top": 66.97,
+          "right": 2263.89,
+          "bottom": 551.03,
+          "width": 1447.79,
+          "height": 484.07
+        },
+        "containerSelector": "#orbit > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "right": 1183.89
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "5"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 816.11,
+          "y": 66.97,
+          "width": 1447.79,
+          "height": 484.07
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 5.556,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          3.333,
+          5.556
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(6)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 814.44,
+          "top": 64.14,
+          "right": 2265.56,
+          "bottom": 563.86,
+          "width": 1451.11,
+          "height": 499.72
+        },
+        "containerSelector": "#orbit > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "right": 1185.56
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "6"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 814.44,
+          "y": 64.14,
+          "width": 1451.11,
+          "height": 499.72
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 3.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.333
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(4)",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": 810.78,
+          "top": 57.93,
+          "right": 2269.22,
+          "bottom": 592.07,
+          "width": 1458.43,
+          "height": 534.15
+        },
+        "containerSelector": "#orbit > div:nth-of-type(1)",
+        "text": "BOX",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "4"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 810.78,
+          "y": 57.93,
+          "width": 1458.43,
+          "height": 534.15
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 3.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.333
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(5)",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": 816.11,
+          "top": 66.97,
+          "right": 2263.89,
+          "bottom": 551.03,
+          "width": 1447.79,
+          "height": 484.07
+        },
+        "containerSelector": "#orbit > div:nth-of-type(1)",
+        "text": "ÉLECTRICITÉ",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "5"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 816.11,
+          "y": 66.97,
+          "width": 1447.79,
+          "height": 484.07
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 3.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.333
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(6)",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": 814.44,
+          "top": 64.14,
+          "right": 2265.56,
+          "bottom": 563.86,
+          "width": 1451.11,
+          "height": 499.72
+        },
+        "containerSelector": "#orbit > div:nth-of-type(1)",
+        "text": "ASSURANCE",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "6"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": 814.44,
+          "y": 64.14,
+          "width": 1451.11,
+          "height": 499.72
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 3.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.333
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 5.556,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(3)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -863.04,
+          "top": 154.3,
+          "right": -256.97,
+          "bottom": 495.71,
+          "width": 606.07,
+          "height": 341.41
+        },
+        "containerSelector": "#root",
+        "text": "MOBILE",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 863.04
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "3"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": -863.04,
+          "y": 154.3,
+          "width": 606.07,
+          "height": 341.41
+        },
+        "firstSeen": 5.556,
+        "lastSeen": 5.556,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          5.556
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 5.556,
+        "selector": "#orbit > div:nth-of-type(1) > div:nth-of-type(3)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -1013.24,
+          "top": 128.87,
+          "right": -106.76,
+          "bottom": 521.13,
+          "width": 906.48,
+          "height": 392.26
+        },
+        "containerSelector": "#orbit > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 1013.24
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "2.82",
+          "data-track-index": "3"
+        },
+        "sourceFile": "compositions/orbit.html",
+        "bbox": {
+          "x": -1013.24,
+          "y": 128.87,
+          "width": 906.48,
+          "height": 392.26
+        },
+        "firstSeen": 5.556,
+        "lastSeen": 5.556,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          5.556
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 12.222,
+        "selector": "#result > div:nth-of-type(1) > img:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 376.08,
+          "top": -343.92,
+          "right": 703.92,
+          "bottom": -16.08,
+          "width": 327.85,
+          "height": 327.85
+        },
+        "containerSelector": "#result > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "top": 343.92
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "fk__hf5",
+          "data-start": "0",
+          "data-duration": "2.81",
+          "data-track-index": "6",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "compositions/result.html",
+        "bbox": {
+          "x": 376.08,
+          "y": -343.92,
+          "width": 327.85,
+          "height": 327.85
+        },
+        "firstSeen": 12.222,
+        "lastSeen": 12.222,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          12.222
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 14.444,
+        "selector": "#m4",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 255.45,
+          "top": 588,
+          "right": 824.55,
+          "bottom": 802,
+          "width": 569.09,
+          "height": 214
+        },
+        "containerSelector": "#result > div:nth-of-type(1) > img:nth-of-type(1)",
+        "text": "CHÈRE",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.11,
+        "lifetime": {
+          "start": 12.19,
+          "end": 15
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/result.html",
+        "bbox": {
+          "x": 255.45,
+          "y": 588,
+          "width": 569.09,
+          "height": 214
+        },
+        "firstSeen": 14.444,
+        "lastSeen": 14.444,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          14.444
+        ]
+      }
+    ],
+    "duration": 20,
+    "samples": [
+      1.111,
+      3.333,
+      5.556,
+      7.778,
+      10,
+      12.222,
+      14.444,
+      16.667,
+      18.889
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 33,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.111,
+      5.556,
+      10,
+      14.444,
+      18.889
+    ],
+    "checked": 13,
+    "passed": 13
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 3,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"+ OFFRES DU JOUR\" (3 words) is on screen 0.60 s (±0.01 s), under its 1.05 s floor: hold it about 0.5 s + 0.3 s a word (1.40 s here) before it leaves or changes; see references/motion.md.",
+        "text": "+ OFFRES DU JOUR",
+        "selector": "#w5",
+        "dataAttributes": {},
+        "sourceFile": "compositions/tunnel.html",
+        "bbox": {
+          "x": 229.63,
+          "y": 826.42,
+          "width": 620.73,
+          "height": 230.32000000000005
+        },
+        "time": 11.07,
+        "words": 3,
+        "seconds": 0.602,
+        "floorSeconds": 1.05,
+        "measured": [
+          {
+            "time": 10.75,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 10.875,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 11,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 11.125,
+            "opacity": 0.8,
+            "heightPx": 230
+          },
+          {
+            "time": 11.25,
+            "opacity": 1,
+            "heightPx": 275
+          },
+          {
+            "time": 11.375,
+            "opacity": 1,
+            "heightPx": 275
+          },
+          {
+            "time": 11.5,
+            "opacity": 1,
+            "heightPx": 275
+          },
+          {
+            "time": 11.625,
+            "opacity": 0.92,
+            "heightPx": 323
+          },
+          {
+            "time": 11.75,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 11.875,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 12,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "The film's last line \"Gratuit sur l'App Store\" (4 words) is on screen 1.73 s (±0.01 s), under the 2.00 s a closing line needs: hold it about 0.5 s + 0.3 s a word and at least 2 s before the film ends; see references/motion.md.",
+        "text": "Gratuit sur l'App Store",
+        "selector": "#pill-in",
+        "dataAttributes": {},
+        "sourceFile": "compositions/cta.html",
+        "bbox": {
+          "x": 298.89,
+          "y": 1209.2,
+          "width": 576.4,
+          "height": 64.12999999999988
+        },
+        "time": 18.273,
+        "words": 4,
+        "seconds": 1.73,
+        "floorSeconds": 2,
+        "measured": [
+          {
+            "time": 18,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 18.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 18.25,
+            "opacity": 0.24,
+            "heightPx": 40
+          },
+          {
+            "time": 18.375,
+            "opacity": 1,
+            "heightPx": 64
+          },
+          {
+            "time": 18.5,
+            "opacity": 1,
+            "heightPx": 68
+          },
+          {
+            "time": 18.625,
+            "opacity": 1,
+            "heightPx": 65
+          },
+          {
+            "time": 18.75,
+            "opacity": 1,
+            "heightPx": 64
+          },
+          {
+            "time": 19.5,
+            "opacity": 1,
+            "heightPx": 67
+          },
+          {
+            "time": 19.625,
+            "opacity": 1,
+            "heightPx": 64
+          },
+          {
+            "time": 19.75,
+            "opacity": 1,
+            "heightPx": 64
+          },
+          {
+            "time": 19.875,
+            "opacity": 1,
+            "heightPx": 64
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "The film's last line \"Lien en bio · @faktinapp\" (4 words) is on screen 1.54 s (±0.01 s), under the 2.00 s a closing line needs: hold it about 0.5 s + 0.3 s a word and at least 2 s before the film ends; see references/motion.md.",
+        "text": "Lien en bio · @faktinapp",
+        "selector": "#sub",
+        "dataAttributes": {},
+        "sourceFile": "compositions/cta.html",
+        "bbox": {
+          "x": 266.42,
+          "y": 1337.86,
+          "width": 547.1399999999999,
+          "height": 56
+        },
+        "time": 18.469,
+        "words": 4,
+        "seconds": 1.535,
+        "floorSeconds": 2,
+        "measured": [
+          {
+            "time": 18.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 18.25,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 18.375,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 18.5,
+            "opacity": 0.74,
+            "heightPx": 56
+          },
+          {
+            "time": 18.625,
+            "opacity": 0.99,
+            "heightPx": 56
+          },
+          {
+            "time": 18.75,
+            "opacity": 1,
+            "heightPx": 56
+          },
+          {
+            "time": 18.875,
+            "opacity": 1,
+            "heightPx": 56
+          },
+          {
+            "time": 19.5,
+            "opacity": 1,
+            "heightPx": 56
+          },
+          {
+            "time": 19.625,
+            "opacity": 1,
+            "heightPx": 56
+          },
+          {
+            "time": 19.75,
+            "opacity": 1,
+            "heightPx": 56
+          },
+          {
+            "time": 19.875,
+            "opacity": 1,
+            "heightPx": 56
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 160
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

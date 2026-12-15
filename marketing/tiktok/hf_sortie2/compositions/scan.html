@@ -1,0 +1,57 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; overflow: hidden; background: #000302; }
+    #cam { position: absolute; left: -100px; top: -100px; width: 1280px; height: 2120px; }
+    #cam img { width: 100%; height: 100%; object-fit: cover; }
+    #shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,3,2,.9) 0%, rgba(0,3,2,.2) 32%, rgba(0,3,2,0) 70%, rgba(0,3,2,.7) 100%); }
+    .c { position: absolute; width: 130px; height: 130px; border: 0 solid #19FF8C; filter: drop-shadow(0 0 18px rgba(25,255,140,.9)); }
+    #c1 { left: 200px; top: 700px; border-top-width: 16px; border-left-width: 16px; border-top-left-radius: 34px; }
+    #c2 { left: 750px; top: 700px; border-top-width: 16px; border-right-width: 16px; border-top-right-radius: 34px; }
+    #c3 { left: 200px; top: 1180px; border-bottom-width: 16px; border-left-width: 16px; border-bottom-left-radius: 34px; }
+    #c4 { left: 750px; top: 1180px; border-bottom-width: 16px; border-right-width: 16px; border-bottom-right-radius: 34px; }
+    .w { position: absolute; left: 140px; width: 800px; text-align: center; font-weight: 800; letter-spacing: -4px; line-height: 1; }
+    #w1 { top: 330px; font-size: 104px; }
+    #w2 { top: 445px; font-size: 104px; }
+    #w3 { top: 560px; font-size: 104px; color: #19FF8C; text-shadow: 0 0 70px rgba(25,255,140,.6); }
+    #fk { position: absolute; left: 430px; top: 1080px; width: 220px; }
+    #fl { position: absolute; inset: 0; background: #F2FFF8; }
+  </style>
+  <div id="root" data-composition-id="scan" data-width="1080" data-height="1920">
+    <div id="cam" class="clip" data-start="0" data-duration="2.81" data-track-index="1" data-layout-ignore><img src="assets/img/s3_scan.jpg" alt="" /></div>
+    <div id="shade" class="clip" data-start="0" data-duration="2.81" data-track-index="2" data-layout-ignore></div>
+    <div id="c1" class="c clip" data-start="0" data-duration="2.81" data-track-index="3"></div>
+    <div id="c2" class="c clip" data-start="0" data-duration="2.81" data-track-index="3"></div>
+    <div id="c3" class="c clip" data-start="0" data-duration="2.81" data-track-index="3"></div>
+    <div id="c4" class="c clip" data-start="0" data-duration="2.81" data-track-index="3"></div>
+    <div id="w1" class="w clip" data-start="0" data-duration="2.81" data-track-index="4">PRENDS</div>
+    <div id="w2" class="w clip" data-start="0" data-duration="2.81" data-track-index="5">TA FACTURE</div>
+    <div id="w3" class="w clip" data-start="0" data-duration="2.81" data-track-index="6">EN PHOTO</div>
+    <img id="fk" class="clip" data-start="0" data-duration="2.81" data-track-index="7" src="assets/img/fakto_celebrate.png" alt="Fakto" />
+    <div id="fl" class="clip" data-start="0" data-duration="2.81" data-track-index="8" data-layout-ignore></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#fl", { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "power2.out" }, 0);
+    // descente en spirale vers la facture
+    tl.fromTo("#cam", { rotation: -40, scale: 1.7 }, { rotation: 0, scale: 1.0, duration: 1.2, ease: "power3.out" }, 0);
+    tl.to("#cam", { scale: 1.06, duration: 1.6, ease: "none" }, 1.2);
+    // le cadre de capture se verrouille
+    tl.fromTo("#c1", { x: -180, y: -180, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.3, ease: "expo.out" }, 0.94);
+    tl.fromTo("#c2", { x: 180, y: -180, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.3, ease: "expo.out" }, 0.98);
+    tl.fromTo("#c3", { x: -180, y: 180, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.3, ease: "expo.out" }, 1.02);
+    tl.fromTo("#c4", { x: 180, y: 180, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.3, ease: "expo.out" }, 1.06);
+    tl.to([".c"], { scale: 0.92, duration: 0.12, ease: "power2.inOut", yoyo: true, repeat: 1 }, 1.41);
+    // les mots
+    [["#w1", 0.25], ["#w2", 0.72], ["#w3", 1.19]].forEach(([s, t]) => {
+      tl.fromTo(s, { scale: 2.4, opacity: 0, filter: "blur(14px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "expo.out" }, t);
+    });
+    // Fakto bondit sur le déclencheur, flash
+    tl.fromTo("#fk", { y: 700, scale: 0.8, opacity: 1 }, { y: 0, scale: 1, opacity: 1, duration: 0.4, ease: "back.out(1.8)" }, 1.5);
+    tl.to("#fk", { scaleY: 0.78, scaleX: 1.15, duration: 0.08, ease: "power2.out", yoyo: true, repeat: 1 }, 1.9);
+    tl.fromTo("#fl", { opacity: 0 }, { opacity: 0.9, duration: 0.05, ease: "none", immediateRender: false }, 1.97);
+    tl.to("#fl", { opacity: 0, duration: 0.3, ease: "power2.out" }, 2.02);
+    tl.to("#cam", { scale: 0.97, duration: 0.15, ease: "power2.out", yoyo: true, repeat: 1 }, 1.97);
+    window.__timelines["scan"] = tl;
+  </script>
+</template>

@@ -1,0 +1,50 @@
+<template>
+  <style>
+    @font-face { font-family: Sora; src: url("assets/fonts/Sora.ttf"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; font-family: Sora; color: #F2FFF8; overflow: hidden; background: #000302; }
+    #glow { position: absolute; left: 90px; top: 450px; width: 900px; height: 900px; border-radius: 50%; background: radial-gradient(circle, rgba(25,255,140,.22), rgba(25,255,140,0) 65%); }
+    #watch { position: absolute; left: 160px; top: 520px; width: 760px; height: 760px; }
+    #orb { position: absolute; left: 540px; top: 900px; width: 0; height: 0; }
+    #fk { position: absolute; left: -90px; top: -520px; width: 180px; }
+    .w { position: absolute; left: 140px; width: 800px; text-align: center; font-weight: 800; line-height: 1; }
+    #w1 { top: 340px; font-size: 120px; letter-spacing: -4px; }
+    #w2 { top: 680px; font-size: 380px; letter-spacing: -16px; color: #19FF8C; text-shadow: 0 0 110px rgba(25,255,140,.7); }
+    #w3 { top: 1170px; font-size: 116px; letter-spacing: -5px; }
+  </style>
+  <div id="root" data-composition-id="speed" data-width="1080" data-height="1920">
+    <div id="glow" class="clip" data-start="0" data-duration="2.5" data-track-index="1" data-layout-ignore></div>
+    <svg id="watch" class="clip" data-start="0" data-duration="2.5" data-track-index="2" viewBox="0 0 760 760">
+      <circle id="ring" cx="380" cy="380" r="330" fill="none" stroke="#19FF8C" stroke-width="16" stroke-dasharray="2074" stroke-dashoffset="2074" transform="rotate(-90 380 380)"/>
+      <g id="ticks" stroke="#F2FFF8" stroke-width="8" stroke-linecap="round" opacity=".7">
+        <line x1="380" y1="80" x2="380" y2="120"/><line x1="680" y1="380" x2="640" y2="380"/><line x1="380" y1="680" x2="380" y2="640"/><line x1="80" y1="380" x2="120" y2="380"/>
+      </g>
+      <line id="hand" x1="380" y1="380" x2="380" y2="130" stroke="#19FF8C" stroke-width="12" stroke-linecap="round"/>
+      <circle cx="380" cy="380" r="18" fill="#19FF8C"/>
+    </svg>
+    <div id="orb" class="clip" data-start="0" data-duration="2.5" data-track-index="3" data-layout-allow-overflow><img id="fk" src="assets/img/fakto_happy.png" alt="Fakto" /></div>
+    <div id="w1" class="w clip" data-start="0" data-duration="2.5" data-track-index="4">EN</div>
+    <div id="w2" class="w clip" data-start="0" data-duration="2.5" data-track-index="5">20</div>
+    <div id="w3" class="w clip" data-start="0" data-duration="2.5" data-track-index="6">SECONDES</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#watch", { scale: 0.4, rotation: -60, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 0);
+    tl.fromTo("#ring", { attr: { "stroke-dashoffset": 2074 } }, { attr: { "stroke-dashoffset": 0 }, duration: 0.6, ease: "power2.out" }, 0.05);
+    tl.fromTo("#hand", { rotation: 0, svgOrigin: "380 380" }, { rotation: 1440, svgOrigin: "380 380", duration: 2.1, ease: "power1.in" }, 0);
+    tl.fromTo("#glow", { scale: 0.8, opacity: 0.6 }, { scale: 1.15, opacity: 1, duration: 0.234, ease: "sine.inOut", yoyo: true, repeat: 7 }, 0);
+    // Fakto court autour du chrono
+    tl.fromTo("#orb", { rotation: 0 }, { rotation: -720, duration: 2.1, ease: "power1.in" }, 0);
+    tl.fromTo("#fk", { scale: 0, opacity: 1 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2)" }, 0.15);
+    // EN / 20 / SECONDES
+    tl.fromTo("#w1", { scale: 2.5, opacity: 0, filter: "blur(12px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "expo.out" }, 0.3);
+    tl.fromTo("#w2", { scale: 4, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.4, ease: "back.out(2.2)" }, 0.75);
+    tl.to("#watch", { opacity: 0.35, duration: 0.2 }, 0.75);
+    tl.fromTo("#root", { x: 0 }, { x: 24, duration: 0.05, ease: "none", yoyo: true, repeat: 3 }, 0.8);
+    tl.fromTo("#w3", { scale: 2.5, opacity: 0, filter: "blur(12px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "expo.out" }, 1.22);
+    tl.to("#w2", { scale: 1.08, duration: 0.23, ease: "sine.inOut", yoyo: true, repeat: 1 }, 1.5);
+    // traversée du zéro
+    tl.to(["#w1", "#w3", "#orb", "#watch"], { opacity: 0, duration: 0.2, ease: "power2.in" }, 1.9);
+    tl.to("#w2", { scale: 26, xPercent: -14, duration: 0.44, ease: "expo.in", transformOrigin: "64% 52%" }, 2.05);
+    window.__timelines["speed"] = tl;
+  </script>
+</template>
