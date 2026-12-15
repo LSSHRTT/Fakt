@@ -2122,3 +2122,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - MyFakt est en ligne : https://apps.apple.com/fr/app/myfakt-analyse-tes-factures/id6785421193 (id 6785421193, version 1.0).
 - Site : `__APPSTORE_URL__` remplacé par le vrai lien sur les 8 pages ; bannière Safari (`apple-itunes-app`) ; lien App Store ajouté aux données Google (`downloadUrl`, `installUrl`, `sameAs`).
 - Choix de Valentin : visuels dessinés par le moteur d'images d'OpenAI (GPT Image, via Treg, payant à l'image) ; toute la file Buffer à refaire ; pub payante TikTok (Spark Ads) et Instagram (Booster) mais après 1 à 2 semaines sans payer pour repérer le meilleur contenu.
+- Scripts face caméra pour Valentin : `marketing/02_scripts_face_camera.md` (8 scripts, règles, conseils de tournage, prompt ChatGPT pour d'autres idées).
