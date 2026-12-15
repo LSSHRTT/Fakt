@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../services/bill_service.dart';
+import '../services/store_platform.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'app_icons.dart';
@@ -373,45 +374,38 @@ class ProblemView extends StatelessWidget {
   final bool compact;
 
   static _ProblemCopy _copy(ProblemKind kind) => switch (kind) {
-    ProblemKind.offline => const _ProblemCopy(MascotMood.sad, 'Pas de connexion', [
-      'Le Wi-Fi ou les données mobiles sont activés',
-      'Le mode Avion est désactivé',
-      'Le réseau fonctionne dans une autre app',
-    ]),
-    ProblemKind.unreadable => const _ProblemCopy(MascotMood.searching, 'Facture difficile à lire', [
-      'La facture est bien à plat, sans pli',
-      'La lumière est suffisante, sans reflet',
-      'Le montant et le fournisseur sont visibles',
-    ]),
-    ProblemKind.quota => const _ProblemCopy(MascotMood.sleepy, 'Analyses du mois épuisées', [
-      'Tes factures déjà analysées restent consultables',
-      'Le compteur repart à zéro le 1er du mois',
-    ]),
-    ProblemKind.permission => const _ProblemCopy(MascotMood.sad, 'Appareil photo bloqué', [
-      'Ouvre Réglages › MyFakt',
-      'Active « Appareil photo »',
-      'Reviens ici et réessaie',
-    ]),
-    ProblemKind.server => const _ProblemCopy(MascotMood.sad, 'Petit souci de notre côté', [
-      'Ce n’est pas ta faute : nos serveurs ont trébuché',
-      'Réessaie dans une minute',
-    ]),
-    ProblemKind.payment => const _ProblemCopy(MascotMood.sad, 'Le paiement n’a pas abouti', [
-      'Ta connexion internet fonctionne',
-      'Un moyen de paiement valide est enregistré : Réglages › ton nom › Paiement et livraison',
-      'Les achats intégrés sont autorisés : Réglages › Temps d’écran › Restrictions',
-    ]),
-    ProblemKind.paymentPending =>
-      const _ProblemCopy(MascotMood.searching, 'Paiement reçu, activation en cours', [
-        'Tu ne seras pas débité une seconde fois',
-        'Touche « Restaurer » dans un instant pour activer Premium',
-        'Toujours rien ? Écris-nous : on active ton accès à la main',
-      ]),
-    ProblemKind.generic => const _ProblemCopy(MascotMood.sad, 'Oups, ça n’a pas marché', [
-      'Ta connexion internet fonctionne',
-      'L’app est à jour (App Store)',
-    ]),
-  };
+        ProblemKind.offline => const _ProblemCopy(MascotMood.sad, 'Pas de connexion', [
+            'Le Wi-Fi ou les données mobiles sont activés',
+            'Le mode Avion est désactivé',
+            'Le réseau fonctionne dans une autre app',
+          ]),
+        ProblemKind.unreadable => const _ProblemCopy(MascotMood.searching, 'Facture difficile à lire', [
+            'La facture est bien à plat, sans pli',
+            'La lumière est suffisante, sans reflet',
+            'Le montant et le fournisseur sont visibles',
+          ]),
+        ProblemKind.quota => const _ProblemCopy(MascotMood.sleepy, 'Analyses du mois épuisées', [
+            'Tes factures déjà analysées restent consultables',
+            'Le compteur repart à zéro le 1er du mois',
+          ]),
+        ProblemKind.permission =>
+          _ProblemCopy(MascotMood.sad, 'Appareil photo bloqué', StorePlatform.current.cameraSteps),
+        ProblemKind.server => const _ProblemCopy(MascotMood.sad, 'Petit souci de notre côté', [
+            'Ce n’est pas ta faute : nos serveurs ont trébuché',
+            'Réessaie dans une minute',
+          ]),
+        ProblemKind.payment =>
+          _ProblemCopy(MascotMood.sad, 'Le paiement n’a pas abouti', StorePlatform.current.paymentChecks),
+        ProblemKind.paymentPending => const _ProblemCopy(MascotMood.searching, 'Paiement reçu, activation en cours', [
+            'Tu ne seras pas débité une seconde fois',
+            'Touche « Restaurer » dans un instant pour activer Premium',
+            'Toujours rien ? Écris-nous : on active ton accès à la main',
+          ]),
+        ProblemKind.generic => _ProblemCopy(MascotMood.sad, 'Oups, ça n’a pas marché', [
+            'Ta connexion internet fonctionne',
+            StorePlatform.current.appUpToDate,
+          ]),
+      };
 
   @override
   Widget build(BuildContext context) {

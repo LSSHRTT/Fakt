@@ -33,6 +33,7 @@ dependencies:
   # Jeton APNs brut pour les notifications envoyées par Supabase (plugin local, sans Firebase).
   apns_token:
     path: packages/apns_token
+  in_app_purchase_android: ^0.5.5
 
 dev_dependencies:
   flutter_test:
@@ -57,6 +58,8 @@ flutter:
 
 # Icône (mascotte MyFakt). Générée par le workflow iOS :
 #   dart run flutter_launcher_icons
+# Android a sa propre config (tool/android/launcher_icons.yaml), car chaque
+# workflow ne génère que son dossier natif.
 flutter_launcher_icons:
   image_path: "assets/icon/app_icon.png"
   android: false
