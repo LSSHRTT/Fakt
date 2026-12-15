@@ -63,9 +63,10 @@ cartes, téléphone en 3D, Fakto, fin avec logo et « Lien en bio ».
 - Toujours « 20 secondes ». Jamais de lettre de résiliation (fonction absente).
 - Confidentialité : « jamais vendues, jamais utilisées pour entraîner une IA, supprimables en un geste ».
 - Pas de dénigrement nommé d'un fournisseur. Données personnelles floutées dans les rushes.
-- **Sortie App Store** : tant que `landing/index.html` contient `__APPSTORE_URL__`, écrire
-  « Bientôt sur l'App Store » ou « Lien en bio », jamais « disponible ».
-- Ne pas annoncer la série mensuelle ni l'import depuis Fichiers avant une version publiée qui les contient.
+- **Sortie App Store (15 déc. 2026)** : MyFakt est disponible. Écrire « Gratuit sur l'App Store · lien en bio ».
+  Lien : https://apps.apple.com/fr/app/myfakt-analyse-tes-factures/id6785421193
+- Visuels : dessinés par le moteur d'images d'OpenAI (GPT Image, via Treg), choix de Valentin du 15 déc. ;
+  annoncer le coût total avant chaque série.
 
 ## Banque de sujets (cocher ce qui est déjà publié)
 Déjà faits : comment ça marche · trop cher, on te le prouve · sources (comparé à quoi) · données ·

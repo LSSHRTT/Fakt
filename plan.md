@@ -2117,3 +2117,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - `claim_pending_alerts` : une alerte en attente depuis plus de 48 h n'est plus envoyée ; au plus 1 alerte par personne et par passage ; pas plus d'une notification par personne toutes les 6 heures.
 - Testé sur un Postgres local (cas : ancienne alerte, 8 alertes d'un coup, alerte envoyée il y a 1 h).
 - Déployé en production le 14 déc. (run 49207001316, migration 0043 appliquée).
+
+## 96. Sortie sur l'App Store (15 déc. 2026)
+- MyFakt est en ligne : https://apps.apple.com/fr/app/myfakt-analyse-tes-factures/id6785421193 (id 6785421193, version 1.0).
+- Site : `__APPSTORE_URL__` remplacé par le vrai lien sur les 8 pages ; bannière Safari (`apple-itunes-app`) ; lien App Store ajouté aux données Google (`downloadUrl`, `installUrl`, `sameAs`).
+- Choix de Valentin : visuels dessinés par le moteur d'images d'OpenAI (GPT Image, via Treg, payant à l'image) ; toute la file Buffer à refaire ; pub payante TikTok (Spark Ads) et Instagram (Booster) mais après 1 à 2 semaines sans payer pour repérer le meilleur contenu.
