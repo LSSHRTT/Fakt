@@ -563,7 +563,8 @@ class _CornersPainter extends CustomPainter {
 
 /// Ligne de facture (accueil, historique, économies).
 class BillTile extends StatelessWidget {
-  const BillTile({super.key, required this.bill, required this.onTap, this.savings});
+  const BillTile({super.key, required this.bill, required this.onTap, this.savings, this.hideAmounts=false});
+  final bool hideAmounts;
 
   final Bill bill;
   final double? savings;
@@ -606,9 +607,9 @@ class BillTile extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(bill.total != null ? euros(bill.total!) : '—',
+                  Text(hideAmounts?'••••':bill.total != null ? euros(bill.total!) : '—',
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                  if (saving >= 1) ...[
+                  if (!hideAmounts && saving >= 1) ...[
                     const SizedBox(height: 4),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../confirmed_savings.dart';
 import '../models.dart';
 import '../services/auth_service.dart';
 import '../theme.dart';
@@ -47,13 +48,7 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   late final Future<Map<String, dynamic>?> _profile = AuthService.instance.profile();
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
+  bool _hidden = false;
 
   @override
   Widget build(BuildContext context) {
@@ -64,11 +59,12 @@ class _HomeTabState extends State<HomeTab> {
         backgroundColor: AppColors.surface,
         onRefresh: widget.onRefresh,
         child: ListView(
-          controller: _scroll,
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, tabBarClearance),
           children: [
-            Reveal(child: _Greeting(profile: _profile, onOpenAccount: widget.onOpenAccount)),
+            Reveal(
+              child: _Greeting(profile: _profile, onOpenAccount: widget.onOpenAccount),
+            ),
             const SizedBox(height: 20),
             FutureBuilder<Dashboard>(
               future: widget.data,
@@ -82,61 +78,62 @@ class _HomeTabState extends State<HomeTab> {
                       index: 1,
                       child: loading
                           ? const Skeleton(height: 168, radius: 28)
-                          // Parallaxe : en défilant, la carte recule et s'estompe.
-                          : AnimatedBuilder(
-                              animation: _scroll,
-                              child: _SavingsHero(data: data, error: snap.hasError, onOpen: widget.onOpenSavings, onScan: widget.onScan),
-                              builder: (context, child) {
-                                final o = _scroll.hasClients ? _scroll.offset.clamp(0.0, 220.0) : 0.0;
-                                return Opacity(
-                                  opacity: 1 - o / 330,
-                                  child: Transform.translate(
-                                    offset: Offset(0, o * .35),
-                                    child: Transform.scale(scale: 1 - o / 1600, child: child),
-                                  ),
-                                );
-                              },
+                          : SavingsHero(
+                              data: data,
+                              error: snap.hasError,
+                              onOpen: widget.onOpenSavings,
+                              onScan: widget.onScan,
+                              hidden: _hidden,
+                              onToggle: () => setState(() => _hidden = !_hidden),
                             ),
                     ),
                     const SizedBox(height: 14),
                     Reveal(
                       index: 2,
-                      child: _QuickActions(onScan: widget.onScan, onGoPremium: widget.onGoPremium, usage: data?.usage),
+                      child: _QuickActions(
+                        onScan: widget.onScan,
+                        onGoPremium: widget.onGoPremium,
+                        usage: data?.usage,
+                      ),
                     ),
                     if (data != null && data.bills.isNotEmpty) ...[
                       const SizedBox(height: 14),
-                      Reveal(index: 3, child: _StreakStrip(streak: data.streak, onScan: widget.onScan)),
+                      Reveal(
+                        index: 3,
+                        child: _StreakStrip(streak: data.streak, onScan: widget.onScan),
+                      ),
                     ],
                     const SizedBox(height: 26),
                     const Reveal(index: 3, child: SectionTitle('Trouver une offre')),
                     const Reveal(index: 4, child: _CategoryStrip()),
                     if (loading || snap.hasError || data!.bills.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    Reveal(
-                      index: 5,
-                      child: Row(
-                        children: [
-                          const Expanded(child: SectionTitle('Dernières factures')),
-                          if ((data?.bills.length ?? 0) > 3)
-                            TextButton(onPressed: widget.onSeeAll, child: const Text('Tout voir')),
-                        ],
-                      ),
-                    ),
-                    if (loading)
-                      for (var i = 0; i < 3; i++)
-                        const Padding(padding: EdgeInsets.only(bottom: 10), child: Skeleton(height: 70))
-                    else if (snap.hasError)
-                      ProblemView.fromError(snap.error!, onRetry: widget.onRefresh, compact: true)
-                    else
-                      for (var i = 0; i < data!.bills.length && i < 3; i++)
-                        Reveal(
-                          index: 6 + i,
-                          child: BillTile(
-                            bill: data.bills[i],
-                            savings: data.savings[data.bills[i].id],
-                            onTap: () => widget.onOpenBill(data.bills[i]),
-                          ),
+                      const SizedBox(height: 22),
+                      Reveal(
+                        index: 5,
+                        child: Row(
+                          children: [
+                            const Expanded(child: SectionTitle('Dernières factures')),
+                            if ((data?.bills.length ?? 0) > 3)
+                              TextButton(onPressed: widget.onSeeAll, child: const Text('Tout voir')),
+                          ],
                         ),
+                      ),
+                      if (loading)
+                        for (var i = 0; i < 3; i++)
+                          const Padding(padding: EdgeInsets.only(bottom: 10), child: Skeleton(height: 70))
+                      else if (snap.hasError)
+                        ProblemView.fromError(snap.error!, onRetry: widget.onRefresh, compact: true)
+                      else
+                        for (var i = 0; i < data!.bills.length && i < 3; i++)
+                          Reveal(
+                            index: 6 + i,
+                            child: BillTile(
+                              hideAmounts: _hidden,
+                              bill: data.bills[i],
+                              savings: data.savings[data.bills[i].id],
+                              onTap: () => widget.onOpenBill(data.bills[i]),
+                            ),
+                          ),
                     ],
                   ],
                 );
@@ -177,14 +174,15 @@ class _Greeting extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    name != null && name.isNotEmpty ? '$_hello $name 👋' : '$_hello 👋',
+                    name != null && name.isNotEmpty ? '$_hello $name' : _hello,
                     style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.8),
                   ),
                   Text(
-                      goal == null
-                          ? 'Prêt à faire baisser tes factures ?'
-                          : 'Objectif : ${goal.reminder} ${goal.emoji}',
-                      style: const TextStyle(color: AppColors.muted, fontSize: 14.5)),
+                    goal == null
+                        ? 'Prêt à faire baisser tes factures ?'
+                        : 'Objectif : ${goal.reminder} ${goal.emoji}',
+                    style: const TextStyle(color: AppColors.muted, fontSize: 14.5),
+                  ),
                 ],
               ),
             ),
@@ -212,117 +210,230 @@ class _Greeting extends StatelessWidget {
   }
 }
 
-/// Grande carte « Économies détectées », bord tournant + compteur.
-class _SavingsHero extends StatelessWidget {
-  const _SavingsHero({required this.data, required this.error, this.onOpen, required this.onScan});
-
+/// Le potentiel du tableau de bord ne s'ajoute jamais aux écarts constatés.
+class SavingsHero extends StatefulWidget {
+  const SavingsHero({
+    super.key,
+    required this.data,
+    required this.error,
+    this.onOpen,
+    required this.onScan,
+    required this.hidden,
+    required this.onToggle,
+  });
   final Dashboard? data;
-  final bool error;
+  final bool error, hidden;
   final VoidCallback? onOpen;
-  final VoidCallback onScan;
+  final VoidCallback onScan, onToggle;
+  @override
+  State<SavingsHero> createState() => _SavingsHeroState();
+}
 
+class _SavingsHeroState extends State<SavingsHero> {
+  bool annual = true;
   @override
   Widget build(BuildContext context) {
-    final total = data?.totalSavings ?? 0;
+    final data = widget.data;
     final count = data?.bills.length ?? 0;
-    final first = !error && count == 0;
-    return Pressable(
-      onTap: first ? onScan : (error || count == 0 ? null : onOpen),
-      scale: .98,
-      child: SpinningBorder(
-      child: ShimmerSweep(
-        radius: 28,
-        child: Container(
-        decoration: const BoxDecoration(gradient: AppGradients.hero),
-        child: LiveBlobs(
-        child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
-        child: Stack(
-          children: [
-            // Entièrement dans la carte : rien n'est rogné par le bord.
-            Positioned(
-              right: 0,
-              top: 0,
-              child: Opacity(
-                opacity: .95,
-                child: Floating(amplitude: 4, child: const AppLogo(size: 56)),
-              ),
+    final first = count == 0 && !widget.error;
+    final available = !first && !widget.error;
+    final total = data?.totalSavings ?? 0;
+    final verified = confirmedSavings(data?.bills ?? const []);
+    final compact = MediaQuery.textScalerOf(context).scale(14) > 18;
+    final mood = widget.error
+        ? MascotMood.sad
+        : first || total > 0
+        ? MascotMood.happy
+        : MascotMood.ok;
+    final display = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!available)
+          Text(
+            first ? 'Ta première facture' : 'Chiffres indisponibles',
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 26,
+              height: 1.08,
+              letterSpacing: -.9,
             ),
-            if (first)
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.only(right: 64),
-                    child: Text(
-                      'Combien tu paies en trop ?',
-                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -.8, height: 1.1),
+          )
+        else ...[
+          const Text(
+            'Économies possibles',
+            style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600, fontSize: 14),
+          ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: widget.hidden
+                ? const Text('••••', semanticsLabel: 'Montant masqué', style: TextStyle(fontSize: 40))
+                : CountUp(
+                    value: annual ? total : total / 12,
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 540),
+                    format: (v) => euros(v, decimals: annual ? 0 : 2),
+                    style: const TextStyle(
+                      color: AppColors.greenLight,
+                      fontSize: 46,
+                      letterSpacing: -2,
+                      fontWeight: FontWeight.w800,
+                      height: 1.12,
                     ),
                   ),
-                  SizedBox(height: 10),
-                  Text(
-                    'Une photo de ta facture, la réponse en 20 secondes.',
-                    style: TextStyle(color: AppColors.muted, fontSize: 14.5, height: 1.35),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 4,
+            children: [
+              for (final year in [false, true])
+                Semantics(
+                  selected: annual == year,
+                  button: true,
+                  child: Pressable(
+                    onTap: () => setState(() => annual = year),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      constraints: const BoxConstraints(minHeight: 44),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        color: annual == year ? AppColors.green.withValues(alpha: .14) : Colors.transparent,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+                      child: Text(
+                        year ? 'Par an' : 'Par mois',
+                        style: TextStyle(
+                          color: annual == year ? AppColors.greenLight : AppColors.muted,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
                   ),
-                  SizedBox(height: 14),
-                  Text('Scanner ma première facture  ›',
-                      style: TextStyle(color: AppColors.greenLight, fontSize: 14.5, fontWeight: FontWeight.w800)),
-                ],
-              )
-            else
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: const Color(0xFF235345)),
+        gradient: const RadialGradient(
+          center: Alignment(.83, -.5),
+          radius: 1.2,
+          colors: [Color(0xFF115946), Color(0xFF09241F), Color(0xFF071713)],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 14, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                const Text(
-                  'Économies trouvées',
-                  style: TextStyle(color: AppColors.muted, fontSize: 13.5, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.end,
-                  children: [
-                    CountUp(
-                      value: total,
-                      format: (v) => euros(v, decimals: 0),
-                      style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w900, letterSpacing: -2.4, height: 1),
+                Expanded(
+                  child: Text(
+                    first ? 'BIENVENUE' : 'MON BILAN',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      letterSpacing: 1.65,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.greenLight,
                     ),
-                    const Padding(
-                      padding: EdgeInsets.only(left: 6, bottom: 8),
-                      child: Text('par an', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                if (available)
+                  IconButton(
+                    tooltip: widget.hidden
+                        ? 'Afficher les montants de l’accueil'
+                        : 'Masquer les montants de l’accueil',
+                    onPressed: widget.onToggle,
+                    icon: Icon(
+                      widget.hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                      size: 21,
+                      color: AppColors.muted,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  error
-                      ? 'Impossible de charger tes chiffres pour l’instant.'
-                      : count == 0
-                          ? 'Ta première facture te dira combien tu paies en trop.'
-                          : total < 1
-                              ? 'Tout est bien placé. Bravo !'
-                              : '${data!.savings.length} économie${data!.savings.length > 1 ? 's' : ''} sur $count facture${count > 1 ? 's' : ''}',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13.5),
-                ),
-                if (!error && count > 0 && onOpen != null) ...[
-                  const SizedBox(height: 10),
-                  const Text('Voir le détail  ›',
-                      style: TextStyle(color: AppColors.greenLight, fontSize: 13.5, fontWeight: FontWeight.w800)),
-                ],
+                  ),
               ],
             ),
+            LayoutBuilder(
+              builder: (context, box) {
+                final small = compact || box.maxWidth < 270;
+                final mascot = SizedBox(
+                  width: small ? 112 : box.maxWidth * .405,
+                  height: small ? 94 : 120,
+                  child: FittedBox(child: Mascot(size: 150, mood: mood)),
+                );
+                return small
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Center(child: mascot),
+                          display,
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(child: display),
+                          mascot,
+                        ],
+                      );
+              },
+            ),
+            const SizedBox(height: 10),
+            Text(
+              first
+                  ? 'Prends une photo ou importe un PDF pour comparer ton tarif.'
+                  : widget.error
+                  ? 'Tire vers le bas pour réessayer.'
+                  : total > 0
+                  ? 'Estimation sur $count facture${count == 1 ? '' : 's'} analysée${count == 1 ? '' : 's'}.'
+                  : 'Aucune économie détectée sur tes dernières factures.',
+              style: const TextStyle(color: AppColors.muted, height: 1.4, fontSize: 13),
+            ),
+            if (available && verified.isNotEmpty) ...[
+              const Divider(height: 24, color: AppColors.border),
+              Text(
+                widget.hidden
+                    ? 'Écart constaté · ••••'
+                    : 'Baisse constatée · ${euros(verified.fold<double>(0, (sum, item) => sum + item.perYear) / 12)} par mois',
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppColors.greenLight,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Text(
+                'Après changement de fournisseur. Ta consommation peut aussi avoir changé.',
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+            ],
+            if (first || (available && widget.onOpen != null))
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: first ? widget.onScan : widget.onOpen,
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    foregroundColor: AppColors.greenLight,
+                  ),
+                  child: Text(
+                    first ? 'Scanner ma première facture  ›' : 'Voir le détail  ›',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
           ],
         ),
-        ),
-        ),
-      ),
-      ),
       ),
     );
   }
 }
 
-/// Les deux actions de l'accueil, côte à côte : Scanner (principale) et Chercher.
-/// En dessous, une seule ligne discrète pour le quota gratuit.
 class _QuickActions extends StatelessWidget {
   const _QuickActions({required this.onScan, required this.onGoPremium, this.usage});
 
@@ -351,7 +462,14 @@ class _QuickActions extends StatelessWidget {
             Expanded(
               child: _ActionButton(
                 icon: AppIcons.search,
-                cycle: const [AppIcons.search, AppIcons.mobile, AppIcons.internet, AppIcons.energy, AppIcons.car, AppIcons.house],
+                cycle: const [
+                  AppIcons.search,
+                  AppIcons.mobile,
+                  AppIcons.internet,
+                  AppIcons.energy,
+                  AppIcons.car,
+                  AppIcons.house,
+                ],
                 label: 'Chercher',
                 caption: 'une offre',
                 onTap: () => Navigator.of(context).push(smoothRoute(const SearchScreen())),
@@ -367,20 +485,22 @@ class _QuickActions extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 40),
               child: Center(
                 child: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(
-                      text: u.unlimited
-                          ? 'Analyses illimitées'
-                          : u.exhausted
-                              ? 'Analyses du mois épuisées · retour ${firstOfMonthLabel(u.resetsOn)}'
-                              : '${u.left} analyse${u.left > 1 ? 's' : ''} gratuite${u.left > 1 ? 's' : ''} ce mois-ci',
-                    ),
-                    if (!u.unlimited)
-                      const TextSpan(
-                        text: '  ·  Premium',
-                        style: TextStyle(color: AppColors.greenLight, fontWeight: FontWeight.w800),
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: u.unlimited
+                            ? 'Analyses illimitées'
+                            : u.exhausted
+                            ? 'Analyses du mois épuisées · retour ${firstOfMonthLabel(u.resetsOn)}'
+                            : '${u.left} analyse${u.left > 1 ? 's' : ''} gratuite${u.left > 1 ? 's' : ''} ce mois-ci',
                       ),
-                  ]),
+                      if (!u.unlimited)
+                        const TextSpan(
+                          text: '  ·  Premium',
+                          style: TextStyle(color: AppColors.greenLight, fontWeight: FontWeight.w800),
+                        ),
+                    ],
+                  ),
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -433,13 +553,18 @@ class _ActionButton extends StatelessWidget {
                 : AppIcon(icon, size: 21, color: primary ? AppColors.background : AppColors.greenLight),
           ),
           const SizedBox(height: 18),
-          Text(label, style: TextStyle(color: fg, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.3)),
-          Text(caption,
-              style: TextStyle(
-                color: primary ? AppColors.background.withValues(alpha: .7) : AppColors.muted,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              )),
+          Text(
+            label,
+            style: TextStyle(color: fg, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.3),
+          ),
+          Text(
+            caption,
+            style: TextStyle(
+              color: primary ? AppColors.background.withValues(alpha: .7) : AppColors.muted,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );
@@ -450,16 +575,23 @@ class _ActionButton extends StatelessWidget {
         onTap: onTap,
         scale: .95,
         child: primary
-            ? ScanBeam(radius: 24, child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: AppGradients.primary,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(color: AppColors.green.withValues(alpha: .28), blurRadius: 24, offset: const Offset(0, 10)),
-                  ],
+            ? ScanBeam(
+                radius: 24,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: AppGradients.primary,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.green.withValues(alpha: .28),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: content,
                 ),
-                child: content,
-              ))
+              )
             : LiquidGlass(radius: 24, shadow: false, padding: EdgeInsets.zero, child: content),
       ),
     );
@@ -497,21 +629,27 @@ class _CategoryStrip extends StatelessWidget {
             onTap: () => Navigator.of(context).push(smoothRoute(SearchScreen(initialCategory: _items[i].$1))),
             scale: .94,
             child: SizedBox(
-            width: 78,
-            child: Column(
-              children: [
-                CategoryBadge(category: _items[i].$1, size: 56),
-                const SizedBox(height: 8),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(_items[i].$2,
+              width: 78,
+              child: Column(
+                children: [
+                  CategoryBadge(category: _items[i].$1, size: 56),
+                  const SizedBox(height: 8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _items[i].$2,
                       maxLines: 1,
                       softWrap: false,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
-                ),
-              ],
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
           ),
         ),
       ),
@@ -555,13 +693,23 @@ class _StreakStrip extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(_title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: AppColors.text)),
+                        Text(
+                          _title,
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.text,
+                          ),
+                        ),
                         const SizedBox(height: 2),
-                        Text(_hint,
-                            style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: streak.thisMonthDone ? AppColors.muted : AppColors.greenLight)),
+                        Text(
+                          _hint,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: streak.thisMonthDone ? AppColors.muted : AppColors.greenLight,
+                          ),
+                        ),
                       ],
                     ),
                   ),

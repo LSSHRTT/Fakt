@@ -48,6 +48,7 @@ flutter:
   # Aurore boréale dessinée par le GPU (même rendu que le site).
   shaders:
     - shaders/aurora.frag
+    - shaders/fakto.frag
   # Police de la marque (OFL, fichier local : rien n'est téléchargé au lancement).
   fonts:
     - family: Sora
