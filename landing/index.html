@@ -200,7 +200,7 @@
     .chipcam i{width:.55em;height:.55em;border-radius:50%;background:var(--aurora);box-shadow:0 0 .6em var(--aurora)}
 
     /* Vue 2 : lecture */
-    .v2 .rows{display:flex;flex-direction:column;gap:.7em}
+    .v2 .rows{perspective:48em;display:flex;flex-direction:column;gap:.7em}
     .v2 .r{display:flex;align-items:center;gap:.9em;padding:.95em 1em}
     .v2 .r div{flex:1}
     .v2 .r small{display:block;font-size:.72em;color:var(--faint);font-weight:500}
@@ -270,37 +270,183 @@
     }
     @media (max-width:900px) and (max-height:700px){.sub{display:none}}
     @media (prefers-reduced-motion:reduce){.h .fill{animation:none}}
+
+    .studio{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    .modeled .phone{box-shadow:0 3em 7em -2em #0009,0 0 7em -2em #19ff8c50}
+    .modeled .btn{display:none}
+    .chip{box-shadow:inset 0 1px 1px #fff6,inset 0 -2px 3px #79ffd542,0 14px 32px #0006;backdrop-filter:blur(18px) saturate(155%)}
+    .v1{perspective:55em}
+    .paper{transform-origin:50% 20%;background:linear-gradient(175deg,#fff,#e3ede8 49%,#fff 51%,#e4f0e9)}
+    .v3 .fi{position:relative}
+    .v3 .bar{transform-origin:left center}
+    .v3 .card{perspective:45em}
+    .v3 .fi:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#fff8,transparent 38%,#0002 85%,#fff4)}
+    .stage:has([data-scene="4"]) .copy .store,.phone-slot[data-scene="4"] .mcta{box-shadow:0 0 35px #19ff8c60}
+    .steps .play[hidden]{display:none}
+    @media(max-width:390px){.steps button{padding:0 6px}.steps{gap:1px}}
+    @media(max-width:350px){.steps button{font-size:.64rem;padding:0 4px}}
+    .phone-slot[data-scene="1"] .tabbar{display:none}
+    @media(max-width:900px){.phone-slot[data-scene="4"] .tabbar{display:none}}
+    .paper:after{content:"";position:absolute;bottom:9%;height:13%;left:10%;width:80%;background:repeating-linear-gradient(90deg,#203a30 0 1px,transparent 1px 3px,#203a30 3px 5px,transparent 5px 6px,#203a30 6px 7px,transparent 7px 11px);opacity:.72}
+    .fakto-tap{position:absolute;left:50%;top:50%;border-radius:50%;z-index:6;touch-action:manipulation}
+    .rig:before{content:"";position:absolute;inset:98% 4% -4%;background:radial-gradient(ellipse,#000a,transparent 70%);filter:blur(4px)}
+    .glare:after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(22% 24% at 105% 72%,#19ff8c38,transparent);opacity:var(--reflection,1)}
+    .phone-slot[data-scene="1"],.phone-slot[data-scene="2"],.phone-slot[data-scene="3"]{--reflection:0}
+    .phone-slot:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 62%,#12fb9140,transparent 68%);opacity:.2;transition:opacity 1s}
+    .phone-slot[data-scene="4"]:before{opacity:1}
+    .mote,.readout,.pulse{position:absolute;pointer-events:none;z-index:7}
+    .mote{border-radius:50%;background:#caffdf;box-shadow:0 0 8px #19ff8c}
+    .readout{padding:.32em .65em;color:#d9ffec;background:#042a21ed;border:1px solid #65ffb88c;border-radius:1em;font-size:clamp(11px,1vw,15px);font-weight:700;white-space:nowrap;box-shadow:0 0 16px #10b98152}
+    .pulse{inset:25% 0;margin:auto;aspect-ratio:1;width:60%;border-radius:50%;border:1px solid #87ffccaa;box-shadow:0 0 35px #19ff8c44,inset 0 0 22px #19ff8c38}
+    .tilt{position:absolute;left:0;bottom:4%;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;z-index:6;color:#c0e0d1}
+    .tilt[aria-pressed=true]{color:var(--aurora);border-color:currentColor}
+    .tilt[hidden]{display:none}
+    @media(min-width:901px){.tilt{display:none}}
+    @media(prefers-reduced-motion:reduce){.phone-slot:before{transition:none}}
+      .stage{touch-action:pinch-zoom}
+    .cinema{overflow:clip;isolation:isolate;perspective:1800px}
+    .cinema .rig{pointer-events:none}
+    .cinema .tabbar{display:flex}
+    .cinema:before{opacity:var(--light,0);transition:none}
+    .cinema>.view{position:absolute;inset:auto;align-self:center;justify-self:center;width:min(87%,25em);height:auto;padding:0;pointer-events:none;font-size:clamp(12px,min(2.2svh,3.8vw),19px)}
+    .cinema>.view .t{font-size:.77em;text-transform:uppercase;letter-spacing:.16em;color:var(--mint);font-weight:600}
+    .cinema>.view h5{font-size:1.55em}
+    .cinema>.view .glass{background:linear-gradient(125deg,#0d312dd9,#00130fee);box-shadow:inset 0 1px 1px #b4ffd580,0 12px 25px #0005}
+    .cinema .v3 .src{margin:1em 0;color:#ccded9}
+    .cinema .v4 .go,.cinema .v4 .ring,.modeled.cinema .v4{display:none}
+    .cinema .v4 .num{font-size:4.7em}
+    .cinema .v4 small{color:white}
+    .cinema .mcta{bottom:4%}
+    .cinema .chip{display:none}
+    .cinema .chip[data-s="1"]{display:flex;font-size:clamp(10px,1.4svh,14px);background:#02251dda}
+    .cinema .studio{pointer-events:none}
+    .cinema.modeled>.v2,.cinema.modeled>.v3{margin-top:5svh;transform-origin:center}
+    @media(max-height:700px){.cinema.modeled>.v2,.cinema.modeled>.v3{font-size:min(1.7svh,12px)}}
+    .cinema .fakto-tap{border-radius:50%}
+    .orbit{display:none;pointer-events:none;position:absolute;left:50%;top:80%;width:min(95%,62svh);aspect-ratio:1;border:1px solid #6affc9aa;box-shadow:0 0 35px #00ff9a66,inset 0 0 40px #00ff9944;border-radius:50%;background:conic-gradient(transparent 35%,#37ffac99,transparent 58%,#13ff8c44,transparent);mask-image:radial-gradient(closest-side,transparent 64%,#000 85%);z-index:-1}
+    .cinema .orbit{display:block}
+    .cinema .orbit:after{content:"";position:absolute;inset:7%;border-radius:50%;border:2px solid #68ffca;box-shadow:0 0 18px #00fc9a}
+    #sound{width:40px;height:40px;margin-left:auto;border-radius:50%;display:grid;place-items:center}
+    #sound[hidden],#scrub[hidden],#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
+    #sound[aria-pressed=true]{color:var(--mint)}
+    .transport{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;width:min(100%,440px)}
+    #chapter{font-size:11px;letter-spacing:.1em;color:var(--mint);font-variant-numeric:tabular-nums}
+    #scrub{appearance:none;-webkit-appearance:none;width:100%;height:28px;touch-action:none;cursor:ew-resize;background:linear-gradient(to right,#19ff8c var(--played),#ffffff36 var(--played)) center / 100% 3px no-repeat}
+    #scrub::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:#c9ffe5;box-shadow:0 0 12px #19ff8c}
+    #scrub::-moz-range-thumb{width:12px;height:12px;border:none;border-radius:50%;background:#c9ffe5}
+    .steps{grid-column:1/-1;width:100%;justify-content:space-between;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+    .steps:before,.steps:after,.steps .p{display:none}
+    .steps button{padding:0 8px;min-width:0}
+    .steps button[aria-current=step]{color:var(--mint);background:#16ff9514}
+    @media(max-width:900px){
+      .navbar{padding-top:0;row-gap:2px}
+      .legal{font-size:.63rem}
+      .top{gap:7px}
+      .steps button{padding:0 6px}
+      .dl{padding:0 10px;font-size:.81rem}
+      .head{font-size:min(10.6vw,4.1rem)}
+      .sub{font-size:clamp(.78rem,3.45vw,.9rem)}
+      .brand{gap:5px;font-size:1.1rem}
+      .brand img{width:28px;height:28px}
+    }
+    @media(max-width:355px){.steps button{padding:0 3px;font-size:.64rem}.dl{font-size:.73rem}}
+    @media(max-height:700px){.cinema>.view{font-size:clamp(9px,1.8svh,12px)}}
+    @media(max-height:480px) and (orientation:landscape){
+      .stage{grid-template:"top top" auto "copy phone" minmax(0,1fr) "bar bar" auto / 1fr 1fr;padding-block:4px}
+      .top{height:42px}.copy{align-self:center}.head{font-size:5vw}.sub,.kick{display:none}
+      .cinema>.view{font-size:min(2.5svh,10px)}.navbar{flex-wrap:nowrap}.legal{max-width:45%;gap:0 7px}
+    }
+    .head,.sub{overflow:clip;overflow-clip-margin:.1em}
+    .head .h{line-height:1.05}
+    .sub{color:#d4ede4}
+    .veil{background:linear-gradient(180deg,#000a09a6,transparent 58%,#000604bd)}
+    .cinema .chip[data-s="1"]{color:#b4ffda;background:#03271ff2;border-color:#96ffd599;box-shadow:0 6px 16px #01151066,inset 0 1px 1px #eafffa55}
+    .cinema .v3 .tr{box-shadow:0 4px 0 #0009,inset 0 2px 6px #000a}
+    .cinema .v3 .fi{box-shadow:inset 0 2px 2px #fff9,inset 0 -4px 4px #0005}
+    @media(min-width:901px){.veil{background:linear-gradient(90deg,#000705b0,transparent 74%),linear-gradient(transparent 62%,#000604ce)}}
+    .cinema .v3 .card{transform-style:preserve-3d}
+    .cinema .view.v2,.cinema .view.v3{filter:drop-shadow(0 10px 24px #0005)}
+    @media(min-width:901px){.head{font-size:clamp(3rem,6.6vw,7.6rem)}}
+
+    /* Opening shot. Only the same WebGL subject remains visible at first. */
+    #skip-intro{display:none}
+    .opening #skip-intro{display:flex;position:fixed;inset:0;z-index:20;align-items:flex-end;justify-content:center;padding-bottom:max(30px,env(safe-area-inset-bottom));touch-action:manipulation}
+    #skip-intro span{padding:10px 19px;border:1px solid #b1ffdb45;border-radius:28px;background:#02130fcc;color:#cbefde;font-size:.81rem}
+    .opening .stage{background:rgba(0,4,3,calc(1 - var(--reveal,0)))}
+    .opening .stage>:not(.phone-slot),.opening #slot>:not(.studio):not(.floor){opacity:var(--reveal,0)!important}
+    .opening #slot{z-index:4;transform:translate(var(--cx,0px),var(--cy,0px))}
+    .opening #slot:before{opacity:0}
+    .floor{display:none;pointer-events:none}
+    .opening .floor{display:block;position:absolute;left:50%;top:72%;width:95%;height:22%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#33ff9f70,transparent 65%);opacity:var(--impact,0)}
+    .floor:after{content:"";position:absolute;inset:19% 5%;border:2px solid #7dffbf;border-radius:50%;box-shadow:0 0 22px #19ff8c,inset 0 0 16px #19ff8c;transform:scale(var(--ring,0));opacity:var(--ripple,0)}
+      #choices{display:flex;align-items:center;justify-content:center;gap:4px;margin:12px auto 0;width:fit-content;padding:4px;border:1px solid #ffffff24;background:#00110fc2;border-radius:26px}
+    #choices button{min-height:36px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:24px;color:#c3d6d1;font-size:13px;font-weight:600;transition:background .22s}
+    #choices button[aria-pressed=true]{color:#001410;background:var(--accent)}
+    #choices svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    #choices button:hover:not([aria-pressed=true]){background:#ffffff18}
+    @media(min-width:901px){#choices{margin-left:0}}
+    @media(max-width:1050px){#choices button{font-size:11px;padding:0 7px;gap:3px}}
+    @media(max-width:900px){#choices{margin-top:0;gap:1px;padding:3px}#choices button{min-height:32px;font-size:clamp(10px,2.85vw,13px);padding:0 1.65vw}#choices svg{width:13px;height:13px}}
+    @media(max-width:365px),(max-height:490px){#choices svg{display:none}}
+    .h .fill{background-image:linear-gradient(112deg,#ddfff1,var(--accent) 32%,#fff 48%,var(--accent) 55%,#6dfcc5)}
+    .cinema .fakto-tap{touch-action:none;cursor:grab}
+    .cinema .fakto-tap:active{cursor:grabbing}
+    .cinema .paper{pointer-events:auto;touch-action:pan-y;cursor:grab;user-select:none;translate:var(--paperX,0) var(--paperY,0);rotate:var(--fold,0deg)}
+    .cinema .paper:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,#061a160d 49%,#fff5 50%,transparent 62%);opacity:var(--bend,.45)}
+    #iris{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:10}
+    .disc{position:absolute;left:-120px;top:-120px;width:240px;height:240px;border-radius:50%;display:grid;place-items:center;
+      background:repeating-conic-gradient(#fce2a4 0 1deg,#b06a08 1deg 2deg);box-shadow:0 0 36px #f6b44980}
+    .disc b{display:grid;place-items:center;border-radius:50%;height:92%;width:92%;font:800 158px/1 var(--font);color:#894700;text-shadow:0 2px #fff3bd;
+      background:linear-gradient(135deg,#b26c12,#fff5c3 33%,#ffbf35 70%,#df9228);box-shadow:inset 0 0 0 5px #ffe291,inset 0 0 0 7px #c78424}
+    .optic{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 34%,#bafff7 0%,#37ddbb61 2%,transparent 9%),radial-gradient(circle at 58% 58%,#605cca7c,transparent 25%),radial-gradient(circle,#010405 15%,#0a4239 33%,#030f17 35%,#152927 49%,#061413 50%,#06090c 61%,#73938b 62%,#091414 66%);box-shadow:inset 0 0 5px #fff}
+    .cinema .v4 .num,.h:last-child .fill{font-variant-numeric:tabular-nums;filter:drop-shadow(0 3px 1px #00704a55)}
+    .cinema .rig{filter:none}
+    .cinema .glare:after{background:radial-gradient(22% 24% at 105% 72%,#19ff8c38,transparent),linear-gradient(120deg,transparent 40%,#aeffed22 53%,transparent 65%);background-size:100% 100%,250% 100%;background-position:0 0,var(--sweep,0%) 0}
+    .cinema .v3 .src{text-align:center}
+    html:not(.opening) .cinema .floor{display:block;position:absolute;inset:66% 0 0;background:radial-gradient(ellipse at 50% 50%,#00100ec2 8%,#0fe39924 35%,transparent 68%);opacity:var(--light,0)}
+    #introSound{display:none}
+    .opening #introSound:not([hidden]){display:block;position:fixed;z-index:21;top:max(18px,env(safe-area-inset-top));right:20px;padding:12px 16px;border-radius:26px;font-size:13px}
+    @media(max-width:365px){#choices button{padding-inline:1.9vw}}
+    @media(max-height:480px) and (orientation:landscape){#choices button{font-size:10px;padding-inline:4px}#choices{flex-wrap:wrap;justify-content:center}}
+    @media(prefers-reduced-motion:reduce){#choices button{transition:none}}
   </style>
 </head>
 <body>
+  <button type="button" class="glass" hidden id="introSound" aria-pressed="false">Activer le son</button>
+  <button type="button" id="skip-intro"><span>Passer l’intro ›</span></button>
   <a href="#stage" class="skip">Aller au contenu</a>
   <div class="sky-fallback" aria-hidden="true"></div>
   <canvas id="sky" aria-hidden="true"></canvas>
   <div class="veil" aria-hidden="true"></div>
 
+  <div id="iris" hidden aria-hidden="true"><div class="disc"><b>€</b><div class="optic"></div></div></div>
   <main class="stage" id="stage" tabindex="-1">
     <header class="top">
       <a href="/" class="brand" aria-label="MyFakt, accueil"><img src="logo-mark.png" width="34" height="34" alt=""><span>my<b>fakt</b></span></a>
+      <button id="sound" class="glass" hidden aria-pressed="false" aria-label="Son des transitions">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+      </button>
       <a href="https://apps.apple.com/fr/app/myfakt-analyse-tes-factures/id6785421193" class="dl glass" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg>Télécharger</a>
     </header>
 
     <div class="copy">
       <p class="kick glass"><i></i>Sur iPhone · 3 scans offerts chaque mois</p>
       <h1 class="sr">MyFakt — scanne tes factures, paie moins cher</h1>
-      <div class="head" aria-live="polite">
-        <p class="h on"><span class="fill">Tu paies trop.</span></p>
-        <p class="h"><span class="fill">Zéro paperasse.</span></p>
+      <div class="head">
+        <p class="h on"><span class="fill">Paie moins cher.</span></p>
+        <p class="h"><span class="fill">Un simple scan.</span></p>
         <p class="h"><span class="fill">Rien à décoder.</span></p>
         <p class="h"><span class="fill">Le juste prix.</span></p>
         <p class="h"><span class="fill">216 € par an.</span></p>
       </div>
       <div class="sub">
-        <p class="s on">Garde pour toi l'argent que tes factures te prennent en trop. Énergie, box, mobile, assurance.</p>
+        <p class="s on">Scanne tes factures d’énergie, de box, de mobile ou d’assurance. MyFakt repère tes économies.</p>
         <p class="s">Pas de comparateur à remplir ni de contrat à relire : une photo de ta facture suffit, même froissée.</p>
         <p class="s">Tu n'as plus à comprendre ta facture : en 20 secondes, tu sais ce que tu paies vraiment.</p>
-        <p class="s">La certitude de payer le bon prix, chiffres officiels de la CRE et de l'ARCEP à l'appui.</p>
-        <p class="s">De l'argent en plus chaque mois, sans changer tes habitudes. Exemple illustratif.</p>
+        <p class="s">Compare deux offres pour le même usage. Montants fictifs.</p>
+        <p class="s">18 € par mois × 12 mois. Exemple illustratif.</p>
       </div>
+      <div id="choices" role="group" aria-label="Choisir une facture fictive"></div>
       <div class="ctas">
         <a href="https://apps.apple.com/fr/app/myfakt-analyse-tes-factures/id6785421193" class="store glass green" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span><small>Télécharger dans l'</small><b>App Store</b></span></a>
         <a href="liste-attente.html" class="alt">Android bientôt — être prévenu</a>
@@ -308,15 +454,15 @@
     </div>
 
     <div class="phone-slot" id="slot">
-      <div class="chip glass" data-s="1" style="left:2%;top:22%"><i></i>Facture détectée</div>
-      <div class="chip glass" data-s="1" style="right:2%;top:62%"><i></i>Recadrée automatiquement</div>
-      <div class="chip glass" data-s="2" style="right:0;top:18%"><i></i>Électricité · Tarif Bleu</div>
-      <div class="chip glass" data-s="2" style="left:0;top:58%"><i></i><b>412 kWh</b>&nbsp;lus</div>
-      <div class="chip glass" data-s="3" style="right:-2%;top:30%"><i class="bad"></i>Tu paies <b class="bad">+19 %</b></div>
-      <div class="chip glass" data-s="3" style="left:-2%;top:64%"><i></i>Source CRE</div>
-      <div class="chip glass" data-s="4" style="right:0;top:22%"><i></i><b>18 €</b>&nbsp;de moins chaque mois</div>
-      <div class="chip glass" data-s="4" style="left:0;top:66%"><i></i>Sans engagement</div>
+      <div class="floor" aria-hidden="true"></div>
+      <div id="orbit" class="orbit" aria-hidden="true"></div>
+      <div class="chip glass" data-s="1" style="left:2%;top:19%"><i></i>412 kWh</div>
+      <div class="chip glass" data-s="1" style="right:2%;top:71%"><i></i>94,30 €</div>
 
+      <button type="button" class="tilt glass" hidden aria-pressed="false" aria-label="Incliner la scène avec le téléphone" title="Incliner la scène" id="tilt">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="7" y="4" width="10" height="16" rx="2" transform="rotate(22 12 12)"/><path d="M3 10a9 9 0 0 1 4-6m14 10a9 9 0 0 1-4 6"/></svg>
+      </button>
+      <span class="sr" id="motion-status" role="status"></span>
       <div class="rig" id="rig">
         <div class="phone" id="phone" aria-hidden="true">
           <i class="btn" style="left:-.3em;top:16%;height:2.6em"></i>
@@ -344,7 +490,7 @@
               <div class="finder"></div>
               <div class="chipcam glass"><i></i>Cadre ta facture</div>
               <div class="paper" id="paper">
-                <div class="ph"><b>Électricité</b><small>N° 88412<br>Mars 2026</small></div>
+                <div class="ph"><b>Électricité</b><small>Exemple fictif<br>Mars 2026</small></div>
                 <div class="l"><span>Abonnement</span><b>17,70 €</b></div>
                 <div class="l"><span>Conso 412 kWh</span><b>68,40 €</b></div>
                 <div class="l"><span>Taxes</span><b>8,20 €</b></div>
@@ -369,13 +515,13 @@
 
             <div class="view v3">
               <p class="t">Comparaison</p>
-              <h5>Tu paies plus que le marché</h5>
+              <h5>Deux offres comparées</h5>
               <div class="card glass g">
                 <div class="bar you"><small>Ce que tu paies <b>94 €</b></small><div class="tr"><div class="fi" style="--w:100%"></div></div></div>
                 <div class="bar ref" style="margin-bottom:0"><small>Prix de référence <b>76 €</b></small><div class="tr"><div class="fi" style="--w:81%"></div></div></div>
               </div>
               <div class="gap glass g"><b>−18 €</b><span>par mois avec une offre équivalente</span></div>
-              <p class="src">Tarifs publics CRE · exemple illustratif</p>
+              <p class="src">Exemple fictif · montants mensuels</p>
             </div>
 
             <div class="view v4">
@@ -394,6 +540,9 @@
     </div>
 
     <nav class="navbar" aria-label="Étapes">
+      <div class="transport">
+      <span id="chapter">01 / 05</span>
+      <input id="scrub" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progression de la démonstration">
       <div class="steps glass" id="steps">
         <button type="button" data-go="0" aria-current="step">MyFakt<span class="p"><i></i></span></button>
         <button type="button" data-go="1">Photo<span class="p"><i></i></span></button>
@@ -401,6 +550,7 @@
         <button type="button" data-go="3">Marché<span class="p"><i></i></span></button>
         <button type="button" data-go="4">Économie<span class="p"><i></i></span></button>
         <button type="button" class="play" id="play" aria-label="Mettre en pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
       </div>
       <div class="legal">
         <span>© <span id="year"></span> MyFakt</span>
@@ -415,7 +565,7 @@
   </main>
 
   <script src="js/gsap.min.js"></script>
-  <script src="js/SplitText.min.js"></script>
+
   <script>
   (() => {
     const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -432,7 +582,7 @@
       if (!gl) { cv.remove(); return; }
       const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
       const fs = `precision highp float;
-        uniform vec2 r;uniform float t;uniform float b;uniform float m;
+        uniform vec2 r;uniform float t;uniform float b;uniform float m;uniform float phase;uniform vec3 hue;
         float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
           return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -443,7 +593,7 @@
           for(int i=0;i<4;i++){
             float fi=float(i);
             float sp=t*(.018+.006*fi);
-            float base=.66-.085*fi+.16*(fbm(vec2(p.x*.55+sp+fi*4.1+m*.06,t*.04+fi*1.7))-.5)+.05*sin(p.x*1.3+t*.12+fi);
+            float base=.66+.095*sin(phase+p.x*2.+fi*.35)-.085*fi+.16*(fbm(vec2(p.x*.55+sp+fi*4.1+m*.06,t*.04+fi*1.7))-.5)+.05*sin(p.x*1.3+t*.12+fi);
             float d=uv.y-base;
             float edge=smoothstep(-.012,.004,d);
             float tail=exp(-max(d,0.)*(3.+fi*1.1));
@@ -458,8 +608,15 @@
           float st=step(.9975,h(floor(gl_FragCoord.xy/1.6)))*smoothstep(.25,.9,uv.y);
           col+=vec3(st)*(.5+.5*sin(t*2.+h(floor(gl_FragCoord.xy))*40.))*.7;
           col+=vec3(0.,.16,.09)*pow(1.-uv.y,2.5)*.5;
-          col*=b;
-          col*=smoothstep(1.35,.25,length((uv-vec2(.5,.62))*vec2(1.,1.2)));
+          for(int j=0;j<2;j++){
+            float depth=float(j)+1.;
+            vec2 grid=p*(24./depth)+vec2(m*.45*depth,-t*.16*depth);
+            float seed=h(floor(grid));
+            float dist=length(fract(grid)-.5);
+            col+=vec3(.25,1.,.72)*step(.94,seed)*exp(-dist*36.)*(.56+.4*sin(t+seed*80.));
+          }
+          col*=b*hue*vec3(1.,1.,.96+.18*sin(phase));
+          col*=1.-smoothstep(.25,1.35,length((uv-vec2(.5,.62))*vec2(1.,1.2)));
           col=1.-exp(-col*1.25);
           gl_FragColor=vec4(col,1.);
         }`;
@@ -472,18 +629,22 @@
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       const U = (k) => gl.getUniformLocation(pr, k);
-      const ur = U('r'), ut = U('t'), ub = U('b'), um = U('m');
-      const scale = .6;
+      const uh=U('hue'),up=U('phase'), ur = U('r'), ut = U('t'), ub = U('b'), um = U('m');
+      const scale = Math.min(.75, Math.sqrt(850000 / (innerWidth * innerHeight)));
       const size = () => { cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); gl.viewport(0, 0, cv.width, cv.height); };
       size();
       const t0 = performance.now();
       let raf = 0;
+      let lastSky=-100;
       const draw = (now) => {
+        if(!RM && now-lastSky<32){raf=requestAnimationFrame(draw);return;}
+        lastSky=now;
         sky.boost += (sky.target - sky.boost) * .03;
         gl.uniform2f(ur, cv.width, cv.height);
         gl.uniform1f(ut, RM ? 20 : (now - t0) / 1000);
         gl.uniform1f(ub, RM ? sky.target : sky.boost);
-        gl.uniform1f(um, sky.mx);
+        gl.uniform3f(uh,...(sky.hue||[1,1,1]));
+        gl.uniform1f(um, sky.mx); gl.uniform1f(up,sky.phase||0);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (!RM) raf = requestAnimationFrame(draw);
       };
@@ -501,11 +662,78 @@
     const isMob = () => innerWidth <= 900;
     const fit = () => {
       const mob = isMob();
-      const h = slot.clientHeight * (mob ? .96 : .92), w = slot.clientWidth * (mob ? .9 : .7);
-      const ph = Math.max(250, Math.min(h, w / .49, 780));
+      const h = slot.clientHeight * (mob ? .96 : .92), w = slot.clientWidth * (mob ? .72 : .64);
+      const ph = Math.max(120, Math.min(h, w / .49, 780));
       phone.style.setProperty('--ph', ph + 'px');
     };
     new ResizeObserver(fit).observe(slot); fit();
+
+    if (!RM && hasGsap && !navigator.connection?.saveData && !matchMedia('(max-height: 480px)').matches) {
+      const stage=$('#stage'), skip=$('#skip-intro');
+      const controller=new AbortController();
+      const options={signal:controller.signal,capture:true};
+      const root=document.documentElement;
+      const finish=()=>{
+        if(!slot.opening)return;
+        controller.abort();
+        clearTimeout(safety);
+        slot.opening=null;
+        root.classList.remove('opening');
+        stage.inert=false;
+        if(document.activeElement===skip)stage.focus({preventScroll:true});
+      };
+      // Never hold the page hostage if the renderer is slow or unavailable.
+      const safety=setTimeout(finish,4200);
+      slot.opening={finish,start:null};
+      root.classList.add('opening');
+      stage.inert=true;
+      skip.onclick=finish;
+      addEventListener('wheel',finish,{...options,passive:true});
+      addEventListener('keydown',finish,options);
+      addEventListener('pagehide',finish,options);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();},options);
+      import('./js/studio.js?v=cinema-10').catch(()=>{
+        slot.classList.remove('modeled');
+        finish();
+      });
+    }
+
+    // Motion is opt-in. The first reading sets the neutral orientation.
+    const tilt=$('#tilt');
+    if(!RM && hasGsap && window.DeviceOrientationEvent && navigator.maxTouchPoints){
+      tilt.hidden=false;
+      let origin,active=false;
+      function orient(e){
+        if(!active || e.gamma==null || e.beta==null || document.hidden)return;
+        origin??=[e.gamma,e.beta];
+        const clamp=v=>Math.max(-.5,Math.min(.5,v/50));
+        const x=clamp(e.gamma-origin[0]),y=clamp(origin[1]-e.beta);
+        sky.mx=x*2;
+        slot.dispatchEvent(new CustomEvent('fakt-tilt',{detail:{x,y}}));
+        gsap.to(rig,{rotateY:x*15,rotateX:y*10,duration:.45,overwrite:'auto'});
+      }
+      function stop(){
+        removeEventListener('deviceorientation',orient);
+        active=false; origin=null; sky.mx=0;
+        tilt.setAttribute('aria-pressed','false');
+        slot.dispatchEvent(new CustomEvent('fakt-tilt',{detail:{x:0,y:0}}));
+        gsap.to(rig,{rotateY:0,rotateX:0,duration:.45,overwrite:'auto'});
+      }
+      tilt.addEventListener('click',async()=>{
+        if(active)return stop();
+        try{
+          if(typeof DeviceOrientationEvent.requestPermission==='function' && await DeviceOrientationEvent.requestPermission()!=='granted')throw Error();
+          active=true;
+          tilt.setAttribute('aria-pressed','true');
+          addEventListener('deviceorientation',orient);
+        }catch{
+          $('#motion-status').textContent='Inclinaison indisponible. Le balayage reste actif.';
+          tilt.hidden=true;
+        }
+      });
+      addEventListener('pagehide',()=>{if(active)stop();});
+      addEventListener('resize',()=>{if(active && !isMob())stop();});
+    }
 
     /* ───────── Le verre s'éclaire là où passe le pointeur ───────── */
     const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -513,7 +741,12 @@
       const x = e.clientX / innerWidth, y = e.clientY / innerHeight;
       sky.mx = x * 2 - 1;
       phone.style.setProperty('--mx', (x * 2 - 1).toFixed(3));
+      if(slot.opening)return;
       if (hasGsap) gsap.to(rig, { rotateY: (x - .5) * 14, rotateX: (.5 - y) * 10, duration: 1.2, ease: 'power3.out', overwrite: 'auto' });
+      if (hasGsap) gsap.to('.chip', {
+        x: i => (x-.5)*(i%2 ? 26 : -18), rotationY:(x-.5)*18, rotationX:(.5-y)*14,
+        duration:.65, overwrite:'auto'
+      });
       $$('.glass').forEach((g) => {
         const r = g.getBoundingClientRect();
         if (!r.width) return;
@@ -523,176 +756,419 @@
     }, { passive: true });
 
     /* ───────── Chorégraphie des cinq scènes ───────── */
-    const N = 5, HOLD = [4200, 4600, 4400, 4600, 6200];
-    const heads = $$('.h'), subs = $$('.s'), views = $$('.view'), chips = $$('.chip');
-    const stepBtns = $$('#steps [data-go]'), bars = stepBtns.map((b) => $('.p i', b));
-    const playBtn = $('#play'), mcta = $('#mcta'), num = $('#num');
-    const TILT = [[-20, 6], [-4, 2], [14, 4], [-12, 3], [0, 0]];
-    let cur = 0, busy = false, paused = RM, timer = null, progress = null;
-
-    // Titres découpés en lettres ; chaque lettre reçoit sa teinte d'aurore selon sa position.
-    const STOPS = [[200, 255, 228], [25, 255, 140], [16, 217, 138], [46, 230, 214]];
-    const tint = (t) => {
-      const s = Math.min(STOPS.length - 1.001, Math.max(0, t * (STOPS.length - 1)));
-      const i = Math.floor(s), f = s - i, a = STOPS[i], b = STOPS[i + 1];
-      return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',')})`;
-    };
-    let splits = null;
-    if (hasGsap && typeof SplitText !== 'undefined') {
-      gsap.registerPlugin(SplitText);
-      splits = heads.map((h) => {
-        const fill = $('.fill', h); fill.classList.remove('fill');
-        const sp = new SplitText(fill, { type: 'words,chars', charsClass: 'char', wordsClass: 'word' });
-        sp.chars.forEach((c, k) => { c.style.color = tint(k / Math.max(1, sp.chars.length - 1)); });
-        return sp;
+    const heads=$$('.h'), subs=$$('.s'), views=$$('.view'), chips=$$('.chip');
+    const stepBtns=$$('#steps [data-go]'), playBtn=$('#play'), mcta=$('#mcta'), num=$('#num');
+    // One playhead, in percent. All controls seek the same reversible shot.
+    const stops=[0,28,51,73,100], cuts=[15,40,61,83];
+    const clamp=n=>Math.min(1,Math.max(0,n));
+    const ramp=(p,a,b)=>clamp((p-a)/(b-a));
+    const smooth=(p,a,b)=>{const u=ramp(p,a,b);return u*u*(3-2*u);};
+    const range=$('#scrub'), caption=$('#chapter'), reduced=RM||!hasGsap;
+    let pos=0, target=0, paused=reduced, cur=-1, drag=null, film;
+    const orbit=$('#orbit');
+    const headline=$('.head');
+    const finalAmount=$('.h:last-child .fill');
+    const zoomLabel=$('.chipcam');
+    // All values are illustrative, stored in cents. No customer data is used.
+    const bills=[
+      {name:'Électricité',color:'#19ff8c',icon:'M13 2 4 14h7l-1 8 9-12h-7z',
+       detail:'Tarif Bleu',unit:'412 kWh',rate:'0,166 €',label:'Prix du kWh',
+       lines:['Abonnement','Conso 412 kWh','Taxes'],values:[1770,6839,821],alt:7630},
+      {name:'Mobile',color:'#56cfff',icon:'M7 2h10v20H7z M11 18h2',
+       detail:'Forfait 5G',unit:'150 Go',rate:'Sans engagement',label:'Contrat',
+       lines:['Forfait 150 Go','Appels','Option 5G'],values:[1999,0,500],alt:1299},
+      {name:'Internet',color:'#a49aff',icon:'M2 9Q12 0 22 9M6 13Q12 7 18 13M9 17Q12 14 15 17M12 20h.1',
+       detail:'Box fibre',unit:'1 Gbit/s',rate:'5 €',label:'Location box',
+       lines:['Fibre 1 Gbit/s','Location box','Télévision'],values:[3499,500,500],alt:2999},
+      {name:'Assurance',color:'#ffce78',icon:'M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z M8 12l3 3 5-6',
+       detail:'Habitation',unit:'55 m²',rate:'150 €',label:'Franchise',
+       lines:['Habitation 55 m²','Assistance','Taxes'],values:[2100,300,200],alt:1800}
+    ];
+    const euros=c=>(c/100).toLocaleString('fr-FR',{minimumFractionDigits:c%100?2:0})+' €';
+    let annual=216;
+    const choices=$('#choices');
+    function choose(i){
+      const bill=bills[i], total=bill.values.reduce((a,b)=>a+b,0), saved=total-bill.alt;
+      annual=12*saved/100;
+      slot.bill=bill;
+      choices.querySelectorAll('button').forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));
+      document.documentElement.style.setProperty('--accent',bill.color);
+      $('#paper .ph b').textContent=bill.name;
+      $$('#paper .l').forEach((row,k)=>{
+        row.firstElementChild.textContent=bill.lines[k];
+        row.lastElementChild.textContent=euros(bill.values[k]);
       });
+      $('#paper .tt b').textContent=euros(total);
+      [bill.unit,euros(total)].forEach((v,k)=>chips[k].lastChild.textContent=v);
+      const labels=['Contrat','Montant',['Consommation','Données','Débit','Surface'][i],bill.label];
+      const values=[bill.detail,euros(total)+' / mois',bill.unit,bill.rate];
+      $$('.v2 .r').forEach((row,k)=>{
+        $('small',row).textContent=labels[k];
+        $('b',row).textContent=values[k];
+      });
+      $('.v2 .ic path').setAttribute('d',bill.icon);
+      $$('.v0 .row').forEach((row,k)=>{
+        const example=bills[(i+k)%bills.length];
+        $('div',row).firstChild.nodeValue=example.name;
+        $('em',row).textContent='−'+euros(example.values.reduce((a,b)=>a+b,0)-example.alt);
+        $('path',row).setAttribute('d',example.icon);
+      });
+      $('.v3 .you b').textContent=euros(total);
+      $('.v3 .ref b').textContent=euros(bill.alt);
+      $('.v3 .ref .fi').style.setProperty('--w',100*bill.alt/total+'%');
+      $('.v3 .gap b').textContent='−'+euros(saved);
+      subs[4].textContent=euros(saved)+' par mois × 12 mois. Exemple illustratif.';
+      num.textContent=annual+' €';
+      finalAmount.textContent=annual+' € par an.';
+      slot.dispatchEvent(new Event('billchange'));
     }
-
-    function sceneIn(i) {
-      if (!hasGsap || RM) return;
-      const v = views[i];
-      const tl = gsap.timeline();
-      if (i === 0) {
-        tl.fromTo($$('.v0 .glass', v), { y: 30, opacity: 0, scale: .96 }, { y: 0, opacity: 1, scale: 1, duration: .8, stagger: .1, ease: 'expo.out' });
-      } else if (i === 1) {
-        tl.fromTo('#paper', { yPercent: -150, rotate: -18, scale: 1.15 }, { yPercent: 0, rotate: -3, scale: 1, duration: 1, ease: 'expo.out' })
-          .fromTo('.v1 .crn', { scale: 1.3, opacity: 0 }, { scale: 1, opacity: 1, duration: .6, stagger: .06, ease: 'back.out(2)' }, .2)
-          .fromTo('#laser', { top: '15%', opacity: 0 }, { opacity: 1, duration: .2 }, .8)
-          .to('#laser', { top: '74%', duration: 1.3, ease: 'sine.inOut' })
-          .to('#laser', { opacity: 0, duration: .2 })
-          .fromTo('#flash', { opacity: 0 }, { opacity: .85, duration: .08, yoyo: true, repeat: 1 }, '-=.1');
-      } else if (i === 2) {
-        tl.fromTo($$('.r', v), { x: -40, opacity: 0, filter: 'blur(8px)' }, { x: 0, opacity: 1, filter: 'blur(0px)', duration: .7, stagger: .18, ease: 'expo.out' })
-          .fromTo($$('.ok', v), { scale: 0 }, { scale: 1, duration: .5, stagger: .18, ease: 'back.out(3)' }, .3);
-      } else if (i === 3) {
-        tl.fromTo('.v3 .card', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .7, ease: 'expo.out' })
-          .fromTo('.v3 .fi', { width: '0%' }, { width: (k, el) => el.style.getPropertyValue('--w'), duration: 1.2, stagger: .3, ease: 'expo.out' }, '-=.3')
-          .fromTo('.v3 .gap', { scale: .85, opacity: 0 }, { scale: 1, opacity: 1, duration: .7, ease: 'back.out(2)' }, '-=.5');
-      } else if (i === 4) {
-        const o = { v: 0 };
-        tl.fromTo('.v4 .num', { scale: .6, opacity: 0, filter: 'blur(12px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: .9, ease: 'expo.out' })
-          .to(o, { v: 216, duration: 1.6, ease: 'expo.out', onUpdate: () => { num.textContent = Math.round(o.v) + ' €'; } }, 0)
-          .fromTo('.v4 .ring', { scale: .3, opacity: .9 }, { scale: 1.7, opacity: 0, duration: 1.8, stagger: .3, ease: 'expo.out' }, .2)
-          .fromTo('.v4 .go', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'expo.out' }, .8);
-        if (isMob()) tl.fromTo(mcta, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .7, ease: 'expo.out' }, 1);
-      }
-      return tl;
+    bills.forEach((bill,i)=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+bill.icon+'"/></svg>'+bill.name;
+      b.onclick=()=>{
+        choose(i);
+        measure();
+        if(reduced){seek(28);return;}
+        drawCycle(target=0);
+        pause(false);
+        initialHold=.15;
+      };
+      choices.append(b);
+    });
+    let audio,master,bed,noise;
+    const sound=$('#sound');
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    const introSound=$('#introSound');
+    introSound.hidden=sound.hidden=!Audio;
+    introSound.onclick=()=>sound.onclick();
+    function setupAudio(){
+      audio=new Audio();
+      master=audio.createGain();
+      master.gain.value=.36;
+      master.connect(audio.destination);
+      bed=audio.createOscillator();
+      bed.frequency.value=110;
+      const hum=audio.createGain();
+      hum.gain.value=.028;
+      bed.connect(hum).connect(master);
+      bed.start();
+      noise=audio.createBuffer(1,Math.floor(audio.sampleRate*.36),audio.sampleRate);
+      const data=noise.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=(2*Math.random()-1)*(.3+.7*Math.sin(i*.00084)**2);
     }
-
-    // Le bloc titre prend la hauteur du titre affiché (une ou deux lignes).
-    const headBox = $('.head');
-    const sizeHead = (anim) => {
-      const hh = heads[cur].offsetHeight;
-      if (anim && hasGsap && !RM) gsap.to(headBox, { height: hh, duration: .9, ease: 'expo.inOut' });
-      else headBox.style.height = hh + 'px';
+    function tone(hz,end,length,volume,delay=0){
+      const src=audio.createOscillator(), gain=audio.createGain(), start=audio.currentTime+delay;
+      src.frequency.setValueAtTime(hz,start);
+      src.frequency.exponentialRampToValueAtTime(end,start+length);
+      gain.gain.setValueAtTime(.0001,start);
+      gain.gain.linearRampToValueAtTime(volume,start+.016);
+      gain.gain.exponentialRampToValueAtTime(.0001,start+length);
+      src.connect(gain).connect(master);
+      src.start(start);src.stop(start+length);
+    }
+    function chime(i){
+      if(audio?.state!=='running'||document.hidden)return;
+      if(i===1){
+        const paper=audio.createBufferSource(),band=audio.createBiquadFilter(),level=audio.createGain();
+        paper.buffer=noise;
+        band.type='bandpass';band.frequency.value=2800;level.gain.value=.095;
+        level.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.35);
+        paper.connect(band).connect(level).connect(master);paper.start();
+        tone(410,1360,.64,.065,.16);
+      }else if(i===4){
+        [660,988,1320].forEach((v,k)=>tone(v,v*.993,.62,.12,k*.11));
+      }else if(i===-1){
+        tone(610,1230,.32,.13);tone(1650,1650,.54,.07,.07);
+      }else tone([330,392,494,587][i],660,.39,.09);
+    }
+    slot.addEventListener('impact',()=>chime(-1));
+    document.addEventListener('visibilitychange',()=>{
+      if(audio)master.gain.value=document.hidden?0:.36;
+    });
+    sound.onclick=async()=>{
+      try{
+        if(!audio)setupAudio();
+        if(sound.getAttribute('aria-pressed')==='true')await audio.suspend();
+        else await audio.resume();
+        sound.setAttribute('aria-pressed',String(audio.state==='running'));
+        introSound.setAttribute('aria-pressed',String(audio.state==='running'));
+        introSound.textContent=audio.state==='running'?'Couper le son':'Activer le son';
+        chime(cur);
+      }catch{introSound.hidden=sound.hidden=true;}
     };
-    addEventListener('resize', () => sizeHead(false));
-    if (document.fonts) document.fonts.ready.then(() => sizeHead(false));
-
-    function markSteps() {
-      stepBtns.forEach((b, k) => k === cur ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-      bars.forEach((b, k) => { b.style.transform = `scaleX(${k < cur ? 1 : 0})`; });
+    const heights=[];
+    function measure(){
+      heads.forEach((h,i)=>heights[i]=h.offsetHeight);
+      if(cur>=0)paint(pos);
     }
-
-    function go(next, dir = 1) {
-      next = (next + N) % N;
-      if (next === cur || busy) return;
-      busy = true;
-      const prev = cur; cur = next;
-      markSteps();
-      sizeHead(true);
-      sky.target = cur === 4 ? 1.6 : cur === 3 ? 1.15 : 1;
-
-      if (!hasGsap || RM || !splits) {
-        heads.forEach((h, k) => h.classList.toggle('on', k === cur));
-        subs.forEach((s, k) => s.classList.toggle('on', k === cur));
-        views.forEach((v, k) => v.classList.toggle('on', k === cur));
-        chips.forEach((c) => { c.style.opacity = +c.dataset.s === cur ? 1 : 0; });
-        if (mcta) mcta.style.cssText = cur === 4 ? 'opacity:1;visibility:visible' : '';
-        num.textContent = '216 €';
-        sky.redraw && sky.redraw();
-        busy = false; schedule(); return;
+    choose(0);
+    measure();
+    addEventListener('resize',measure);
+    document.fonts?.ready.then(measure);
+    if(!reduced){
+      slot.classList.add('cinema');
+      // Cards leave the phone's clipping plane as the lens passes the paper.
+      for(const i of [2,3,4])slot.append(views[i]);
+      const tl=film=gsap.timeline({paused:true,defaults:{ease:'sine.inOut'}});
+      tl.to({clock:0},{clock:100,duration:100,ease:'none'},0);
+      gsap.set(phone,{rotationY:-24,rotationX:7,rotationZ:5,scale:.91});
+      tl
+        .to(phone,{rotationY:-7,rotationZ:0,scale:.97,duration:9},0)
+        .to(phone,{rotationY:29,rotationX:-5,rotationZ:-9,scale:1.08,duration:12},9)
+        .to(phone,{rotationY:3,rotationX:3,rotationZ:2,scale:1.21,duration:10},21)
+        .to(phone,{rotationY:-14,rotationX:8,rotationZ:0,scale:2.55,duration:14},31)
+        .to(phone,{autoAlpha:0,duration:8},36)
+        .to(views[0],{autoAlpha:0,scale:.76,yPercent:-14,duration:7},10)
+        .to('.tabbar',{autoAlpha:0,duration:4},9)
+        .fromTo(views[1],{autoAlpha:0},{autoAlpha:1,duration:6},11)
+        .fromTo('#paper',{rotationX:-72,rotationZ:-19,yPercent:-80,scale:1.35},
+          {rotationX:0,rotationZ:-3,yPercent:0,scale:1,duration:9},13)
+        .fromTo('#laser',{top:'15%',opacity:0},{opacity:1,duration:2},20)
+        .to(zoomLabel,{autoAlpha:0,duration:4},22)
+        .to('#laser',{top:'74%',duration:13,ease:'none'},22)
+        .to('#laser',{opacity:0,duration:2},35)
+        .to('#paper',{rotationX:25,rotationZ:8,scale:1.24,opacity:0,duration:7},35);
+      // The extracted rows fan out and turn on the same axis as the chart.
+      tl.set(views[2],{autoAlpha:1},34)
+        .fromTo('.v2 .r',{autoAlpha:0,rotationY:66,scale:.45,y:42},
+          {autoAlpha:1,rotationY:0,scale:1,y:0,duration:9,stagger:1.5},34)
+        .fromTo('.v2 h5,.v2 .t',{autoAlpha:0,y:18},{autoAlpha:1,y:0,duration:5},42)
+        .fromTo(views[2],{rotationY:14,rotationX:-4},{rotationY:-8,rotationX:4,duration:18,immediateRender:false},36)
+        .to(views[2],{autoAlpha:0,rotationY:-80,scale:.74,xPercent:-54,duration:10},54)
+        .fromTo(views[3],{autoAlpha:0,rotationY:78,xPercent:62,scale:.7},
+          {autoAlpha:1,rotationY:0,xPercent:0,scale:1,duration:13},56)
+        .fromTo('.v3 .bar',{rotationY:50,z:-100},{rotationY:0,z:0,duration:10,stagger:1},60)
+        .to('.v3 .bar',{rotationY:-28,scaleX:.35,z:80,autoAlpha:0,duration:7,stagger:1},75)
+        .fromTo('.v3 .fi',{scaleX:0,transformOrigin:'left center'},{scaleX:1,duration:10,stagger:1.5},59)
+        .fromTo('.v3 .gap,.v3 .src',{autoAlpha:0,y:22},{autoAlpha:1,y:0,duration:5},67)
+        .to(views[3],{rotationX:62,rotationY:-22,scale:.28,yPercent:20,autoAlpha:0,duration:11},76)
+        .fromTo(views[4],{autoAlpha:0,yPercent:22,scale:.55},{autoAlpha:1,yPercent:0,scale:1,duration:10},81)
+        .fromTo(mcta,{autoAlpha:0,yPercent:25},{autoAlpha:1,yPercent:0,duration:6},92);
+      for(const chip of chips){
+        const i=+chip.dataset.s;
+        if(i!==1)continue;
+        const start=chip===chips[0]?24:28;
+        tl.fromTo(chip,{autoAlpha:0,scale:.62,yPercent:90},{autoAlpha:1,scale:1,yPercent:0,duration:5},start)
+          .to(chip,{autoAlpha:0,scale:1.15,yPercent:-120,duration:5},34);
       }
-
-      const tl = gsap.timeline({ onComplete: () => { busy = false; schedule(); } });
-      const pc = splits[prev].chars, nc = splits[cur].chars;
-      // Sortie : les lettres s'envolent et se brouillent
-      tl.to(pc, { yPercent: -110 * dir, opacity: 0, filter: 'blur(10px)', rotateX: 50 * dir, duration: .55, stagger: .012, ease: 'power3.in' }, 0)
-        .to(subs[prev], { opacity: 0, y: -12 * dir, filter: 'blur(6px)', duration: .4, ease: 'power2.in' }, 0)
-        .to(chips.filter((c) => +c.dataset.s === prev), { opacity: 0, scale: .8, y: -20, duration: .35, ease: 'power2.in' }, 0)
-        .to(views[prev], { opacity: 0, scale: .94, filter: 'blur(10px)', duration: .45, ease: 'power2.in' }, .05)
-        .to(mcta, { autoAlpha: 0, duration: .3 }, 0)
-        .add(() => {
-          heads.forEach((h, k) => h.classList.toggle('on', k === cur));
-          views[prev].classList.remove('on');
-          subs[prev].classList.remove('on');
-        })
-        // L'iPhone pivote vers sa nouvelle pose
-        .to(phone, { rotateY: TILT[cur][0] * (isMob() ? .5 : 1), rotateX: TILT[cur][1], duration: 1.4, ease: 'expo.inOut' }, .1)
-        // Entrée : les lettres montent de la profondeur
-        .fromTo(nc, { yPercent: 110 * dir, opacity: 0, filter: 'blur(14px)', rotateX: -70 * dir },
-          { yPercent: 0, opacity: 1, filter: 'blur(0px)', rotateX: 0, duration: 1.1, stagger: .028, ease: 'expo.out' }, .5)
-        .fromTo(subs[cur], { opacity: 0, y: 16 * dir, filter: 'blur(6px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .8, ease: 'expo.out', onStart: () => subs[cur].classList.add('on') }, .75)
-        .fromTo(views[cur], { opacity: 0, scale: 1.06, filter: 'blur(12px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: .8, ease: 'expo.out', onStart: () => { views[cur].classList.add('on'); sceneIn(cur); } }, .5)
-        .fromTo(chips.filter((c) => +c.dataset.s === cur), { opacity: 0, scale: .7, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: .9, stagger: .25, ease: 'back.out(1.8)' }, 1.1);
+      gsap.to(phone,{y:-6,duration:3.2,yoyo:true,repeat:-1,ease:'sine.inOut'});
     }
-
-    function schedule() {
-      clearTimeout(timer); if (progress) progress.kill();
-      if (paused || !hasGsap) return;
-      progress = gsap.fromTo(bars[cur], { scaleX: 0 }, { scaleX: 1, duration: HOLD[cur] / 1000, ease: 'none' });
-      timer = setTimeout(() => go(cur + 1), HOLD[cur]);
+    function paint(p){
+      pos=p;
+      const k=cuts.filter(n=>p>=n).length;
+      if(k!==cur){
+        cur=k; slot.dataset.scene=String(k);
+        stepBtns.forEach((b,i)=>i===k?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+        caption.textContent='0'+(k+1)+' / 05';
+        chime(k);
+        if(bed)bed.frequency.setTargetAtTime([110,147,165,123,196][k],audio.currentTime,.25);
+        if(reduced){
+          views.forEach((v,i)=>v.classList.toggle('on',i===k));
+          mcta.style.cssText=k===4?'opacity:1;visibility:visible':'';
+        }
+      }
+      slot.filmPosition=p;
+      range.value=String(p);
+      range.style.setProperty('--played',p+'%');
+      range.setAttribute('aria-valuetext',stepBtns[k].textContent+' '+Math.round(p)+' %');
+      let h=0;
+      const amount=reduced?annual:Math.round(annual*smooth(p,82,94));
+      const title=amount+' € par an.';
+      if(finalAmount.textContent!==title)finalAmount.textContent=title;
+      heads.forEach((head,i)=>{
+        const a=i?smooth(p,cuts[i-1]-4,cuts[i-1]+4):1;
+        const b=i<4?smooth(p,cuts[i]-4,cuts[i]+4):0;
+        const weight=reduced?+(i===k):a-b;
+        const ink=reduced?weight:clamp((weight-.48)*2.5);
+        h+=weight*heights[i];
+        for(const node of [head,subs[i]]){
+          node.style.visibility=ink>0?'visible':'hidden';
+          node.style.opacity=ink;
+          node.setAttribute('aria-hidden',String(i!==k));
+          if(!reduced)node.style.transform='translateY('+((1-a-b)*36)+'%) rotateX('+((1-a-b)*86)+'deg)';
+        }
+      });
+      headline.style.height=h+'px';
+      sky.target=.64+.15*Math.sin(p*.13)+.52*smooth(p,80,98);
+      sky.phase=p*.0628;
+      const cool=smooth(p,9,30)-smooth(p,49,68), gold=smooth(p,74,96);
+      sky.hue=[1+gold*1.6-.25*cool,1-.16*cool,1+cool*.56-gold*.28];
+      phone.style.setProperty('--sweep',p*4+'%');
+      if(reduced){if(RM)sky.redraw?.();return;}
+      film.time(p,false);
+      num.textContent=amount+' €';
+      orbit.style.transform='translate(-50%,-50%) rotateX('+(69+12*Math.sin(p*.095))+'deg) rotateZ('+(p*4)+'deg)';
+      orbit.style.opacity=.32+.5*smooth(p,78,94);
+      slot.style.setProperty('--light',String(smooth(p,76,98)));
     }
-
-    function setPaused(p) {
-      paused = p;
-      playBtn.setAttribute('aria-label', p ? 'Relancer' : 'Mettre en pause');
-      playBtn.innerHTML = p
+    function pause(value){
+      initialHold=0;
+      paused=value;
+      playBtn.setAttribute('aria-label',paused?'Relancer':'Mettre en pause');
+      playBtn.innerHTML=paused
         ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>'
         : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-      if (p) { clearTimeout(timer); if (progress) progress.pause(); } else schedule();
     }
-    playBtn.addEventListener('click', () => setPaused(!paused));
-    if (RM) playBtn.hidden = true;
-    // Toucher aux étapes à la main arrête la lecture automatique (▶ pour la relancer).
-    const manual = (k, d) => { if (!paused) setPaused(true); go(k, d); };
-    stepBtns.forEach((b) => b.addEventListener('click', () => { const k = +b.dataset.go; manual(k, k < cur ? -1 : 1); }));
-
-    let acc = 0, lock = 0;
-    addEventListener('wheel', (e) => {
-      const now = performance.now(); if (now < lock) return;
-      acc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      if (Math.abs(acc) > 40) { const d = acc > 0 ? 1 : -1; manual(cur + d, d); acc = 0; lock = now + 1200; }
-    }, { passive: true });
-    addEventListener('keydown', (e) => {
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
-      if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); manual(cur + 1, 1); }
-      if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); manual(cur - 1, -1); }
+    // Seconds and corresponding positions. Interpolate both directions so
+    // resuming after a drag always starts at the current frame.
+    const cues=[[0,0],[1.8,9],[3.1,21],[5.3,34],[6.4,44],[8.9,54],
+      [10.1,66],[12.9,76],[14.2,87],[15.4,93],[17.6,100]];
+    function mapCue(value,axis){
+      let i=1;
+      while(i<cues.length-1 && cues[i][axis]<value)i++;
+      const a=cues[i-1], b=cues[i], other=1-axis;
+      return a[other]+ramp(value,a[axis],b[axis])*(b[other]-a[other]);
+    }
+    let initialHold=.4, lastSeek=0;
+    // Positions 100–116 form the bridge. At the midpoint the lens fills the
+    // viewport, so switching the underlying camera is invisible in either direction.
+    const iris=$('#iris'), disc=$('.disc',iris), lens=$('.optic',iris);
+    const period=116;
+    let cycle=0;
+    function drawCycle(value){
+      cycle=value;
+      const frame=((value%period)+period)%period;
+      const u=ramp(frame,100,period);
+      const p=frame<=100?frame:u<.5?100:0;
+      paint(p);
+      if(u>0 && !slot.bridge)chime(-1);
+      slot.bridge=u;
+      iris.hidden=!u;
+      if(!u)return;
+      const rect=slot.getBoundingClientRect();
+      const island=$('.island').getBoundingClientRect();
+      const catchCoin=smooth(u,0,.14);
+      const span=Math.min(rect.width,rect.height*.83);
+      const startX=rect.left+rect.width*.5+span*.235*catchCoin;
+      const startY=rect.top+rect.height*.5+span*(.11-.21*catchCoin);
+      const endX=island.left+island.width*.5, endY=island.top+island.height*.5;
+      const s=smooth(u,.12,.49), e=smooth(u,.52,1);
+      const x=startX+(innerWidth*.5-startX)*s+(endX-innerWidth*.5)*e;
+      const y=startY+(innerHeight*.5-startY)*s+(endY-innerHeight*.5)*e-rect.height*.24*Math.sin(s*Math.PI);
+      const radius=Math.hypot(innerWidth,innerHeight)*.69;
+      const size=radius*smooth(u,.16,.46)*(1-smooth(u,.58,1))+span*.085*smooth(u,0,.05)*(1-e);
+      const angle=360*smooth(u,.1,.36);
+      disc.style.transform='translate3d('+x+'px,'+y+'px,0) rotateY('+angle+'deg) scale('+size/120+')';
+      lens.style.opacity=smooth(u,.25,.49);
+      iris.style.opacity=1-smooth(u,.93,1);
+    }
+    function seek(p,immediate=false){
+      if(!paused)pause(true);
+      lastSeek=performance.now();
+      target=reduced?clamp(p/100)*100:p;
+      if(reduced||immediate)drawCycle(target);
+    }
+    const originOfShot=()=>Math.round((cycle-pos)/period)*period;
+    function step(d){
+      const k=cur+d, base=originOfShot();
+      if(k<0)seek(reduced?100:base-16);
+      else if(k>4)seek(reduced?0:base+period);
+      else seek(base+stops[k]);
+    }
+    playBtn.hidden=range.hidden=reduced;
+    playBtn.onclick=()=>{target=cycle;pause(!paused);};
+    stepBtns.forEach((button,i)=>button.onclick=()=>seek(originOfShot()+stops[i]));
+    range.oninput=()=>seek(originOfShot()+Number(range.value),true);
+    range.onpointerdown=()=>{if(!paused)pause(true);target=cycle;};
+    let resumeAfterGrab=false;
+    slot.addEventListener('fakt-grab',e=>{
+      if(e.detail){
+        resumeAfterGrab=!paused;
+        seek(cycle,true);
+      }else if(resumeAfterGrab){
+        pause(false);
+        initialHold=.6;
+      }
     });
-    let tx = 0, ty = 0;
-    addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
-    addEventListener('touchend', (e) => {
-      const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 45) return;
-      const d = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : (dy < 0 ? 1 : -1);
-      manual(cur + d, d);
-    }, { passive: true });
+    if(!reduced){
+      const sheet=$('#paper');
+      let held;
+      sheet.onpointerdown=e=>{
+        if(cur!==1)return;
+        gsap.killTweensOf(sheet,'--paperX,--fold,--bend');
+        held=e;
+        seek(cycle,true);
+        sheet.setPointerCapture(e.pointerId);
+      };
+      sheet.onpointermove=e=>{
+        if(held?.pointerId!==e.pointerId)return;
+        const dx=e.clientX-held.clientX;
+        if(Math.abs(dx)<4)return;
+        sheet.style.setProperty('--paperX',Math.max(-32,Math.min(32,dx))+'px');
+        sheet.style.setProperty('--fold',Math.max(-16,Math.min(16,dx*.14))+'deg');
+        sheet.style.setProperty('--bend','1');
+      };
+      sheet.onlostpointercapture=()=>{
+        held=null;
+        gsap.to(sheet,{'--paperX':'0px','--fold':'0deg','--bend':.45,duration:.64,ease:'elastic.out(1,.5)'});
+      };
+    }
+    addEventListener('keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||e.target===range)return;
+      if(['ArrowRight','ArrowDown','PageDown'].includes(e.key)){e.preventDefault();step(1);}
+      if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();step(-1);}
+      if(e.key==='Home'||e.key==='End'){e.preventDefault();seek(originOfShot()+(e.key==='Home'?0:100));}
+    });
+    let lastStep=-Infinity;
+    addEventListener('wheel',e=>{
+      if(e.ctrlKey||e.metaKey)return;
+      const delta=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;
+      if(!delta)return;
+      if(reduced){
+        if(performance.now()-lastStep>450){step(Math.sign(delta));lastStep=performance.now();}
+      }else seek(target+delta*(e.deltaMode===1?16:e.deltaMode===2?600:1)/26);
+    },{passive:true});
+    addEventListener('touchstart',e=>{
+      drag=null;
+      if(e.touches.length!==1||e.target.closest('a,button,input'))return;
+      const pt=e.touches[0];
+      drag={x:pt.clientX,y:pt.clientY,p:cycle};
+      if(!reduced)seek(cycle,true);
+    },{passive:true});
+    function slide(e){
+      if(!drag||e.touches.length>1){drag=null;return;}
+      const pt=e.changedTouches[0];
+      const dx=drag.x-pt.clientX,dy=drag.y-pt.clientY;
+      if(!reduced && cur===1 && e.target.closest('#paper') && Math.abs(dx)>Math.abs(dy)){
+        if(e.type==='touchend')drag=null;
+        return;
+      }
+      const d=Math.abs(dy)>Math.abs(dx)?dy:dx;
+      if(reduced){
+        if(e.type==='touchend' && Math.abs(d)>40)step(Math.sign(d));
+      }else seek(drag.p+d/Math.min(15,innerHeight*.017),true);
+      if(e.type==='touchend')drag=null;
+    }
+    addEventListener('touchmove',slide,{passive:true});
+    addEventListener('touchend',slide,{passive:true});
+    addEventListener('touchcancel',()=>{drag=null;});
+    paint(0);
+    if(!reduced){
 
-    /* ───────── Ouverture : une seule séquence orchestrée ───────── */
-    markSteps(); sizeHead(false);
-    if (hasGsap && !RM && splits) {
-      gsap.set(phone, { rotateY: TILT[0][0] * (isMob() ? .5 : 1), rotateX: TILT[0][1] });
-      const intro = gsap.timeline({ delay: .15, onComplete: schedule });
-      intro.from('#sky', { opacity: 0, duration: 2.6, ease: 'power2.out' }, 0)
-        .from('.top > *', { y: -20, opacity: 0, duration: 1, stagger: .1, ease: 'expo.out' }, .3)
-        .from('.kick', { y: 20, opacity: 0, filter: 'blur(8px)', duration: 1, ease: 'expo.out' }, .5)
-        .from(splits[0].chars, { yPercent: 120, opacity: 0, rotateX: -80, filter: 'blur(16px)', duration: 1.4, stagger: .045, ease: 'expo.out' }, .6)
-        .from(subs[0], { y: 20, opacity: 0, filter: 'blur(6px)', duration: 1, ease: 'expo.out' }, 1.1)
-        .from('.copy .ctas > *', { y: 20, opacity: 0, duration: .9, stagger: .1, ease: 'expo.out' }, 1.25)
-        .from(rig, { y: 180, opacity: 0, rotateY: -50, rotateZ: 8, scale: .82, duration: 2.1, ease: 'expo.out' }, .45)
-        .add(() => sceneIn(0), 1.3)
-        .from('.navbar > *', { y: 20, opacity: 0, duration: .8, stagger: .1, ease: 'expo.out' }, 1.4);
-      gsap.to(phone, { y: -10, duration: 3.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      let lastTime=performance.now();
+      document.addEventListener('visibilitychange',()=>{lastTime=performance.now();});
+      gsap.ticker.add(()=>{
+        const now=performance.now();
+        const dt=Math.min(.25,(now-lastTime)/1000);
+        lastTime=now;
+        if(document.hidden || slot.opening)return;
+        if(paused && !drag && now-lastSeek>420){
+          const frame=((target%period)+period)%period;
+          if(frame>100)target+= (frame<108?100:period)-frame;
+        }
+        if(!paused){
+          if(initialHold>0){initialHold-=dt;return;}
+          const frame=((cycle%period)+period)%period;
+          const base=cycle-frame;
+          target=base+(frame<99.99999?mapCue(mapCue(frame,1)+dt,0):frame+dt*7);
+          drawCycle(target);
+        }else if(target!==cycle){
+          const gap=target-cycle;
+          drawCycle(Math.abs(gap)<.01?target:cycle+Math.sign(gap)*Math.min(65*dt,Math.abs(gap)*(1-Math.exp(-11*dt))));
+
+        }
+      });
     }
   })();
   </script>
