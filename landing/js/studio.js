@@ -55,43 +55,53 @@ function light(color,intensity,x,y,z) {
 const key = light(0xffffff,2,-4,6,5);
 light(0x33ffa1,3,4,-2,-2);
 
-// Reproduce the original aurora and Fresnel highlights in display sRGB.
-// Per-vertex RGBA lets Three.js handle output conversion on every device.
+// Interpolate the sphere coordinates, not the finished highlights. Evaluate
+// the moving aurora and the rim at each pixel so the mesh stays invisible.
 const hero = group(scene);
-const sphere = new T.SphereGeometry(1,36,24);
-const shell = new T.SphereGeometry(1,64,40);
-const points = shell.attributes.position;
-const colors = new T.BufferAttribute(new Float32Array(points.count*4),4);
-colors.setUsage(T.DynamicDrawUsage);
-shell.setAttribute('color',colors);
-const glass = new T.MeshBasicMaterial({
-  transparent:true, depthWrite:false, vertexColors:true, toneMapped:false
+const sphere = new T.SphereGeometry(1,56,36);
+const shell = new T.SphereGeometry(1,128,88);
+const glass = new T.ShaderMaterial({
+  transparent:true, depthWrite:false, toneMapped:false,
+  uniforms:{phase:{value:0}},
+  vertexShader:`
+    varying vec3 localPos;
+    varying vec3 viewNormal;
+    void main(){
+      localPos=position;
+      viewNormal=normalMatrix*normal;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+    }`,
+  fragmentShader:`
+    varying vec3 localPos;
+    varying vec3 viewNormal;
+    uniform float phase;
+    void main(){
+      vec3 p=normalize(localPos);
+      vec3 n=normalize(viewNormal);
+      float rim=1.0-clamp(n.z,0.0,1.0);
+      rim*=rim;
+      float wave=p.y+.25*sin(3.0*p.x+phase)+.10*cos(7.0*p.x-phase)+.24;
+      // Rounded crest, with a broad glow under the narrow band.
+      float glow=.78*exp(-3.0*(sqrt(wave*wave+.0049)-.07))
+                +.22*exp(-1.85*wave*wave);
+      float top=smoothstep(.15,.95,p.y);
+      float shine=max(0.0,dot(n,normalize(vec3(-.5,.7,.5))));
+      float edge=max(0.0,dot(n,normalize(vec3(.9,.2,.3))));
+      vec3 c=mix(vec3(.016,.185,.092),vec3(.06,1.,.55),glow);
+      c+=vec3(.06,.48,.32)*top+vec3(.79,1.65,1.4)*rim;
+      c+=vec3(.72,.79,.77)*pow(shine,32.0)+vec3(.23)*pow(shine,125.0);
+      c+=vec3(.55,1.,.85)*pow(edge,22.0);
+      // Palette is defined in sRGB. Feed linear values into Three's output stage.
+      c=clamp(c,0.,1.);
+      c.b=min(c.b,c.g);
+      vec3 linearRGB=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
+      float seamMask=smoothstep(.57,.84,max(abs(p.x),abs(p.y)));
+      gl_FragColor=vec4(linearRGB,.9+.1*max(rim,seamMask));
+      #include <colorspace_fragment>
+    }`
 });
-const body = mesh(hero,shell,glass);
+const body=mesh(hero,shell,glass);
 body.scale.set(1,1.08,.82);
-const normal = new T.Vector3();
-const highlight = new T.Vector3(-.5,.7,.5).normalize();
-const reflection = new T.Vector3(.9,.2,.3).normalize();
-const tint = new T.Color();
-function illuminate(t){
-  for(let i=0;i<points.count;i++){
-    const u=points.getX(i), v=points.getY(i);
-    normal.fromBufferAttribute(points,i).divide(body.scale).normalize().applyQuaternion(hero.quaternion);
-    const rim=(1-Math.max(0,normal.z))**2;
-    const wave=v+.25*Math.sin(3*u+t)+.1*Math.cos(7*u-t);
-    const glow=Math.exp(-3*Math.abs(wave+.24));
-    const top=T.MathUtils.smoothstep(v,.15,.95);
-    const shine=.95*Math.max(0,normal.dot(highlight))**28;
-    const edge=Math.max(0,normal.dot(reflection))**18;
-    const red=.016+.044*glow+.06*top+.79*rim+shine+.55*edge;
-    const green=.21+.79*glow+.48*top+1.65*rim+shine+edge;
-    const blue=.105+.445*glow+.32*top+1.4*rim+shine+.85*edge;
-    // Keep dark areas emerald even over a cool background.
-    tint.setRGB(Math.min(1,red),Math.min(1,green),Math.min(1,blue),T.SRGBColorSpace);
-    colors.setXYZW(i,tint.r,tint.g,tint.b,.87+.13*rim);
-  }
-  colors.needsUpdate=true;
-}
 function oval(parent,mat,x,y,z,a,b,c,angle=0) {
   const o = mesh(parent,sphere,mat,x,y,z);
   o.scale.set(a,b,c);
@@ -118,12 +128,17 @@ for(const s of [-1,1]) {
 }
 const smile = new T.QuadraticBezierCurve3(
   new T.Vector3(-.14,.11,.84),new T.Vector3(0,-.07,.87),new T.Vector3(.14,.11,.84));
-const mouth=mesh(hero,new T.TubeGeometry(smile,16,.028,8,false),dark);
+const mouth=group(hero);
+mesh(mouth,new T.TubeGeometry(smile,40,.026,16,false),dark);
+for(const end of [smile.v0,smile.v2]){
+  oval(mouth,dark,end.x,end.y,end.z,.026,.026,.026);
+}
 const coin = group(hero);
 coin.position.set(0,-.47,.87);
 const gold = new T.MeshPhongMaterial({color:0xffbd36,specular:0xffedb5,shininess:22});
-mesh(coin,new T.CylinderGeometry(.31,.31,.08,48),gold).rotation.x=Math.PI/2;
-mesh(coin,new T.TorusGeometry(.284,.018,8,48),white,0,0,.05);
+mesh(coin,new T.CylinderGeometry(.31,.31,.08,96),gold).rotation.x=Math.PI/2;
+const bevel=new T.MeshPhongMaterial({color:0xffda73,specular:0xfffada,shininess:35,emissive:0x643300});
+mesh(coin,new T.TorusGeometry(.287,.022,16,96),bevel,0,0,.05);
 function texture(width,height,paint) {
   const c=document.createElement('canvas');
   c.width=width; c.height=height;
@@ -132,9 +147,9 @@ function texture(width,height,paint) {
   map.colorSpace=T.SRGBColorSpace;
   return map;
 }
-const euro=texture(128,128,ctx=>{
-  ctx.font='bold 104px Arial'; ctx.fillStyle='#78420b'; ctx.textAlign='center';
-  ctx.fillText('€',64,101);
+const euro=texture(256,256,ctx=>{
+  ctx.font='bold 208px Arial'; ctx.fillStyle='#78420b'; ctx.textAlign='center';
+  ctx.fillText('€',128,202);
 });
 mesh(coin,new T.PlaneGeometry(.48,.48),new T.MeshBasicMaterial({map:euro,transparent:true}),0,0,.055);
 
@@ -296,7 +311,7 @@ function render(now){
     const diameter=Math.max(44,size*2.4);
     tap.style.width=tap.style.height=diameter+'px';
     tap.style.transform='translate(-50%,-50%) translate('+hero.position.x+'px,'+(-hero.position.y)+'px)';
-    illuminate(t);
+    glass.uniforms.phase.value=t%(2*Math.PI);
     coin.rotation.y=.35*Math.sin(t*2)+bounce.spin+joy*2*Math.PI;
     arms[0].rotation.z=.8-state.joy*1.8-bounce.lift*.65;
     arms[1].rotation.z=.9+.3*Math.sin(t*5);

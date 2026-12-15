@@ -621,7 +621,7 @@
     new ResizeObserver(fit).observe(slot); fit();
 
     if (!RM && hasGsap && !navigator.connection?.saveData && !matchMedia('(max-height: 480px)').matches) {
-      const loadStudio=()=>import('./js/studio.js?v=orbit-5').catch(() => slot.classList.remove('modeled'));
+      const loadStudio=()=>import('./js/studio.js?v=polish-6').catch(() => slot.classList.remove('modeled'));
       if('requestIdleCallback' in window)window.requestIdleCallback(loadStudio,{timeout:450});
       else requestAnimationFrame(loadStudio);
     }
