@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models.dart';
+import '../radar_archive.dart';
+import '../services/auth_service.dart';
 import '../services/bill_service.dart';
 import '../services/billing_service.dart';
 import '../services/notification_service.dart';
@@ -30,12 +32,14 @@ class Dashboard {
     required List<Bill> bills,
     required Map<String, double> savings,
     this.usage,
+    this.archive,
     this.hidden = const {},
   })  : _bills = bills,
         _savings = savings;
 
   final List<Bill> _bills;
   final Map<String, double> _savings;
+  final RadarArchive? archive;
   final ScanUsage? usage;
   final Set<String> hidden;
 
@@ -59,7 +63,14 @@ class Dashboard {
     final savings = service.savingsByBill().catchError((_) => <String, double>{});
     // Compteur indisponible (migration pas encore passée…) : on le masque.
     final usage = service.usage().then<ScanUsage?>((u) => u).catchError((_) => null);
-    return Dashboard(bills: await bills, savings: await savings, usage: await usage, hidden: hidden);
+    final user = AuthService.instance.user;
+    return Dashboard(
+      bills: await bills,
+      savings: await savings,
+      usage: await usage,
+      hidden: hidden,
+      archive: user == null ? null : await RadarArchive.load(user.id),
+    );
   }
 }
 

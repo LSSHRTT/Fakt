@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../fakto_assistant.dart';
 import '../models.dart';
 import '../radar.dart';
+import '../radar_archive.dart';
 import '../theme.dart';
 import '../ui/app_icons.dart';
 import '../ui/liquid_glass.dart';
@@ -28,7 +29,16 @@ class RadarEntry extends StatelessWidget {
   final VoidCallback onScan;
   @override
   Widget build(BuildContext context) {
-    final radar = Radar(data.bills);
+    final all = Radar(data.bills);
+    final archive = data.archive;
+    if (archive == null) return _entry(context, all, all);
+    return ValueListenableBuilder<Set<String>>(
+      valueListenable: archive,
+      builder: (context, ids, _) => _entry(context, all, all.excluding(ids)),
+    );
+  }
+
+  Widget _entry(BuildContext context, Radar all, Radar radar) {
     return Pressable(
       onTap: () {
         if (data.bills.isEmpty) {
@@ -37,7 +47,7 @@ class RadarEntry extends StatelessWidget {
         }
         Navigator.of(context).push(
           smoothRoute<void>(
-            RadarScreen(radar: radar, savings: data.savings, hidden: hidden, onOpenBill: onOpenBill),
+            RadarScreen(radar: all, archive: data.archive, savings: data.savings, hidden: hidden, onOpenBill: onOpenBill),
           ),
         );
       },
@@ -57,6 +67,8 @@ class RadarEntry extends StatelessWidget {
                   Text(
                     data.bills.isEmpty
                         ? 'Scanne une facture pour commencer'
+                        : radar.contracts.isEmpty
+                        ? 'Voir les abonnements archivés'
                         : hidden
                         ? 'Montants masqués · Demander à Fakto'
                         : radar.increases > 0
@@ -81,11 +93,13 @@ class RadarScreen extends StatefulWidget {
   const RadarScreen({
     super.key,
     required this.radar,
+    this.archive,
     required this.savings,
     required this.onOpenBill,
     this.hidden = false,
   });
   final Radar radar;
+  final RadarArchive? archive;
   final Map<String, double> savings;
   final ValueChanged<Bill> onOpenBill;
   final bool hidden;
@@ -96,7 +110,19 @@ class RadarScreen extends StatefulWidget {
 class _RadarScreenState extends State<RadarScreen> {
   late bool hidden = widget.hidden;
   bool annual = false;
-  Radar get radar => widget.radar;
+  late final archive = widget.archive ?? RadarArchive.memory();
+  Radar get radar => widget.radar.excluding(archive.value);
+
+  Future<void> toggle(Contract c) async {
+    final saved = archive.toggle(c.groupId);
+    setState(() {});
+    if (!await saved && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enregistrement impossible. Modification temporaire.')),
+      );
+    }
+  }
+
   void open(Bill b) {
     Navigator.of(context).pop();
     widget.onOpenBill(b);
@@ -111,6 +137,8 @@ class _RadarScreenState extends State<RadarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final radar = this.radar;
+    final archived = widget.radar.contracts.where((c) => archive.value.contains(c.groupId)).toList();
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -157,6 +185,8 @@ class _RadarScreenState extends State<RadarScreen> {
                                   child: Text(
                                     hidden
                                         ? '••••'
+                                        : radar.contracts.isEmpty
+                                        ? 'Aucun actif'
                                         : radar.priced == 0
                                         ? 'Non renseigné'
                                         : euros(radar.monthly * (annual ? 12 : 1) / 100),
@@ -182,7 +212,9 @@ class _RadarScreenState extends State<RadarScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  '${radar.priced} sur ${radar.contracts.length} avec montant en euros. ${Radar.caveat}',
+                                  radar.contracts.isEmpty
+                                      ? 'Tu peux restaurer un abonnement ci-dessous.'
+                                      : '${radar.priced} sur ${radar.contracts.length} avec montant en euros. ${Radar.caveat}',
                                   style: _hint,
                                 ),
                               ],
@@ -199,6 +231,7 @@ class _RadarScreenState extends State<RadarScreen> {
                           const SizedBox(height: 14),
                           for (final c in radar.contracts)
                             Padding(
+                              key: ValueKey(c.groupId),
                               padding: const EdgeInsets.only(bottom: 12),
                               child: LiquidGlass(
                                 radius: 22,
@@ -240,10 +273,45 @@ class _RadarScreenState extends State<RadarScreen> {
                                           onPressed: () => ask(c),
                                           child: const Text('Analyser avec Fakto'),
                                         ),
+                                      if (!hidden)
+                                        TextButton.icon(
+                                          onPressed: () => toggle(c),
+                                          icon: const Icon(Icons.archive_outlined),
+                                          label: const Text('Archiver'),
+                                        ),
                                       for (final b in c.history)
                                         _Source(bill: b, hidden: hidden, onTap: () => open(b)),
                                     ],
                                   ),
+                                ),
+                              ),
+                            ),
+                          if (archived.isNotEmpty)
+                            LiquidGlass(
+                              radius: 22,
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: ExpansionTile(
+                                  title: Text('Archivés (${archived.length})', style: _strong),
+                                  children: [
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(horizontal: 16),
+                                      child: Text(
+                                        'Exclus du radar sur cet appareil. Tes factures restent dans l’historique.',
+                                        style: _hint,
+                                      ),
+                                    ),
+                                    for (final c in archived)
+                                      ListTile(
+                                        title: Text(hidden ? c.bill.title : c.label),
+                                        subtitle: Text(categoryLabel(c.bill.category), style: _hint),
+                                        trailing: IconButton(
+                                          tooltip: 'Restaurer',
+                                          onPressed: () => toggle(c),
+                                          icon: const Icon(Icons.unarchive_outlined),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -287,7 +355,7 @@ class _RadarScreenState extends State<RadarScreen> {
                   child: SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: hidden ? () => setState(() => hidden = false) : () => ask(),
+                      onPressed: hidden ? () => setState(() => hidden = false) : radar.contracts.isEmpty ? null : () => ask(),
                       icon: Icon(hidden ? Icons.visibility_outlined : Icons.chat_bubble_outline),
                       label: Text(
                         hidden ? 'Afficher les montants' : 'Demander à Fakto',

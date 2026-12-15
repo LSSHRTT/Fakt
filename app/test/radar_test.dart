@@ -1,3 +1,5 @@
+import 'package:fakt/radar_archive.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fakt/fakto_assistant.dart';
 import 'package:fakt/radar.dart';
 import 'package:fakt/models.dart';
@@ -41,6 +43,29 @@ const mobile = Bill(
 );
 final radar = Radar([prior, current, mobile], now: DateTime(2026, 3, 14));
 void main() {
+  test('Archiver un groupe filtre les projections, alertes et sources sans supprimer les factures', () {
+    final id = Radar([prior]).contracts.single.groupId;
+    final filtered = radar.excluding({id});
+    expect(filtered.monthly, 1999);
+    expect(filtered.increases, 0);
+    expect(filtered.events.single.bill, mobile);
+    expect(FaktoAssistant(filtered, {}).reply('Combien par mois ?').sources, [mobile]);
+    expect(radar.contracts.last.history, [current, prior]);
+    expect(radar.excluding({id, radar.contracts.first.groupId}).events, isEmpty);
+  });
+
+  test('Archives locales persistantes, séparées par compte et réversibles', () async {
+    SharedPreferences.setMockInitialValues({});
+    final archive = await RadarArchive.load('one');
+    final id = radar.contracts.last.groupId;
+    expect(await archive.toggle(id), isTrue);
+    expect((await RadarArchive.load('two')).value, isEmpty);
+    final reopened = await RadarArchive.load('one');
+    expect(reopened.value, {id});
+    expect(await reopened.toggle(id), isTrue);
+    expect(radar.excluding((await RadarArchive.load('one')).value).monthly, 3304);
+  });
+
   test('Groupes, facture récente, échéances et projection en centimes', () {
     expect(radar.contracts.length, 2);
     expect(radar.monthly, 3304);

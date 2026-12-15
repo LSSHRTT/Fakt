@@ -333,7 +333,12 @@ class _Headline extends StatelessWidget {
 class _Benefits extends StatelessWidget {
   const _Benefits();
 
-  static List<(AppIconData, String, String)> get _items => [
+  static List<(AppIconData, String, String)> get _items => !StorePlatform.current.isAndroid ? const [
+    (AppIcons.bell, 'Alerte offre moins chère', 'Prix relevés chaque jour.'),
+    (AppIcons.stats, 'Hausses de prix repérées', 'Dès la facture suivante.'),
+    (AppIcons.calendar, 'Rappel avant chaque échéance', '30 jours avant la fin d’engagement.'),
+    (AppIcons.scan, 'Analyses illimitées', 'Au lieu de 3 par mois.'),
+  ] : [
     (AppIcons.scan, 'Analyses illimitées', 'Au lieu de 3 par mois.'),
     (AppIcons.energy, 'Toutes tes factures', 'Électricité, gaz, box, mobile, assurances.'),
     (AppIcons.shield, 'Sans engagement', StorePlatform.current.cancelHint),
