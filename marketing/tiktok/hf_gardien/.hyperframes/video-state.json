@@ -175,5 +175,16 @@
         "attribution": "unversioned"
       }
     ]
-  }
+  },
+  "renders": {
+    "latest": {
+      "id": "c4cadd26-648a-4a7e-9897-6ba8f662c0fe",
+      "completedAt": 1797345283769,
+      "output": "/home/user/Fakt/marketing/tiktok/visuels/VIDEO_gardien.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
 }

@@ -87,5 +87,16 @@
     "latest": null,
     "revisions": {},
     "unversioned": []
-  }
+  },
+  "renders": {
+    "latest": {
+      "id": "7c3d6c51-f40f-4760-9de0-c18e794c0401",
+      "completedAt": 1797345103149,
+      "output": "/home/user/Fakt/marketing/tiktok/visuels/VIDEO_vraifaux.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
 }
