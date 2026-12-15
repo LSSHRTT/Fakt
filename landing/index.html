@@ -363,9 +363,22 @@
     .cinema .v3 .card{transform-style:preserve-3d}
     .cinema .view.v2,.cinema .view.v3{filter:drop-shadow(0 10px 24px #0005)}
     @media(min-width:901px){.head{font-size:clamp(3rem,6.6vw,7.6rem)}}
+
+    /* Opening shot. Only the same WebGL subject remains visible at first. */
+    #skip-intro{display:none}
+    .opening #skip-intro{display:flex;position:fixed;inset:0;z-index:20;align-items:flex-end;justify-content:center;padding-bottom:max(30px,env(safe-area-inset-bottom));touch-action:manipulation}
+    #skip-intro span{padding:10px 19px;border:1px solid #b1ffdb45;border-radius:28px;background:#02130fcc;color:#cbefde;font-size:.81rem}
+    .opening .stage{background:rgba(0,4,3,calc(1 - var(--reveal,0)))}
+    .opening .stage>:not(.phone-slot),.opening #slot>:not(.studio):not(.floor){opacity:var(--reveal,0)!important}
+    .opening #slot{z-index:4;transform:translate(var(--cx,0px),var(--cy,0px))}
+    .opening #slot:before{opacity:0}
+    .floor{display:none;pointer-events:none}
+    .opening .floor{display:block;position:absolute;left:50%;top:72%;width:95%;height:22%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#33ff9f70,transparent 65%);opacity:var(--impact,0)}
+    .floor:after{content:"";position:absolute;inset:19% 5%;border:2px solid #7dffbf;border-radius:50%;box-shadow:0 0 22px #19ff8c,inset 0 0 16px #19ff8c;transform:scale(var(--ring,0));opacity:var(--ripple,0)}
   </style>
 </head>
 <body>
+  <button type="button" id="skip-intro"><span>Passer l’intro ›</span></button>
   <a href="#stage" class="skip">Aller au contenu</a>
   <div class="sky-fallback" aria-hidden="true"></div>
   <canvas id="sky" aria-hidden="true"></canvas>
@@ -404,6 +417,7 @@
     </div>
 
     <div class="phone-slot" id="slot">
+      <div class="floor" aria-hidden="true"></div>
       <div id="orbit" class="orbit" aria-hidden="true"></div>
       <div class="chip glass" data-s="1" style="left:2%;top:19%"><i></i>412 kWh</div>
       <div class="chip glass" data-s="1" style="right:2%;top:71%"><i></i>94,30 €</div>
@@ -623,9 +637,33 @@
     new ResizeObserver(fit).observe(slot); fit();
 
     if (!RM && hasGsap && !navigator.connection?.saveData && !matchMedia('(max-height: 480px)').matches) {
-      const loadStudio=()=>import('./js/studio.js?v=lively-8').catch(() => slot.classList.remove('modeled'));
-      if('requestIdleCallback' in window)window.requestIdleCallback(loadStudio,{timeout:450});
-      else requestAnimationFrame(loadStudio);
+      const stage=$('#stage'), skip=$('#skip-intro');
+      const controller=new AbortController();
+      const options={signal:controller.signal,capture:true};
+      const root=document.documentElement;
+      const finish=()=>{
+        if(!slot.opening)return;
+        controller.abort();
+        clearTimeout(safety);
+        slot.opening=null;
+        root.classList.remove('opening');
+        stage.inert=false;
+        if(document.activeElement===skip)stage.focus({preventScroll:true});
+      };
+      // Never hold the page hostage if the renderer is slow or unavailable.
+      const safety=setTimeout(finish,4200);
+      slot.opening={finish,start:null};
+      root.classList.add('opening');
+      stage.inert=true;
+      skip.onclick=finish;
+      addEventListener('wheel',finish,{...options,passive:true});
+      addEventListener('keydown',finish,options);
+      addEventListener('pagehide',finish,options);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();},options);
+      import('./js/studio.js?v=drop-9').catch(()=>{
+        slot.classList.remove('modeled');
+        finish();
+      });
     }
 
     // Motion is opt-in. The first reading sets the neutral orientation.
@@ -671,6 +709,7 @@
       const x = e.clientX / innerWidth, y = e.clientY / innerHeight;
       sky.mx = x * 2 - 1;
       phone.style.setProperty('--mx', (x * 2 - 1).toFixed(3));
+      if(slot.opening)return;
       if (hasGsap) gsap.to(rig, { rotateY: (x - .5) * 14, rotateX: (.5 - y) * 10, duration: 1.2, ease: 'power3.out', overwrite: 'auto' });
       if (hasGsap) gsap.to('.chip', {
         x: i => (x-.5)*(i%2 ? 26 : -18), rotationY:(x-.5)*18, rotationX:(.5-y)*14,
@@ -899,7 +938,7 @@
         const now=performance.now();
         const dt=Math.min(.25,(now-lastTime)/1000);
         lastTime=now;
-        if(document.hidden)return;
+        if(document.hidden || slot.opening)return;
         if(replaying && pos===0){replaying=false;pause(false);}
         if(!paused){
           if(initialHold>0){initialHold-=dt;return;}

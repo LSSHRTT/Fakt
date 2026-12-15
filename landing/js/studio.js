@@ -365,10 +365,109 @@ function follow(name,goal,dt){
   }
   return spring.value;
 }
+// The drop is the actual shell. Save the sculpted coordinates for an exact
+// handoff (including skips between two mesh deformations).
+const sculpted=points.array.slice();
+const mirrorMaterial=glass.clone();
+mirrorMaterial.opacity=.24;
+// Fade the inverted glass into the floor with increasing depth.
+mirrorMaterial.onBeforeCompile=shader=>{
+  shader.vertexShader='varying float floorFade;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>', '#include <begin_vertex>\n floorFade=1.0-smoothstep(-1.0,0.65,position.y);');
+  shader.fragmentShader='varying float floorFade;\n'+shader.fragmentShader.replace(
+    '#include <opaque_fragment>', 'diffuseColor.a*=floorFade;\n #include <opaque_fragment>');
+};
+const mirror=mesh(scene,shell,mirrorMaterial);
+mirror.visible=false;
+let wasOpening=false;
+function shapeDrop(blend){
+  for(let i=0;i<points.count;i++){
+    const j=i*3, y=sculpted[j+1];
+    const taper=(1-.42*y)*(1-.14*y*y);
+    points.setXYZ(i,
+      mix((sculpted[j]-.067*y-.029*Math.sin(3*y))*taper,sculpted[j],blend),
+      mix(y+.085*(y*y-1),y,blend),
+      mix(sculpted[j+2]*taper,sculpted[j+2],blend));
+  }
+  points.needsUpdate=true;
+  shell.computeVertexNormals();
+}
+function resetOpening(){
+  shapeDrop(1);
+  body.scale.set(1,1.08,.82);
+  [...arms,...leaves,...feet,coin].forEach(part=>part.scale.setScalar(1));
+  mirror.visible=false;
+  wasOpening=false;
+}
+function openingShot(sec){
+  const handoff=smooth(sec,1.96,2.50);
+  const form=smooth(sec,.84,1.53);
+  const hit=smooth(sec,.74,.84)*(1-smooth(sec,.84,1.02));
+  const rebound=Math.sin(Math.PI*smooth(sec,.84,1.29));
+  const settle=Math.sin(Math.PI*smooth(sec,1.29,1.5));
+  const rise=Math.max(0,Math.min(1,(sec-.37)/.43));
+  const ch=slot.clientHeight;
+  const radius=Math.min(width*.255,ch*.188);
+  const size=radius*mix(.48,1,form)*smooth(sec,0,.32);
+  const ground=-.22*ch;
+  const tall=1+.43*(1-form)-.67*hit+.12*rebound-.08*settle;
+  const wide=1/Math.sqrt(tall);
+  const landing=ground+size*tall*(1.08+.07*form);
+  const altitude=mix(ch*.24,landing,rise**2)+radius*(.54*rebound+.095*settle);
+  canvas.style.zIndex=5;
+  hero.position.x*=handoff;
+  hero.position.y=mix(altitude,hero.position.y,handoff);
+  hero.rotation.y=mix(-.11,hero.rotation.y,handoff);
+  hero.rotation.z=mix(.07*rebound-.04*settle,hero.rotation.z,handoff);
+  hero.scale.set(mix(size*wide,hero.scale.x,handoff),mix(size*tall,hero.scale.y,handoff),
+    mix(size*wide,hero.scale.z,handoff));
+  shapeDrop(form);
+  [...arms,...feet].forEach(part=>part.scale.setScalar(smooth(sec,1.03,1.5)));
+  leaves.forEach((leaf,i)=>{
+    const grow=smooth(sec,1.39+i*.06,1.79+i*.06);
+    leaf.scale.setScalar(grow+.14*Math.sin(Math.PI*grow));
+    leaf.rotation.z*=grow;
+  });
+  const wake=smooth(sec,1.53,1.77);
+  eyes.forEach(eye=>{eye.scale.x*=wake;eye.scale.y*=wake*wake;});
+  mouth.scale.multiplyScalar(smooth(sec,1.66,1.93));
+  coin.scale.setScalar(smooth(sec,1.24,1.62));
+  coin.rotation.y+=(1-smooth(sec,1.22,1.84))*Math.PI*2;
+  tap.hidden=true;
+  bubbles.visible=false;
+  illuminate(sec);
+  const impact=smooth(sec,.46,.8)*(1-handoff);
+  mirror.visible=impact>.01;
+  mirror.position.set(hero.position.x,ground-(hero.position.y-ground)*.52,0);
+  mirror.rotation.copy(hero.rotation);
+  mirror.scale.set(hero.scale.x,-.52*hero.scale.y*1.08,.82*hero.scale.z);
+  mirrorMaterial.opacity=.34*impact;
+  const style=slot.style;
+  style.setProperty('--cx',(innerWidth/2-slot.offsetLeft-width/2)*(1-handoff)+'px');
+  style.setProperty('--cy',(innerHeight/2-slot.offsetTop-ch/2)*(1-handoff)+'px');
+  style.setProperty('--impact',impact);
+  style.setProperty('--ring',smooth(sec,.77,1.68));
+  style.setProperty('--ripple',smooth(sec,.77,.88)*(1-smooth(sec,.94,1.66)));
+  document.documentElement.style.setProperty('--reveal',handoff);
+  rig.style.translate='0 '+(1-handoff)*28+'%';
+  device.visible=false;
+  sheets.forEach(sheet=>{sheet.visible=false;});
+}
+
 function render(now){
   const dt=Math.max(0,Math.min(.06,(now-previous)/1000));
   previous=now;
   const t=now*.001;
+  const intro=slot.opening;
+  if(intro){
+    intro.start??=performance.now();
+    if(performance.now()-intro.start>=2500)intro.finish();
+  }
+  if(wasOpening && !slot.opening){
+    resetOpening();
+    rig.style.removeProperty('translate');
+    document.documentElement.style.removeProperty('--reveal');
+  }
   const p=slot.filmPosition||0;
   const joy=smooth(p,81,98), scan=smooth(p,5,21);
   const focus=smooth(p,19,24)*(1-smooth(p,34,40));
@@ -473,6 +572,10 @@ function render(now){
     }
     pos.needsUpdate=true;
     sheet.geometry.computeVertexNormals();
+  }
+  if(slot.opening){
+    wasOpening=true;
+    openingShot((performance.now()-intro.start)*.001);
   }
   renderer.render(scene,camera);
 }
