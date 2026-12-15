@@ -219,10 +219,6 @@ function shimmer(t){
 }
 const coin = group(hero);
 coin.position.set(0,-.47,.87);
-const gold = new T.MeshPhongMaterial({color:0xffbd36,specular:0xffedb5,shininess:22});
-mesh(coin,new T.CylinderGeometry(.31,.31,.08,96),gold).rotation.x=Math.PI/2;
-const bevel=new T.MeshPhongMaterial({color:0xffda73,specular:0xfffada,shininess:35,emissive:0x643300});
-mesh(coin,new T.TorusGeometry(.287,.022,16,96),bevel,0,0,.05);
 function texture(width,height,paint) {
   const c=document.createElement('canvas');
   c.width=width; c.height=height;
@@ -231,12 +227,83 @@ function texture(width,height,paint) {
   map.colorSpace=T.SRGBColorSpace;
   return map;
 }
-const euro=texture(256,256,ctx=>{
-  ctx.font='bold 208px Arial'; ctx.fillStyle='#78420b'; ctx.textAlign='center';
-  ctx.fillText('€',128,202);
+// One shared die for the medallion and the orbiting coins. The cylinder
+// provides the edge; both faces sample the die from their own viewpoint.
+const die=texture(768,768,ctx=>{
+  ctx.translate(384,384);
+  ctx.fillStyle='black';
+  ctx.fillRect(-384,-384,768,768);
+  ctx.strokeStyle='white';
+  for(const [radius,thickness] of [[363,24],[297,6]]){
+    ctx.lineWidth=thickness;
+    ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.fillStyle='white';
+  for(let i=0;i<80;i++){
+    ctx.rotate(Math.PI/40);
+    ctx.beginPath();ctx.arc(0,326,i%10?5:9,0,Math.PI*2);ctx.fill();
+  }
+  // Draw the mark as curves to avoid platform-specific font substitution.
+  ctx.lineWidth=62;
+  ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(143,-145);
+  ctx.bezierCurveTo(32,-241,-119,-168,-119,0);
+  ctx.bezierCurveTo(-119,168,32,241,143,145);
+  ctx.stroke();
+  ctx.lineWidth=39;
+  for(const y of [-44,44]){
+    ctx.beginPath();ctx.moveTo(-182,y);ctx.lineTo(y<0?79:54,y);ctx.stroke();
+  }
 });
-mesh(coin,new T.PlaneGeometry(.48,.48),new T.MeshBasicMaterial({map:euro,transparent:true}),0,0,.055);
-
+die.colorSpace=T.NoColorSpace;
+const minted=new T.ShaderMaterial({
+  uniforms:{stamp:{value:die}},
+  vertexShader:`
+    varying vec3 localPos, eyeNormal, eyeDir;
+    void main(){
+      localPos=position/.31;
+      vec4 mv=modelViewMatrix*vec4(position,1.);
+      eyeNormal=normalMatrix*normal;
+      eyeDir=-mv.xyz;
+      gl_Position=projectionMatrix*mv;
+    }`,
+  fragmentShader:`
+    uniform sampler2D stamp;
+    varying vec3 localPos,eyeNormal,eyeDir;
+    float relief(vec2 q){return texture2D(stamp,q).r;}
+    void main(){
+      vec2 p=localPos.xy;
+      float r=length(p);
+      vec3 n=normalize(eyeNormal);
+      vec3 v=normalize(eyeDir);
+      float depth=0.;
+      float raised=0.;
+      if(abs(localPos.z)>.127){
+        p.x*=sign(localPos.z);
+        vec2 q=.5+.5*p;
+        vec2 d=vec2(.008,0.);
+        vec2 slope=vec2(relief(q+d)-relief(q-d),relief(q+d.yx)-relief(q-d.yx));
+        raised=relief(q);
+        depth=relief(q+vec2(-.009,.013))*(1.-raised);
+        n=normalize(n+vec3(-slope*.76+p*smoothstep(.964,1.,r),0.));
+      }else{
+        n=normalize(n+vec3(0.,sin(atan(p.y,p.x)*112.)*.36,0.));
+        raised=.5;
+      }
+      vec3 ray=reflect(-v,n);
+      float k=.51+.26*sin(5.*ray.x+3.*ray.y+2.*p.x-p.y)+.11*ray.y;
+      k+=.18*raised-.36*depth;
+      k+=.29*pow(max(0.,1.-abs(ray.x*.6+ray.y-.36+.5*p.y)),7.);
+      k+=.025*sin(atan(p.y,p.x)*54.+r*21.);
+      vec3 color=mix(vec3(.30,.105,.018),vec3(.95,.60,.115),smoothstep(.0,.63,k));
+      color=mix(color,vec3(1.,.945,.69),smoothstep(.55,1.08,k));
+      gl_FragColor=vec4(color,1.);
+    }`
+});
+const blank=new T.CylinderGeometry(.31,.31,.08,96);
+blank.rotateX(Math.PI/2);
+mesh(coin,blank,minted);
 // Use the same sample values as the readable HTML scan.
 const makeReceipt=()=>texture(384,540,ctx=>{
   ctx.fillStyle='#f6fff9'; ctx.fillRect(0,0,384,540);
@@ -380,10 +447,33 @@ const coins=Array.from({length:12},()=>{
   scene.add(c);
   return c;
 });
+// Follow the real badge at both ends. The central pose is independent of
+// which scene is underneath, including when seeking in reverse.
+const flying=coin.clone();
+scene.add(flying);
+const anchor=new T.Vector3(), badgeScale=new T.Vector3(), badgeRotation=new T.Quaternion();
+const spin=new T.Quaternion(), angles=new T.Euler();
+function passCoin(u,span){
+  flying.visible=u>0;
+  coin.visible=!u;
+  if(!u)return;
+  coin.updateWorldMatrix(true,false);
+  coin.matrixWorld.decompose(anchor,badgeRotation,badgeScale);
+  const approach=smooth(u,0,.39), land=smooth(u,.56,.88);
+  const air=approach-land;
+  const lift=Math.sin(Math.PI*approach)-.45*Math.sin(Math.PI*land);
+  flying.position.set(mix(anchor.x,0,air)+span*.19*lift,
+    mix(anchor.y,0,air)+span*.21*Math.abs(lift),mix(anchor.z,360,air));
+  flying.scale.setScalar(mix(badgeScale.x,span*.66,air));
+  const turn=smooth(u,.06,.47)+smooth(u,.54,.85);
+  angles.set(.21*Math.cos(u*6.28),Math.PI*2*turn+(u-.5)*2.65,-.13+.16*lift);
+  spin.setFromEuler(angles);
+  flying.quaternion.copy(spin).slerp(badgeRotation,1-smooth(u,0,.09)+smooth(u,.81,.89));
+}
 function orbitCoins(p,t,span){
   const turn=smooth(p,76,97);
   coins.forEach((c,i)=>{
-    const start=75+(i%6)*.8;
+    const start=83+(i%6)*.54;
     const grow=smooth(p,start,start+6);
     const fade=i<3?1:1-smooth(p,87,98);
     c.visible=grow*fade>.005;
@@ -399,7 +489,7 @@ function orbitCoins(p,t,span){
       mix((i<6 ? .065 : -.065)*height,v,turn)+span*.016*Math.sin(t*2+i),
       Math.cos(angle)*span*.23*(1-settle));
     c.rotation.set(.22*Math.sin(t+i),turn*Math.PI*4+.55*Math.cos(angle),.35*Math.sin(angle));
-    c.scale.setScalar(span*grow*fade*(.095+settle*.085));
+    c.scale.setScalar(span*grow*fade*(.095+settle*.085)*(1-smooth(slot.bridge||0,0,.26)));
   });
 }
 // Secondary motion lags behind the body. Bound the time step after a hidden tab.
@@ -506,8 +596,7 @@ function openingShot(sec){
   sheets.forEach(sheet=>{sheet.visible=false;});
 }
 
-// The same vertices trace the selected service, scatter from the scan,
-// then align with the data rows and the two comparison bars.
+// The four category motifs stay in the margins and retire before scanning.
 const count=256;
 const trace=new T.BufferGeometry();
 const coords=new T.BufferAttribute(new Float32Array(count*3),3);
@@ -521,15 +610,13 @@ const bolt=[[.3,1],[-.65,-.08],[0,-.08],[-.32,-1],[.62,.12],[0,.12],[.3,1]];
 const shield=[[0,1],[.86,.63],[.8,-.25],[.5,-.7],[0,-1],[-.5,-.7],[-.8,-.25],[-.86,.63],[0,1]];
 function glints(p,t,span){
   const bill=slot.bill;
-  sparks.visible=!slot.opening && !!bill && p<73;
+  sparks.visible=!slot.opening && !!bill && p<20 && (!slot.bridge || slot.bridge>.9);
   if(!sparks.visible)return;
-  const scan=smooth(p,30,36), rows=smooth(p,35,47), bars=smooth(p,54,66);
   sparks.material.color.set(bill.color);
-  sparks.material.opacity=(.54-.34*rows)*(1-smooth(p,65,73));
-  sparks.material.size=renderer.getPixelRatio()*(1.55+1.6*scan-1.6*rows);
-  const scatter=Math.sin(Math.PI*rows);
+  sparks.material.opacity=.54*(1-smooth(p,11,20))*(slot.bridge?smooth(slot.bridge,.9,1):1);
+  sparks.material.size=renderer.getPixelRatio()*1.6;
   for(let i=0;i<count;i++){
-    const u=i/count, side=i%2?1:-1, wave=Math.sin(i*731.3+t*.84);
+    const u=i/count, side=i%2?1:-1;
     let a,b;
     if(bill.name==='Mobile'){
       const theta=(u-.5)*2.1, r=.45+.28*(i%3)+.06*Math.sin(t*4);
@@ -542,13 +629,8 @@ function glints(p,t,span){
       a=mix(path[k][0],path[k+1][0],v-k);
       b=mix(path[k][1],path[k+1][1],v-k);
     }
-    const px=side*(.39+a*.082), py=.24+b*.096+.022*Math.sin(t*2);
-    const sx=mix(px,(u-.5)*.51,scan);
-    const sy=mix(py,Math.sin(i*43)*.34,scan);
-    const dx=mix((u-.5)*.77,(u-.5)*.64,bars);
-    const dy=mix(.14-.151*(i%4),.065-.147*(i%2),bars);
-    coords.setXYZ(i,span*(mix(sx,dx,rows)+scatter*.42*wave),
-      span*(mix(sy,dy,rows)+scatter*.32*Math.cos(i+t)),scatter*240*Math.sin(i*13+t));
+    const px=side*(.408+a*.068), py=.24+b*.096+.022*Math.sin(t*2);
+    coords.setXYZ(i,width*px,span*py,-80);
   }
   coords.needsUpdate=true;
 }
@@ -567,6 +649,8 @@ function render(now){
     document.documentElement.style.removeProperty('--reveal');
   }
   const p=slot.filmPosition||0;
+  const u=slot.bridge||0;
+  const reveal=1-smooth(u,.12,.42)+smooth(u,.58,.86);
   const joy=smooth(p,81,98), scan=smooth(p,5,21);
   const focus=smooth(p,19,24)*(1-smooth(p,34,40));
   const study=smooth(p,42,47)*(1-smooth(p,54,60));
@@ -578,8 +662,8 @@ function render(now){
   orbitCoins(p,t,span);
   mirror.visible=false;
   // Once the scan fills the viewport, put the lens above the HTML display.
-  canvas.style.zIndex=p>=19 || grab?'4':'0';
-  device.visible=p<19 && !grab;
+  canvas.style.zIndex=(p>=19 || grab || (u>0 && u<.88))?'4':'0';
+  device.visible=p<19 && !grab && !u;
   const chassisAlpha=1-smooth(p,16,19);
   metal.opacity=chassisAlpha;
   mount.matrix.copy(flip).multiply(cssMatrix(rig)).multiply(cssMatrix(phone)).multiply(flip);
@@ -593,8 +677,9 @@ function render(now){
     +small*(Math.min(span*.094,height*.079)-Math.min(height*.119,space*.415));
   const hop=Math.sin(Math.PI*smooth(p,89,98));
   hero.visible=state.show>.01 && size>12;
-  tap.hidden=!hero.visible || state.show<.85;
-  if(hero.visible){
+  tap.hidden=!!u || !hero.visible || state.show<.85;
+  flying.visible=false;
+  if(hero.visible || u){
     const impact=smooth(p,96,98)*(1-smooth(p,98,100));
     const stretch=1+.022*Math.sin(t*2.7)+bounce.stretch+.085*hop-.125*impact;
     const lag=follow('leaf',stretch-1,dt);
@@ -667,14 +752,18 @@ function render(now){
     arms[1].rotation.z=.91+(.41-.27*small)*Math.sin(t*5.7)+.22*joy-.9*lag;
     const toss=smooth(slot.bridge||0,0,.18);
     arms[1].rotation.z+=joy*toss*1.35;
-    coin.visible=joy<.5 || toss<.3;
+    passCoin(u,span);
+    if(u){
+      hero.scale.multiplyScalar(reveal);
+      mirrorMaterial.opacity*=reveal;
+    }
     leaves.forEach((leaf,i)=>leaf.rotation.z=(i?1:-1)*(.49+i*.28+.095*Math.sin(t*3+i*.65)+lag*1.72-.11*study));
   }
   for(const sheet of sheets){
     const s=sheet.userData.side;
     sheet.visible=state.paper>.01 && !(innerWidth<=900 && s===1);
     if(!sheet.visible)continue;
-    const a=state.paper;
+    const a=state.paper*(u?smooth(u,.84,1):1);
     const scale=Math.min(height*.26,space*1.12);
     sheet.scale.setScalar(scale*(.6+.4*a+1.24*Math.sin(Math.PI*smooth(p,3,18))));
     const transit=smooth(p,3,18);
