@@ -238,9 +238,9 @@ const euro=texture(256,256,ctx=>{
 mesh(coin,new T.PlaneGeometry(.48,.48),new T.MeshBasicMaterial({map:euro,transparent:true}),0,0,.055);
 
 // Use the same sample values as the readable HTML scan.
-const receipt=texture(384,540,ctx=>{
+const makeReceipt=()=>texture(384,540,ctx=>{
   ctx.fillStyle='#f6fff9'; ctx.fillRect(0,0,384,540);
-  ctx.fillStyle='#004536'; ctx.font='bold 36px sans-serif'; ctx.fillText('Électricité',28,64);
+  ctx.fillStyle='#004536'; ctx.font='bold 36px sans-serif'; ctx.fillText(slot.bill?.name||'Électricité',28,64);
   ctx.fillStyle='#7e9d92';
   for(let i=0;i<5;i++)ctx.fillRect(28,92+i*14,i===4?180:324,5);
   ctx.font='23px sans-serif'; ctx.fillStyle='#153f31';
@@ -250,6 +250,13 @@ const receipt=texture(384,540,ctx=>{
     ctx.textAlign='right'; ctx.fillText(row.lastElementChild.textContent,356,220+i*58);
   });
   for(let x=28;x<352;x+=7)ctx.fillRect(x,440,2+2*Math.sin(x),56);
+});
+let receipt=makeReceipt();
+slot.addEventListener('billchange',()=>{
+  const old=receipt;
+  receipt=makeReceipt();
+  for(const sheet of sheets)sheet.material.map=receipt;
+  old.dispose();
 });
 const sheets=[-1,1].map(side=>{
   const geo=new T.PlaneGeometry(1,1.4,12,28);
@@ -312,10 +319,51 @@ function leap(delay=0){
     .to(bounce,{stretch:0,duration:.5,ease:'elastic.out(1,.45)'})
     .to(bounce,{spin:Math.PI*2,duration:.76,ease:'power2.inOut'},.06);
 }
-tap.addEventListener('click',()=>{
+const offset={x:0,y:0,turn:0};
+let grab, moved=false, taps=0, lastTap=-Infinity;
+function flourish(){
+  gsap.fromTo(offset,{turn:0},{turn:2*Math.PI,duration:.85,ease:'power2.inOut'});
+  slot.dispatchEvent(new Event('impact'));
+  leap();
+}
+tap.onpointerdown=e=>{
+  if(!e.isPrimary || e.button!==0)return;
+  gsap.killTweensOf(offset,'x,y');
+  grab={id:e.pointerId,x:e.clientX-offset.x,y:e.clientY-offset.y};
+  moved=false;
+  tap.setPointerCapture(e.pointerId);
+  slot.dispatchEvent(new CustomEvent('fakt-grab',{detail:true}));
+};
+tap.onpointermove=e=>{
+  if(e.pointerId!==grab?.id)return;
+  offset.x=T.MathUtils.clamp(e.clientX-grab.x,-width,width);
+  offset.y=T.MathUtils.clamp(e.clientY-grab.y,-slot.clientHeight,slot.clientHeight);
+  moved ||= Math.hypot(offset.x,offset.y)>6;
+};
+tap.onlostpointercapture=()=>{
+  grab=null;
+  gsap.to(offset,{x:0,y:0,duration:1.04,ease:'elastic.out(1,.46)'});
+  if(moved)slot.dispatchEvent(new Event('impact'));
+  slot.dispatchEvent(new CustomEvent('fakt-grab',{detail:false}));
+};
+tap.addEventListener('click',e=>{
+  if(moved && e.detail)return;
+  const now=performance.now();
+  taps=now-lastTap<550?taps+1:1;
+  lastTap=now;
+  if(taps===3){taps=0;flourish();return;}
   if(jump?.isActive())return;
   bounce.spin=0;
   leap();
+});
+// Listen only to orientation already enabled by the visitor.
+let tiltTime=0, prevTilt=0;
+slot.addEventListener('fakt-tilt',e=>{
+  const now=performance.now();
+  if(Math.abs(e.detail.x-prevTilt)>.48 && now-tiltTime>2000 && !tap.hidden){
+    tiltTime=now;flourish();
+  }
+  prevTilt=e.detail.x;
 });
 slot.addEventListener('fakt-tilt',e=>{x=e.detail.x;y=e.detail.y;});
 slot.addEventListener('pointermove',e=>{
@@ -400,6 +448,10 @@ function resetOpening(){
   wasOpening=false;
 }
 function openingShot(sec){
+  if(sec>=.78 && !slot.opening.landed){
+    slot.opening.landed=true;
+    slot.dispatchEvent(new Event('impact'));
+  }
   const handoff=smooth(sec,1.96,2.50);
   const form=smooth(sec,.84,1.53);
   const hit=smooth(sec,.74,.84)*(1-smooth(sec,.84,1.02));
@@ -454,6 +506,52 @@ function openingShot(sec){
   sheets.forEach(sheet=>{sheet.visible=false;});
 }
 
+// The same vertices trace the selected service, scatter from the scan,
+// then align with the data rows and the two comparison bars.
+const count=256;
+const trace=new T.BufferGeometry();
+const coords=new T.BufferAttribute(new Float32Array(count*3),3);
+trace.setAttribute('position',coords);
+const sparks=new T.Points(trace,new T.PointsMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,sizeAttenuation:false
+}));
+sparks.frustumCulled=false;
+scene.add(sparks);
+const bolt=[[.3,1],[-.65,-.08],[0,-.08],[-.32,-1],[.62,.12],[0,.12],[.3,1]];
+const shield=[[0,1],[.86,.63],[.8,-.25],[.5,-.7],[0,-1],[-.5,-.7],[-.8,-.25],[-.86,.63],[0,1]];
+function glints(p,t,span){
+  const bill=slot.bill;
+  sparks.visible=!slot.opening && !!bill && p<73;
+  if(!sparks.visible)return;
+  const scan=smooth(p,30,36), rows=smooth(p,35,47), bars=smooth(p,54,66);
+  sparks.material.color.set(bill.color);
+  sparks.material.opacity=(.54-.34*rows)*(1-smooth(p,65,73));
+  sparks.material.size=renderer.getPixelRatio()*(1.55+1.6*scan-1.6*rows);
+  const scatter=Math.sin(Math.PI*rows);
+  for(let i=0;i<count;i++){
+    const u=i/count, side=i%2?1:-1, wave=Math.sin(i*731.3+t*.84);
+    let a,b;
+    if(bill.name==='Mobile'){
+      const theta=(u-.5)*2.1, r=.45+.28*(i%3)+.06*Math.sin(t*4);
+      a=r*Math.cos(theta)-.7;b=r*Math.sin(theta);
+    }else if(bill.name==='Internet'){
+      a=u*2-1;b=.47*Math.sin(u*6+t*3+i%3)+.28*(i%3-1);
+    }else{
+      const path=bill.name==='Assurance'?shield:bolt;
+      const v=u*(path.length-1), k=Math.floor(v);
+      a=mix(path[k][0],path[k+1][0],v-k);
+      b=mix(path[k][1],path[k+1][1],v-k);
+    }
+    const px=side*(.39+a*.082), py=.24+b*.096+.022*Math.sin(t*2);
+    const sx=mix(px,(u-.5)*.51,scan);
+    const sy=mix(py,Math.sin(i*43)*.34,scan);
+    const dx=mix((u-.5)*.77,(u-.5)*.64,bars);
+    const dy=mix(.14-.151*(i%4),.065-.147*(i%2),bars);
+    coords.setXYZ(i,span*(mix(sx,dx,rows)+scatter*.42*wave),
+      span*(mix(sy,dy,rows)+scatter*.32*Math.cos(i+t)),scatter*240*Math.sin(i*13+t));
+  }
+  coords.needsUpdate=true;
+}
 function render(now){
   const dt=Math.max(0,Math.min(.06,(now-previous)/1000));
   previous=now;
@@ -476,10 +574,12 @@ function render(now){
   const small=focus+smooth(p,41,47)*(1-smooth(p,77,83));
   const state={joy,scan,show:1-smooth(p,7,16)+small+smooth(p,82,94),paper:1-smooth(p,10,19)};
   const span=Math.min(width,height*.83);
+  glints(p,t,span);
   orbitCoins(p,t,span);
+  mirror.visible=false;
   // Once the scan fills the viewport, put the lens above the HTML display.
-  canvas.style.zIndex=p>=19?'4':'0';
-  device.visible=p<19;
+  canvas.style.zIndex=p>=19 || grab?'4':'0';
+  device.visible=p<19 && !grab;
   const chassisAlpha=1-smooth(p,16,19);
   metal.opacity=chassisAlpha;
   mount.matrix.copy(flip).multiply(cssMatrix(rig)).multiply(cssMatrix(phone)).multiply(flip);
@@ -539,6 +639,20 @@ function render(now){
     }
     hero.position.y+=size*(bounce.lift*(1.15-.54*joy)+.33*hop);
     hero.rotation.set(-lookY*.38,-.22+lookX*.52,.08*Math.sin(t*2)-.16*bounce.lift+.26*study-.14*focus);
+    hero.rotation.y+=offset.turn;
+    hero.rotation.z-=offset.x*.002;
+    const limitX=Math.max(0,width*.5-size),limitY=Math.max(0,slot.clientHeight*.5-size);
+    if(offset.x || offset.y){
+      hero.position.x=T.MathUtils.clamp(hero.position.x+offset.x,-limitX,limitX);
+      hero.position.y=T.MathUtils.clamp(hero.position.y-offset.y,-limitY,limitY);
+    }
+    if(joy>.05){
+      mirror.visible=true;
+      mirror.rotation.copy(hero.rotation);
+      mirror.position.set(hero.position.x,-1.47*size-hero.position.y*.32,-40);
+      mirror.scale.set(hero.scale.x,-.4*hero.scale.y,.82*hero.scale.z);
+      mirrorMaterial.opacity=.17*joy;
+    }
     const diameter=Math.max(44,size*2.4);
     tap.style.width=tap.style.height=diameter+'px';
     tap.style.transform='translate(-50%,-50%) translate('+hero.position.x+'px,'+(-hero.position.y)+'px)';
@@ -551,6 +665,9 @@ function render(now){
     coin.rotation.y=.35*Math.sin(t*2)+bounce.spin+joy*2*Math.PI;
     arms[0].rotation.z=.8-state.joy*1.8-bounce.lift*.65-.72*focus-.8*surprise+.8*lag;
     arms[1].rotation.z=.91+(.41-.27*small)*Math.sin(t*5.7)+.22*joy-.9*lag;
+    const toss=smooth(slot.bridge||0,0,.18);
+    arms[1].rotation.z+=joy*toss*1.35;
+    coin.visible=joy<.5 || toss<.3;
     leaves.forEach((leaf,i)=>leaf.rotation.z=(i?1:-1)*(.49+i*.28+.095*Math.sin(t*3+i*.65)+lag*1.72-.11*study));
   }
   for(const sheet of sheets){

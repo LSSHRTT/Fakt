@@ -375,15 +375,47 @@
     .floor{display:none;pointer-events:none}
     .opening .floor{display:block;position:absolute;left:50%;top:72%;width:95%;height:22%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#33ff9f70,transparent 65%);opacity:var(--impact,0)}
     .floor:after{content:"";position:absolute;inset:19% 5%;border:2px solid #7dffbf;border-radius:50%;box-shadow:0 0 22px #19ff8c,inset 0 0 16px #19ff8c;transform:scale(var(--ring,0));opacity:var(--ripple,0)}
+      #choices{display:flex;align-items:center;justify-content:center;gap:4px;margin:12px auto 0;width:fit-content;padding:4px;border:1px solid #ffffff24;background:#00110fc2;border-radius:26px}
+    #choices button{min-height:36px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:24px;color:#c3d6d1;font-size:13px;font-weight:600;transition:background .22s}
+    #choices button[aria-pressed=true]{color:#001410;background:var(--accent)}
+    #choices svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    #choices button:hover:not([aria-pressed=true]){background:#ffffff18}
+    @media(min-width:901px){#choices{margin-left:0}}
+    @media(max-width:1050px){#choices button{font-size:11px;padding:0 7px;gap:3px}}
+    @media(max-width:900px){#choices{margin-top:0;gap:1px;padding:3px}#choices button{min-height:32px;font-size:clamp(10px,2.85vw,13px);padding:0 1.65vw}#choices svg{width:13px;height:13px}}
+    @media(max-width:365px),(max-height:490px){#choices svg{display:none}}
+    .h .fill{background-image:linear-gradient(112deg,#ddfff1,var(--accent) 32%,#fff 48%,var(--accent) 55%,#6dfcc5)}
+    .cinema .fakto-tap{touch-action:none;cursor:grab}
+    .cinema .fakto-tap:active{cursor:grabbing}
+    .cinema .paper{pointer-events:auto;touch-action:pan-y;cursor:grab;user-select:none;translate:var(--paperX,0) var(--paperY,0);rotate:var(--fold,0deg)}
+    .cinema .paper:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,#061a160d 49%,#fff5 50%,transparent 62%);opacity:var(--bend,.45)}
+    #iris{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:10}
+    .disc{position:absolute;left:-120px;top:-120px;width:240px;height:240px;border-radius:50%;display:grid;place-items:center;
+      background:repeating-conic-gradient(#fce2a4 0 1deg,#b06a08 1deg 2deg);box-shadow:0 0 36px #f6b44980}
+    .disc b{display:grid;place-items:center;border-radius:50%;height:92%;width:92%;font:800 158px/1 var(--font);color:#894700;text-shadow:0 2px #fff3bd;
+      background:linear-gradient(135deg,#b26c12,#fff5c3 33%,#ffbf35 70%,#df9228);box-shadow:inset 0 0 0 5px #ffe291,inset 0 0 0 7px #c78424}
+    .optic{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 34%,#bafff7 0%,#37ddbb61 2%,transparent 9%),radial-gradient(circle at 58% 58%,#605cca7c,transparent 25%),radial-gradient(circle,#010405 15%,#0a4239 33%,#030f17 35%,#152927 49%,#061413 50%,#06090c 61%,#73938b 62%,#091414 66%);box-shadow:inset 0 0 5px #fff}
+    .cinema .v4 .num,.h:last-child .fill{font-variant-numeric:tabular-nums;filter:drop-shadow(0 3px 1px #00704a55)}
+    .cinema .rig{filter:none}
+    .cinema .glare:after{background:radial-gradient(22% 24% at 105% 72%,#19ff8c38,transparent),linear-gradient(120deg,transparent 40%,#aeffed22 53%,transparent 65%);background-size:100% 100%,250% 100%;background-position:0 0,var(--sweep,0%) 0}
+    .cinema .v3 .src{text-align:center}
+    html:not(.opening) .cinema .floor{display:block;position:absolute;inset:66% 0 0;background:radial-gradient(ellipse at 50% 50%,#00100ec2 8%,#0fe39924 35%,transparent 68%);opacity:var(--light,0)}
+    #introSound{display:none}
+    .opening #introSound:not([hidden]){display:block;position:fixed;z-index:21;top:max(18px,env(safe-area-inset-top));right:20px;padding:12px 16px;border-radius:26px;font-size:13px}
+    @media(max-width:365px){#choices button{padding-inline:1.9vw}}
+    @media(max-height:480px) and (orientation:landscape){#choices button{font-size:10px;padding-inline:4px}#choices{flex-wrap:wrap;justify-content:center}}
+    @media(prefers-reduced-motion:reduce){#choices button{transition:none}}
   </style>
 </head>
 <body>
+  <button type="button" class="glass" hidden id="introSound" aria-pressed="false">Activer le son</button>
   <button type="button" id="skip-intro"><span>Passer l’intro ›</span></button>
   <a href="#stage" class="skip">Aller au contenu</a>
   <div class="sky-fallback" aria-hidden="true"></div>
   <canvas id="sky" aria-hidden="true"></canvas>
   <div class="veil" aria-hidden="true"></div>
 
+  <div id="iris" hidden aria-hidden="true"><div class="disc"><b>€</b><div class="optic"></div></div></div>
   <main class="stage" id="stage" tabindex="-1">
     <header class="top">
       <a href="/" class="brand" aria-label="MyFakt, accueil"><img src="logo-mark.png" width="34" height="34" alt=""><span>my<b>fakt</b></span></a>
@@ -396,7 +428,7 @@
     <div class="copy">
       <p class="kick glass"><i></i>Sur iPhone · 3 scans offerts chaque mois</p>
       <h1 class="sr">MyFakt — scanne tes factures, paie moins cher</h1>
-      <div class="head" aria-live="polite">
+      <div class="head">
         <p class="h on"><span class="fill">Paie moins cher.</span></p>
         <p class="h"><span class="fill">Un simple scan.</span></p>
         <p class="h"><span class="fill">Rien à décoder.</span></p>
@@ -407,9 +439,10 @@
         <p class="s on">Scanne tes factures d’énergie, de box, de mobile ou d’assurance. MyFakt repère tes économies.</p>
         <p class="s">Pas de comparateur à remplir ni de contrat à relire : une photo de ta facture suffit, même froissée.</p>
         <p class="s">Tu n'as plus à comprendre ta facture : en 20 secondes, tu sais ce que tu paies vraiment.</p>
-        <p class="s">La certitude de payer le bon prix, chiffres officiels de la CRE et de l'ARCEP à l'appui.</p>
+        <p class="s">Compare deux offres pour le même usage. Montants fictifs.</p>
         <p class="s">18 € par mois × 12 mois. Exemple illustratif.</p>
       </div>
+      <div id="choices" role="group" aria-label="Choisir une facture fictive"></div>
       <div class="ctas">
         <a href="__APPSTORE_URL__" class="store glass green" target="_blank" rel="noopener" aria-label="Télécharger MyFakt sur l'App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.6c-.02-2.05 1.68-3.03 1.75-3.08-.95-1.4-2.44-1.59-2.97-1.61-1.26-.13-2.47.74-3.11.74-.64 0-1.63-.72-2.68-.7-1.38.02-2.65.8-3.36 2.03-1.43 2.49-.37 6.17 1.02 8.19.68.99 1.49 2.1 2.55 2.06 1.02-.04 1.41-.66 2.64-.66 1.23 0 1.58.66 2.66.64 1.1-.02 1.79-1 2.46-2 .78-1.15 1.1-2.26 1.12-2.32-.02-.01-2.15-.82-2.17-3.26zM15.1 6.6c.56-.68.94-1.63.84-2.57-.81.03-1.79.54-2.37 1.22-.52.6-.98 1.56-.86 2.48.9.07 1.83-.46 2.39-1.13z"/></svg><span><small>Télécharger dans l'</small><b>App Store</b></span></a>
         <a href="liste-attente.html" class="alt">Android bientôt — être prévenu</a>
@@ -421,12 +454,6 @@
       <div id="orbit" class="orbit" aria-hidden="true"></div>
       <div class="chip glass" data-s="1" style="left:2%;top:19%"><i></i>412 kWh</div>
       <div class="chip glass" data-s="1" style="right:2%;top:71%"><i></i>94,30 €</div>
-      <div class="chip glass" data-s="2" style="right:0;top:18%"><i></i>Électricité · Tarif Bleu</div>
-      <div class="chip glass" data-s="2" style="left:0;top:58%"><i></i><b>412 kWh</b>&nbsp;lus</div>
-      <div class="chip glass" data-s="3" style="right:-2%;top:30%"><i class="bad"></i>Tu paies <b class="bad">+19 %</b></div>
-      <div class="chip glass" data-s="3" style="left:-2%;top:64%"><i></i>Source CRE</div>
-      <div class="chip glass" data-s="4" style="right:0;top:22%"><i></i><b>18 €</b>&nbsp;de moins chaque mois</div>
-      <div class="chip glass" data-s="4" style="left:0;top:66%"><i></i>Sans engagement</div>
 
       <button type="button" class="tilt glass" hidden aria-pressed="false" aria-label="Incliner la scène avec le téléphone" title="Incliner la scène" id="tilt">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="7" y="4" width="10" height="16" rx="2" transform="rotate(22 12 12)"/><path d="M3 10a9 9 0 0 1 4-6m14 10a9 9 0 0 1-4 6"/></svg>
@@ -459,7 +486,7 @@
               <div class="finder"></div>
               <div class="chipcam glass"><i></i>Cadre ta facture</div>
               <div class="paper" id="paper">
-                <div class="ph"><b>Électricité</b><small>N° 88412<br>Mars 2026</small></div>
+                <div class="ph"><b>Électricité</b><small>Exemple fictif<br>Mars 2026</small></div>
                 <div class="l"><span>Abonnement</span><b>17,70 €</b></div>
                 <div class="l"><span>Conso 412 kWh</span><b>68,40 €</b></div>
                 <div class="l"><span>Taxes</span><b>8,20 €</b></div>
@@ -484,13 +511,13 @@
 
             <div class="view v3">
               <p class="t">Comparaison</p>
-              <h5>Tu paies plus que le marché</h5>
+              <h5>Deux offres comparées</h5>
               <div class="card glass g">
                 <div class="bar you"><small>Ce que tu paies <b>94 €</b></small><div class="tr"><div class="fi" style="--w:100%"></div></div></div>
                 <div class="bar ref" style="margin-bottom:0"><small>Prix de référence <b>76 €</b></small><div class="tr"><div class="fi" style="--w:81%"></div></div></div>
               </div>
               <div class="gap glass g"><b>−18 €</b><span>par mois avec une offre équivalente</span></div>
-              <p class="src">Tarifs publics CRE · exemple illustratif</p>
+              <p class="src">Exemple fictif · montants mensuels</p>
             </div>
 
             <div class="view v4">
@@ -551,7 +578,7 @@
       if (!gl) { cv.remove(); return; }
       const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
       const fs = `precision highp float;
-        uniform vec2 r;uniform float t;uniform float b;uniform float m;uniform float phase;
+        uniform vec2 r;uniform float t;uniform float b;uniform float m;uniform float phase;uniform vec3 hue;
         float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
           return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -584,7 +611,7 @@
             float dist=length(fract(grid)-.5);
             col+=vec3(.25,1.,.72)*step(.94,seed)*exp(-dist*36.)*(.56+.4*sin(t+seed*80.));
           }
-          col*=b*vec3(1.,1.,.96+.18*sin(phase));
+          col*=b*hue*vec3(1.,1.,.96+.18*sin(phase));
           col*=1.-smoothstep(.25,1.35,length((uv-vec2(.5,.62))*vec2(1.,1.2)));
           col=1.-exp(-col*1.25);
           gl_FragColor=vec4(col,1.);
@@ -598,7 +625,7 @@
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       const U = (k) => gl.getUniformLocation(pr, k);
-      const up=U('phase'), ur = U('r'), ut = U('t'), ub = U('b'), um = U('m');
+      const uh=U('hue'),up=U('phase'), ur = U('r'), ut = U('t'), ub = U('b'), um = U('m');
       const scale = Math.min(.75, Math.sqrt(850000 / (innerWidth * innerHeight)));
       const size = () => { cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); gl.viewport(0, 0, cv.width, cv.height); };
       size();
@@ -612,6 +639,7 @@
         gl.uniform2f(ur, cv.width, cv.height);
         gl.uniform1f(ut, RM ? 20 : (now - t0) / 1000);
         gl.uniform1f(ub, RM ? sky.target : sky.boost);
+        gl.uniform3f(uh,...(sky.hue||[1,1,1]));
         gl.uniform1f(um, sky.mx); gl.uniform1f(up,sky.phase||0);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (!RM) raf = requestAnimationFrame(draw);
@@ -660,7 +688,7 @@
       addEventListener('keydown',finish,options);
       addEventListener('pagehide',finish,options);
       document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();},options);
-      import('./js/studio.js?v=drop-9').catch(()=>{
+      import('./js/studio.js?v=cinema-10').catch(()=>{
         slot.classList.remove('modeled');
         finish();
       });
@@ -737,34 +765,140 @@
     const headline=$('.head');
     const finalAmount=$('.h:last-child .fill');
     const zoomLabel=$('.chipcam');
-    let audio;
+    // All values are illustrative, stored in cents. No customer data is used.
+    const bills=[
+      {name:'Électricité',color:'#19ff8c',icon:'M13 2 4 14h7l-1 8 9-12h-7z',
+       detail:'Tarif Bleu',unit:'412 kWh',rate:'0,166 €',label:'Prix du kWh',
+       lines:['Abonnement','Conso 412 kWh','Taxes'],values:[1770,6839,821],alt:7630},
+      {name:'Mobile',color:'#56cfff',icon:'M7 2h10v20H7z M11 18h2',
+       detail:'Forfait 5G',unit:'150 Go',rate:'Sans engagement',label:'Contrat',
+       lines:['Forfait 150 Go','Appels','Option 5G'],values:[1999,0,500],alt:1299},
+      {name:'Internet',color:'#a49aff',icon:'M2 9Q12 0 22 9M6 13Q12 7 18 13M9 17Q12 14 15 17M12 20h.1',
+       detail:'Box fibre',unit:'1 Gbit/s',rate:'5 €',label:'Location box',
+       lines:['Fibre 1 Gbit/s','Location box','Télévision'],values:[3499,500,500],alt:2999},
+      {name:'Assurance',color:'#ffce78',icon:'M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z M8 12l3 3 5-6',
+       detail:'Habitation',unit:'55 m²',rate:'150 €',label:'Franchise',
+       lines:['Habitation 55 m²','Assistance','Taxes'],values:[2100,300,200],alt:1800}
+    ];
+    const euros=c=>(c/100).toLocaleString('fr-FR',{minimumFractionDigits:c%100?2:0})+' €';
+    let annual=216;
+    const choices=$('#choices');
+    function choose(i){
+      const bill=bills[i], total=bill.values.reduce((a,b)=>a+b,0), saved=total-bill.alt;
+      annual=12*saved/100;
+      slot.bill=bill;
+      choices.querySelectorAll('button').forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));
+      document.documentElement.style.setProperty('--accent',bill.color);
+      $('#paper .ph b').textContent=bill.name;
+      $$('#paper .l').forEach((row,k)=>{
+        row.firstElementChild.textContent=bill.lines[k];
+        row.lastElementChild.textContent=euros(bill.values[k]);
+      });
+      $('#paper .tt b').textContent=euros(total);
+      [bill.unit,euros(total)].forEach((v,k)=>chips[k].lastChild.textContent=v);
+      const labels=['Contrat','Montant',['Consommation','Données','Débit','Surface'][i],bill.label];
+      const values=[bill.detail,euros(total)+' / mois',bill.unit,bill.rate];
+      $$('.v2 .r').forEach((row,k)=>{
+        $('small',row).textContent=labels[k];
+        $('b',row).textContent=values[k];
+      });
+      $('.v2 .ic path').setAttribute('d',bill.icon);
+      $$('.v0 .row').forEach((row,k)=>{
+        const example=bills[(i+k)%bills.length];
+        $('div',row).firstChild.nodeValue=example.name;
+        $('em',row).textContent='−'+euros(example.values.reduce((a,b)=>a+b,0)-example.alt);
+        $('path',row).setAttribute('d',example.icon);
+      });
+      $('.v3 .you b').textContent=euros(total);
+      $('.v3 .ref b').textContent=euros(bill.alt);
+      $('.v3 .ref .fi').style.setProperty('--w',100*bill.alt/total+'%');
+      $('.v3 .gap b').textContent='−'+euros(saved);
+      subs[4].textContent=euros(saved)+' par mois × 12 mois. Exemple illustratif.';
+      num.textContent=annual+' €';
+      finalAmount.textContent=annual+' € par an.';
+      slot.dispatchEvent(new Event('billchange'));
+    }
+    bills.forEach((bill,i)=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+bill.icon+'"/></svg>'+bill.name;
+      b.onclick=()=>{
+        choose(i);
+        measure();
+        if(reduced){seek(28);return;}
+        drawCycle(target=0);
+        pause(false);
+        initialHold=.15;
+      };
+      choices.append(b);
+    });
+    let audio,master,bed,noise;
     const sound=$('#sound');
     const Audio=window.AudioContext||window.webkitAudioContext;
-    sound.hidden=!Audio;
-    function chime(i){
-      if(audio?.state!=='running')return;
-      const note=audio.createOscillator(), gain=audio.createGain(), now=audio.currentTime;
-      note.frequency.value=[330,392,494,587,660][i];
-      gain.gain.setValueAtTime(0,now);
-      gain.gain.linearRampToValueAtTime(.035,now+.03);
-      gain.gain.exponentialRampToValueAtTime(.0001,now+.55);
-      note.connect(gain).connect(audio.destination);
-      note.start();note.stop(now+.6);
+    const introSound=$('#introSound');
+    introSound.hidden=sound.hidden=!Audio;
+    introSound.onclick=()=>sound.onclick();
+    function setupAudio(){
+      audio=new Audio();
+      master=audio.createGain();
+      master.gain.value=.36;
+      master.connect(audio.destination);
+      bed=audio.createOscillator();
+      bed.frequency.value=110;
+      const hum=audio.createGain();
+      hum.gain.value=.028;
+      bed.connect(hum).connect(master);
+      bed.start();
+      noise=audio.createBuffer(1,Math.floor(audio.sampleRate*.36),audio.sampleRate);
+      const data=noise.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=(2*Math.random()-1)*(.3+.7*Math.sin(i*.00084)**2);
     }
+    function tone(hz,end,length,volume,delay=0){
+      const src=audio.createOscillator(), gain=audio.createGain(), start=audio.currentTime+delay;
+      src.frequency.setValueAtTime(hz,start);
+      src.frequency.exponentialRampToValueAtTime(end,start+length);
+      gain.gain.setValueAtTime(.0001,start);
+      gain.gain.linearRampToValueAtTime(volume,start+.016);
+      gain.gain.exponentialRampToValueAtTime(.0001,start+length);
+      src.connect(gain).connect(master);
+      src.start(start);src.stop(start+length);
+    }
+    function chime(i){
+      if(audio?.state!=='running'||document.hidden)return;
+      if(i===1){
+        const paper=audio.createBufferSource(),band=audio.createBiquadFilter(),level=audio.createGain();
+        paper.buffer=noise;
+        band.type='bandpass';band.frequency.value=2800;level.gain.value=.095;
+        level.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.35);
+        paper.connect(band).connect(level).connect(master);paper.start();
+        tone(410,1360,.64,.065,.16);
+      }else if(i===4){
+        [660,988,1320].forEach((v,k)=>tone(v,v*.993,.62,.12,k*.11));
+      }else if(i===-1){
+        tone(610,1230,.32,.13);tone(1650,1650,.54,.07,.07);
+      }else tone([330,392,494,587][i],660,.39,.09);
+    }
+    slot.addEventListener('impact',()=>chime(-1));
+    document.addEventListener('visibilitychange',()=>{
+      if(audio)master.gain.value=document.hidden?0:.36;
+    });
     sound.onclick=async()=>{
       try{
-        audio??=new Audio();
+        if(!audio)setupAudio();
         if(sound.getAttribute('aria-pressed')==='true')await audio.suspend();
         else await audio.resume();
         sound.setAttribute('aria-pressed',String(audio.state==='running'));
+        introSound.setAttribute('aria-pressed',String(audio.state==='running'));
+        introSound.textContent=audio.state==='running'?'Couper le son':'Activer le son';
         chime(cur);
-      }catch{sound.hidden=true;}
+      }catch{introSound.hidden=sound.hidden=true;}
     };
     const heights=[];
     function measure(){
       heads.forEach((h,i)=>heights[i]=h.offsetHeight);
       if(cur>=0)paint(pos);
     }
+    choose(0);
     measure();
     addEventListener('resize',measure);
     document.fonts?.ready.then(measure);
@@ -824,6 +958,7 @@
         stepBtns.forEach((b,i)=>i===k?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
         caption.textContent='0'+(k+1)+' / 05';
         chime(k);
+        if(bed)bed.frequency.setTargetAtTime([110,147,165,123,196][k],audio.currentTime,.25);
         if(reduced){
           views.forEach((v,i)=>v.classList.toggle('on',i===k));
           mcta.style.cssText=k===4?'opacity:1;visibility:visible':'';
@@ -834,7 +969,7 @@
       range.style.setProperty('--played',p+'%');
       range.setAttribute('aria-valuetext',stepBtns[k].textContent+' '+Math.round(p)+' %');
       let h=0;
-      const amount=reduced?216:Math.round(216*smooth(p,82,94));
+      const amount=reduced?annual:Math.round(annual*smooth(p,82,94));
       const title=amount+' € par an.';
       if(finalAmount.textContent!==title)finalAmount.textContent=title;
       heads.forEach((head,i)=>{
@@ -853,6 +988,9 @@
       headline.style.height=h+'px';
       sky.target=.64+.15*Math.sin(p*.13)+.52*smooth(p,80,98);
       sky.phase=p*.0628;
+      const cool=smooth(p,9,30)-smooth(p,49,68), gold=smooth(p,74,96);
+      sky.hue=[1+gold*1.6-.25*cool,1-.16*cool,1+cool*.56-gold*.28];
+      phone.style.setProperty('--sweep',p*4+'%');
       if(reduced){if(RM)sky.redraw?.();return;}
       film.time(p,false);
       num.textContent=amount+' €';
@@ -878,27 +1016,95 @@
       const a=cues[i-1], b=cues[i], other=1-axis;
       return a[other]+ramp(value,a[axis],b[axis])*(b[other]-a[other]);
     }
-    let replaying=false, initialHold=.4;
-    function seek(p,immediate=false){
-      replaying=false;
-      if(!paused)pause(true);
-      target=clamp(p/100)*100;
-      if(reduced||immediate)paint(target);
+    let initialHold=.4, lastSeek=0;
+    // Positions 100–116 form the bridge. At the midpoint the lens fills the
+    // viewport, so switching the underlying camera is invisible in either direction.
+    const iris=$('#iris'), disc=$('.disc',iris), lens=$('.optic',iris);
+    const period=116;
+    let cycle=0;
+    function drawCycle(value){
+      cycle=value;
+      const frame=((value%period)+period)%period;
+      const u=ramp(frame,100,period);
+      const p=frame<=100?frame:u<.5?100:0;
+      paint(p);
+      if(u>0 && !slot.bridge)chime(-1);
+      slot.bridge=u;
+      iris.hidden=!u;
+      if(!u)return;
+      const rect=slot.getBoundingClientRect();
+      const island=$('.island').getBoundingClientRect();
+      const catchCoin=smooth(u,0,.14);
+      const span=Math.min(rect.width,rect.height*.83);
+      const startX=rect.left+rect.width*.5+span*.235*catchCoin;
+      const startY=rect.top+rect.height*.5+span*(.11-.21*catchCoin);
+      const endX=island.left+island.width*.5, endY=island.top+island.height*.5;
+      const s=smooth(u,.12,.49), e=smooth(u,.52,1);
+      const x=startX+(innerWidth*.5-startX)*s+(endX-innerWidth*.5)*e;
+      const y=startY+(innerHeight*.5-startY)*s+(endY-innerHeight*.5)*e-rect.height*.24*Math.sin(s*Math.PI);
+      const radius=Math.hypot(innerWidth,innerHeight)*.69;
+      const size=radius*smooth(u,.16,.46)*(1-smooth(u,.58,1))+span*.085*smooth(u,0,.05)*(1-e);
+      const angle=360*smooth(u,.1,.36);
+      disc.style.transform='translate3d('+x+'px,'+y+'px,0) rotateY('+angle+'deg) scale('+size/120+')';
+      lens.style.opacity=smooth(u,.25,.49);
+      iris.style.opacity=1-smooth(u,.93,1);
     }
-    function step(d){seek(stops[Math.max(0,Math.min(4,cur+d))]);}
+    function seek(p,immediate=false){
+      if(!paused)pause(true);
+      lastSeek=performance.now();
+      target=reduced?clamp(p/100)*100:p;
+      if(reduced||immediate)drawCycle(target);
+    }
+    const originOfShot=()=>Math.round((cycle-pos)/period)*period;
+    function step(d){
+      const k=cur+d, base=originOfShot();
+      if(k<0)seek(reduced?100:base-16);
+      else if(k>4)seek(reduced?0:base+period);
+      else seek(base+stops[k]);
+    }
     playBtn.hidden=range.hidden=reduced;
-    playBtn.onclick=()=>{
-      if(paused && pos>=99.99){seek(0);replaying=true;return;}
-      target=pos; pause(!paused);
-    };
-    stepBtns.forEach((button,i)=>button.onclick=()=>seek(stops[i]));
-    range.oninput=()=>seek(+range.value,true);
-    range.onpointerdown=()=>{replaying=false;if(!paused)pause(true);target=pos;};
+    playBtn.onclick=()=>{target=cycle;pause(!paused);};
+    stepBtns.forEach((button,i)=>button.onclick=()=>seek(originOfShot()+stops[i]));
+    range.oninput=()=>seek(originOfShot()+Number(range.value),true);
+    range.onpointerdown=()=>{if(!paused)pause(true);target=cycle;};
+    let resumeAfterGrab=false;
+    slot.addEventListener('fakt-grab',e=>{
+      if(e.detail){
+        resumeAfterGrab=!paused;
+        seek(cycle,true);
+      }else if(resumeAfterGrab){
+        pause(false);
+        initialHold=.6;
+      }
+    });
+    if(!reduced){
+      const sheet=$('#paper');
+      let held;
+      sheet.onpointerdown=e=>{
+        if(cur!==1)return;
+        gsap.killTweensOf(sheet,'--paperX,--fold,--bend');
+        held=e;
+        seek(cycle,true);
+        sheet.setPointerCapture(e.pointerId);
+      };
+      sheet.onpointermove=e=>{
+        if(held?.pointerId!==e.pointerId)return;
+        const dx=e.clientX-held.clientX;
+        if(Math.abs(dx)<4)return;
+        sheet.style.setProperty('--paperX',Math.max(-32,Math.min(32,dx))+'px');
+        sheet.style.setProperty('--fold',Math.max(-16,Math.min(16,dx*.14))+'deg');
+        sheet.style.setProperty('--bend','1');
+      };
+      sheet.onlostpointercapture=()=>{
+        held=null;
+        gsap.to(sheet,{'--paperX':'0px','--fold':'0deg','--bend':.45,duration:.64,ease:'elastic.out(1,.5)'});
+      };
+    }
     addEventListener('keydown',e=>{
       if(e.altKey||e.ctrlKey||e.metaKey||e.target===range)return;
       if(['ArrowRight','ArrowDown','PageDown'].includes(e.key)){e.preventDefault();step(1);}
       if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();step(-1);}
-      if(e.key==='Home'||e.key==='End'){e.preventDefault();seek(e.key==='Home'?0:100);}
+      if(e.key==='Home'||e.key==='End'){e.preventDefault();seek(originOfShot()+(e.key==='Home'?0:100));}
     });
     let lastStep=-Infinity;
     addEventListener('wheel',e=>{
@@ -913,13 +1119,17 @@
       drag=null;
       if(e.touches.length!==1||e.target.closest('a,button,input'))return;
       const pt=e.touches[0];
-      drag={x:pt.clientX,y:pt.clientY,p:pos};
-      if(!reduced)seek(pos,true);
+      drag={x:pt.clientX,y:pt.clientY,p:cycle};
+      if(!reduced)seek(cycle,true);
     },{passive:true});
     function slide(e){
       if(!drag||e.touches.length>1){drag=null;return;}
       const pt=e.changedTouches[0];
       const dx=drag.x-pt.clientX,dy=drag.y-pt.clientY;
+      if(!reduced && cur===1 && e.target.closest('#paper') && Math.abs(dx)>Math.abs(dy)){
+        if(e.type==='touchend')drag=null;
+        return;
+      }
       const d=Math.abs(dy)>Math.abs(dx)?dy:dx;
       if(reduced){
         if(e.type==='touchend' && Math.abs(d)>40)step(Math.sign(d));
@@ -939,15 +1149,20 @@
         const dt=Math.min(.25,(now-lastTime)/1000);
         lastTime=now;
         if(document.hidden || slot.opening)return;
-        if(replaying && pos===0){replaying=false;pause(false);}
+        if(paused && !drag && now-lastSeek>420){
+          const frame=((target%period)+period)%period;
+          if(frame>100)target+= (frame<108?100:period)-frame;
+        }
         if(!paused){
           if(initialHold>0){initialHold-=dt;return;}
-          target=mapCue(mapCue(pos,1)+dt,0);
-          paint(target);
-          if(pos===100)pause(true);
-        }else if(target!==pos){
-          const gap=target-pos;
-          paint(Math.abs(gap)<.01?target:pos+Math.sign(gap)*Math.min(65*dt,Math.abs(gap)*(1-Math.exp(-11*dt))));
+          const frame=((cycle%period)+period)%period;
+          const base=cycle-frame;
+          target=base+(frame<99.99999?mapCue(mapCue(frame,1)+dt,0):frame+dt*7);
+          drawCycle(target);
+        }else if(target!==cycle){
+          const gap=target-cycle;
+          drawCycle(Math.abs(gap)<.01?target:cycle+Math.sign(gap)*Math.min(65*dt,Math.abs(gap)*(1-Math.exp(-11*dt))));
+
         }
       });
     }
