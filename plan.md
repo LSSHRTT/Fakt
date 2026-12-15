@@ -2123,3 +2123,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Site : `__APPSTORE_URL__` remplacé par le vrai lien sur les 8 pages ; bannière Safari (`apple-itunes-app`) ; lien App Store ajouté aux données Google (`downloadUrl`, `installUrl`, `sameAs`).
 - Choix de Valentin : visuels dessinés par le moteur d'images d'OpenAI (GPT Image, via Treg, payant à l'image) ; toute la file Buffer à refaire ; pub payante TikTok (Spark Ads) et Instagram (Booster) mais après 1 à 2 semaines sans payer pour repérer le meilleur contenu.
 - Scripts face caméra pour Valentin : `marketing/02_scripts_face_camera.md` (8 scripts, règles, conseils de tournage, prompt ChatGPT pour d'autres idées).
+
+## 97. Nouvelle série réseaux après la sortie (15 déc.)
+- 7 illustrations générées par GPT Image 2 (OpenAI, via Treg/Replicate, qualité medium, ~0,33 $ au total), sans texte.
+- Textes posés par `marketing/social/serie_sortie/compose.py` (police Sora, couleurs MyFakt) : formats Instagram 1080x1350 et TikTok 1080x1920.
+- Posts : P1 sortie App Store, P2 « Combien tu paies en trop ? », P3 vrai/faux fournisseur (FAUX), P4 3 factures avant janvier, P5 Premium gardien, P6 Fakto, P7 données.
+- En attente de validation de Valentin avant de remplacer la file Buffer.
