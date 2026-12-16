@@ -1,7 +1,7 @@
 name: fakt
 description: MyFakt — scanne tes factures, paie moins cher.
 publish_to: "none"
-version: 1.0.0+1
+version: 1.1.0+1
 
 environment:
   sdk: ">=3.8.0 <4.0.0"
@@ -22,6 +22,7 @@ dependencies:
   # Réduction des photos avant envoi (pur Dart, dans un isolate).
   image: ^4.2.0
   crypto: ^3.0.3
+  shared_preferences: ^2.5.3
   url_launcher: ^6.3.0
   hugeicons: ^4.4.0
   in_app_purchase: ^3.3.1
@@ -33,6 +34,7 @@ dependencies:
   # Jeton APNs brut pour les notifications envoyées par Supabase (plugin local, sans Firebase).
   apns_token:
     path: packages/apns_token
+  in_app_purchase_android: ^0.5.5
 
 dev_dependencies:
   flutter_test:
@@ -48,6 +50,7 @@ flutter:
   # Aurore boréale dessinée par le GPU (même rendu que le site).
   shaders:
     - shaders/aurora.frag
+    - shaders/fakto.frag
   # Police de la marque (OFL, fichier local : rien n'est téléchargé au lancement).
   fonts:
     - family: Sora
@@ -56,6 +59,8 @@ flutter:
 
 # Icône (mascotte MyFakt). Générée par le workflow iOS :
 #   dart run flutter_launcher_icons
+# Android a sa propre config (tool/android/launcher_icons.yaml), car chaque
+# workflow ne génère que son dossier natif.
 flutter_launcher_icons:
   image_path: "assets/icon/app_icon.png"
   android: false

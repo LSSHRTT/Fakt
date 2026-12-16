@@ -1,6 +1,3 @@
-import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -15,8 +12,8 @@ import '../ui/app_icons.dart';
 import '../ui/mascot.dart';
 import '../ui/privacy_promise.dart';
 
-/// Préparation → envoi → lecture IA → comparaison. La facture scannée est
-/// balayée par un faisceau pendant que les étapes s'allument une à une.
+/// Préparation → envoi → lecture IA → comparaison. La facture scannée
+/// reste lisible pendant que les étapes s’allument une à une.
 class AnalysisScreen extends StatefulWidget {
   const AnalysisScreen({super.key, required this.bytes, this.onDelete, this.onScanAnother});
 
@@ -29,48 +26,25 @@ class AnalysisScreen extends StatefulWidget {
 }
 
 class _AnalysisScreenState extends State<AnalysisScreen> {
-  static const _steps = [
-    ('Envoi sécurisé', AppIcons.upload),
-    ('Lecture de la facture', AppIcons.magic),
-    ('Comparaison au marché', AppIcons.stats),
-  ];
-
   /// Message fixe sur la confidentialité, affiché pendant toute l'analyse.
   static const privacyNote =
       'Ta facture reste privée. Elle sert uniquement à ton analyse, la photo est supprimée juste après, '
       'et rien n’est vendu ni utilisé pour entraîner une IA.';
 
-  static const _tips = [
-    'En moyenne, un foyer peut économiser plus de 300 € par an en renégociant ses contrats.',
-    'Changer de fournisseur d’électricité est gratuit et sans coupure.',
-    'La loi Hamon permet de résilier son assurance à tout moment après un an.',
-    'Les box internet augmentent souvent leurs prix après la première année.',
-  ];
-
   int _step = 0;
-  int _tip = 0;
+  Bill? _bill;
   UserFacingError? _error;
-  Timer? _tipTimer;
 
   @override
   void initState() {
     super.initState();
-    _tip = math.Random().nextInt(_tips.length);
-    _tipTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted) setState(() => _tip = (_tip + 1) % _tips.length);
-    });
     _run();
-  }
-
-  @override
-  void dispose() {
-    _tipTimer?.cancel();
-    super.dispose();
   }
 
   Future<void> _run() async {
     setState(() {
       _step = 0;
+      _bill = null;
       _error = null;
     });
     final service = BillService.instance;
@@ -84,31 +58,39 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       if (!mounted) return;
       HapticFeedback.selectionClick();
       setState(() => _step = 2);
-      final comparison = await service.compare(billId);
       final bill = await service.bill(billId);
       if (!mounted) return;
+      setState(() => _bill = bill);
+      final comparison = await service.compare(billId);
+      if (!mounted) return;
       setState(() => _step = 3);
-      HapticFeedback.heavyImpact();
+      HapticFeedback.lightImpact();
       await Future<void>.delayed(const Duration(milliseconds: 650));
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        smoothRoute<void>(ResultScreen(
-          billId: billId,
-          bill: bill,
-          comparison: comparison,
-          onDelete: widget.onDelete,
-          onScanAnother: widget.onScanAnother,
-        )),
+        smoothRoute<void>(
+          ResultScreen(
+            billId: billId,
+            bill: bill,
+            comparison: comparison,
+            onDelete: widget.onDelete,
+            onScanAnother: widget.onScanAnother,
+          ),
+        ),
       );
     } on UserFacingError catch (e) {
       if (mounted) setState(() => _error = e);
     } catch (e) {
       if (!mounted) return;
       final kind = problemKindOf(e);
-      setState(() => _error = UserFacingError(
-            kind == ProblemKind.offline ? 'La connexion a été coupée pendant l’analyse.' : 'Une erreur est survenue : $e',
-            kind: kind,
-          ));
+      setState(
+        () => _error = UserFacingError(
+          kind == ProblemKind.offline
+              ? 'La connexion a été coupée pendant l’analyse.'
+              : 'Une erreur est survenue : $e',
+          kind: kind,
+        ),
+      );
     }
   }
 
@@ -128,20 +110,22 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                 Row(
                   children: [
                     GlassIconButton(icon: AppIcons.close, size: 42, onTap: () => Navigator.of(context).pop()),
-                    const Spacer(),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      child: Text(
-                        error != null
-                            ? 'Oups'
-                            : done
+                    Expanded(
+                      child: Center(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 300),
+                          child: Text(
+                            error != null
+                                ? 'Oups'
+                                : done
                                 ? 'Terminé !'
                                 : 'Analyse en cours',
-                        key: ValueKey('${error != null}$done'),
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                            key: ValueKey('${error != null}$done'),
+                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                          ),
+                        ),
                       ),
                     ),
-                    const Spacer(),
                     const SizedBox(width: 42),
                   ],
                 ),
@@ -160,67 +144,11 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                               onBack: () => Navigator.of(context).pop(),
                             ),
                           )
-                        : Column(
+                        : ScanProgress(
                             key: const ValueKey('progress'),
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: Center(
-                                  child: _ScannedDocument(
-                                    bytes: widget.bytes,
-                                    scanning: !done,
-                                    done: done,
-                                    failed: false,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 18),
-                              LiquidGlass(
-                                radius: 28,
-                                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                                child: Column(
-                                  children: [
-                                    for (var i = 0; i < _steps.length; i++)
-                                      _StepRow(
-                                        label: _steps[i].$1,
-                                        icon: _steps[i].$2,
-                                        state: _stateFor(i),
-                                        last: i == _steps.length - 1,
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              const _PrivacyNote(),
-                              const SizedBox(height: 12),
-                              SizedBox(
-                                height: 64,
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 500),
-                                  transitionBuilder: (child, animation) => FadeTransition(
-                                    opacity: animation,
-                                    child: SlideTransition(
-                                      position: Tween<Offset>(begin: const Offset(0, .3), end: Offset.zero)
-                                          .animate(animation),
-                                      child: child,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    key: ValueKey(_tip),
-                                    children: [
-                                      const AppIcon(AppIcons.idea, size: 22, color: AppColors.gold),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Text(
-                                          _tips[_tip],
-                                          style: const TextStyle(color: AppColors.muted, fontSize: 13.5, height: 1.4),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
+                            bytes: widget.bytes,
+                            step: _step,
+                            bill: _bill,
                           ),
                   ),
                 ),
@@ -231,158 +159,208 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       ),
     );
   }
+}
 
-  _StepState _stateFor(int i) {
-    if (i < _step) return _StepState.done;
-    if (i == _step) return _error != null ? _StepState.failed : _StepState.running;
-    return _StepState.waiting;
+/// Le document et les données ont leurs propres zones de lecture.
+class ScanProgress extends StatelessWidget {
+  const ScanProgress({super.key, required this.bytes, required this.step, this.bill});
+  final Uint8List bytes;
+  final int step;
+  final Bill? bill;
+  static const _steps = [
+    ('Envoi sécurisé', AppIcons.upload),
+    ('Lecture de la facture', AppIcons.magic),
+    ('Comparaison des tarifs', AppIcons.stats),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final done = step >= _steps.length;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final duration = reduced ? Duration.zero : const Duration(milliseconds: 360);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final height = (box.maxHeight * .40).clamp(155.0, 305.0);
+        return SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: height,
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: Center(
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: reduced ? 0.0 : .32, end: 0.0),
+                          duration: duration,
+                          curve: Curves.easeOutCubic,
+                          builder: (_, v, child) => Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.identity()
+                              ..setEntry(3, 2, .001)
+                              ..rotateX(v),
+                            child: child,
+                          ),
+                          child: AspectRatio(
+                            aspectRatio: .73,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.green.withValues(alpha: .5)),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(9),
+                                  child: Image.memory(
+                                    bytes,
+                                    fit: BoxFit.contain,
+                                    cacheWidth: 650,
+                                    errorBuilder: (_, _, _) => const Center(
+                                      child: AppIcon(AppIcons.document, size: 44, color: AppColors.muted),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(width: 10, child: step == 1 && !reduced ? const _ScanRail() : null),
+                    Expanded(
+                      flex: 2,
+                      child: FittedBox(
+                        child: Mascot(
+                          mood: done
+                              ? MascotMood.ok
+                              : step == 0
+                              ? MascotMood.happy
+                              : MascotMood.searching,
+                          size: 108,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  done ? 'Analyse terminée' : 'Étape ${step + 1} sur ${_steps.length}',
+                  style: const TextStyle(color: AppColors.greenLight, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (int i = 0; i < _steps.length; i++)
+                    Expanded(
+                      child: AnimatedContainer(
+                        height: 4,
+                        duration: duration,
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4),
+                          color: i < step
+                              ? AppColors.green
+                              : i == step
+                              ? AppColors.greenDark
+                              : AppColors.border,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              if (bill != null) ...[
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Text(bill!.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    if (bill!.total != null)
+                      Text(
+                        euros(bill!.total!),
+                        style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.greenLight),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 14),
+              LiquidGlass(
+                radius: 24,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    for (int i = 0; i < _steps.length; i++)
+                      _StepRow(
+                        label: _steps[i].$1,
+                        icon: _steps[i].$2,
+                        state: i < step
+                            ? _StepState.done
+                            : i == step
+                            ? _StepState.running
+                            : _StepState.waiting,
+                        last: i == _steps.length - 1,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              const _PrivacyNote(),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 
-/// La facture scannée, légèrement inclinée, balayée par un faisceau laser,
-/// avec une grille de lecture qui apparaît.
-class _ScannedDocument extends StatefulWidget {
-  const _ScannedDocument({required this.bytes, required this.scanning, required this.done, required this.failed});
-
-  final Uint8List bytes;
-  final bool scanning;
-  final bool done;
-  final bool failed;
-
+/// Rail indépendant de l'image. Le curseur ne passe jamais sur un montant.
+class _ScanRail extends StatefulWidget {
+  const _ScanRail();
   @override
-  State<_ScannedDocument> createState() => _ScannedDocumentState();
+  State<_ScanRail> createState() => _ScanRailState();
 }
 
-class _ScannedDocumentState extends State<_ScannedDocument> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2000))..repeat(reverse: true);
-
+class _ScanRailState extends State<_ScanRail> with SingleTickerProviderStateMixin {
+  late final AnimationController scan = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  )..repeat(reverse: true);
   @override
   void dispose() {
-    _controller.dispose();
+    scan.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final accent = widget.failed ? AppColors.danger : AppColors.green;
-    return RepaintBoundary(
-      child: TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 900),
-      curve: Curves.easeOutBack,
-      builder: (context, v, child) => Transform(
-        alignment: Alignment.center,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, .0012)
-          ..rotateX((1 - v) * .5),
-        child: Transform.scale(
-          scale: .85 + .15 * v,
-          child: Opacity(opacity: v.clamp(0, 1), child: child),
-        ),
-      ),
-      child: AspectRatio(
-        aspectRatio: .72,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 400),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: accent.withValues(alpha: .7), width: 1.5),
-            boxShadow: [BoxShadow(color: accent.withValues(alpha: .35), blurRadius: 40, spreadRadius: -6)],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(21),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.memory(widget.bytes, fit: BoxFit.cover, gaplessPlayback: true),
-                // Voile sombre + grille pendant la lecture.
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 500),
-                  opacity: widget.scanning ? 1 : 0,
-                  child: CustomPaint(painter: _GridPainter()),
-                ),
-                if (widget.scanning)
-                  AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, _) {
-                      final t = Curves.easeInOut.transform(_controller.value);
-                      return Align(
-                        alignment: Alignment(0, -1 + 2 * t),
-                        child: Container(
-                          height: 90,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: _controller.status == AnimationStatus.reverse
-                                  ? Alignment.topCenter
-                                  : Alignment.bottomCenter,
-                              end: _controller.status == AnimationStatus.reverse
-                                  ? Alignment.bottomCenter
-                                  : Alignment.topCenter,
-                              colors: [
-                                AppColors.greenLight.withValues(alpha: .55),
-                                AppColors.green.withValues(alpha: 0),
-                              ],
-                            ),
-                            border: Border(
-                              bottom: _controller.status == AnimationStatus.reverse
-                                  ? BorderSide.none
-                                  : const BorderSide(color: AppColors.greenLight, width: 2.5),
-                              top: _controller.status == AnimationStatus.reverse
-                                  ? const BorderSide(color: AppColors.greenLight, width: 2.5)
-                                  : BorderSide.none,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                // Validation finale.
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 350),
-                  opacity: widget.done ? 1 : 0,
-                  child: Container(
-                    color: AppColors.background.withValues(alpha: .55),
-                    alignment: Alignment.center,
-                    child: AnimatedScale(
-                      scale: widget.done ? 1 : .3,
-                      duration: const Duration(milliseconds: 600),
-                      curve: Curves.elasticOut,
-                      child: const AppIcon(AppIcons.checkCircle, color: AppColors.green, size: 84),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: scan,
+    builder: (_, child) =>
+        Align(alignment: Alignment(0, 2 * Curves.easeInOut.transform(scan.value) - 1), child: child),
+    child: Container(
+      width: 3,
+      height: 42,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(6),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.transparent, AppColors.green, Colors.transparent],
         ),
       ),
     ),
-    );
-  }
+  );
 }
-
-class _GridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black.withValues(alpha: .25));
-    final paint = Paint()
-      ..color = AppColors.green.withValues(alpha: .14)
-      ..strokeWidth = 1;
-    const step = 22.0;
-    for (var x = step; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (var y = step; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-enum _StepState { waiting, running, done, failed }
 
 class _PrivacyNote extends StatelessWidget {
   const _PrivacyNote();
@@ -396,31 +374,33 @@ class _PrivacyNote extends StatelessWidget {
       child: Pressable(
         onTap: () => PrivacyPromise.show(context),
         child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: AppIcon(AppIcons.shield, size: 20, color: AppColors.green),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              _AnalysisScreenState.privacyNote,
-              key: const ValueKey('analysis-privacy-note'),
-              style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 1),
+              child: AppIcon(AppIcons.shield, size: 20, color: AppColors.green),
             ),
-          ),
-          const SizedBox(width: 6),
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: AppIcon(AppIcons.chevron, size: 18, color: AppColors.muted),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                _AnalysisScreenState.privacyNote,
+                key: const ValueKey('analysis-privacy-note'),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4),
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Padding(
+              padding: EdgeInsets.only(top: 1),
+              child: AppIcon(AppIcons.chevron, size: 18, color: AppColors.muted),
+            ),
+          ],
         ),
       ),
     );
   }
 }
+
+enum _StepState { waiting, running, done }
 
 class _StepRow extends StatelessWidget {
   const _StepRow({required this.label, required this.icon, required this.state, required this.last});
@@ -435,7 +415,6 @@ class _StepRow extends StatelessWidget {
     final color = switch (state) {
       _StepState.done => AppColors.green,
       _StepState.running => AppColors.greenLight,
-      _StepState.failed => AppColors.danger,
       _StepState.waiting => AppColors.muted.withValues(alpha: .5),
     };
     return IntrinsicHeight(
@@ -457,14 +436,20 @@ class _StepRow extends StatelessWidget {
                   duration: const Duration(milliseconds: 300),
                   transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
                   child: switch (state) {
-                    _StepState.done => const AppIcon(AppIcons.check, key: ValueKey('d'), size: 18, color: AppColors.green),
-                    _StepState.failed =>
-                      const AppIcon(AppIcons.close, key: ValueKey('f'), size: 18, color: AppColors.danger),
-                    _StepState.running => const Padding(
-                        key: ValueKey('r'),
-                        padding: EdgeInsets.all(8),
-                        child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.greenLight),
-                      ),
+                    _StepState.done => const AppIcon(
+                      AppIcons.check,
+                      key: ValueKey('d'),
+                      size: 18,
+                      color: AppColors.green,
+                    ),
+                    _StepState.running =>
+                      MediaQuery.disableAnimationsOf(context)
+                          ? AppIcon(icon, size: 17, color: AppColors.greenLight)
+                          : const Padding(
+                              key: ValueKey('r'),
+                              padding: EdgeInsets.all(8),
+                              child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.greenLight),
+                            ),
                     _StepState.waiting => AppIcon(icon, key: const ValueKey('w'), size: 16, color: color),
                   },
                 ),
@@ -487,6 +472,7 @@ class _StepRow extends StatelessWidget {
               child: AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 300),
                 style: TextStyle(
+                  fontFamily: 'Sora',
                   fontSize: 16,
                   fontWeight: state == _StepState.running ? FontWeight.w800 : FontWeight.w600,
                   color: state == _StepState.waiting ? AppColors.muted : AppColors.text,

@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../services/bill_service.dart';
+import '../services/store_platform.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'app_icons.dart';
@@ -13,14 +15,7 @@ import 'motion.dart';
 /// Humeur de la mascotte : elle réagit à ce qui se passe à l'écran.
 enum MascotMood { happy, sad, searching, celebrate, sleepy, ok }
 
-/// La mascotte MyFakt, animée selon son humeur :
-/// Chaque humeur a sa propre pose de Fakto (`assets/mascot/fakto_<humeur>.png`) :
-/// - happy : fait coucou, flotte et se dandine, quelques étincelles ;
-/// - sad : en larmes, penche la tête ;
-/// - searching : inspecte avec sa loupe en balayant de gauche à droite ;
-/// - celebrate : saute de joie, étoiles dorées autour ;
-/// - sleepy : endormi, respire lentement, des « z » s'envolent (rien à afficher) ;
-/// - ok : pouce levé et clin d'œil (« tu es bien placé »).
+/// Verre 3D calculé sur le GPU avec repli sur les six poses PNG.
 class Mascot extends StatefulWidget {
   const Mascot({super.key, this.mood = MascotMood.happy, this.size = 120});
 
@@ -32,111 +27,148 @@ class Mascot extends StatefulWidget {
 }
 
 class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  )..repeat();
+
+  static Future<ui.FragmentProgram?>? _program;
+  ui.FragmentShader? _shader;
+  @override
+  void initState() {
+    super.initState();
+    _program ??= ui.FragmentProgram.fromAsset(
+      'shaders/fakto.frag',
+    ).then<ui.FragmentProgram?>((p) => p).catchError((_) => null);
+    _program!.then((program) {
+      if (mounted && program != null) {
+        setState(() => _shader = program.fragmentShader());
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+      _c.value = .25;
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
 
   @override
   void dispose() {
+    _shader?.dispose();
     _c.dispose();
     super.dispose();
   }
 
   Color get _glow => switch (widget.mood) {
-        MascotMood.happy => AppColors.green,
-        MascotMood.sad => const Color(0xFF64748B),
-        MascotMood.searching => AppColors.cyan,
-        MascotMood.celebrate => AppColors.gold,
-        MascotMood.sleepy => const Color(0xFF818CF8),
-        MascotMood.ok => AppColors.green,
-      };
+    MascotMood.happy => AppColors.green,
+    MascotMood.sad => const Color(0xFF64748B),
+    MascotMood.searching => AppColors.cyan,
+    MascotMood.celebrate => AppColors.gold,
+    MascotMood.sleepy => const Color(0xFF818CF8),
+    MascotMood.ok => AppColors.green,
+  };
 
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
     return RepaintBoundary(
       child: Semantics(
-      label: 'Mascotte MyFakt',
-      child: SizedBox(
-        width: s * 1.7,
-        height: s * 1.55,
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            final t = _c.value;
-            final wave = math.sin(t * 2 * math.pi);
-            var dx = 0.0, dy = 0.0, angle = 0.0, scaleX = 1.0, scaleY = 1.0;
-            switch (widget.mood) {
-              case MascotMood.happy:
-                dy = -wave * s * .05;
-                angle = math.sin(t * 4 * math.pi) * .05;
-              case MascotMood.sad:
-                dy = s * .04 + wave * s * .012;
-                angle = -.1 + wave * .015;
-                scaleY = .97;
-              case MascotMood.searching:
-                dx = wave * s * .09;
-                angle = wave * .07;
-              case MascotMood.celebrate:
-                final p = (t * 2) % 1; // deux sauts par boucle
-                dy = -4 * p * (1 - p) * s * .2;
-                final land = p < .12 ? 1 - p / .12 : (p > .9 ? (p - .9) / .1 : 0.0);
-                scaleX = 1 + land * .1;
-                scaleY = 1 - land * .1;
-                angle = math.sin(t * 4 * math.pi) * .06;
-              case MascotMood.sleepy:
-                scaleX = 1 + wave * .025;
-                scaleY = 1 - wave * .025;
-                angle = .06;
-              case MascotMood.ok:
-                dy = -wave.abs() * s * .03;
-                angle = math.sin(t * 2 * math.pi) * .035;
-            }
-            final lift = (-dy / (s * .2)).clamp(0.0, 1.0);
-            return Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: [
-                // Halo coloré selon l'humeur.
-                Container(
-                  width: s * 1.5,
-                  height: s * 1.5,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [_glow.withValues(alpha: .30 + wave.abs() * .08), _glow.withValues(alpha: 0)],
-                    ),
-                  ),
-                ),
-                // Ombre au sol : rétrécit quand elle saute.
-                Positioned(
-                  bottom: s * .06,
-                  child: Container(
-                    width: s * (.62 - lift * .25),
-                    height: s * .08,
+        label: 'Mascotte MyFakt',
+        child: SizedBox(
+          width: s * 1.7,
+          height: s * 1.55,
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) {
+              final t = _c.value;
+              final wave = math.sin(t * 2 * math.pi);
+              var dx = 0.0, dy = 0.0, angle = 0.0, scaleX = 1.0, scaleY = 1.0;
+              switch (widget.mood) {
+                case MascotMood.happy:
+                  dy = -wave * s * .05;
+                  angle = math.sin(t * 4 * math.pi) * .05;
+                case MascotMood.sad:
+                  dy = s * .04 + wave * s * .012;
+                  angle = -.1 + wave * .015;
+                  scaleY = .97;
+                case MascotMood.searching:
+                  dx = wave * s * .09;
+                  angle = wave * .07;
+                case MascotMood.celebrate:
+                  final p = (t * 2) % 1; // deux sauts par boucle
+                  dy = -4 * p * (1 - p) * s * .2;
+                  final land = p < .12 ? 1 - p / .12 : (p > .9 ? (p - .9) / .1 : 0.0);
+                  scaleX = 1 + land * .1;
+                  scaleY = 1 - land * .1;
+                  angle = math.sin(t * 4 * math.pi) * .06;
+                case MascotMood.sleepy:
+                  scaleX = 1 + wave * .025;
+                  scaleY = 1 - wave * .025;
+                  angle = .06;
+                case MascotMood.ok:
+                  dy = -wave.abs() * s * .03;
+                  angle = math.sin(t * 2 * math.pi) * .035;
+              }
+              final lift = (-dy / (s * .2)).clamp(0.0, 1.0);
+              return Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  // Halo coloré selon l'humeur.
+                  Container(
+                    width: s * 1.5,
+                    height: s * 1.5,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(s),
-                      color: Colors.black.withValues(alpha: .45 - lift * .2),
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          _glow.withValues(alpha: .30 + wave.abs() * .08),
+                          _glow.withValues(alpha: 0),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                Transform.translate(
-                  offset: Offset(dx, dy - s * .04),
-                  child: Transform.rotate(
-                    angle: angle,
-                    child: Transform(
-                      alignment: Alignment.bottomCenter,
-                      transform: Matrix4.diagonal3Values(scaleX, scaleY, 1),
-                      child: _face(s),
+                  // Ombre au sol : rétrécit quand elle saute.
+                  Positioned(
+                    bottom: s * .06,
+                    child: Container(
+                      width: s * (.62 - lift * .25),
+                      height: s * .08,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(s),
+                        color: Colors.black.withValues(alpha: .45 - lift * .2),
+                      ),
                     ),
                   ),
-                ),
-                ..._extras(s, t, dx, dy),
-              ],
-            );
-          },
+                  Transform.translate(
+                    offset: Offset(dx, dy - s * .04),
+                    child: Transform.rotate(
+                      angle: angle,
+                      child: Transform(
+                        alignment: Alignment.bottomCenter,
+                        transform: Matrix4.diagonal3Values(scaleX, scaleY, 1),
+                        child: _shader == null
+                            ? _face(s)
+                            : CustomPaint(
+                                size: Size.square(s * 1.14),
+                                painter: _FaktoPainter(_shader!, t, widget.mood),
+                              ),
+                      ),
+                    ),
+                  ),
+                  ..._extras(s, t, dx, dy),
+                ],
+              );
+            },
+          ),
         ),
       ),
-    ),
     );
   }
 
@@ -182,29 +214,30 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
       case MascotMood.sad:
       case MascotMood.searching:
       case MascotMood.ok:
-        // La larme, la loupe et le pouce sont déjà dans la pose.
         return const [];
       case MascotMood.sleepy:
         return [
           for (var i = 0; i < 3; i++)
-            Builder(builder: (context) {
-              final p = (t + i / 3) % 1;
-              return Positioned(
-                left: s * 1.7 / 2 + s * .35 + p * s * .25,
-                top: s * .3 - p * s * .35,
-                child: Opacity(
-                  opacity: math.sin(p * math.pi),
-                  child: Text(
-                    'z',
-                    style: TextStyle(
-                      fontSize: s * (.14 + p * .1),
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFFC7D2FE),
+            Builder(
+              builder: (context) {
+                final p = (t + i / 3) % 1;
+                return Positioned(
+                  left: s * 1.7 / 2 + s * .35 + p * s * .25,
+                  top: s * .3 - p * s * .35,
+                  child: Opacity(
+                    opacity: math.sin(p * math.pi),
+                    child: Text(
+                      'z',
+                      style: TextStyle(
+                        fontSize: s * (.14 + p * .1),
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFFC7D2FE),
+                      ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              },
+            ),
         ];
     }
   }
@@ -252,7 +285,9 @@ class EmptyState extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Reveal(child: Mascot(mood: mood, size: mascotSize)),
+        Reveal(
+          child: Mascot(mood: mood, size: mascotSize),
+        ),
         const SizedBox(height: 8),
         Reveal(
           index: 1,
@@ -320,7 +355,9 @@ class ProblemView extends StatelessWidget {
     return ProblemView(
       key: key,
       kind: kind,
-      message: error is UserFacingError ? error.message : (kind == ProblemKind.offline ? null : friendlyError(error)),
+      message: error is UserFacingError
+          ? error.message
+          : (kind == ProblemKind.offline ? null : friendlyError(error)),
       onRetry: kind == ProblemKind.quota ? null : onRetry,
       onBack: onBack,
       backLabel: backLabel,
@@ -351,28 +388,22 @@ class ProblemView extends StatelessWidget {
             'Tes factures déjà analysées restent consultables',
             'Le compteur repart à zéro le 1er du mois',
           ]),
-        ProblemKind.permission => const _ProblemCopy(MascotMood.sad, 'Appareil photo bloqué', [
-            'Ouvre Réglages › MyFakt',
-            'Active « Appareil photo »',
-            'Reviens ici et réessaie',
-          ]),
+        ProblemKind.permission =>
+          _ProblemCopy(MascotMood.sad, 'Appareil photo bloqué', StorePlatform.current.cameraSteps),
         ProblemKind.server => const _ProblemCopy(MascotMood.sad, 'Petit souci de notre côté', [
             'Ce n’est pas ta faute : nos serveurs ont trébuché',
             'Réessaie dans une minute',
           ]),
-        ProblemKind.payment => const _ProblemCopy(MascotMood.sad, 'Le paiement n’a pas abouti', [
-            'Ta connexion internet fonctionne',
-            'Un moyen de paiement valide est enregistré : Réglages › ton nom › Paiement et livraison',
-            'Les achats intégrés sont autorisés : Réglages › Temps d’écran › Restrictions',
-          ]),
+        ProblemKind.payment =>
+          _ProblemCopy(MascotMood.sad, 'Le paiement n’a pas abouti', StorePlatform.current.paymentChecks),
         ProblemKind.paymentPending => const _ProblemCopy(MascotMood.searching, 'Paiement reçu, activation en cours', [
             'Tu ne seras pas débité une seconde fois',
             'Touche « Restaurer » dans un instant pour activer Premium',
             'Toujours rien ? Écris-nous : on active ton accès à la main',
           ]),
-        ProblemKind.generic => const _ProblemCopy(MascotMood.sad, 'Oups, ça n’a pas marché', [
+        ProblemKind.generic => _ProblemCopy(MascotMood.sad, 'Oups, ça n’a pas marché', [
             'Ta connexion internet fonctionne',
-            'L’app est à jour (App Store)',
+            StorePlatform.current.appUpToDate,
           ]),
       };
 
@@ -383,7 +414,11 @@ class ProblemView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Reveal(child: Center(child: Mascot(mood: copy.mood, size: compact ? 72 : 96))),
+        Reveal(
+          child: Center(
+            child: Mascot(mood: copy.mood, size: compact ? 72 : 96),
+          ),
+        ),
         Reveal(
           index: 1,
           child: Text(
@@ -415,7 +450,12 @@ class ProblemView extends StatelessWidget {
               children: [
                 const Text(
                   'À VÉRIFIER',
-                  style: TextStyle(fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: AppColors.muted),
+                  style: TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 1.4,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.muted,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 for (final c in copy.checks)
@@ -439,10 +479,16 @@ class ProblemView extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         if (onRetry != null)
-          Reveal(index: 4, child: GradientButton(label: retryLabel, icon: AppIcons.refresh, onTap: onRetry)),
+          Reveal(
+            index: 4,
+            child: GradientButton(label: retryLabel, icon: AppIcons.refresh, onTap: onRetry),
+          ),
         if (onBack != null) ...[
           const SizedBox(height: 10),
-          Reveal(index: 5, child: GlassButton(label: backLabel, icon: AppIcons.back, onTap: onBack)),
+          Reveal(
+            index: 5,
+            child: GlassButton(label: backLabel, icon: AppIcons.back, onTap: onBack),
+          ),
         ],
         const SizedBox(height: 6),
         Reveal(
@@ -450,7 +496,10 @@ class ProblemView extends StatelessWidget {
           child: TextButton.icon(
             onPressed: () => openLink(context, AppConfig.supportUrl),
             icon: const AppIcon(AppIcons.support, size: 18, color: AppColors.green),
-            label: const Text('Contacter le support', style: TextStyle(color: AppColors.green, fontWeight: FontWeight.w700)),
+            label: const Text(
+              'Contacter le support',
+              style: TextStyle(color: AppColors.green, fontWeight: FontWeight.w700),
+            ),
           ),
         ),
       ],
@@ -471,4 +520,24 @@ ProblemKind problemKindOf(Object error) {
   }
   if (RegExp(r'\b5\d\d\b').hasMatch(text)) return ProblemKind.server;
   return ProblemKind.generic;
+}
+
+class _FaktoPainter extends CustomPainter {
+  const _FaktoPainter(this.shader, this.phase, this.mood);
+  final ui.FragmentShader shader;
+  final double phase;
+  final MascotMood mood;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    shader
+      ..setFloat(0, size.width)
+      ..setFloat(1, size.height)
+      ..setFloat(2, phase * math.pi * 2)
+      ..setFloat(3, mood.index.toDouble());
+    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
+  }
+
+  @override
+  bool shouldRepaint(_FaktoPainter old) => shader != old.shader || phase != old.phase || mood != old.mood;
 }

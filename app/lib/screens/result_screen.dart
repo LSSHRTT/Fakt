@@ -288,49 +288,34 @@ class _Verdict extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = comparison;
     if (c.hasSavings) {
-      return SpinningBorder(
-        radius: 30,
-        child: Container(
-          decoration: const BoxDecoration(gradient: AppGradients.hero),
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('💸  ÉCONOMIE POSSIBLE',
-                  style: TextStyle(
-                      color: AppColors.muted, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  ShaderMask(
-                    shaderCallback: (rect) => AppGradients.primary.createShader(rect),
-                    child: CountUp(
-                      value: c.bestSavings,
-                      format: (v) => euros(v, decimals: 0),
-                      style: const TextStyle(
-                        fontSize: 54,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -2.5,
-                        height: 1,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.only(left: 6, bottom: 8),
-                    child: Text('/ an', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w800)),
-                  ),
-                ],
+      return LiquidGlass(
+        radius: 28,
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(children: [
+              Expanded(child: Text('Économie possible', style: TextStyle(
+                fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.muted))),
+              SizedBox(width: 80, child: FittedBox(child: Mascot(mood: MascotMood.celebrate, size: 96))),
+            ]),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: CountUp(
+                  value: c.bestSavings,
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 720),
+                  format: (v) => '${euros(v, decimals: 0)} / an',
+                  style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800,
+                    letterSpacing: -1.7, height: 1.15, color: AppColors.greenLight),
+                ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                'Soit environ ${euros(c.bestSavings / 12, decimals: 0)} de plus dans ta poche chaque mois, '
-                'en changeant d’offre.',
-                style: const TextStyle(color: AppColors.muted, height: 1.4),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 10),
+            Text('Soit environ ${euros(c.bestSavings / 12, decimals: 2)} par mois en changeant d’offre.',
+                style: const TextStyle(color: AppColors.muted, height: 1.4)),
+          ],
         ),
       );
     }
