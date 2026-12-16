@@ -2146,3 +2146,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Skills ajoutés dans `.claude/skills/` (disponibles dans les prochaines sessions) : **cinetic** (Leonxlnx, MIT, films de lancement Remotion), **reanimate** (NiazMorshed2007, MIT, recopier une animation vue sur un site ou une vidéo), **motionmaxxing** (Tejashmakwana, Apache-2.0, direction motion design + contrôles qualité ; dossier docs/media exclu).
 - Vérification : pas de code malveillant repéré ; scripts locaux (Chrome, ffmpeg), téléchargements limités aux banques de sons/images libres et npm.
 - Outils Python (session uniquement, à réinstaller si besoin) : **librosa** (détection du tempo et des temps forts pour caler les coupes) et **whisperX** (transcription mot à mot pour les sous-titres des vidéos face caméra), dans un environnement virtuel du dossier temporaire.
+
+## 100. Épisode 1 YouTube + 5 clips verticaux (16 déc.)
+- Source : vidéo face caméra de Valentin (IMG_7680.MOV, 4K 60 i/s, 8 min 58), récupérée depuis Google Drive.
+- Transcription whisperX (français, mot par mot). Version YouTube : silences de plus de 0,7 s coupés et passage répété retiré, 7 min 44, 4K 60 i/s (H.264, CRF 17, son normalisé à -14 LUFS).
+- 5 clips verticaux 1080×1920 60 i/s (recadrage sur le visage, sans agrandissement), sous-titres mot par mot en Sora ExtraBold avec le mot prononcé en vert, accroche les 3 premières secondes, mention « MyFakt · gratuit sur l'App Store » à la fin.
+- Titres, description, chapitres, sous-titres SRT et scripts : `marketing/youtube/episode1/`. Les vidéos elles-mêmes ne sont pas dans le dépôt (trop lourdes).
