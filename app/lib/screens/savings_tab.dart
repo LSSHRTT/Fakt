@@ -41,15 +41,16 @@ class SavingsTab extends StatelessWidget {
           builder: (context, snap) {
             final d = snap.data;
             final loading = !snap.hasData && !snap.hasError;
+            final potential = d?.potentialSavings ?? const <String, double>{};
             final byBill = d == null
                 ? <Bill>[]
-                : (d.bills.where((b) => (d.savings[b.id] ?? 0) >= 1).toList()
-                  ..sort((a, b) => (d.savings[b.id] ?? 0).compareTo(d.savings[a.id] ?? 0)));
+                : (d.bills.where((b) => (potential[b.id] ?? 0) >= 1).toList()
+                  ..sort((a, b) => (potential[b.id] ?? 0).compareTo(potential[a.id] ?? 0)));
             final byCategory = <String, double>{};
             for (final b in byBill) {
-              byCategory[b.category] = (byCategory[b.category] ?? 0) + (d!.savings[b.id] ?? 0);
+              byCategory[b.category] = (byCategory[b.category] ?? 0) + (potential[b.id] ?? 0);
             }
-            final total = d?.totalSavings ?? 0;
+            final total = potential.values.fold<double>(0, (sum, amount) => sum + amount);
 
             return ListView(
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -121,7 +122,7 @@ class SavingsTab extends StatelessWidget {
                     for (var i = 0; i < byBill.length; i++)
                       Reveal(
                         index: 5 + i,
-                        child: BillTile(bill: byBill[i], savings: d.savings[byBill[i].id], onTap: () => onOpenBill(byBill[i])),
+                        child: BillTile(bill: byBill[i], savings: potential[byBill[i].id], onTap: () => onOpenBill(byBill[i])),
                       ),
                   ],
                 ],

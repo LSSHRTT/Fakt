@@ -116,9 +116,15 @@ class _RadarScreenState extends State<RadarScreen> {
   Future<void> toggle(Contract c) async {
     final saved = archive.toggle(c.groupId);
     setState(() {});
-    if (!await saved && mounted) {
+    final persisted = await saved;
+    if (!mounted) return;
+    if (!persisted || archive.pendingSync) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enregistrement impossible. Modification temporaire.')),
+        SnackBar(
+          content: Text(persisted
+              ? 'Enregistré sur cet appareil. Actualise l’accueil pour synchroniser les alertes et tes autres appareils.'
+              : 'Enregistrement impossible. Modification temporaire.'),
+        ),
       );
     }
   }
@@ -297,7 +303,7 @@ class _RadarScreenState extends State<RadarScreen> {
                                     const Padding(
                                       padding: EdgeInsets.symmetric(horizontal: 16),
                                       child: Text(
-                                        'Exclus du radar sur cet appareil. Tes factures restent dans l’historique.',
+                                        'Exclus du Radar et des économies possibles. Tes factures restent dans l’historique.',
                                         style: _hint,
                                       ),
                                     ),
