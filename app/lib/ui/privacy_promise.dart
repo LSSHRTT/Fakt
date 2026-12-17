@@ -48,7 +48,7 @@ class PrivacyPromise {
     (
       AppIcons.undo,
       'Tu gardes la main',
-      'Supprime une facture ou ton compte entier quand tu veux, directement dans l’app.',
+      'Pour une facture au nom d’un autre membre de ton foyer, demande-lui son accord. Tu peux supprimer tes factures et ton compte dans l’app.',
     ),
   ];
 
