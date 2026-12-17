@@ -29,13 +29,8 @@ import { collectKeys, isTransient, KeyRing, LlmHttpError, parseRetryAfter, strip
 // Quand une clé atteint sa limite (429), on passe aussitôt à la suivante.
 const OPENAI_KEYS = new KeyRing(collectKeys((n) => Deno.env.get(n)));
 
-/// Quota serveur du palier gratuit (miroir du paywall « 3 analyses/mois »).
-/// Appliqué ICI (pas seulement dans l'app) : c'est la seule barrière réelle
-/// contre l'abus du moteur IA (coût Gemini par appel).
+// Plafonds mensuels annoncés avant achat, communs aux appareils du compte.
 const FREE_SCANS_PER_MONTH = 3;
-/// Limite d'usage raisonnable de Premium, jamais affichée dans l'app : aucun
-/// foyer n'atteint 100 factures par mois ; elle bloque seulement l'abonné qui
-/// scannerait pour tout son entourage (et viderait le quota IA de tous).
 const PREMIUM_SCANS_PER_MONTH = 100;
 
 // ---------- Schéma de validation (= contrat JSON v1.0) ----------
@@ -365,9 +360,10 @@ Deno.serve(async (req) => {
     // Anti-doublon : si ce document a déjà une facture extraite, on la renvoie
     // directement — pas de re-téléchargement (l'image a pu être supprimée du
     // Storage) ni de nouvel appel IA (économie de coût).
-    const { data: existingBill } = await admin
+    const { data: existingBill, error: existingError } = await admin
       .from("bills").select("id, raw_extraction, extraction_notes")
-      .eq("document_id", documentId).limit(1).maybeSingle();
+      .eq("user_id", userId).eq("document_id", documentId).limit(1).maybeSingle();
+    if (existingError) return json({ error: "historique indisponible" }, 503);
     if (existingBill?.raw_extraction) {
       return json({
         ok: true,
@@ -378,30 +374,31 @@ Deno.serve(async (req) => {
       });
     }
 
-    // 2. Quota serveur (le rejeu d'un document déjà extrait ci-dessus ne
-    //    compte pas) : 3 analyses/mois en gratuit ; Premium « illimité » avec
-    //    une limite d'usage raisonnable cachée de 100/mois.
-    const { data: profile } = await admin
+    // Un rejeu ne consomme rien. Si le compteur ou la formule est inaccessible,
+    // différer la lecture au lieu de consommer une analyse sans vérification.
+    const { data: profile, error: profileError } = await admin
       .from("profiles").select("is_premium").eq("id", userId).maybeSingle();
+    if (profileError) return json({ error: "formule indisponible" }, 503);
     const premium = profile?.is_premium === true;
     const limit = premium ? PREMIUM_SCANS_PER_MONTH : FREE_SCANS_PER_MONTH;
     const now = new Date();
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-    const { count } = await admin
+    const { count, error: countError } = await admin
       .from("scan_usage").select("id", { count: "exact", head: true })
       .eq("user_id", userId).gte("created_at", monthStart);
-    if ((count ?? 0) >= limit) {
+    if (countError || count == null) return json({ error: "compteur indisponible" }, 503);
+    if (count >= limit) {
       const resetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
       const mois = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
         "août", "septembre", "octobre", "novembre", "décembre"][resetsAt.getUTCMonth()];
       // 402 : l'app affiche « Analyses du mois épuisées » avec ce message.
       return json({
         error: premium ? "quota_premium_fair_use" : "quota_free_exceeded",
-        used: count ?? 0,
+        used: count,
         limit,
         resets_at: resetsAt.toISOString(),
         message: premium
-          ? `Tu as analysé ${limit} factures ce mois-ci : c'est la limite d'usage personnel de Premium. Tes analyses reviennent le 1er ${mois}.`
+          ? `Tu as utilisé tes ${limit} analyses Premium ce mois-ci. Tes analyses reviennent le 1er ${mois}.`
           : `Tu as utilisé tes ${FREE_SCANS_PER_MONTH} analyses gratuites ce mois-ci. Elles reviennent le 1er ${mois}.`,
       }, 402);
     }
@@ -495,7 +492,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     console.error("extract-bill error:", e);
     // Ne pas laisser le document bloqué en 'processing'.
-    if (documentId) {
+    if (documentId && storagePath) {
       await admin.from("documents").update({ status: "failed" }).eq("id", documentId);
     }
     // Promesse faite à l'utilisateur : la photo ne reste jamais stockée, même
