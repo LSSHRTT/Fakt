@@ -31,6 +31,8 @@ void main() {
     await t.binding.setSurfaceSize(const Size(430, 1400));
     await t.pumpWidget(_app());
     await _settle(t);
+    expect(find.textContaining('100 analyses par mois'), findsOneWidget);
+    expect(find.textContaining('illimité'), findsNothing);
     expect(find.text('Annuel'), findsOneWidget);
     expect(find.text('Mensuel'), findsOneWidget);
     expect(find.textContaining('soit 2,08'), findsOneWidget);
@@ -82,6 +84,7 @@ void main() {
     await t.tap(find.text('Essayer 7 jours gratuits'));
     await _settle(t);
     expect(find.text('Bienvenue dans Premium'), findsOneWidget);
+    expect(find.textContaining('en comptant celles déjà faites'), findsOneWidget);
   });
 
   testWidgets('quota : la date de retour des analyses est dite', (t) async {

@@ -95,7 +95,7 @@ Deno.serve(async (request) => {
 
   const preloadError = preferencesResult.error ?? tokensResult.error ?? previousDeliveriesResult.error;
   if (preloadError) {
-    await admin.from("alerts").update({ status: "pending", queued_at: null }).in("id", alertIds);
+    await admin.from("alerts").update({ status: "pending", queued_at: null }).in("id", alertIds).eq("status", "queued");
     return json({ error: preloadError.message }, 500);
   }
 
@@ -122,7 +122,7 @@ Deno.serve(async (request) => {
   };
 
   const updateAlert = async (alertId: string, values: Record<string, unknown>) => {
-    const { error } = await admin.from("alerts").update(values).eq("id", alertId);
+    const { error } = await admin.from("alerts").update(values).eq("id", alertId).eq("status", "queued");
     if (error) {
       console.error("alert state persistence failed", { alert_id: alertId, error });
       stats.persistence_errors++;
@@ -220,6 +220,23 @@ Deno.serve(async (request) => {
         });
         stats.deferred++;
       }
+      continue;
+    }
+
+    // Une archive peut être arrivée après le claim, pendant le chargement
+    // des préférences ou l'envoi des autres alertes. Ne jamais réactiver
+    // une alerte supprimée, écartée, lue ou reprise par un autre passage.
+    const current = await admin.from("alerts").select("id")
+      .eq("id", alert.id).eq("status", "queued").eq("attempt_count", alert.attempt_count)
+      .is("read_at", null).is("dismissed_at", null).is("suppressed_at", null).maybeSingle();
+    if (current.error) {
+      // En cas d'incertitude, aucun envoi. Le claim expirera automatiquement.
+      stats.persistence_errors++;
+      stats.deferred++;
+      continue;
+    }
+    if (!current.data) {
+      stats.suppressed++;
       continue;
     }
 

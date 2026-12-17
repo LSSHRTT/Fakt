@@ -183,7 +183,6 @@ class BillService {
     final uid = _db.auth.currentUser?.id;
     if (uid == null) return ScanUsage.free(0);
     final profile = await _db.from('profiles').select('is_premium').eq('id', uid).maybeSingle();
-    if (profile?['is_premium'] == true) return const ScanUsage(used: 0, limit: null);
     final now = DateTime.now().toUtc();
     final start = DateTime.utc(now.year, now.month);
     final res = await _db
@@ -192,7 +191,9 @@ class BillService {
         .eq('user_id', uid)
         .gte('created_at', start.toIso8601String())
         .count(CountOption.exact);
-    return ScanUsage.free(res.count);
+    return profile?['is_premium'] == true
+        ? ScanUsage.premium(res.count)
+        : ScanUsage.free(res.count);
   }
 
   /// Supprime une facture : on supprime son document (la facture et ses
@@ -223,21 +224,22 @@ class BillService {
   }
 }
 
-/// Compteur d'analyses du mois. `limit == null` : illimité (Premium).
+/// Le compteur du mois est commun aux deux offres, même après un achat.
 class ScanUsage {
-  const ScanUsage({required this.used, required this.limit});
-  factory ScanUsage.free(int used) => ScanUsage(used: used, limit: freeScansPerMonth);
+  const ScanUsage.free(this.used) : isPremium = false;
+  const ScanUsage.premium(this.used) : isPremium = true;
 
   static const freeScansPerMonth = 3;
+  static const premiumScansPerMonth = 100;
 
   final int used;
-  final int? limit;
+  final bool isPremium;
 
-  bool get unlimited => limit == null;
-  int get left => limit == null ? 999 : (limit! - used).clamp(0, limit!);
-  bool get exhausted => limit != null && left == 0;
+  int get limit => isPremium ? premiumScansPerMonth : freeScansPerMonth;
+  int get left => (limit - used).clamp(0, limit);
+  bool get exhausted => left == 0;
 
-  /// Le 1er du mois prochain.
+  /// Premier jour du mois suivant, comme sur le serveur.
   DateTime get resetsOn {
     final now = DateTime.now().toUtc();
     return DateTime.utc(now.year, now.month + 1);

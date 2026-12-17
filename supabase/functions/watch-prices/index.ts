@@ -49,10 +49,10 @@ Deno.serve(async (request) => {
 
   const [billsResult, preferencesResult] = await Promise.all([
     allRows<OwnedBill>((from, to) =>
-      admin.from("bills").select(
+      admin.from("radar_watch_bills").select(
         "id,user_id,category,provider_raw_name,total_amount_incl_tax," +
           "subscription_monthly,period_start,period_end,issue_date,created_at",
-      ).gte("created_at", cutoff).range(from, to)
+      ).eq("radar_archived", false).gte("created_at", cutoff).order("id").range(from, to)
     ),
     allRows<Record<string, unknown>>((from, to) =>
       admin.from("notification_preferences").select(
@@ -133,7 +133,7 @@ Deno.serve(async (request) => {
         body: `+${delta.toFixed(2).replace(".", ",")} €/mois (+${Math.round(deltaPercent * 100)} %) par rapport à ta facture précédente. ` +
           "Ouvre MyFakt pour voir l'offre la moins chère.",
         deep_link: "/",
-        refs: { current_bill_id: increase.currentBillId },
+        refs: { current_bill_id: increase.currentBillId, previous_bill_id: increase.previousBillId },
         payload: {
           category: increase.category,
           previous_monthly: Number(increase.previousMonthly.toFixed(2)),

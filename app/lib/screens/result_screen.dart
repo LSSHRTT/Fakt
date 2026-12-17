@@ -980,7 +980,7 @@ class _PersonsPickerState extends State<_PersonsPicker> {
   }
 }
 
-/// Propose d'activer les notifications, une seule fois (tant qu'iOS n'a pas eu de réponse).
+/// Propose les alertes sur les appareils pris en charge.
 class _AlertOptIn extends StatefulWidget {
   const _AlertOptIn({required this.watchesOffers});
 
@@ -994,7 +994,7 @@ class _AlertOptIn extends StatefulWidget {
 class _AlertOptInState extends State<_AlertOptIn> {
   /// La surveillance est réservée à Premium : sans abonnement, la carte mène au paywall.
   late final Future<(bool, bool)> _state = () async {
-    final premium = await BillService.instance.usage().then((u) => u.limit == null).catchError((_) => false);
+    final premium = await BillService.instance.usage().then((u) => u.isPremium).catchError((_) => false);
     final canAsk = await NotificationService.canAsk();
     return (premium, canAsk);
   }();
@@ -1025,8 +1025,8 @@ class _AlertOptInState extends State<_AlertOptIn> {
         final state = snap.data;
         if (state == null) return const SizedBox.shrink();
         final (premium, canAsk) = state;
-        // Premium déjà autorisé (ou refusé) : rien à proposer.
-        if (premium && !canAsk) return const SizedBox.shrink();
+        // Pas de promesse Android sans le canal FCM configuré.
+        if (!canAsk && (premium || NotificationService.android)) return const SizedBox.shrink();
         if (_done != null) {
           return Text(
             _done! ? 'C’est noté : on te prévient dès qu’il y a du nouveau.' : 'D’accord, pas de notifications.',

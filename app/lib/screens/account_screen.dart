@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config.dart';
 import '../savings_goal.dart';
 import '../services/auth_service.dart';
+import '../services/bill_service.dart' show ScanUsage;
 import '../services/store_platform.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
@@ -372,7 +373,9 @@ class _PremiumCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
                 const SizedBox(height: 2),
                 Text(
-                  premium ? 'Actif · analyses illimitées' : 'Analyses illimitées, sans engagement',
+                  premium
+                      ? 'Actif · ${ScanUsage.premiumScansPerMonth} analyses par mois'
+                      : 'Jusqu’à ${ScanUsage.premiumScansPerMonth} analyses par mois',
                   style: TextStyle(color: premium ? AppColors.greenLight : AppColors.muted, fontSize: 13.5),
                 ),
               ],

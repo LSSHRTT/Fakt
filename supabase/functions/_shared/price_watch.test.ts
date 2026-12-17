@@ -44,6 +44,7 @@ test("detectIncrease : hausse notable détectée (abonnement +20 %)", () => {
   ];
   const inc = detectIncrease(current, history);
   assert.ok(inc);
+  assert.equal(inc?.previousBillId, "b1");
   assert.equal(inc?.previousMonthly, 20);
   assert.equal(inc?.currentMonthly, 24);
   assert.equal(deltaMonthly(inc!), 4);
@@ -93,4 +94,15 @@ test("detectIncreasesForUser : une alerte par catégorie en hausse", () => {
   assert.equal(incs.length, 1);
   assert.equal(incs[0].category, "telecom_mobile");
   assert.equal(incs[0].currentBillId, "m2");
+});
+
+test("Références d’une hausse : conserver les deux justificatifs réellement comparés", () => {
+  const bills: BillRow[] = [
+    { id: "ancien", category: "gaz", subscription_monthly: 12, created_at: "2026-01-01" },
+    { id: "actuel", category: "gaz", subscription_monthly: 20, created_at: "2026-04-01" },
+    { id: "precedent", category: "gaz", subscription_monthly: 15, created_at: "2026-03-01" },
+  ];
+  const [increase] = detectIncreasesForUser(bills);
+  assert.equal(increase.currentBillId, "actuel");
+  assert.equal(increase.previousBillId, "precedent");
 });

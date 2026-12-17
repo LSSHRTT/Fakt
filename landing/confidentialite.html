@@ -36,7 +36,7 @@
   <main>
     <div class="wrap">
       <h1 class="reveal">Politique de confidentialité</h1>
-      <div class="updated reveal">Dernière mise à jour : 9 décembre 2026</div>
+      <div class="updated reveal">Dernière mise à jour : 17 décembre 2026</div>
 
 
       <div class="reveal">
@@ -47,10 +47,10 @@
         <table>
           <tr><th>Catégorie</th><th>Données</th></tr>
           <tr><td>Compte</td><td>E-mail, identifiant (connexion par code à usage unique : pas de mot de passe)</td></tr>
-          <tr><td>Profil</td><td>Nom (optionnel), code postal, objectif d'épargne (optionnel), réponses à « Trouver une offre » (optionnel : Go souhaités, consommation, jeune conducteur, nombre de personnes), gardées pour préremplir ta prochaine recherche</td></tr>
+          <tr><td>Profil</td><td>Prénom (facultatif), code postal, objectif d'épargne (optionnel), réponses à « Trouver une offre » (optionnel : Go souhaités, consommation, jeune conducteur, nombre de personnes), gardées pour préremplir ta prochaine recherche</td></tr>
           <tr><td>Documents</td><td>Photos de factures scannées</td></tr>
-          <tr><td>Données extraites</td><td>Fournisseur, montants, dates, période, consommation, n° de contrat, offre</td></tr>
-          <tr><td>Usage technique</td><td>Appareil, version d'app, diagnostics</td></tr>
+          <tr><td>Données extraites</td><td>Fournisseur, montants, dates, période, consommation, n° de contrat, offre et, si le document les contient, nom et code postal du titulaire</td></tr>
+          <tr><td>Usage technique</td><td>Appareil, version de l’application, diagnostics, dates et identifiants des analyses pour le compteur mensuel, identifiants des groupes et factures archivés pour synchroniser le Radar, jeton de notification si les alertes sont activées</td></tr>
         </table>
 
         <h2>3. Finalités et bases légales</h2>
@@ -68,7 +68,7 @@
         <p>La photo de votre facture est analysée par un modèle d'IA multimodale, hébergé par <strong>Groq</strong> (États-Unis), qui la lit et en extrait les données en un seul traitement. Nous minimisons les identifiants directs envoyés et le transit est chiffré (TLS). La photo n'est pas conservée par ce prestataire après la lecture et n'est jamais utilisée pour entraîner des modèles d'IA.</p>
 
         <h2>5. Sous-traitants</h2>
-        <p>Hébergement et base de données (<strong>Supabase</strong>, UE), OCR et IA (ci-dessus), notifications (<strong>Apple Push Notification service</strong>), paiements (<strong>Apple App Store</strong>). Tout transfert hors UE est encadré par des clauses contractuelles types.</p>
+        <p>Hébergement et base de données (<strong>Supabase</strong>, UE), OCR et IA (ci-dessus), notifications si vous les activez (<strong>Apple Push Notification service</strong> sur iOS ou <strong>Firebase Cloud Messaging</strong> sur Android lorsque ce service est disponible), paiements selon la boutique utilisée (<strong>App Store</strong> ou <strong>Google Play</strong>). Tout transfert hors UE est encadré par des clauses contractuelles types.</p>
 
         <h2>6. Sécurité</h2>
         <p>Chiffrement en transit et au repos, cloisonnement par utilisateur (chaque compte n'accède qu'à ses données), accès interne restreint et journalisé, images stockées en espace privé via liens temporaires signés.</p>
@@ -77,6 +77,7 @@
         <ul>
           <li>Compte : tant qu'il est actif.</li>
           <li>Factures et données extraites : jusqu'à suppression, ou <strong>36 mois</strong> après la dernière activité.</li>
+          <li>La suppression d’une facture ne retire pas du compteur la date et les identifiants techniques de l’analyse. Ces informations ne contiennent ni photo, ni nom du titulaire, ni montant. Elles sont supprimées avec le compte.</li>
           <li>Diagnostics : <strong>13 mois</strong>.</li>
           <li>Après suppression du compte : données applicatives <strong>effacées immédiatement</strong> ; sauvegardes purgées sous <strong>30 jours</strong>, hors obligations légales.</li>
         </ul>

@@ -18,6 +18,7 @@ type BillRow = Record<string, unknown> & {
   category: string;
   provider_raw_name: string | null;
   engagement_end_date: string | null;
+  radar_archived: boolean;
   created_at: string;
 };
 
@@ -108,11 +109,11 @@ Deno.serve(async (request) => {
 
   const [billsResult, prefsResult, offersResult, boxResult, energyRows] = await Promise.all([
     allRows<BillRow>((from, to) =>
-      admin.from("bills").select(
-        "id,user_id,category,provider_raw_name,engagement_end_date,created_at," +
+      admin.from("radar_watch_bills").select(
+        "id,user_id,category,provider_raw_name,engagement_end_date,created_at,radar_archived," +
           "plan_name,data_go,data_unlimited,data_set_by_user,raw_extraction," +
           "subscription_monthly,total_amount_incl_tax,best_offer_monthly,period_start,period_end,energy_kwh",
-      ).range(from, to)
+      ).order("id").range(from, to)
     ),
     allRows<Record<string, unknown>>((from, to) =>
       admin.from("notification_preferences").select("*").range(from, to)
@@ -130,6 +131,7 @@ Deno.serve(async (request) => {
   if (error) return json({ error: error.message }, 500);
 
   const bills = (billsResult.data ?? []) as BillRow[];
+  const activeBills = bills.filter((bill) => !bill.radar_archived);
   const mobileOffers: MarketOffer[] = (offersResult.data ?? []).map((o: Record<string, unknown>) => ({
     ...o,
     monthly_price: Number(o.monthly_price),
@@ -156,7 +158,7 @@ Deno.serve(async (request) => {
   const candidates: AlertCandidate[] = [];
 
   // 1. Fin d'engagement dans 30 jours ou moins : le bon moment pour comparer.
-  for (const bill of bills) {
+  for (const bill of activeBills) {
     const engagementIn = daysUntil(today, bill.engagement_end_date);
     if (
       engagementIn == null || engagementIn < 0 || engagementIn > 30 || !premium.has(bill.user_id) ||
@@ -198,7 +200,7 @@ Deno.serve(async (request) => {
     },
   };
   const latest = new Map<string, BillRow>();
-  for (const bill of bills) {
+  for (const bill of activeBills) {
     if (!WATCHERS[bill.category]) continue;
     const key = `${bill.user_id}:${bill.category}`;
     const cur = latest.get(key);

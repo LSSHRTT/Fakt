@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models.dart';
+import '../radar.dart';
 import '../radar_archive.dart';
 import '../services/auth_service.dart';
 import '../services/bill_service.dart';
@@ -49,7 +50,22 @@ class Dashboard {
           if (!hidden.contains(e.key)) e.key: e.value,
       };
 
-  double get totalSavings => savings.values.fold(0, (a, b) => a + b);
+  // L’historique, les gains déjà réalisés et les justificatifs de Fakto
+  // gardent les factures originales. Seul le potentiel écarte les archives.
+  Map<String, double> get potentialSavings {
+    final ids = archive?.value;
+    if (ids == null || ids.isEmpty) return savings;
+    final excluded = archive!.archivedBills;
+    // Le contrôleur en mémoire (aperçu / tests) peut ignorer les factures.
+    if (excluded.isEmpty) {
+      for (final c in Radar(_bills).contracts) {
+        if (ids.contains(c.groupId)) excluded.addAll(c.history.map((b) => b.id));
+      }
+    }
+    return savings..removeWhere((id, _) => excluded.contains(id));
+  }
+
+  double get totalSavings => potentialSavings.values.fold(0, (a, b) => a + b);
 
   /// Série mensuelle, calculée à partir des dates de scan des factures.
   Streak get streak => Streak.fromDates([
@@ -58,18 +74,29 @@ class Dashboard {
       ]);
 
   static Future<Dashboard> load([Set<String> hidden = const {}]) async {
+    final user = AuthService.instance.user;
     final service = BillService.instance;
     final bills = service.list();
     final savings = service.savingsByBill().catchError((_) => <String, double>{});
     // Compteur indisponible (migration pas encore passée…) : on le masque.
     final usage = service.usage().then<ScanUsage?>((u) => u).catchError((_) => null);
-    final user = AuthService.instance.user;
+    final rows = await bills;
+    final archive = user == null
+        ? null
+        : await RadarArchive.load(
+            user.id,
+            contracts: Radar(rows).contracts,
+            remote: SupabaseArchiveStore(user.id),
+          );
+    final estimates = await savings;
+    final currentUsage = await usage;
+    if (user?.id != AuthService.instance.user?.id) throw StateError('Session expirée');
     return Dashboard(
-      bills: await bills,
-      savings: await savings,
-      usage: await usage,
+      bills: rows,
+      savings: estimates,
+      usage: currentUsage,
       hidden: hidden,
-      archive: user == null ? null : await RadarArchive.load(user.id),
+      archive: archive,
     );
   }
 }
@@ -96,10 +123,27 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) _tabIn.forward(from: 0);
   }
   final Set<String> _hidden = {};
-  late Future<Dashboard> _data = Dashboard.load(_hidden);
+  late Future<Dashboard> _data;
+  RadarArchive? _archive;
+  int _loadId = 0;
+
+  void _refreshEstimates() {
+    if (mounted) setState(() {});
+  }
+
+  Future<Dashboard> _loadDashboard() async {
+    final id = ++_loadId;
+    final dashboard = await Dashboard.load(_hidden);
+    if (mounted && id == _loadId) {
+      _archive?.removeListener(_refreshEstimates);
+      _archive = dashboard.archive;
+      _archive?.addListener(_refreshEstimates);
+    }
+    return dashboard;
+  }
 
   Future<void> _reload() async {
-    final next = Dashboard.load(_hidden);
+    final next = _loadDashboard();
     setState(() => _data = next);
     await next.catchError((_) => const Dashboard(bills: [], savings: {}));
   }
@@ -107,6 +151,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
   @override
   void initState() {
     super.initState();
+    _data = _loadDashboard();
     // Écoute les achats dès la connexion (dont ceux restés à valider).
     BillingService.instance.start().catchError((_) {});
     BillingService.instance.premiumGranted.addListener(_onPremium);
@@ -118,27 +163,45 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
   }
 
   /// Ouvre le paywall ; recharge le compteur si l'abonnement est validé.
-  Future<bool> _goPremium({PaywallReason reason = PaywallReason.browse}) async {
+  Future<bool> _goPremium({PaywallReason reason = PaywallReason.browse, ScanUsage? checkedUsage}) async {
     final d = await _data.then<Dashboard?>((d) => d).catchError((_) => null);
     if (!mounted) return false;
     final ok = await showPaywall(
       context,
       reason: reason,
       savingsFound: d?.totalSavings ?? 0,
-      freeLimit: d?.usage?.limit,
-      resetsOn: d?.usage?.resetsOn,
+      freeLimit: (checkedUsage ?? d?.usage)?.limit,
+      resetsOn: (checkedUsage ?? d?.usage)?.resetsOn,
     );
     if (ok && mounted) await _reload();
     return ok;
   }
 
   Future<void> _openScanner() async {
-    // Plus d'analyse ce mois-ci : Premium, avant d'ouvrir l'appareil photo.
+    // Un compteur épuisé peut dater du mois précédent ou précéder un
+    // changement de formule. Ne jamais revendre Premium pour débloquer Premium.
     final usage = (await _data.then<Dashboard?>((d) => d).catchError((_) => null))?.usage;
     if (!mounted) return;
     if (usage != null && usage.exhausted) {
-      final ok = await _goPremium(reason: PaywallReason.quota);
-      if (!ok || !mounted) return;
+      final ScanUsage current;
+      try {
+        current = await BillService.instance.usage();
+      } catch (_) {
+        if (mounted) showError(context, 'Impossible de vérifier tes analyses. Réessaie dans un instant.');
+        return;
+      }
+      if (!mounted) return;
+      if (current.exhausted && current.isPremium) {
+        showError(context, 'Tes ${current.limit} analyses Premium sont utilisées. '
+            'Elles reviennent ${firstOfMonthLabel(current.resetsOn)}.');
+        return;
+      }
+      if (current.exhausted) {
+        final ok = await _goPremium(reason: PaywallReason.quota, checkedUsage: current);
+        if (!ok || !mounted) return;
+      } else {
+        _reload();
+      }
     }
     if (!mounted) return;
     final choice = await showModalBottomSheet<ScanSource>(
@@ -222,6 +285,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
 
   @override
   void dispose() {
+    _archive?.removeListener(_refreshEstimates);
     BillingService.instance.premiumGranted.removeListener(_onPremium);
     _tabIn.dispose();
     super.dispose();
@@ -340,7 +404,7 @@ class ScanSheet extends StatelessWidget {
             const Reveal(
               index: 2,
               child: Text(
-                'Le scanner détecte la page tout seul, la redresse et déclenche quand c’est net.',
+                'Le scan est automatique. Pour une facture au nom d’un autre membre de ton foyer, demande-lui son accord.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.muted, height: 1.4),
               ),
