@@ -83,3 +83,20 @@ test("une contradiction entre deux montants est visible, même quand les dates c
   assert.deepEqual(result.scan?.sources.amount_ttc, [1, 2, 3, 4]);
   assert.equal(mergeReadings([fragment(1, 100)], 2, false).scan, undefined);
 });
+
+test("le détail sans TTC d'un autre contrat bloque la comparaison", () => {
+  const a = fragment(1, 200), b = fragment(3);
+  a.value.bill.customer.contract_number = "A123";
+  b.value.bill.customer.contract_number = "B456";
+  b.value.bill.consumption.energy_kwh = 1200;
+  assert.deepEqual(mergeReadings([a, b], 4, true).scan?.conflicts, ["contract_number"]);
+});
+
+test("une consommation peu sûre limite la confiance, une annexe vide est neutre", () => {
+  const a = fragment(1, 200), b = fragment(3), appendix = fragment(5);
+  b.value.bill.consumption.energy_kwh = 1200;
+  b.value.bill.confidence.overall = .1;
+  const result = mergeReadings([a, b, appendix], 6, true);
+  assert.equal(result.confidence.overall, .1);
+  assert.equal(result.confidence.total_amount, .96);
+});

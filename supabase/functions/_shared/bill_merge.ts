@@ -80,8 +80,6 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
   }
   b.provider.name = field("provider", x => x.provider.name, false);
   b.provider.raw_name ??= b.provider.name;
-  const contracts = ordered.map(p => p.value.bill.customer.contract_number).filter((n): n is string => !!n);
-  if (new Set(contracts.map(key)).size === 1) b.customer.contract_number = contracts[0];
   if (parts.some(p => useful(p.value.bill) && p.value.bill.billing.currency !== b.billing.currency)) {
     conflicts.add("currency");
   }
@@ -146,6 +144,21 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
     for (const id of local) seen.add(id);
   }
   if (!pdf) return b;
+  // Un récapitulatif net ne doit pas masquer une consommation peu lisible
+  // ou le détail d'un autre contrat. Écarter les annexes sans données utiles.
+  const important = ["amount_ttc", "period_start", "period_end", "subscription_monthly",
+    "power_kva", "energy_kwh", "energy_hp_kwh", "energy_hc_kwh", "option_type",
+    "data_go", "plan_name", "engagement_end_date", "line_items"];
+  const used = new Set(important.flatMap(k => sources[k] ?? []));
+  const contributors = parts.filter(p => p.numbers.some(n => used.has(n)) || p.value.bill.consumption.data_unlimited);
+  const contracts = contributors.map(p => p.value.bill.customer.contract_number).filter((n): n is string => !!key(n));
+  if (new Set(contracts.map(key)).size > 1) conflicts.add("contract_number");
+  else if (contracts.length) b.customer.contract_number = contracts[0];
+  const providers = contributors.map(p => key(p.value.bill.provider.name)).filter(Boolean);
+  if (providers.some(name => !providers[0].includes(name) && !name.includes(providers[0]))) conflicts.add("provider");
+  for (const { value: { bill } } of contributors) {
+    b.confidence.overall = Math.min(b.confidence.overall, bill.confidence.overall);
+  }
   return {
     ...b,
     scan: {
