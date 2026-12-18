@@ -29,14 +29,17 @@ class BillService {
   SupabaseClient get _db => Supabase.instance.client;
 
   /// Envoie la photo (JPEG) et crée la ligne `documents`. Renvoie son id.
-  Future<String> upload(Uint8List bytes) async {
+  Future<String> upload(Uint8List bytes, {String? sourceHash, String? ownerId}) async {
     final uid = _db.auth.currentUser?.id;
-    if (uid == null) throw const UserFacingError('Reconnecte-toi pour scanner.');
+    if (uid == null || (ownerId != null && uid != ownerId)) {
+      throw const UserFacingError('Reconnecte-toi pour scanner.');
+    }
     if (bytes.isEmpty) throw const UserFacingError('Photo vide. Reprends-la.');
     if (bytes.length > _maxBytes) {
       throw const UserFacingError('Photo trop lourde (10 Mo maximum).');
     }
-    final hash = sha256.convert(bytes).toString();
+    // Deux PDF peuvent avoir la même couverture mais des factures différentes.
+    final hash = sourceHash ?? sha256.convert(bytes).toString();
     try {
       // Même photo déjà envoyée : on réutilise le document (pas de double coût IA).
       final existing = await _db
@@ -77,12 +80,14 @@ class BillService {
   }
 
   /// Lecture de la facture par l'IA. Renvoie l'id de la facture créée.
-  Future<String> extract(String documentId) async {
+  Future<String> extract(String documentId, {Map<String, dynamic> pages = const {}}) async {
     try {
-      final res = await _retry(() => _db.functions.invoke(
-            'extract-bill',
-            body: {'documentId': documentId},
-          ));
+      // Le serveur gère les reprises du moteur. Une nouvelle tentative depuis
+      // l’interface repasse par upload si le fichier précédent a été supprimé.
+      final res = await _db.functions.invoke(
+        'extract-bill',
+        body: {...pages, 'documentId': documentId},
+      );
       final data = res.data;
       final billId = data is Map ? data['bill_id'] as String? : null;
       if (billId == null) {
@@ -94,24 +99,34 @@ class BillService {
       return billId;
     } on FunctionException catch (e) {
       final details = e.details;
-      final message = details is Map ? details['message'] as String? : null;
+      final rawMessage = details is Map ? details['message'] : null;
+      final message = rawMessage is String ? rawMessage.trim() : '';
       if (e.status == 402) {
         throw UserFacingError(
-          message ?? 'Tu as utilisé tes analyses gratuites de ce mois-ci.',
+          message.isNotEmpty ? message : 'Tu as utilisé toutes tes analyses de ce mois-ci.',
           kind: ProblemKind.quota,
         );
       }
-      if (e.status == 503) {
-        throw const UserFacingError(
-          'Beaucoup de factures sont en cours de lecture. Réessaie dans une minute.',
+      if (e.status == 409 || e.status == 503) {
+        throw UserFacingError(
+          message.isNotEmpty
+              ? message
+              : 'Beaucoup de factures sont en cours de lecture. Réessaie dans une minute.',
           kind: ProblemKind.server,
         );
       }
+      if (e.status == 413 || e.status == 422) {
+        final fallback = e.status == 413
+            ? 'Le document est trop volumineux. Réduis sa taille ou sélectionne moins de pages.'
+            : 'Montant ou période introuvable. Vérifie que le récapitulatif est bien visible.';
+        throw UserFacingError(
+          message.isNotEmpty ? message : fallback,
+          kind: ProblemKind.unreadable,
+        );
+      }
       throw UserFacingError(
-        e.status == 422
-            ? 'Cette facture est illisible. Reprends-la bien à plat, avec le montant visible.'
-            : 'La lecture a échoué (erreur ${e.status}). Réessaie dans un instant.',
-        kind: e.status == 422 ? ProblemKind.unreadable : ProblemKind.server,
+        'La lecture a échoué (erreur ${e.status}). Réessaie dans un instant.',
+        kind: ProblemKind.server,
       );
     }
   }
@@ -164,16 +179,19 @@ class BillService {
     return rows.map(Bill.fromRow).toList();
   }
 
-  /// Économie annuelle estimée par facture (enregistrée par compare-bill),
-  /// la plus haute si la comparaison a été relancée.
+  /// La proposition courante, sans cumuler les anciennes comparaisons au marché.
   Future<Map<String, double>> savingsByBill() async {
-    final rows = await _db.from('savings_actions').select('bill_id, estimated_savings');
+    final rows = await _db.from('savings_actions')
+        .select('bill_id, estimated_savings')
+        .eq('action_type', 'verified_offer')
+        .eq('status', 'suggested')
+        .gt('estimated_savings', 0);
     final out = <String, double>{};
     for (final r in rows) {
       final id = r['bill_id'] as String?;
       final value = toDouble(r['estimated_savings']);
       if (id == null || value == null || value <= 0) continue;
-      if (value > (out[id] ?? 0)) out[id] = value;
+      out[id] = value;
     }
     return out;
   }

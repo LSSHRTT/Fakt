@@ -14,12 +14,13 @@ const DISCOUNT = /(remise|r[ée]duction|avantage|promo|offert|geste commercial|f
 export function netMonthly(subscription: number | null, lines: Line[]): number | null {
   if (subscription == null) return null;
   const hasGross = lines.some((l) => l.amount != null && Math.abs(l.amount - subscription) < 0.011);
-  if (!hasGross) return subscription;
   const discounts = lines
     .filter((l) => l.amount != null && l.amount < 0 && DISCOUNT.test(l.label))
     .reduce((s, l) => s + (l.amount as number), 0);
+  // Le forfait est peut-être déjà net. Un montant ambigu ne justifie pas un changement.
+  if (discounts && !hasGross) return null;
   const net = Math.round((subscription + discounts) * 100) / 100;
-  return net > 0 ? net : subscription;
+  return net > 0 ? net : null;
 }
 
 /** Volume écrit dans le nom du forfait (« Forfait Sosh 40 Go » → 40), sinon null. */

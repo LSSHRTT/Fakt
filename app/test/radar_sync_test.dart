@@ -117,7 +117,8 @@ void main() {
       savings: const {'a': 70, 'b': 90, 'c': 12},
       archive: archive,
     );
-    expect(dashboard.totalSavings, 172);
+    expect(dashboard.totalSavings, 102);
+    expect(dashboard.potentialSavings, {'b': 90, 'c': 12});
     final saved = archive.toggle(id);
     expect(dashboard.totalSavings, 12);
     expect(dashboard.potentialSavings, {'c': 12});
@@ -126,6 +127,6 @@ void main() {
     expect(confirmedSavings(dashboard.bills).single.perYear, 90);
     await saved;
     await archive.toggle(id);
-    expect(dashboard.totalSavings, 172);
+    expect(dashboard.totalSavings, 102);
   });
 }

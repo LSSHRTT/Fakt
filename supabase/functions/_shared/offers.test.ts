@@ -37,11 +37,11 @@ test("validateOffer garde une offre vérifiable et rejette l'invention", () => {
   assert.equal(validateOffer({ name: "Avec iPhone", monthly_price: 9.99, data_go: 200, phone_included: true }, "X", "u", PAGE), null);
 });
 
-test("validateOffer : promo sans durée lisible -> 12 mois ; prix après promo absent de la page -> ignoré", () => {
+test("validateOffer : refuse une promotion sans durée ou prix final vérifiable", () => {
   const a = validateOffer({ name: "F", monthly_price: 7.99, price_after_promo: 12.99, data_go: 30 }, "X", "u", PAGE);
-  assert.equal(a?.promo_months, 12);
+  assert.equal(a, null);
   const b = validateOffer({ name: "F", monthly_price: 7.99, price_after_promo: 14.99, promo_months: 6, data_go: 30 }, "X", "u", PAGE);
-  assert.deepEqual([b?.price_after_promo, b?.promo_months], [null, null]);
+  assert.equal(b, null);
 });
 
 test("data illimitée", () => {

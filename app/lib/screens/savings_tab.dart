@@ -56,7 +56,7 @@ class SavingsTab extends StatelessWidget {
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, tabBarClearance),
               children: [
-                const Reveal(child: PageHeader(title: 'Économies', subtitle: 'Ce que tu peux récupérer')),
+                const Reveal(child: PageHeader(title: 'Économies', subtitle: 'Estimation sur 12 mois')),
                 if (loading)
                   const Skeleton(height: 260, radius: 30)
                 else if (snap.hasError)
@@ -80,24 +80,40 @@ class SavingsTab extends StatelessWidget {
                                 mood: MascotMood.searching,
                                 mascotSize: 80,
                                 title: 'Ta tirelire t’attend',
-                                body: 'Scanne une facture : je cherche tout de suite combien tu peux récupérer.',
+                                body: 'Scanne une facture pour chercher un tarif plus bas.',
                                 actionLabel: 'Scanner une facture',
                                 actionIcon: AppIcons.scan,
                                 onAction: onScan,
                               )
                             : EmptyState(
-                                mood: MascotMood.happy,
+                                mood: MascotMood.searching,
                                 mascotSize: 80,
-                                title: 'Bien joué, tes contrats sont au top',
-                                body: 'Je n’ai rien trouvé de moins cher pour l’instant. '
-                                    'Scanne une autre facture pour vérifier le reste.',
-                                actionLabel: 'Scanner une autre facture',
-                                actionIcon: AppIcons.scan,
-                                onAction: onScan,
+                                title: 'Aucune offre moins chère vérifiée',
+                                body: 'Ouvre ta dernière facture pour vérifier les informations lues et voir la prochaine étape.',
+                                actionLabel: 'Voir ma dernière facture',
+                                actionIcon: AppIcons.receipt,
+                                onAction: () => onOpenBill(d.bills.first),
                               ),
                       ),
                     )
                   else ...[
+                    const Reveal(index: 2, child: SectionTitle('À vérifier en priorité')),
+                    Reveal(
+                      index: 3,
+                      child: BillTile(
+                        bill: byBill.first,
+                        savings: potential[byBill.first.id],
+                        onTap: () => onOpenBill(byBill.first),
+                      ),
+                    ),
+                    if (byBill.length > 1)
+                      ExpansionTile(
+                        title: const Text('Autres contrats', style: TextStyle(fontWeight: FontWeight.w700)),
+                        children: [
+                          for (final bill in byBill.skip(1))
+                            BillTile(bill: bill, savings: potential[bill.id], onTap: () => onOpenBill(bill)),
+                        ],
+                      ),
                     // « Par catégorie » n'apporte rien quand chaque catégorie n'a qu'une facture :
                     // elle répéterait la liste juste en dessous.
                     if (byCategory.length < byBill.length) ...[
@@ -118,12 +134,6 @@ class SavingsTab extends StatelessWidget {
                     ),
                     const SizedBox(height: 22),
                     ],
-                    const Reveal(index: 4, child: SectionTitle('Meilleures pistes')),
-                    for (var i = 0; i < byBill.length; i++)
-                      Reveal(
-                        index: 5 + i,
-                        child: BillTile(bill: byBill[i], savings: potential[byBill[i].id], onTap: () => onOpenBill(byBill[i])),
-                      ),
                   ],
                 ],
               ],

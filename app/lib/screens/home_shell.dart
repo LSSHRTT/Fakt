@@ -18,12 +18,21 @@ import '../widgets.dart';
 import 'account_screen.dart';
 import 'analysis_screen.dart';
 import 'history_tab.dart';
+import 'import_screen.dart';
 import 'paywall_screen.dart';
 import 'home_tab.dart';
 import 'result_screen.dart';
 import 'savings_tab.dart';
 import '../ui/app_icons.dart';
 import '../ui/privacy_promise.dart';
+
+/// Les montants lus gardent leur devise. Seules les comparaisons sont en euros.
+String billMoney(Bill bill, double value) {
+  final currency = bill.currency.trim().toUpperCase();
+  final amount = euros(value);
+  if (currency == 'EUR') return amount;
+  return amount.replaceFirst('€', currency.isEmpty ? 'devise inconnue' : currency);
+}
 
 /// Données partagées par les onglets : factures + économies détectées +
 /// compteur d'analyses. Les factures en cours de suppression (« Annuler »
@@ -53,16 +62,14 @@ class Dashboard {
   // L’historique, les gains déjà réalisés et les justificatifs de Fakto
   // gardent les factures originales. Seul le potentiel écarte les archives.
   Map<String, double> get potentialSavings {
-    final ids = archive?.value;
-    if (ids == null || ids.isEmpty) return savings;
-    final excluded = archive!.archivedBills;
-    // Le contrôleur en mémoire (aperçu / tests) peut ignorer les factures.
-    if (excluded.isEmpty) {
-      for (final c in Radar(_bills).contracts) {
-        if (ids.contains(c.groupId)) excluded.addAll(c.history.map((b) => b.id));
-      }
-    }
-    return savings..removeWhere((id, _) => excluded.contains(id));
+    // Trois mois du même contrat ne permettent de changer qu’une fois.
+    final active = Radar(bills).excluding(archive?.value ?? const <String>{});
+    final excluded = archive?.archivedBills ?? const <String>{};
+    return {
+      for (final c in active.contracts)
+        if (c.bill.currency == 'EUR' && !excluded.contains(c.bill.id) && _savings.containsKey(c.bill.id))
+          c.bill.id: _savings[c.bill.id]!,
+    };
   }
 
   double get totalSavings => potentialSavings.values.fold(0, (a, b) => a + b);
@@ -212,20 +219,41 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
       builder: (_) => const ScanSheet(),
     );
     if (choice == null || !mounted) return;
-    Uint8List? bytes;
+    final ownerId = AuthService.instance.user?.id;
+    if (ownerId == null) {
+      showError(context, const UserFacingError('Reconnecte-toi pour importer tes factures.'));
+      return;
+    }
+    SingleImport? single;
     try {
-      bytes = switch (choice) {
-        ScanSource.camera => await ScanService.capture(),
-        ScanSource.photos => await ScanService.capture(fromGallery: true),
-        ScanSource.files => await ScanService.pickFile(),
-      };
+      if (choice == ScanSource.files) {
+        final files = await ScanService.pickFiles();
+        if (files.isEmpty || !mounted || AuthService.instance.user?.id != ownerId) return;
+        single = await Navigator.of(context).push(smoothRoute<SingleImport>(
+          ImportScreen(files: files, ownerId: ownerId),
+        ));
+      } else {
+        final bytes = await ScanService.capture(fromGallery: choice == ScanSource.photos);
+        if (bytes == null || !mounted || AuthService.instance.user?.id != ownerId) return;
+        single = await Navigator.of(context).push(smoothRoute<SingleImport>(
+          AnalysisScreen(bytes: bytes, returnResult: true),
+        ));
+      }
     } catch (e) {
       if (mounted) showError(context, e);
       return;
     }
-    if (bytes == null || !mounted) return;
-    await Navigator.of(context).push(smoothRoute<void>(AnalysisScreen(bytes: bytes, onDelete: _deleteBill, onScanAnother: _openScanner)));
-    if (mounted) _reload();
+    if (!mounted || AuthService.instance.user?.id != ownerId) return;
+    if (single != null) {
+      await Navigator.of(context).push(smoothRoute<void>(ResultScreen(
+        billId: single.billId,
+        bill: single.bill,
+        comparison: single.comparison,
+        onDelete: _deleteBill,
+        onScanAnother: _openScanner,
+      )));
+    }
+    if (mounted && AuthService.instance.user?.id == ownerId) _reload();
   }
 
   Future<void> _openBill(Bill bill) async {
@@ -375,89 +403,91 @@ class ScanSheet extends StatelessWidget {
       child: LiquidGlass(
         radius: 34,
         padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .25),
-                  borderRadius: BorderRadius.circular(3),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .25),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
-            const Reveal(child: Center(child: ScanIllustration(size: 150))),
-            const SizedBox(height: 18),
-            const Reveal(
-              index: 1,
-              child: Text(
-                'Scanne ta facture',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.6),
+              const SizedBox(height: 18),
+              const Reveal(child: Center(child: ScanIllustration(size: 150))),
+              const SizedBox(height: 18),
+              const Reveal(
+                index: 1,
+                child: Text(
+                  'Scanne ta facture',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.6),
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            const Reveal(
-              index: 2,
-              child: Text(
-                'Le scan est automatique. Pour une facture au nom d’un autre membre de ton foyer, demande-lui son accord.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted, height: 1.4),
+              const SizedBox(height: 6),
+              const Reveal(
+                index: 2,
+                child: Text(
+                  'Avec Fichiers, importe plusieurs factures à la fois. Pour une facture au nom d’un autre membre de ton foyer, demande-lui son accord.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.muted, height: 1.4),
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            const Reveal(
-              index: 3,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _Tip(icon: AppIcons.sun, label: 'Bonne lumière'),
-                  SizedBox(width: 8),
-                  _Tip(icon: AppIcons.crop, label: 'Page entière'),
-                  SizedBox(width: 8),
-                  _Tip(icon: AppIcons.euro, label: 'Montant visible'),
-                ],
+              const SizedBox(height: 16),
+              const Reveal(
+                index: 3,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _Tip(icon: AppIcons.sun, label: 'Bonne lumière'),
+                    SizedBox(width: 8),
+                    _Tip(icon: AppIcons.crop, label: 'Page entière'),
+                    SizedBox(width: 8),
+                    _Tip(icon: AppIcons.euro, label: 'Montant visible'),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            const Reveal(index: 3, child: PrivacyPromiseLink()),
-            const SizedBox(height: 8),
-            Reveal(
-              index: 4,
-              child: GradientButton(
-                label: 'Ouvrir le scanner',
-                icon: AppIcons.scan,
-                onTap: () => Navigator.of(context).pop(ScanSource.camera),
+              const SizedBox(height: 8),
+              const Reveal(index: 3, child: PrivacyPromiseLink()),
+              const SizedBox(height: 8),
+              Reveal(
+                index: 4,
+                child: GradientButton(
+                  label: 'Ouvrir le scanner',
+                  icon: AppIcons.scan,
+                  onTap: () => Navigator.of(context).pop(ScanSource.camera),
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            Reveal(
-              index: 5,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: GlassButton(
-                      label: 'Photos',
-                      icon: AppIcons.gallery,
-                      onTap: () => Navigator.of(context).pop(ScanSource.photos),
+              const SizedBox(height: 10),
+              Reveal(
+                index: 5,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: GlassButton(
+                        label: 'Photos',
+                        icon: AppIcons.gallery,
+                        onTap: () => Navigator.of(context).pop(ScanSource.photos),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: GlassButton(
-                      label: 'Fichiers',
-                      icon: AppIcons.document,
-                      onTap: () => Navigator.of(context).pop(ScanSource.files),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: GlassButton(
+                        label: 'Fichiers',
+                        icon: AppIcons.document,
+                        onTap: () => Navigator.of(context).pop(ScanSource.files),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -647,7 +677,7 @@ class BillTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final saving = savings ?? 0;
+    final saving = bill.currency == 'EUR' ? savings ?? 0.0 : 0.0;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Pressable(
@@ -682,7 +712,7 @@ class BillTile extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(hideAmounts?'••••':bill.total != null ? euros(bill.total!) : '—',
+                  Text(hideAmounts?'••••':bill.total != null ? billMoney(bill, bill.total!) : '—',
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   if (!hideAmounts && saving >= 1) ...[
                     const SizedBox(height: 4),

@@ -73,6 +73,11 @@ class Bill {
     this.contractKey,
     this.currency = 'EUR',
     this.kwh,
+    this.peakKwh,
+    this.offpeakKwh,
+    this.powerKva,
+    this.creditDue,
+    this.partial = false,
     this.unitPrice,
     this.periodStart,
     this.periodEnd,
@@ -91,29 +96,47 @@ class Bill {
   final String? contractKey;
   final String currency;
   final double? kwh;
+  final double? peakKwh;
+  final double? offpeakKwh;
+  final double? powerKva;
+  final double? creditDue;
+  final bool partial;
   final double? unitPrice;
   final String? periodStart;
   final String? periodEnd;
   final DateTime? createdAt;
 
-  factory Bill.fromRow(Map<String, dynamic> r) => Bill(
-    id: r['id'] as String,
-    category: (r['category'] as String?) ?? 'autre',
-    provider: r['provider_raw_name'] as String?,
-    total: toDouble(r['total_amount_incl_tax']),
-    monthly: toDouble(r['subscription_monthly']),
-    planName: r['plan_name'] as String?,
-    issueDate: r['issue_date'] as String?,
-    dueDate: r['due_date'] as String?,
-    engagementEnd: r['engagement_end_date'] as String?,
-    currency: (r['currency'] as String? ?? 'EUR').toUpperCase(),
-    contractKey: _contractKey(r['raw_extraction']),
-    kwh: toDouble(r['energy_kwh']),
-    unitPrice: toDouble(r['unit_price_kwh']),
-    periodStart: r['period_start'] as String?,
-    periodEnd: r['period_end'] as String?,
-    createdAt: DateTime.tryParse((r['created_at'] as String?) ?? ''),
-  );
+  factory Bill.fromRow(Map<String, dynamic> r) {
+    final raw = r['raw_extraction'];
+    double? field(String section, String key) {
+      final values = raw is Map ? raw[section] : null;
+      final n = values is Map ? toDouble(values[key]) : null;
+      return n != null && n.isFinite && n >= 0 ? n : null;
+    }
+    return Bill(
+      id: r['id'] as String,
+      category: (r['category'] as String?) ?? 'autre',
+      provider: r['provider_raw_name'] as String?,
+      total: toDouble(r['total_amount_incl_tax']),
+      monthly: toDouble(r['subscription_monthly']),
+      planName: r['plan_name'] as String?,
+      issueDate: r['issue_date'] as String?,
+      dueDate: r['due_date'] as String?,
+      engagementEnd: r['engagement_end_date'] as String?,
+      currency: (r['currency'] as String? ?? 'EUR').toUpperCase(),
+      contractKey: _contractKey(r['raw_extraction']),
+      kwh: toDouble(r['energy_kwh']),
+      peakKwh: field('consumption', 'energy_hp_kwh'),
+      offpeakKwh: field('consumption', 'energy_hc_kwh'),
+      powerKva: field('contract', 'power_kva'),
+      creditDue: field('amounts', 'credit_due'),
+      partial: raw is Map && raw['partial'] == true,
+      unitPrice: toDouble(r['unit_price_kwh']),
+      periodStart: r['period_start'] as String?,
+      periodEnd: r['period_end'] as String?,
+      createdAt: DateTime.tryParse((r['created_at'] as String?) ?? ''),
+    );
+  }
 
   String get title => (provider != null && provider!.trim().isNotEmpty) ? provider! : categoryLabel(category);
 
@@ -130,6 +153,8 @@ class Offer {
     this.url,
     this.label,
     this.monthlyPrice,
+    this.annualPrice,
+    this.checkedAt,
     this.highlight = false,
     this.partner = false,
   });
@@ -138,6 +163,8 @@ class Offer {
   final String? url;
   final String? label;
   final double? monthlyPrice;
+  final double? annualPrice;
+  final String? checkedAt;
   final bool highlight;
 
   /// Lien partenaire (affiliation) : à signaler à l'utilisateur.
@@ -148,6 +175,8 @@ class Offer {
     url: j['url'] as String?,
     label: j['label'] as String?,
     monthlyPrice: toDouble(j['monthly_price']),
+    annualPrice: toDouble(j['annual_price']),
+    checkedAt: j['checked_at'] as String?,
     highlight: j['highlight'] == true,
     partner: j['partner'] == true,
   );
@@ -195,7 +224,8 @@ class Comparison {
 
   factory Comparison.fromJson(Map<String, dynamic> j) {
     final raw = j['best_offers'] ?? j['suggested_providers'];
-    final offers = raw is List
+    // Un ancien serveur pouvait renvoyer un partenaire et une moyenne sans lien.
+    final offers = j['recommendation_version'] == 1 && raw is List && raw.length == 1
         ? raw.whereType<Map>().map((m) => Offer.fromJson(Map<String, dynamic>.from(m))).toList()
         : <Offer>[];
     return Comparison(
@@ -215,13 +245,19 @@ class Comparison {
     );
   }
 
-  /// Plus grosse économie annuelle estimée (0 si aucune).
+  /// La seule économie affichable est la différence avec l’offre retenue.
   double get bestSavings {
-    final values = [savingsVsAvg, savingsVsBest].whereType<double>();
-    if (values.isEmpty) return 0;
-    final best = values.reduce((a, b) => a > b ? a : b);
-    return best > 0 ? best : 0;
+    if (!available || wellPositioned || needsDataVolume || needsPersons ||
+        offers.length != 1 || reason != 'cheaper_offer') return 0;
+    final offer = offers.single;
+    final uri = Uri.tryParse(offer.url ?? '');
+    final before = annualUser, after = offer.annualPrice;
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty ||
+        offer.name.trim().isEmpty || frDate(offer.checkedAt) == null ||
+        before == null || !before.isFinite || after == null || !after.isFinite || after <= 0) return 0;
+    final gain = ((before - after) * 100).round() / 100;
+    return gain >= 1 ? gain : 0;
   }
 
-  bool get hasSavings => available && !wellPositioned && bestSavings >= 1;
+  bool get hasSavings => bestSavings > 0;
 }

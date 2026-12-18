@@ -8,6 +8,8 @@ test("netMonthly : remise abonné Freebox déduite", () => {
   assert.equal(netMonthly(11.99, [{ label: "Forfait Sosh 40 Go", amount: 11.99 }]), 11.99);
   assert.equal(netMonthly(19.99, []), 19.99); // pas de ligne d'abonnement : on ne touche à rien
   assert.equal(netMonthly(null, lines), null);
+  assert.equal(netMonthly(40, [{ label: "Remise permanente", amount: -20 }]), null);
+  assert.equal(netMonthly(20, [{ label: "Forfait", amount: 20 }, { label: "Remise", amount: -20 }]), null);
   assert.equal(netMonthly(19.99, [{ label: "Forfait", amount: 19.99 }, { label: "Hors forfait", amount: -3 }]), 19.99);
 });
 
