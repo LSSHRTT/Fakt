@@ -1,203 +1,64 @@
-# Build iOS MyFakt → App Store Connect / TestFlight, via GitHub Actions
-# (remplace la recette Codemagic `codemagic.yaml`, même logique de signature).
-#
-# ── À CONFIGURER UNE SEULE FOIS (GitHub → Settings → Secrets and variables → Actions) ──
-# Secrets :
-#   ASC_ISSUER_ID                 Issuer ID de la clé API App Store Connect
-#   ASC_KEY_ID                    Key ID de cette clé
-#   ASC_PRIVATE_KEY               contenu complet du fichier .p8
-#   IOS_DISTRIBUTION_PRIVATE_KEY  MÊME clé privée de distribution (base64) que dans
-#                                 Codemagic → Apple limite à 2 certificats de distribution.
-#   SUPABASE_URL                  https://<projet>.supabase.co
-#   SUPABASE_ANON_KEY             clé anon Supabase
-# Variable facultative (onglet « Variables ») :
-#   BUILD_NUMBER_OFFSET           numéro de build minimum. Inutile en temps normal :
-#                                 le workflow lit le dernier build envoyé sur App Store
-#                                 Connect et prend le suivant.
-#
-# Lancement : onglet Actions → « iOS — TestFlight » → Run workflow.
-# ──────────────────────────────────────────────────────────────────────────────
-
-name: iOS — TestFlight
-
+name: iOS — Disponibilité TestFlight
 on:
   push:
     branches: ['build/testflight-1.2.1-780d7a0e']
-
-concurrency:
-  group: ios-release
-  cancel-in-progress: false
-
+permissions: {}
 jobs:
-  ios-release:
-    if: github.event.created && github.ref == 'refs/heads/build/testflight-1.2.1-780d7a0e'
-    name: Build + envoi App Store Connect
-    runs-on: macos-15
-    timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: app
-    env:
-      BUNDLE_ID: com.valentindelaunay.fakt
-      APP_STORE_APP_ID: "6785421193" # identifiant Apple de l'app MyFakt
-      # Lues automatiquement par les outils `app-store-connect` (codemagic-cli-tools).
-      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
-      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+  availability:
+    if: github.event.before == 'c269b53254fb76360b0a9c3b37958a5fd55b0984'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
     steps:
-      - uses: actions/checkout@v4
-
-      # Dernier Xcode stable de la machine (comme « xcode: latest » sur Codemagic) :
-      # certains plugins (device_info_plus 12.x) exigent le SDK iOS 26.
-      - name: Choisir le dernier Xcode stable
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
-
-      - name: Version d'Xcode utilisée
-        run: xcodebuild -version
-
-      - name: Installer Flutter (version épinglée, comme sur Codemagic)
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.47.0
-          channel: stable
-          cache: true
-
-      # Le Python système des runners macOS refuse `pip install` (PEP 668) :
-      # on installe notre propre Python avant les outils.
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Installer les outils de signature (codemagic-cli-tools)
-        run: python -m pip install --upgrade codemagic-cli-tools
-
-      # Les clés Supabase sont injectées au build (--dart-define, étape « Build IPA »).
-      # Sans clés valides l'app ne peut rien faire : on arrête le build tout de
-      # suite, sans jamais afficher les valeurs.
-      - name: Vérifier les clés Supabase
+      - name: Installer le client Apple de la compilation
+        run: python3 -m pip install --quiet "codemagic-cli-tools==0.73.3"
+      - name: Vérifier la disponibilité interne de MyFakt 1.2.1 (163)
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: |
-          python3 - <<'PYEOF'
-          import os, re, sys
-          url = os.environ.get("SUPABASE_URL", "")
-          key = os.environ.get("SUPABASE_ANON_KEY", "")
-          bad = set(" \t\r\n\"'")
-          errors = []
-          if not url:
-              errors.append("secret SUPABASE_URL vide ou absent")
-          elif any(c in bad for c in url):
-              errors.append("SUPABASE_URL contient des espaces, guillemets ou retours à la ligne")
-          elif not re.fullmatch(r"https://[a-z0-9]+\.supabase\.co/?", url):
-              errors.append("SUPABASE_URL doit être exactement https://<projet>.supabase.co")
-          if not key:
-              errors.append("secret SUPABASE_ANON_KEY vide ou absent")
-          elif any(c in bad for c in key):
-              errors.append("SUPABASE_ANON_KEY contient des espaces, guillemets ou retours à la ligne")
-          elif not (key.startswith("sb_publishable_") or key.count(".") == 2):
-              errors.append("SUPABASE_ANON_KEY n'a la forme ni d'une clé anon (eyJ…) ni d'une clé publishable (sb_publishable_…)")
-          for e in errors:
-              print("::error::" + e)
-          if errors:
-              sys.exit(1)
-          print(f"Clés Supabase OK (URL {len(url)} caractères, clé {len(key)} caractères).")
-          PYEOF
-
-      # Projet iOS standard régénéré à chaque build (ios/ n'est pas versionné),
-      # puis réglages MyFakt : nom, permissions, icône, iPhone portrait.
-      - name: Préparer le projet iOS
-        run: bash tool/prepare_ios.sh
-
-      - name: Signature iOS (active Push + certificat/profil App Store)
-        env:
-          IOS_DISTRIBUTION_PRIVATE_KEY: ${{ secrets.IOS_DISTRIBUTION_PRIVATE_KEY }}
-        run: |
-          set -e
-          keychain initialize
-
-          count_ids() { python3 -c 'import json,sys; print(len(json.load(sys.stdin)))'; }
-          push_on() {
-            python3 -c '
-          import json, sys
-          caps = json.load(sys.stdin)
-          print("true" if any(c.get("attributes", {}).get("capabilityType") == "PUSH_NOTIFICATIONS" for c in caps) else "false")
-          '
-          }
-          list_ids() {
-            app-store-connect bundle-ids list \
-              --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --json
-          }
-
-          ids_json="$(list_ids)"
-          if [ "$(count_ids <<< "$ids_json")" -eq 0 ]; then
-            app-store-connect bundle-ids create "$BUNDLE_ID" || true
-            ids_json="$(list_ids)"
-          fi
-          bundle_resource_id="$(python3 -c '
-          import json, sys
-          items = json.load(sys.stdin)
-          print(items[0]["id"]) if len(items) == 1 else sys.exit(f"App ID attendu: 1, trouvé: {len(items)}")
-          ' <<< "$ids_json")"
-
-          # La cible Runner embarque aps-environment : Push doit être actif
-          # sur l'App ID AVANT la création du profil.
-          if [ "$(app-store-connect bundle-ids capabilities "$bundle_resource_id" --json | push_on)" = "true" ]; then
-            echo "Push Notifications déjà activé pour $BUNDLE_ID."
-          elif ! app-store-connect bundle-ids enable-capabilities "$bundle_resource_id" \
-              --capability "Push Notifications"; then
-            if [ "$(app-store-connect bundle-ids capabilities "$bundle_resource_id" --json | push_on)" != "true" ]; then
-              echo "Impossible d'activer Push Notifications pour $BUNDLE_ID." >&2
-              exit 1
-            fi
-          fi
-
-          # Clé privée de distribution FIXE → on retrouve toujours le même certificat.
-          echo "$IOS_DISTRIBUTION_PRIVATE_KEY" | base64 --decode > "$RUNNER_TEMP/dist_key.pem"
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE \
-            --certificate-key=@file:"$RUNNER_TEMP/dist_key.pem" \
-            --create \
-            --delete-stale-profiles
-          rm -f "$RUNNER_TEMP/dist_key.pem"
-          keychain add-certificates
-          xcode-project use-profiles --export-options-plist="$RUNNER_TEMP/export_options.plist"
-
-      - name: Build IPA (release, signé App Store)
-        env:
-          BUILD_NUMBER_OFFSET: ${{ vars.BUILD_NUMBER_OFFSET || '0' }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: |
-          # Dernier build envoyé sur App Store Connect (TestFlight), + 1 :
-          # Apple refuse un numéro inférieur ou égal au précédent.
-          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APP_ID" 2>/dev/null | tail -1 | tr -dc '0-9')
-          LATEST=${LATEST:-0}
-          BUILD_NUMBER=$(( LATEST + 1 ))
-          if [ "$BUILD_NUMBER" -le "$BUILD_NUMBER_OFFSET" ]; then
-            BUILD_NUMBER=$(( BUILD_NUMBER_OFFSET + 1 ))
-          fi
-          echo "Dernier build App Store Connect : $LATEST → nouveau numéro : $BUILD_NUMBER"
-          flutter build ipa --release \
-            --build-number="$BUILD_NUMBER" \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-            --export-options-plist="$RUNNER_TEMP/export_options.plist"
-
-      - name: Envoyer sur App Store Connect (TestFlight interne)
-        run: app-store-connect publish --path "$(ls build/ios/ipa/*.ipa | head -1)"
-
-      - name: Garder l'IPA en artefact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ipa
-          path: app/build/ios/ipa/*.ipa
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Nettoyer le trousseau
-        if: always()
-        run: keychain use-login || true
+          python3 - <<'PY'
+          import json, re, subprocess, time
+          def read(*args):
+              result = subprocess.run(['app-store-connect', 'builds', *args, '--json'],
+                                      capture_output=True, timeout=60)
+              if result.returncode:
+                  raise SystemExit('Consultation App Store Connect indisponible')
+              try:
+                  return json.loads(result.stdout)
+              except ValueError:
+                  raise SystemExit('Réponse Apple non exploitable')
+          for attempt in range(16):
+              if attempt:
+                  time.sleep(40)
+              rows = read('list', '--app-id', '6785421193', '--platform', 'IOS',
+                          '--pre-release-version', '1.2.1', '--build-version-number', '163')
+              if not rows:
+                  continue
+              if not isinstance(rows, list) or len(rows) != 1:
+                  raise SystemExit('Build non identifié')
+              row = rows[0]
+              attr = row.get('attributes', row)
+              if str(attr.get('version')) != '163' or not re.fullmatch('[a-fA-F0-9-]{36}', row.get('id', '')):
+                  raise SystemExit('Vérifier la référence du build')
+              stage = attr.get('processingState', attr.get('processing_state'))
+              if stage == 'PROCESSING':
+                  continue
+              if stage != 'VALID':
+                  raise SystemExit('Validation du build à vérifier')
+              data = read('beta-details', row['id'])
+              beta = data.get('attributes', data)
+              state = beta.get('internalBuildState', beta.get('internal_build_state'))
+              if state == 'IN_BETA_TESTING':
+                  print('TestFlight interne actif')
+                  break
+              if state == 'READY_FOR_BETA_TESTING':
+                  if attempt < 4:
+                      continue
+                  print('Traitement terminé, diffusion interne à vérifier')
+                  break
+              if state != 'PROCESSING':
+                  raise SystemExit('Statut de test interne à vérifier')
+          else:
+              print('Traitement Apple encore en cours')
+          PY
