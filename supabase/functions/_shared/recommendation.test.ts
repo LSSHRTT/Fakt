@@ -162,3 +162,11 @@ test("box, refus des débits inconnus ou plus faibles lorsque le débit est écr
   assert.equal(recommend(b, null, [plan({ tech: "fibre", speed_mbps: 2000 })], [], now).offer, undefined);
   assert.equal(recommend(b, null, [plan({ tech: "fibre", speed_mbps: 2500 })], [], now).savings, 360);
 });
+
+test("aucune promesse de gain en cas de conflit entre les pages", () => {
+  for (const extra of [{ raw_extraction: { scan: { conflicts: ["amount_ttc"] } } },
+    { extraction_notes: "page_conflict" }]) {
+    const result = recommend({ ...base, ...extra }, 50, [plan()], [], now);
+    assert.deepEqual(result, { reason: "check_bill" });
+  }
+});

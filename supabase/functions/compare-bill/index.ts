@@ -42,6 +42,7 @@ Deno.serve(async (req) => {
 
     // Télécom : on compare le prix réellement payé (remises permanentes déduites).
     const telecom = bill.category === "telecom_mobile" || bill.category === "telecom_internet";
+    let uncertainDiscount = false;
     if (telecom && bill.subscription_monthly != null) {
       const { data: lines, error: linesError } = await admin.from("bill_line_items").select("label, amount").eq("bill_id", bill.id);
       // Si l’écriture du détail a échoué, conserver les remises de l’extraction.
@@ -49,11 +50,13 @@ Deno.serve(async (req) => {
       const backup = normalizeLineItems(bill.raw_extraction?.line_items);
       if (linesError && !backup.length) throw linesError;
       const items = !linesError && lines?.length ? normalizeLineItems(lines) : backup;
-      bill.subscription_monthly = netMonthly(Number(bill.subscription_monthly), items);
+      const gross = Number(bill.subscription_monthly);
+      bill.subscription_monthly = netMonthly(gross, items);
+      uncertainDiscount = gross > 0 && bill.subscription_monthly == null;
     }
 
     const profile = bill.category === "electricite" ? electricityProfile(bill) : null;
-    const market = telecom && !needsDataVolume ? await listMarketOffers(admin, bill.category) : [];
+    const market = telecom && !needsDataVolume && !uncertainDiscount ? await listMarketOffers(admin, bill.category) : [];
     const energy = profile ? await listEnergyOffers(admin, profile.kva, profile.option) : [];
     const decision = recommend(bill, userGo, market, energy);
     const chosen = decision.offer;
@@ -71,7 +74,8 @@ Deno.serve(async (req) => {
       recommendation_version: 1,
       comparison_available: !!chosen || keep,
       reason: check ? decision.reason : needsPersons ? "needs_persons"
-        : needsDataVolume ? "needs_data_volume" : decision.reason,
+        : needsDataVolume ? "needs_data_volume"
+        : uncertainDiscount && decision.reason === "insufficient_bill_data" ? "uncertain_discount" : decision.reason,
       annual_cost_user: decision.current ?? null,
       savings_vs_avg: null,
       savings_vs_best: savings,

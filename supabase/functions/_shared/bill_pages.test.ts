@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LlmHttpError } from "./llm_retry.ts";
 import {
-  BillInputError, geminiParts, invoiceImages, openAIContent, readBillImages, readBillRequest, reconcileEnergy,
+  BillInputError, geminiParts, invoiceImages, openAIContent, readBillBatches, readBillRequest, reconcileEnergy,
   rejectMultipleBills, sumReadings, tariffOption,
 } from "./bill_pages.ts";
 
@@ -22,7 +22,7 @@ test("L’option tarifaire accepte les libellés de la facture sans inventer une
 });
 
 test("Une photo sans paramètres PDF conserve le protocole précédent", async () => {
-  assert.deepEqual(await readBillRequest(request({})), { documentId: "doc", pages: [], partial: false });
+  assert.deepEqual(await readBillRequest(request({})), { documentId: "doc", pages: [], pageCount: 1, pageNumbers: [1], pdf: false, partial: false });
 });
 
 test("Les cinq pages d'une facture restent ordonnées dans une demande", async () => {
@@ -36,52 +36,83 @@ test("Les cinq pages d'une facture restent ordonnées dans une demande", async (
 const images = invoiceImages(jpeg(1), "image/jpeg", [jpeg(2), jpeg(3)]);
 const invalidJson = (error: unknown) => error instanceof SyntaxError;
 
-test("OpenAI et Gemini reçoivent toutes les pages en une seule requête, dans le bon format", async () => {
-  let calls = 0;
-  const result = await readBillImages(images, async (pages) => {
-    calls++;
-    assert.deepEqual(openAIContent(pages).slice(1), [1, 2, 3].map((n) => ({
+test("12 pages par paires, 2 appels simultanés maximum, même si les réponses arrivent en désordre", async () => {
+  const pageNumbers = Array.from({ length: 12 }, (_, i) => i + 1);
+  const data = await readBillRequest(request({ pageNumbers, extraPages: pageNumbers.slice(1).map(jpeg) }));
+  let active = 0, peak = 0;
+  const result = await readBillBatches(invoiceImages(jpeg(1), "image/jpeg", data.pages), data.pageNumbers, async (pages, ids) => {
+    peak = Math.max(peak, ++active);
+    assert.equal(pages.length, 2);
+    assert.deepEqual(openAIContent(pages, ids).slice(1), ids.map((n) => ({
       type: "image_url", image_url: { url: "data:image/jpeg;base64," + jpeg(n) },
     })));
-    assert.deepEqual(geminiParts(pages).slice(0, -1), images.map((inlineData) => ({ inlineData })));
-    return "facture";
+    assert.deepEqual(geminiParts(pages, ids).slice(0, -1), pages.map((inlineData) => ({ inlineData })));
+    if (ids[0] === 1) await new Promise(resolve => setTimeout(resolve, 10));
+    active--;
+    return ids[0];
   }, invalidJson);
-  assert.equal(result, "facture");
-  assert.equal(calls, 1);
+  assert.equal(peak, 2);
+  assert.deepEqual(result.map(p => p.value), [1, 3, 5, 7, 9, 11]);
+  assert.deepEqual(result.flatMap(p => p.numbers), pageNumbers);
 });
 
-test("Un moteur mono-image ne transforme jamais la première page en résultat définitif", async () => {
+test("Repli mono-image : traiter les deux pages ou refuser la facture entière", async () => {
   for (const status of [400, 413, 422]) {
+    const input = images.slice(0, 2);
     const calls: number[] = [];
-    await assert.rejects(readBillImages(images, async (pages) => {
+    const result = await readBillBatches(input, [4, 8], async (pages) => {
       calls.push(pages.length);
       if (pages.length > 1) throw new LlmHttpError(status, "test");
       return pages[0].data;
-    }, invalidJson), (e) => e instanceof BillInputError && e.status === 422 && e.message.includes("Aucune analyse"));
-    assert.deepEqual(calls, [3]);
+    }, invalidJson);
+    assert.deepEqual(calls, [2, 1, 1]);
+    assert.deepEqual(result.map(p => p.value), [jpeg(1), jpeg(2)]);
+    await assert.rejects(readBillBatches(input, [4, 8], async (_, ids) => {
+      if (ids.includes(8)) throw new LlmHttpError(status, "test");
+      return true;
+    }, invalidJson), (e) => e instanceof BillInputError && e.status === 422 && e.message.includes("page 8"));
   }
 });
 
-test("Pas de nouvel appel pour une demande déjà limitée à une image, une panne ou plusieurs factures", async () => {
-  for (const error of [new LlmHttpError(413, "test"), new LlmHttpError(429, "test"),
-    new TypeError("network"), new BillInputError("Plusieurs factures", 422)]) {
-    const input = error instanceof LlmHttpError && error.status === 413 ? images.slice(0, 1) : images;
+test("Un lot en échec ne relance pas les précédents et ne déclenche pas de lecture partielle", async () => {
+  for (const error of [new LlmHttpError(429, "test"), new TypeError("network"), new BillInputError("Plusieurs factures", 422)]) {
     let calls = 0;
-    await assert.rejects(readBillImages(input, async () => {
+    await assert.rejects(readBillBatches(images, [1, 2, 3], async (_, ids) => {
       calls++;
-      throw error;
+      if (ids.includes(3)) throw error;
+      return true;
     }, invalidJson), (e) => e === error);
-    assert.equal(calls, 1);
+    assert.equal(calls, 2);
   }
 });
 
-test("Un JSON invalide donne droit à un unique nouvel essai avec toutes les pages", async () => {
+test("Un JSON invalide donne un unique nouvel essai du seul lot concerné", async () => {
   const calls: number[] = [];
-  await assert.rejects(readBillImages(images, async (pages) => {
+  await assert.rejects(readBillBatches(images, [1, 2, 3], async (pages) => {
     calls.push(pages.length);
-    throw new SyntaxError("JSON incomplet");
-  }, invalidJson), SyntaxError);
-  assert.deepEqual(calls, [3, 3]);
+    if (pages.length === 1) throw new SyntaxError("JSON incomplet");
+    return true;
+  }, invalidJson), (e) => e instanceof BillInputError && e.message.includes("p. 3"));
+  assert.deepEqual(calls, [2, 1, 1]);
+});
+
+test("Un dépassement de délai annule tous les appels en cours", async () => {
+  let cancelled = 0;
+  await assert.rejects(readBillBatches(images, [1, 2, 3], async (_, __, signal) =>
+    new Promise((_, reject) => signal.addEventListener("abort", () => { cancelled++; reject(signal.reason); })),
+  invalidJson, 10), { status: 408 });
+  assert.equal(cancelled, 2);
+});
+
+test("Une sélection volontaire garde les numéros d'origine et ne masque pas un rendu perdu", async () => {
+  const example = { extraPages: [jpeg(4), jpeg(23)], pageCount: 45, pageNumbers: [2, 4, 23] };
+  const selection = await readBillRequest(request(example));
+  assert.deepEqual(selection.pageNumbers, example.pageNumbers);
+  assert.equal(selection.partial, false);
+  assert.equal((await readBillRequest(request({ ...example, partial: true }))).partial, true);
+  for (const pageNumbers of [null, {}, [], [1, 2], [1, 2, 46], [1, 4, 3], [0, 1, 2], [2, 2, 3], [1, "2", 3], [1, 2.5, 3]]) {
+    await assert.rejects(readBillRequest(request({ ...example, pageNumbers })), { status: 400 });
+  }
 });
 
 test("Le serveur signale les pages manquantes même sans indicateur client", async () => {
@@ -102,7 +133,7 @@ test("Les requêtes incohérentes et images tronquées sont refusées avant la l
 });
 
 test("Le nombre de pages, le poids cumulé et le flux JSON sont bornés", async () => {
-  await assert.rejects(readBillRequest(request({ extraPages: Array(6).fill(jpeg(1)) })), { status: 413 });
+  await assert.rejects(readBillRequest(request({ extraPages: Array(12).fill(jpeg(1)) })), { status: 413 });
   const big = btoa("\xff\xd8\xff" + "x".repeat(2 * 1024 * 1024) + "\xff\xd9");
   await assert.rejects(readBillRequest(request({ extraPages: [big, big] })), { status: 413 });
   await assert.rejects(readBillRequest(request({ extraPages: [big, big, big] })), { status: 413 });

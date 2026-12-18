@@ -3,6 +3,7 @@
 import { LlmHttpError } from "./llm_retry.ts";
 
 const EXTRA_BYTES = 4 * 1024 * 1024;
+const MAX_PAGES = 12;
 const MAX_BODY_BYTES = Math.ceil(EXTRA_BYTES / 3) * 4 + 4096;
 
 export class BillInputError extends Error {
@@ -43,13 +44,19 @@ export async function readBillRequest(req: Request) {
   try { body = JSON.parse(text + decoder.decode()); }
   catch { throw new BillInputError("Requête invalide."); }
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new BillInputError("Requête invalide.");
-  const { documentId, extraPages = [], pageCount, partial = false } = body as Record<string, unknown>;
+  const { documentId, extraPages = [], pageCount, pageNumbers, partial = false } = body as Record<string, unknown>;
   if (typeof documentId !== "string" || !documentId.trim()) throw new BillInputError("documentId requis");
   if (!Array.isArray(extraPages) || typeof partial !== "boolean") throw new BillInputError("Pages invalides.");
-  if (extraPages.length > 5) oversized();
+  if (extraPages.length >= MAX_PAGES) oversized();
   const count = pageCount === undefined ? extraPages.length + 1 : pageCount;
   if (typeof count !== "number" || !Number.isSafeInteger(count) || count < extraPages.length + 1) {
     throw new BillInputError("Nombre de pages invalide.");
+  }
+  // Une sélection explicite peut représenter une seule facture d'un grand
+  // fichier. L'ancien protocole ne permet pas de distinguer des pages perdues.
+  if (pageNumbers !== undefined && (!Array.isArray(pageNumbers) || pageNumbers.length !== extraPages.length + 1 ||
+    pageNumbers.some((n, i) => !Number.isSafeInteger(n) || n < 1 || n > count || (i > 0 && n <= pageNumbers[i - 1])))) {
+    throw new BillInputError("Numéros de pages invalides.");
   }
   let total = 0;
   const pages = extraPages.map((value: unknown) => {
@@ -64,7 +71,12 @@ export async function readBillRequest(req: Request) {
     if (total > EXTRA_BYTES) oversized();
     return value;
   });
-  return { documentId, pages, partial: partial || count > pages.length + 1 };
+  return {
+    documentId, pages, pageCount: count,
+    pageNumbers: (pageNumbers ?? Array.from({ length: pages.length + 1 }, (_, i) => i + 1)) as number[],
+    pdf: pageCount !== undefined || pageNumbers !== undefined || pages.length > 0,
+    partial: partial || (pageNumbers === undefined && count > pages.length + 1),
+  };
 }
 
 export interface BillImage { data: string; mimeType: string }
@@ -73,39 +85,86 @@ export function invoiceImages(data: string, mimeType: string, pages: string[]): 
   return [{ data, mimeType }, ...pages.map((data) => ({ data, mimeType: "image/jpeg" }))];
 }
 
-const instruction = "Extrais les données de cette facture au format JSON demandé.";
+function instruction(numbers?: number[]) {
+  if (!numbers) return "Extrais les données de cette facture au format JSON demandé.";
+  return `Pages du document, dans l'ordre des images : ${numbers.join(", ")}. Examine chaque image de ce lot. ` +
+    "D'autres pages peuvent être traitées séparément. Ne complète aucun champ à partir d'une supposition. " +
+    "Un détail sans récapitulatif ou une annexe lisible sont valides. Laisse les champs absents à null.";
+}
 
-export function openAIContent(images: BillImage[]) {
+export function openAIContent(images: BillImage[], numbers?: number[]) {
   return [
-    { type: "text", text: instruction },
+    { type: "text", text: instruction(numbers) },
     ...images.map(({ data, mimeType }) => ({
       type: "image_url", image_url: { url: `data:${mimeType};base64,${data}` },
     })),
   ];
 }
 
-export function geminiParts(images: BillImage[]) {
-  return [...images.map((inlineData) => ({ inlineData })), { text: instruction }];
+export function geminiParts(images: BillImage[], numbers?: number[]) {
+  return [...images.map((inlineData) => ({ inlineData })), { text: instruction(numbers) }];
 }
 
-// Un seul nouvel essai. Les erreurs réseau ont déjà été traitées par withRetry,
-// et une facture groupée ne doit jamais être relancée comme une page isolée.
-export async function readBillImages<T>(
+export interface Batch<T> { numbers: number[]; value: T }
+
+// Deux images au plus par appel, deux appels simultanés au plus par facture.
+// Chaque lot doit avoir abouti avant la fusion. L'ordre des réponses ne décide
+// jamais de la priorité des champs du récapitulatif.
+export async function readBillBatches<T>(
   images: BillImage[],
-  extract: (images: BillImage[]) => Promise<T>,
+  numbers: number[],
+  extract: (images: BillImage[], numbers: number[], signal: AbortSignal) => Promise<T>,
   invalidResponse: (error: unknown) => boolean,
-) {
-  try {
-    return await extract(images);
-  } catch (e) {
-    if (e instanceof LlmHttpError && images.length > 1 && [400, 413, 422].includes(e.status)) {
-      throw new BillInputError(
-        "Le moteur n’a pas accepté ces pages ensemble. Touche « Choisir les pages » pour réduire la sélection ou réessaie plus tard. Aucune analyse décomptée.",
-        422,
-      );
+  timeoutMs = 110_000,
+): Promise<Batch<T>[]> {
+  if (!images.length || images.length > MAX_PAGES || images.length !== numbers.length) {
+    throw new BillInputError("Pages manquantes ou trop nombreuses.");
+  }
+  const controller = new AbortController();
+  const { signal } = controller;
+  const timer = setTimeout(() => controller.abort(new LlmHttpError(408, "timeout")), timeoutMs);
+  const parts: Batch<T>[][] = [];
+  let next = 0;
+  async function read(start: number, size: number): Promise<Batch<T>[]> {
+    const subset = images.slice(start, start + size);
+    const pages = numbers.slice(start, start + size);
+    for (let attempt = 0; ; attempt++) {
+      signal.throwIfAborted();
+      try {
+        const value = await extract(subset, pages, signal);
+        signal.throwIfAborted();
+        return [{ numbers: pages, value }];
+      } catch (e) {
+        signal.throwIfAborted();
+        if (attempt === 0 && invalidResponse(e)) continue;
+        if (e instanceof LlmHttpError && [400, 413, 422].includes(e.status)) {
+          // Certains moteurs n'acceptent qu'une image. Lire les deux ou
+          // renoncer à la facture entière, jamais valider seulement la première.
+          if (subset.length === 2) return [...await read(start, 1), ...await read(start + 1, 1)];
+          throw new BillInputError(`Le moteur a refusé la page ${pages[0]}. Vérifie sa lisibilité ou choisis les pages utiles. Aucune analyse décomptée.`, 422);
+        }
+        if (invalidResponse(e)) {
+          throw new BillInputError(`Lecture impossible (p. ${pages.join(", ")}). Vérifie ces pages et réessaie. Aucune analyse décomptée.`, 422);
+        }
+        throw e;
+      }
     }
-    if (e instanceof BillInputError || !invalidResponse(e)) throw e;
-    return await extract(images);
+  }
+  async function worker() {
+    while (next < images.length) {
+      const start = next;
+      next += 2;
+      parts[start / 2] = await read(start, 2);
+    }
+  }
+  try {
+    await Promise.all([worker(), worker()]);
+    return parts.flat();
+  } catch (e) {
+    controller.abort(e);
+    throw e;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

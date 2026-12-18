@@ -109,6 +109,14 @@ void main() {
     expect(find.text('Autres actions'), findsNothing);
   });
 
+  testWidgets('une remise ambiguë donne une demande de prix précise, sans économie annuelle', (tester) async {
+    const bill = Bill(id: 'promo', category: 'telecom_mobile', monthly: 35);
+    await _show(tester, bill, const Comparison(available: false, reason: 'uncertain_discount'));
+    expect(find.text('Vérifie ta remise'), findsOneWidget);
+    expect(find.textContaining('la date de fin de la remise'), findsOneWidget);
+    expect(find.text('Économie estimée sur 12 mois'), findsNothing);
+  });
+
   testWidgets('si la comparaison est impossible, le motif indique le détail manquant', (tester) async {
     const bill = Bill(id: 'pdf', category: 'electricite', kwh: 320, powerKva: 6, tariffOption: 'heures_creuses');
     await _show(tester, bill, const Comparison(available: false, reason: 'insufficient_bill_data'));

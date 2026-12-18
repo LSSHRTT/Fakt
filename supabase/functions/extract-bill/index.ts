@@ -23,9 +23,10 @@ import { parseBearer } from "../_shared/account.ts";
 import { businessValidate } from "../_shared/validation.ts";
 import { normalizeBillJson, toAmount } from "../_shared/bill_normalize.ts";
 import {
-  type BillImage, BillInputError, geminiParts, invoiceImages, openAIContent, readBillImages, readBillRequest,
+  type BillImage, BillInputError, geminiParts, invoiceImages, openAIContent, readBillBatches, readBillRequest,
   reconcileEnergy, rejectMultipleBills, sumReadings, tariffOption,
 } from "../_shared/bill_pages.ts";
+import { mergeReadings, type Reading } from "../_shared/bill_merge.ts";
 import { looksLikeBox, volumeFromPlanName } from "../_shared/telecom.ts";
 import { collectKeys, isTransient, KeyRing, LlmHttpError, parseRetryAfter, stripReasoning, withRetry } from "../_shared/llm_retry.ts";
 
@@ -94,19 +95,18 @@ const BillSchema = z.object({
   }),
   extraction_notes: z.string().nullable().default(null),
 });
-type Bill = z.infer<typeof BillSchema>;
+export type Bill = z.infer<typeof BillSchema>;
 
-function parseBill(text: string): Bill {
+function parseBill(text: string, pages: number[]): Reading {
   const raw = JSON.parse(extractJsonObject(stripReasoning(text)));
   rejectMultipleBills(raw);
-  const bill = BillSchema.parse(normalizeBillJson(raw));
-  const c = bill.consumption;
-  if (bill.billing.total_amount_incl_tax == null && bill.contract.subscription_monthly == null
-    && !bill.line_items.length && c.energy_kwh == null && c.energy_hp_kwh == null && c.energy_hc_kwh == null
-    && c.data_go == null && !c.data_unlimited && c.water_m3 == null) {
-    throw new BillInputError("Aucun montant ni consommation trouvé. Sélectionne les pages du récapitulatif et du détail.", 422);
+  if (raw?.unreadable === true) {
+    throw new BillInputError(`Lecture incomplète (p. ${pages.join(", ")}). Vérifie la netteté de ces pages. Aucune analyse décomptée.`, 422);
   }
-  return bill;
+  return {
+    bill: BillSchema.parse(normalizeBillJson(raw)),
+    invoiceNumber: typeof raw?.invoice_number === "string" ? raw.invoice_number : null,
+  };
 }
 
 function invalidResponse(e: unknown): boolean {
@@ -127,6 +127,10 @@ RÈGLES ABSOLUES
 7. Période = dates extrêmes de la période facturée, pas celles des règlements. Pour l'électricité, energy_kwh = total en kWh uniquement s'il est imprimé. energy_hp_kwh et energy_hc_kwh = listes de quantités facturées par tranche en heures pleines et creuses, une valeur par période tarifaire, [] si absentes. Ignore les index de compteur, taxes, graphiques et sous-totaux répétés. Ne mélange pas kWh et prix en euros.
 8. Garde au plus 12 lignes significatives dans line_items (abonnements, frais et remises en priorité). Ne recopie pas les règlements, coordonnées ou mentions légales. extraction_notes doit rester courte.
 9. Pour l’électricité, option_type="heures_creuses" si HP/HC ou heures pleines et creuses, "base" si Base explicite, "autre" pour une autre option, null si inconnue. power_kva est un nombre sans unité.
+10. invoice_number = numéro de CETTE facture explicitement imprimé, null si absent. Jamais le numéro de client, de contrat ou celui d'une ancienne facture.
+11. unreadable=true si une page de facture est illisible. Une annexe, page blanche, publicité ou page de conditions générales n'est pas une erreur. Renvoie alors un schéma complet avec des objets vides, catégorie "autre" et des confiances à 0 si le lot ne contient aucune donnée facturée.
+12. N'extrais ni offres publicitaires ni historiques. Seul un total explicitement identifié comme TTC de la facture va dans total_amount_incl_tax. Un sous-total de rubrique, un report ou un montant de page n'est jamais un total de facture. Les dates de tarif ou de consommation partielle ne sont pas la période de la facture.
+13. TÉLÉCOM : distingue les remises récurrentes, les promotions limitées dans le temps, les avoirs ponctuels et le hors-forfait. Garde dans le libellé les dates, la durée et les mentions de remise ponctuelle quand elles sont imprimées.
 NORMALISATION
 - Montants : nombre décimal, point décimal, sans symbole, positif ("1 234,56 €" -> 1234.56).
 - Dates : ISO YYYY-MM-DD.
@@ -159,7 +163,7 @@ const GEMINI_SCHEMA = {
   type: O,
   properties: {
     schema_version: { type: S, enum: ["1.0"] },
-    multiple_bills: { type: "BOOLEAN" },
+    multiple_bills: { type: "BOOLEAN" }, unreadable: { type: "BOOLEAN" }, invoice_number: nul(S),
     amounts: { type: O, properties: { credit_due: nul(N) } },
     document_type: { type: S, enum: ["facture", "echeancier", "releve", "autre"] },
     category: { type: S, enum: CATEGORIES },
@@ -192,7 +196,7 @@ const GEMINI_SCHEMA = {
     },
     extraction_notes: nul(S),
   },
-  required: ["schema_version", "multiple_bills", "document_type", "category", "provider", "customer", "billing", "contract", "consumption", "confidence"],
+  required: ["schema_version", "multiple_bills", "unreadable", "invoice_number", "document_type", "category", "provider", "customer", "billing", "contract", "consumption", "confidence"],
 };
 
 // La validation métier (garde-fous + needs_review) est dans _shared/validation.ts.
@@ -210,12 +214,12 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 // Corps de requête commun (camelCase : accepté par AI Studio ET Vertex).
-function buildRequestBody(images: BillImage[]) {
+function buildRequestBody(images: BillImage[], pages: number[]) {
   return {
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
     contents: [{
       role: "user",
-      parts: geminiParts(images),
+      parts: geminiParts(images, pages),
     }],
     generationConfig: {
       temperature: 0,
@@ -237,7 +241,7 @@ function _pemToDer(pem: string): ArrayBuffer {
   for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
   return buf.buffer;
 }
-async function getAccessToken(saJson: string): Promise<string> {
+async function getAccessToken(saJson: string, signal: AbortSignal): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   if (_tokenCache && _tokenCache.exp - 60 > now) return _tokenCache.token;
   const sa = JSON.parse(saJson);
@@ -258,6 +262,7 @@ async function getAccessToken(saJson: string): Promise<string> {
   );
   const jwt = `${unsigned}.${_b64url(sig)}`;
   const res = await fetch("https://oauth2.googleapis.com/token", {
+    signal,
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -272,15 +277,24 @@ async function getAccessToken(saJson: string): Promise<string> {
 }
 
 // ---------- Dispatcher : OpenAI-compatible > Vertex > AI Studio ----------
-async function extractOnce(images: BillImage[]): Promise<Bill> {
-  if (OPENAI_KEYS.size) return OPENAI_KEYS.run((key) => extractOpenAICompatible(images, key));
-  return extractGemini(images);
-}
-
-// Refus passagers (429 limite de débit, 5xx, réseau) : on attend et on relance
-// sans rien montrer au client, dans la limite d'environ 60 s d'attente.
-function extractWithLLM(images: BillImage[]): Promise<Bill> {
-  return withRetry(() => extractOnce(images), {
+function extractWithLLM(images: BillImage[], pages: number[], signal: AbortSignal): Promise<Reading> {
+  return withRetry(() => {
+    signal.throwIfAborted();
+    if (OPENAI_KEYS.size) {
+      return OPENAI_KEYS.run((key) => extractOpenAICompatible(images, pages, signal, key));
+    }
+    return extractGemini(images, pages, signal);
+  }, {
+    attempts: 3, budgetMs: 16_000,
+    sleep: (ms) => new Promise<void>((resolve, reject) => {
+      signal.throwIfAborted();
+      const cancel = () => { clearTimeout(timer); reject(signal.reason); };
+      const timer = setTimeout(() => {
+        signal.removeEventListener("abort", cancel);
+        resolve();
+      }, ms);
+      signal.addEventListener("abort", cancel, { once: true });
+    }),
     onRetry: (attempt, delayMs) =>
       console.warn(`extract-bill: essai ${attempt} refusé, relance dans ${delayMs} ms`),
   });
@@ -289,7 +303,7 @@ function extractWithLLM(images: BillImage[]): Promise<Bill> {
 // Structure JSON attendue (le mode OpenAI ne force pas le schéma : on la donne au prompt).
 const JSON_TEMPLATE = `Réponds UNIQUEMENT avec un objet JSON valide (aucun texte autour, pas de \`\`\`), `
   + `conforme EXACTEMENT à cette structure (null si absent) :
-{"schema_version":"1.0","multiple_bills":false,"amounts":{"credit_due":null},"document_type":"facture|echeancier|releve|autre",`
+{"schema_version":"1.0","multiple_bills":false,"unreadable":false,"invoice_number":null,"amounts":{"credit_due":null},"document_type":"facture|echeancier|releve|autre",`
   + `"category":"electricite|gaz|energie_duale|telecom_mobile|telecom_internet|assurance_auto|assurance_habitation|assurance_sante|banque|eau|autre",`
   + `"provider":{"name":null,"raw_name":null},"customer":{"name":null,"postal_code":null,"contract_number":null},`
   + `"billing":{"currency":"EUR","total_amount_incl_tax":null,"total_amount_excl_tax":null,"vat_amount":null,"issue_date":null,"due_date":null,"period_start":null,"period_end":null},`
@@ -308,11 +322,12 @@ function extractJsonObject(text: string): string {
 }
 
 // ---------- Appel via une passerelle compatible OpenAI (chat/completions, vision) ----------
-async function extractOpenAICompatible(images: BillImage[], key: string): Promise<Bill> {
+async function extractOpenAICompatible(images: BillImage[], pages: number[], signal: AbortSignal, key: string): Promise<Reading> {
   const base = (Deno.env.get("OPENAI_BASE_URL") ?? "").replace(/\/$/, "");
   const model = Deno.env.get("OPENAI_MODEL") ?? "kimi-k2.7";
   if (!base) throw new Error("OPENAI_BASE_URL manquant (mode compatible OpenAI)");
   const res = await fetch(`${base}/chat/completions`, {
+    signal,
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
     body: JSON.stringify({
@@ -325,7 +340,7 @@ async function extractOpenAICompatible(images: BillImage[], key: string): Promis
         { role: "system", content: `${SYSTEM_PROMPT}\n\n${JSON_TEMPLATE}` },
         {
           role: "user",
-          content: openAIContent(images),
+          content: openAIContent(images, pages),
         },
       ],
     }),
@@ -334,12 +349,12 @@ async function extractOpenAICompatible(images: BillImage[], key: string): Promis
   const data = await res.json();
   const text = data.choices?.[0]?.message?.content;
   if (!text) throw new Error("Réponse LLM vide");
-  return parseBill(text);
+  return parseBill(text, pages);
 }
 
 // ---------- Appel Gemini (Vertex AI si compte de service, sinon clé AI Studio) ----------
-async function extractGemini(images: BillImage[]): Promise<Bill> {
-  const body = JSON.stringify(buildRequestBody(images));
+async function extractGemini(images: BillImage[], pages: number[], signal: AbortSignal): Promise<Reading> {
+  const body = JSON.stringify(buildRequestBody(images, pages));
   const headers: Record<string, string> = { "content-type": "application/json" };
   let url: string;
 
@@ -348,7 +363,7 @@ async function extractGemini(images: BillImage[]): Promise<Bill> {
     const project = Deno.env.get("GCP_PROJECT_ID");
     if (!project) throw new Error("GCP_PROJECT_ID manquant (mode Vertex)");
     const location = Deno.env.get("GCP_LOCATION") ?? "us-central1";
-    headers["authorization"] = `Bearer ${await getAccessToken(saJson)}`;
+    headers["authorization"] = `Bearer ${await getAccessToken(saJson, signal)}`;
     const host = location === "global" ? "aiplatform.googleapis.com" : `${location}-aiplatform.googleapis.com`;
     url = `https://${host}/v1/projects/${project}/locations/${location}/publishers/google/models/${GEMINI_MODEL}:generateContent`;
   } else {
@@ -357,12 +372,12 @@ async function extractGemini(images: BillImage[]): Promise<Bill> {
     url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
   }
 
-  const res = await fetch(url, { method: "POST", headers, body });
+  const res = await fetch(url, { method: "POST", headers, body, signal });
   if (!res.ok) throw new LlmHttpError(res.status, await res.text(), parseRetryAfter(res.headers));
   const data = await res.json();
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error("Réponse LLM vide");
-  return parseBill(text);
+  return parseBill(text, pages);
 }
 
 // ---------- Handler ----------
@@ -468,14 +483,17 @@ Deno.serve(async (req) => {
     // Une facture complète, un seul décompte. Un refus ne devient jamais
     // une extraction de la première page enregistrée à la place du PDF.
     const images = invoiceImages(b64, mediaType, request.pages);
-    const bill = await readBillImages(images, extractWithLLM, invalidResponse);
+    const batches = await readBillBatches(images, request.pageNumbers, extractWithLLM, invalidResponse);
+    const bill = mergeReadings(batches, request.pageCount, request.pdf);
 
     fixTelecom(bill);
     const validation = businessValidate(bill);
     const notes = validation.notes;
     const mismatch = reconcileEnergy(bill.category, bill.consumption, false);
     if (mismatch) notes.push("energy_mismatch");
-    const status = mismatch ? "needs_review" : validation.status;
+    const conflict = (bill.scan?.conflicts.length ?? 0) > 0;
+    if (conflict) notes.push("page_conflict");
+    const status = mismatch || conflict ? "needs_review" : validation.status;
     const mergedNotes = [bill.extraction_notes, ...notes].filter(Boolean).join("; ") || null;
 
     // Lier / créer le fournisseur (best-effort)

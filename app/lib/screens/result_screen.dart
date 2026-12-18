@@ -351,10 +351,15 @@ class _DecisionCard extends StatelessWidget {
         action: onRescan == null ? null : GradientButton(label: 'Importer la facture détaillée', icon: AppIcons.scan, onTap: onRescan),
       );
     }
-    final request = quoteRequest(bill, c);
+    final discount = c.reason == 'uncertain_discount';
+    final request = discount
+        ? 'Bonjour, pouvez-vous me confirmer le montant mensuel TTC après remise, la date de fin de la remise et le tarif qui suivra ? Je souhaite connaître le coût total des 12 prochains mois, sans changement de contrat.'
+        : quoteRequest(bill, c);
     return _notice(
-      bill.category == 'eau' ? 'Fais vérifier ton relevé' : 'Demande un tarif plus bas',
-      '${_comparisonLimit()} Envoie ce message à ton service client.',
+      discount ? 'Vérifie ta remise' : bill.category == 'eau' ? 'Fais vérifier ton relevé' : 'Demande un tarif plus bas',
+      discount
+          ? 'Je ne peux pas confirmer le prix sur 12 mois avec cette remise. Envoie ce message à ton opérateur.'
+          : '${_comparisonLimit()} Envoie ce message à ton service client.',
       action: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

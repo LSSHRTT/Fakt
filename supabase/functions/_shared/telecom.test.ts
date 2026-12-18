@@ -13,6 +13,18 @@ test("netMonthly : remise abonné Freebox déduite", () => {
   assert.equal(netMonthly(19.99, [{ label: "Forfait", amount: 19.99 }, { label: "Hors forfait", amount: -3 }]), 19.99);
 });
 
+test("les avantages ponctuels ne changent pas le prix récurrent, une promo limitée suspend le calcul", () => {
+  const plan = { label: "Abonnement", amount: 25 };
+  for (const label of ["Geste commercial", "Remise ponctuelle", "Remise sur la carte SIM"]) {
+    assert.equal(netMonthly(25, [plan, { label, amount: -10 }]), 25);
+  }
+  for (const label of ["Réduction pendant six mois", "Avantage 12 mois", "Promo", "Remise jusqu’au 01/01"]) {
+    assert.equal(netMonthly(25, [plan, { label, amount: -10 }]), null);
+  }
+  assert.equal(netMonthly(25, [plan, { label: "Remise abonné", amount: 10 }]), null);
+  assert.equal(netMonthly(25, [plan, { label: "Remise abonné", amount: -10 }]), 15);
+});
+
 test("volumeFromPlanName", () => {
   assert.equal(volumeFromPlanName("Forfait Sosh 40 Go"), 40);
   assert.equal(volumeFromPlanName("Forfait 350Go 5G"), 350);

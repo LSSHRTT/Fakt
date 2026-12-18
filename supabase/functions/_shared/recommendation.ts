@@ -15,6 +15,7 @@ type Bill = BillLike & {
   extraction_notes?: string | null;
   raw_extraction?: {
     partial?: boolean;
+    scan?: { conflicts?: string[] };
     provider?: { name?: string | null; raw_name?: string | null };
     contract?: { power_kva?: number | null; option_type?: string | null };
     consumption?: { energy_hp_kwh?: number | null; energy_hc_kwh?: number | null };
@@ -170,9 +171,9 @@ function electricity(b: Bill, rows: EnergyOfferRow[], now: number): Decision {
 
 export function recommend(b: Bill, data: UserData, market: MarketOffer[], energy: EnergyOfferRow[], now = Date.now()): Decision {
   if (b.raw_extraction?.partial) return { reason: "partial" };
-  if ((b.currency ?? "EUR").toUpperCase() !== "EUR" ||
+  if (b.raw_extraction?.scan?.conflicts?.length || (b.currency ?? "EUR").toUpperCase() !== "EUR" ||
       (b.confidence_overall ?? 1) < .5 || (b.confidence_amount ?? 1) < .6 ||
-      /\b(vat_mismatch|bad_period|amount_outlier|energy_mismatch)\b/.test(b.extraction_notes ?? "")) return { reason: "check_bill" };
+      /\b(vat_mismatch|bad_period|amount_outlier|energy_mismatch|page_conflict)\b/.test(b.extraction_notes ?? "")) return { reason: "check_bill" };
   if (b.engagement_end_date && b.engagement_end_date >= new Date(now).toISOString().slice(0, 10)) return { reason: "engaged" };
   if (b.category === "telecom_mobile" || b.category === "telecom_internet") return telecom(b, data, market, now);
   if (b.category === "electricite") return electricity(b, energy, now);
