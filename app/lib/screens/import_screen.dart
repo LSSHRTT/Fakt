@@ -423,14 +423,18 @@ class _PagePickerState extends State<_PagePicker> {
               child: FutureBuilder<Uint8List>(
                 future: image,
                 builder: (_, snapshot) {
-                  if (snapshot.hasError) return const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text('Aperçu indisponible pour cette page.'),
-                  );
-                  if (!snapshot.hasData) return const Padding(
-                    padding: EdgeInsets.all(28),
-                    child: CircularProgressIndicator(),
-                  );
+                  if (snapshot.hasError) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text('Aperçu indisponible pour cette page.'),
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return const Padding(
+                      padding: EdgeInsets.all(28),
+                      child: CircularProgressIndicator(),
+                    );
+                  }
                   return InteractiveViewer(
                     maxScale: 5,
                     child: Image.memory(snapshot.data!, fit: BoxFit.contain),

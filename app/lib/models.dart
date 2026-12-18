@@ -248,13 +248,17 @@ class Comparison {
   /// La seule économie affichable est la différence avec l’offre retenue.
   double get bestSavings {
     if (!available || wellPositioned || needsDataVolume || needsPersons ||
-        offers.length != 1 || reason != 'cheaper_offer') return 0;
+        offers.length != 1 || reason != 'cheaper_offer') {
+      return 0;
+    }
     final offer = offers.single;
     final uri = Uri.tryParse(offer.url ?? '');
     final before = annualUser, after = offer.annualPrice;
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty ||
         offer.name.trim().isEmpty || frDate(offer.checkedAt) == null ||
-        before == null || !before.isFinite || after == null || !after.isFinite || after <= 0) return 0;
+        before == null || !before.isFinite || after == null || !after.isFinite || after <= 0) {
+      return 0;
+    }
     final gain = ((before - after) * 100).round() / 100;
     return gain >= 1 ? gain : 0;
   }

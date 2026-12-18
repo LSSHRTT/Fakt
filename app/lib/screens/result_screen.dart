@@ -313,10 +313,10 @@ class _DecisionCard extends StatelessWidget {
       );
     }
     if (c.needsDataVolume) {
-      return _notice('Combien de Go sont inclus ?', 'Indique le volume prévu dans ton forfait, même si tu en consommes moins.');
+      return _notice('Combien de Go dans ton forfait ?', 'Indique le volume prévu dans ton forfait, même si tu en consommes moins.');
     }
     if (c.needsPersons) {
-      return _notice('Combien de personnes sont couvertes ?', 'Précise-le pour préparer une demande de tarif adaptée à ton foyer.');
+      return _notice('Combien de personnes couvertes ?', 'Précise-le pour préparer une demande de tarif adaptée à ton foyer.');
     }
     if (c.hasSavings) return _offer(context, c.offers.single);
     if (c.reason == 'keep' && c.wellPositioned) {
