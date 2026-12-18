@@ -59,6 +59,99 @@ String? frDate(String? iso) {
   return '${two(d.day)}/${two(d.month)}/${d.year}';
 }
 
+/// Les pages transmises et les groupes qui ont fourni des valeurs.
+/// Un groupe ne localise pas un chiffre sur une page précise.
+class ScanCoverage {
+  const ScanCoverage._(this.pageCount, this.pageNumbers, this._sources, this._conflicts);
+
+  final int pageCount;
+  final List<int> pageNumbers;
+  final Map<String, List<int>> _sources;
+  final Set<String> _conflicts;
+
+  static ScanCoverage? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final count = raw['page_count'];
+    if (count is! int || count < 1) return null;
+    List<int>? pages(Object? value) {
+      if (value is! List || value.isEmpty) return null;
+      final result = <int>[];
+      for (final n in value) {
+        if (n is! int || n < 1 || n > count || (result.isNotEmpty && n <= result.last)) return null;
+        result.add(n);
+      }
+      return List<int>.unmodifiable(result);
+    }
+
+    final numbers = pages(raw['page_numbers']);
+    if (numbers == null) return null;
+    final sources = <String, List<int>>{};
+    final fields = raw['sources'];
+    if (fields is Map) {
+      for (final key in fields.keys.whereType<String>()) {
+        final group = pages(fields[key]);
+        if (group != null && group.every(numbers.contains)) sources[key] = group;
+      }
+    }
+    final conflicts = raw['conflicts'];
+    return ScanCoverage._(count, numbers, sources,
+        conflicts is List ? conflicts.whereType<String>().toSet() : <String>{});
+  }
+
+  static String _ranges(List<int> pages) {
+    final parts = <String>[];
+    for (var i = 0; i < pages.length; i++) {
+      final first = pages[i];
+      while (i + 1 < pages.length && pages[i + 1] == pages[i] + 1) {
+        i++;
+      }
+      parts.add(first == pages[i] ? '$first' : '$first–${pages[i]}');
+    }
+    return 'p. ${parts.join(', ')}';
+  }
+
+  String get summary {
+    if (pageCount == 1) return 'PDF · 1 page transmise';
+    final n = pageNumbers.length;
+    final sent = n == 1 ? '1 page transmise' : '$n pages transmises';
+    final selection = n == pageCount ? '' : ' · ${_ranges(pageNumbers)}';
+    return 'PDF · $sent sur $pageCount$selection';
+  }
+
+  String? source(String key) {
+    final keys = key == 'period' ? ['period_start', 'period_end'] : [key];
+    final pages = <int>{for (final k in keys) ...?_sources[k]}.toList()..sort();
+    final conflict = keys.any(_conflicts.contains);
+    if (pages.isEmpty || pages.length == pageNumbers.length) return conflict ? 'À vérifier' : null;
+    return '${conflict ? 'À vérifier' : 'Voir'} ${_ranges(pages)}';
+  }
+
+  bool get hasConflict => _conflicts.isNotEmpty;
+
+  String? get conflictHint {
+    if (!hasConflict) return null;
+    if (_conflicts.contains('amount_ttc')) {
+      return 'Les totaux TTC diffèrent selon les pages. Vérifie le total de la période, hors solde précédent et remboursements.';
+    }
+    if (_conflicts.any((key) => key.startsWith('energy_'))) {
+      return 'Les consommations diffèrent selon les pages. Vérifie les kWh facturés pour la même période.';
+    }
+    if (_conflicts.contains('subscription_monthly')) {
+      return 'Plusieurs prix mensuels apparaissent. Vérifie le tarif du forfait après remise, hors frais ponctuels.';
+    }
+    if (_conflicts.contains('period_start') || _conflicts.contains('period_end')) {
+      return 'Les dates de facturation diffèrent. Repère la période du total TTC et sélectionne le détail correspondant.';
+    }
+    if (_conflicts.contains('data_go')) {
+      return 'Les volumes de données diffèrent. Vérifie les Go inclus dans le forfait et les Go utilisés.';
+    }
+    if (_conflicts.contains('credit_due')) {
+      return 'Les crédits indiqués diffèrent. Vérifie le remboursement prévu sur le récapitulatif.';
+    }
+    return 'Les pages se contredisent. Vérifie que ta sélection correspond à une seule facture et à la même période.';
+  }
+}
+
 class Bill {
   const Bill({
     required this.id,
@@ -78,6 +171,8 @@ class Bill {
     this.powerKva,
     this.creditDue,
     this.partial = false,
+    this.scan,
+    this.tariffOption,
     this.unitPrice,
     this.periodStart,
     this.periodEnd,
@@ -101,6 +196,8 @@ class Bill {
   final double? powerKva;
   final double? creditDue;
   final bool partial;
+  final ScanCoverage? scan;
+  final String? tariffOption;
   final double? unitPrice;
   final String? periodStart;
   final String? periodEnd;
@@ -108,6 +205,8 @@ class Bill {
 
   factory Bill.fromRow(Map<String, dynamic> r) {
     final raw = r['raw_extraction'];
+    final contract = raw is Map ? raw['contract'] : null;
+    final option = r['option_type'] ?? (contract is Map ? contract['option_type'] : null);
     double? field(String section, String key) {
       final values = raw is Map ? raw[section] : null;
       final n = values is Map ? toDouble(values[key]) : null;
@@ -131,6 +230,8 @@ class Bill {
       powerKva: field('contract', 'power_kva'),
       creditDue: field('amounts', 'credit_due'),
       partial: raw is Map && raw['partial'] == true,
+      scan: raw is Map ? ScanCoverage.fromJson(raw['scan']) : null,
+      tariffOption: option is String ? option : null,
       unitPrice: toDouble(r['unit_price_kwh']),
       periodStart: r['period_start'] as String?,
       periodEnd: r['period_end'] as String?,
@@ -139,6 +240,12 @@ class Bill {
   }
 
   String get title => (provider != null && provider!.trim().isNotEmpty) ? provider! : categoryLabel(category);
+
+  String? get tariffLabel => switch (tariffOption) {
+    'base' => 'Base',
+    'heures_creuses' => 'Heures pleines / creuses',
+    _ => null,
+  };
 
   String? get period {
     final a = frDate(periodStart), b = frDate(periodEnd);

@@ -65,9 +65,13 @@ class _ResultScreenState extends State<ResultScreen> {
     final service = BillService.instance;
     final bill = (fresh ? null : widget.bill) ?? await service.bill(widget.billId);
     final result = (fresh ? null : widget.comparison) ?? await service.compare(widget.billId);
-    final comparison = bill.currency == 'EUR'
-        ? result
-        : const Comparison(available: false, reason: 'unsupported_currency');
+    // Un résultat en cache ne doit jamais rouvrir le partage d’un gain incertain.
+    final comparison = switch (bill) {
+      _ when bill.currency != 'EUR' => const Comparison(available: false, reason: 'unsupported_currency'),
+      _ when bill.partial => const Comparison(available: false, reason: 'partial'),
+      _ when bill.scan?.hasConflict == true => const Comparison(available: false, reason: 'check_bill'),
+      _ => result,
+    };
     if (mounted && (fresh || widget.bill == null || widget.comparison == null)) {
       widget.onCompared?.call(bill, comparison);
     }
@@ -274,9 +278,16 @@ class _Header extends StatelessWidget {
               Text(bill.title,
                   style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.6)),
               Text(
-                [categoryLabel(bill.category), if (bill.total != null) billMoney(bill, bill.total!)].join(' · '),
+                [
+                  categoryLabel(bill.category),
+                  if (bill.total != null && bill.scan?.hasConflict != true) billMoney(bill, bill.total!),
+                ].join(' · '),
                 style: const TextStyle(color: AppColors.muted),
               ),
+              if (bill.scan case final scan?) ...[
+                const SizedBox(height: 4),
+                Text(scan.summary, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+              ],
             ],
           ),
         ),
@@ -304,11 +315,14 @@ class _DecisionCard extends StatelessWidget {
     }
     if (bill.partial || c.reason == 'partial' || c.reason == 'check_bill') {
       final partial = bill.partial || c.reason == 'partial';
+      final conflict = bill.scan?.conflictHint;
       return _notice(
-        partial ? 'Lecture partielle' : 'Montant à vérifier',
+        partial ? 'Lecture partielle' : conflict != null ? 'Lecture à vérifier' : 'Montant à vérifier',
         partial
             ? 'Certaines pages manquent. Vérifie le total et la période ci-dessous. Pour comparer, importe le récapitulatif et le détail de cette facture ensemble.'
-            : 'Je ne peux pas confirmer le coût de cette facture. Vérifie la devise, le total TTC et les dates avant de relancer la lecture.',
+            : conflict == null
+                ? 'Je ne peux pas confirmer le coût de cette facture. Vérifie la devise, le total TTC et les dates avant de relancer la lecture.'
+                : '$conflict À l’import, utilise « Choisir les pages » pour isoler le récapitulatif et son détail.',
         action: onRescan == null ? null : GradientButton(label: 'Importer à nouveau', icon: AppIcons.scan, onTap: onRescan),
       );
     }
@@ -330,10 +344,17 @@ class _DecisionCard extends StatelessWidget {
       return _notice('Comparaison à relancer', 'La facture est enregistrée. Réessaie sans la scanner à nouveau.',
         action: GradientButton(label: 'Relancer la comparaison', icon: AppIcons.refresh, onTap: onRetry));
     }
+    if (c.reason == 'insufficient_bill_data' && bill.category == 'electricite') {
+      return _notice(
+        'Complète la lecture',
+        '${_comparisonLimit()} Importe la facture détaillée avec le récapitulatif et la page « Détail de ma consommation » si elle est disponible.',
+        action: onRescan == null ? null : GradientButton(label: 'Importer la facture détaillée', icon: AppIcons.scan, onTap: onRescan),
+      );
+    }
     final request = quoteRequest(bill, c);
     return _notice(
       bill.category == 'eau' ? 'Fais vérifier ton relevé' : 'Demande un tarif plus bas',
-      'Aucune économie vérifiable pour le moment. Envoie ce message à ton service client.',
+      '${_comparisonLimit()} Envoie ce message à ton service client.',
       action: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -358,6 +379,25 @@ class _DecisionCard extends StatelessWidget {
     );
   }
 
+  String _comparisonLimit() {
+    if (comparison.reason == 'insufficient_bill_data') {
+      if (bill.category == 'electricite') {
+        if ((bill.powerKva ?? 0) <= 0) return 'Il manque la puissance souscrite en kVA pour comparer les tarifs.';
+        if (bill.tariffLabel == null) return 'L’option tarifaire ne permet pas de confirmer un tarif équivalent.';
+        if ((bill.kwh ?? 0) <= 0) return 'Il manque la consommation facturée en kWh.';
+        if (bill.tariffOption == 'heures_creuses' && (bill.peakKwh == null || bill.offpeakKwh == null)) {
+          return 'Il manque le détail des kWh en heures pleines et en heures creuses.';
+        }
+        return 'Il faut un montant TTC et une période d’au moins 28 jours pour estimer le coût annuel.';
+      }
+      if (bill.category == 'telecom_mobile' || bill.category == 'telecom_internet') {
+        if ((bill.monthly ?? 0) <= 0) return 'Le tarif mensuel hors frais ponctuels n’est pas confirmé.';
+        if (bill.category == 'telecom_internet') return 'La technologie de ta box reste à confirmer pour comparer à service égal.';
+      }
+    }
+    return 'Aucune économie vérifiable pour le moment.';
+  }
+
   Widget _notice(String title, String subtitle, {Widget? action}) => LiquidGlass(
     radius: 28,
     padding: const EdgeInsets.all(20),
@@ -375,6 +415,7 @@ class _DecisionCard extends StatelessWidget {
   Widget _offer(BuildContext context, Offer offer) {
     final gain = comparison.bestSavings;
     final energy = bill.category == 'electricite';
+    final consumption = bill.kwh == null ? 'ta consommation' : '${quantity(bill.kwh!)} kWh';
     final box = bill.category == 'telecom_internet';
     return LiquidGlass(
       radius: 28,
@@ -408,12 +449,15 @@ class _DecisionCard extends StatelessWidget {
           if (offer.label != null) Text(offer.label!, style: const TextStyle(color: AppColors.muted, height: 1.4)),
           const SizedBox(height: 16),
           _cost('Contrat actuel sur 12 mois', comparison.annualUser!),
+          if (!energy)
+            Text('Tarif retenu · ${euros(comparison.annualUser! / 12)} × 12 mois',
+                style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 6),
           _cost('Avec ${offer.name} sur 12 mois', offer.annualPrice!),
           const SizedBox(height: 12),
           Text(
             energy
-                ? 'À consommation et puissance identiques, sur la base de ta période facturée. Vérifie le devis TTC et l’option tarifaire sur le site du fournisseur.'
+                ? 'Estimation à puissance et option identiques, à partir de $consumption sur la période facturée. La projection sur 12 mois ne corrige pas les variations saisonnières.'
                 : box
                     ? 'Promotions et frais connus inclus. Vérifie le débit, l’éligibilité et les frais de départ avant de souscrire.'
                     : 'À volume de données au moins égal. Vérifie ton éligibilité, la couverture et les frais de SIM et de départ avant de souscrire.',
@@ -452,17 +496,19 @@ class _Details extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = <(AppIconData, String, String)>[
-      if (bill.total != null) (AppIcons.receipt, 'Montant de la facture', billMoney(bill, bill.total!)),
-      if ((bill.creditDue ?? 0) > 0) (AppIcons.receipt, 'Crédit en ta faveur', billMoney(bill, bill.creditDue!)),
-      if (bill.kwh != null) (AppIcons.stats, 'Consommation', '${quantity(bill.kwh!)} kWh'),
-      if (bill.peakKwh != null) (AppIcons.sun, 'Heures pleines', '${quantity(bill.peakKwh!)} kWh'),
-      if (bill.offpeakKwh != null) (AppIcons.clock, 'Heures creuses', '${quantity(bill.offpeakKwh!)} kWh'),
-      if (bill.powerKva != null) (AppIcons.tag, 'Puissance', '${quantity(bill.powerKva!)} kVA'),
-      if (bill.monthly != null && (bill.total == null || (bill.total! - bill.monthly!).abs() >= .01))
-        (AppIcons.calendar, 'Abonnement lu', billMoney(bill, bill.monthly!)),
-      if (bill.planName != null && bill.planName!.trim().isNotEmpty) (AppIcons.tag, 'Offre', bill.planName!),
-      if (bill.period != null) (AppIcons.calendar, 'Période', bill.period!),
+    final rows = <(AppIconData, String, String, String)>[
+      if (bill.total != null) (AppIcons.receipt, 'Total TTC', billMoney(bill, bill.total!), 'amount_ttc'),
+      if ((bill.creditDue ?? 0) > 0) (AppIcons.receipt, 'Crédit en ta faveur', billMoney(bill, bill.creditDue!), 'credit_due'),
+      if (bill.kwh != null) (AppIcons.stats, 'Consommation', '${quantity(bill.kwh!)} kWh', 'energy_kwh'),
+      if (bill.peakKwh != null) (AppIcons.sun, 'Heures pleines', '${quantity(bill.peakKwh!)} kWh', 'energy_hp_kwh'),
+      if (bill.offpeakKwh != null) (AppIcons.clock, 'Heures creuses', '${quantity(bill.offpeakKwh!)} kWh', 'energy_hc_kwh'),
+      if (bill.powerKva != null) (AppIcons.tag, 'Puissance', '${quantity(bill.powerKva!)} kVA', 'power_kva'),
+      if (bill.tariffLabel != null) (AppIcons.tag, 'Option tarifaire', bill.tariffLabel!, 'option_type'),
+      if (bill.monthly != null && (bill.scan?.hasConflict == true || bill.total == null || (bill.total! - bill.monthly!).abs() >= .01))
+        (AppIcons.calendar, 'Abonnement lu', billMoney(bill, bill.monthly!), 'subscription_monthly'),
+      if (bill.planName != null && bill.planName!.trim().isNotEmpty) (AppIcons.tag, 'Offre', bill.planName!, 'plan_name'),
+      if (bill.period != null) (AppIcons.calendar, 'Période', bill.period!,
+          bill.periodStart != null && bill.periodEnd != null ? 'period' : 'issue_date'),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
     return LiquidGlass(
@@ -479,7 +525,16 @@ class _Details extends StatelessWidget {
                 children: [
                   AppIcon(rows[i].$1, size: 18, color: AppColors.text),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(rows[i].$2, style: const TextStyle(color: AppColors.muted))),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(rows[i].$2, style: const TextStyle(color: AppColors.muted)),
+                        if (bill.scan?.source(rows[i].$4) case final source?)
+                          Text(source, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Flexible(
                     child: Text(rows[i].$3,

@@ -6,6 +6,7 @@ import '../models.dart';
 import '../services/auth_service.dart';
 import '../services/bill_service.dart';
 import '../services/import_queue.dart';
+import '../services/pdf_import.dart' show maxPdfPages;
 import '../services/scan_service.dart';
 import '../theme.dart';
 import '../ui/app_icons.dart';
@@ -38,6 +39,7 @@ class _ImportScreenState extends State<ImportScreen> {
   ScanUsage? _usage;
   bool _checking = true;
   bool _splitting = false;
+  String _status = 'En cours…';
   bool get _busy => _queue.running || _splitting;
   bool get _sameAccount => mounted && AuthService.instance.user?.id == widget.ownerId;
 
@@ -75,12 +77,23 @@ class _ImportScreenState extends State<ImportScreen> {
   Future<ImportResult> _analyze(InvoiceFile file) async {
     final service = BillService.instance;
     final ownerId = widget.ownerId;
-    final input = await file.prepare();
+    void status(String message) {
+      if (_sameAccount) setState(() => _status = message);
+    }
+
+    final input = await file.prepare(
+      onProgress: (page, total) => status('Préparation du PDF · $page sur $total'),
+    );
     if (!_sameAccount) throw StateError('Session expirée');
+    final count = (input.pages['pageNumbers'] as List<int>?)?.length ?? 1;
+    final label = count == 1 ? 'la facture' : '$count pages';
+    status('Envoi de la facture…');
     final doc = await service.upload(input.jpeg, sourceHash: input.hash, ownerId: ownerId);
     if (AuthService.instance.user?.id != ownerId) throw StateError('Session expirée');
+    status('Analyse de $label…');
     final id = await service.extract(doc, pages: input.pages);
     if (!_sameAccount) throw StateError('Session expirée');
+    status('Comparaison des tarifs…');
     final comparison = await service.compare(id);
     if (!_sameAccount) throw StateError('Session expirée');
     Bill? bill;
@@ -101,6 +114,8 @@ class _ImportScreenState extends State<ImportScreen> {
       warning ??= 'Comparaison indisponible pour cette devise.';
     } else if (bill.partial || comparison.reason == 'partial') {
       warning ??= 'Lecture partielle. Vérifie le total et la période.';
+    } else if (bill.scan?.hasConflict == true) {
+      warning ??= 'Les pages se contredisent. Vérifie le détail de la facture.';
     } else if (comparison.reason == 'check_bill') {
       warning ??= 'Vérifie les montants lus avant toute comparaison.';
     }
@@ -118,7 +133,7 @@ class _ImportScreenState extends State<ImportScreen> {
       remaining: _remaining,
       analyze: _analyze,
       changed: () {
-        if (mounted) setState(() {});
+        if (mounted) setState(() => _status = 'En cours…');
       },
     );
     if (!mounted) return;
@@ -270,7 +285,7 @@ class _ImportScreenState extends State<ImportScreen> {
                             _queue.running
                                 ? 'Garde MyFakt ouvert. Tes résultats restent dans Factures.'
                                 : pending
-                                    ? 'Une analyse par facture. Au-delà de 6 pages, touche « Choisir les pages ». '
+                                    ? 'Une analyse par facture, jusqu’à $maxPdfPages pages. Au-delà, touche « Choisir les pages ». '
                                         'Pour plusieurs factures dans le même PDF, touche « Séparer ».'
                                     : 'Touche une facture pour voir ton résultat. Tu la retrouveras dans Factures.',
                             style: const TextStyle(color: AppColors.muted, height: 1.4),
@@ -318,7 +333,7 @@ class _ImportScreenState extends State<ImportScreen> {
           onChanged: _busy ? null : (value) => setState(() => entry.selected = value == true),
           title: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
           subtitle: active
-              ? const Text('En cours…', style: TextStyle(color: AppColors.greenLight))
+              ? Text(_status, style: const TextStyle(color: AppColors.greenLight))
               : error == null
                   ? null
                   : Text(error, style: const TextStyle(color: AppColors.gold)),
@@ -451,7 +466,7 @@ class _PagePickerState extends State<_PagePicker> {
   @override
   Widget build(BuildContext context) {
     final chosen = _checked.toList()..sort();
-    final full = !widget.split && chosen.length >= 6;
+    final full = !widget.split && chosen.length >= maxPdfPages;
     return FractionallySizedBox(
       heightFactor: .85,
       child: SafeArea(
@@ -468,7 +483,7 @@ class _PagePickerState extends State<_PagePicker> {
               Text(
                 widget.split
                     ? 'La première commence en page 1. Coche seulement la première page de chaque facture suivante.'
-                    : 'Une seule analyse pour 1 à 6 pages, même non consécutives. '
+                    : 'Une seule analyse pour 1 à $maxPdfPages pages, même non consécutives. '
                         'Seules ces pages seront lues. Inclus le total TTC, la période et le détail du contrat ou de la consommation.',
                 style: const TextStyle(color: AppColors.muted, height: 1.4),
               ),
@@ -502,7 +517,10 @@ class _PagePickerState extends State<_PagePicker> {
               if (!widget.split && chosen.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: Text('Sélection · ${chosen.join(', ')}', textAlign: TextAlign.center),
+                  child: Text(
+                    '${chosen.length} / $maxPdfPages · p. ${chosen.join(', ')}',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               GradientButton(
                 label: chosen.isEmpty

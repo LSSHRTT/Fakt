@@ -59,7 +59,9 @@ class InvoiceFile {
     return pdf.preview;
   }
 
-  Future<({Uint8List jpeg, String? hash, Map<String, dynamic> pages, String? warning})> prepare() async {
+  Future<({Uint8List jpeg, String? hash, Map<String, dynamic> pages, String? warning})> prepare({
+    void Function(int current, int total)? onProgress,
+  }) async {
     final data = await _bytes();
     final ext = file.extension?.toLowerCase();
     if (ext == 'pdf' || ScanService._looksLikePdf(data)) {
@@ -68,15 +70,19 @@ class InvoiceFile {
         firstPage: range?.first,
         lastPage: range?.last,
         selectedPages: selectedPages,
+        onProgress: onProgress,
       );
       // Une page manquante peut être précisément celle du total ou des remises.
       // Le contrôle précède l’envoi, le hachage du PDF et la consommation de quota.
       ensureCompletePdf(pdf);
-      final hash = (range == null && selectedPages == null && pdf.extraction['pageCount'] == 1)
+      final hash = pdf.pageCount == 1
           ? null
-          : await compute(pdfSourceHash, (data, range, selectedPages));
+          : await compute(pdfSourceHash, (data, pdf.pageCount, pdf.pageNumbers));
       return (
-        jpeg: await ScanService.prepare(pdf.preview),
+        // Le rendu natif est déjà un JPEG plafonné à 2 000 px et 10 Mio.
+        // Éviter une seconde compression des petits caractères. Conserver
+        // l’encodage historique si le cache repose sur le JPEG lui-même.
+        jpeg: hash == null ? await ScanService.prepare(pdf.preview) : pdf.preview,
         hash: hash,
         pages: pdf.extraction,
         warning: pdf.warning,
@@ -90,20 +96,19 @@ class InvoiceFile {
 /// Les mêmes pages donnent la même empreinte, quel que soit l’ordre des
 /// touches ou le passage par « Séparer » avant la sélection.
 @visibleForTesting
-String pdfSourceHash((Uint8List, ({int first, int last})?, List<int>?) input) {
-  final (data, range, selected) = input;
+String pdfSourceHash((Uint8List, int, List<int>) input) {
+  final (data, count, selected) = input;
   final hash = sha256.convert(data).toString();
-  final String pages;
-  if (selected != null) {
-    final sorted = selected.toList()..sort();
-    pages = sorted.length == sorted.last - sorted.first + 1
-        ? '${sorted.first}-${sorted.last}'
-        : sorted.join(',');
-  } else if (range != null) {
-    pages = '${range.first}-${range.last}';
-  } else {
-    return hash;
+  final sorted = selected.toList()..sort();
+  // Ne pas resservir le résultat d’une ancienne lecture en un seul appel.
+  // Seules les factures de plus de deux pages changent de clé de cache.
+  if (sorted.length > 2) {
+    return sha256.convert(utf8.encode('pdf-v2:$hash:${sorted.join(',')}')).toString();
   }
+  if (sorted.length == count) return hash;
+  final pages = sorted.length == sorted.last - sorted.first + 1
+      ? '${sorted.first}-${sorted.last}'
+      : sorted.join(',');
   return sha256.convert(utf8.encode('$hash:$pages')).toString();
 }
 
