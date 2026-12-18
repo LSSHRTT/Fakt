@@ -21,7 +21,8 @@
 name: iOS — TestFlight
 
 on:
-  workflow_dispatch:
+  push:
+    branches: ['build/testflight-1.2.0-e2768978']
 
 concurrency:
   group: ios-release
@@ -29,6 +30,7 @@ concurrency:
 
 jobs:
   ios-release:
+    if: github.event.created && github.ref == 'refs/heads/build/testflight-1.2.0-e2768978'
     name: Build + envoi App Store Connect
     runs-on: macos-15
     timeout-minutes: 60
