@@ -2161,4 +2161,5 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - App (`lib/services/analytics.dart`) : ouverture, code envoyé, connexion, profil terminé, scan lancé/réussi/échoué (catégorie, économie oui/non), résultat vu, lien d'offre ouvert (domaine), écran Premium vu, achat lancé/résultat, partage, alertes activées. Envoi sans bloquer, erreurs ignorées. Analyse Flutter OK, 98 tests OK.
 - Bilan : workflow « Bilan des mesures d'usage » chaque lundi 7 h 17 (et à la demande), entonnoir des 7 derniers jours dans le résumé du run.
 - Page Confidentialité mise à jour (ligne « Mesure d'audience »).
-- Reste : déployer la migration (workflow Supabase), inclure l'app dans le prochain build (après validation de la 1.2.1), et déclarer dans App Store Connect → Confidentialité : « Données d'utilisation – Interaction avec le produit », non liées à l'identité, non utilisées pour le suivi.
+- Déployé en production le 22 déc. (migration 0045 appliquée, run 51172448453) ; bilan testé sur main (tableau à 0, normal avant le prochain build).
+- Reste : inclure l'app dans le prochain build (après validation de la 1.2.1), et déclarer dans App Store Connect → Confidentialité : « Données d'utilisation – Interaction avec le produit », non liées à l'identité, non utilisées pour le suivi.
