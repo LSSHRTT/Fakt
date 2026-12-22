@@ -135,7 +135,7 @@ class _HomeTabState extends State<HomeTab> {
                             child: BillTile(
                               hideAmounts: _hidden,
                               bill: data.bills[i],
-                              savings: data.savings[data.bills[i].id],
+                              savings: data.potentialSavings[data.bills[i].id],
                               onTap: () => widget.onOpenBill(data.bills[i]),
                             ),
                           ),
@@ -485,7 +485,7 @@ class _QuickActions extends StatelessWidget {
         if (u != null)
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: u.unlimited ? null : onGoPremium,
+            onTap: u.isPremium ? null : onGoPremium,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 40),
               child: Center(
@@ -493,13 +493,13 @@ class _QuickActions extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: u.unlimited
-                            ? 'Analyses illimitées'
-                            : u.exhausted
+                        text: u.exhausted
                             ? 'Analyses du mois épuisées · retour ${firstOfMonthLabel(u.resetsOn)}'
+                            : u.isPremium
+                            ? 'Premium · Analyses restantes · ${u.left} / ${u.limit}'
                             : '${u.left} analyse${u.left > 1 ? 's' : ''} gratuite${u.left > 1 ? 's' : ''} ce mois-ci',
                       ),
-                      if (!u.unlimited)
+                      if (!u.isPremium)
                         const TextSpan(
                           text: '  ·  Premium',
                           style: TextStyle(color: AppColors.greenLight, fontWeight: FontWeight.w800),

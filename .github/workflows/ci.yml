@@ -21,6 +21,9 @@ jobs:
         run: |
           python3 -c "import json; json.load(open('eval/golden_set.example.json')); print('golden set JSON valide')"
 
+      - name: Vérifier la configuration Android facultative
+        run: python3 -B app/tool/fcm/test_configure_fcm.py
+
       - name: Tests du harnais d'évaluation (KPI #1)
         working-directory: eval
         run: python3 -m unittest test_evaluate
@@ -57,7 +60,8 @@ jobs:
           node --experimental-strip-types --test
           comparison.test.ts validation.test.ts account.test.ts search.test.ts affiliate.test.ts watch.test.ts
           entitlement.test.ts referral.test.ts store_verify.test.ts
-          water_prices.test.ts llm_retry.test.ts bill_normalize.test.ts offers.test.ts telecom.test.ts
+          water_prices.test.ts llm_retry.test.ts bill_normalize.test.ts offers.test.ts telecom.test.ts price_watch.test.ts
+          bill_pages.test.ts bill_merge.test.ts recommendation.test.ts recommendation_store.test.ts
 
   # L'app Flutter (dossier app/) est vérifiée par .github/workflows/app-check.yml.
 
@@ -103,4 +107,5 @@ jobs:
             echo "== Applying $f =="
             psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f "$f"
           done
-          echo "Migrations appliquées sans erreur."
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/radar_archives.sql
+          echo "Migrations et archivage validés."

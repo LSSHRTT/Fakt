@@ -93,6 +93,12 @@ cat > "$RES/values-v31/styles.xml" <<'XML'
 </resources>
 XML
 
+# Optionnel. Chemin externe du google-services.json client, jamais une clé serveur.
+# En son absence, le projet généré ne dépend pas de Firebase.
+if [[ -n "${MYFAKT_FIREBASE_CONFIG:-}" ]]; then
+  python3 tool/fcm/configure_fcm.py "$MYFAKT_FIREBASE_CONFIG"
+fi
+
 flutter pub get
 dart run flutter_launcher_icons -f tool/android/launcher_icons.yaml
 

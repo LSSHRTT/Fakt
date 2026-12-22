@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../bill_advice.dart';
 import '../models.dart';
 import '../services/bill_service.dart';
 import '../services/notification_service.dart';
@@ -7,20 +9,20 @@ import '../theme.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
-import 'home_shell.dart' show CategoryBadge;
+import 'home_shell.dart' show CategoryBadge, billMoney;
 import 'paywall_screen.dart';
 import 'share_card.dart';
 import '../ui/app_icons.dart';
 import '../ui/mascot.dart';
 
-/// Résultat d'une facture : verdict animé (confettis si économie), duel
-/// « toi vs marché », détails lus et offres.
+/// Une décision principale, les justificatifs puis les outils facultatifs.
 class ResultScreen extends StatefulWidget {
   const ResultScreen({
     super.key,
     required this.billId,
     this.bill,
     this.comparison,
+    this.onCompared,
     this.onDelete,
     this.onScanAnother,
   });
@@ -28,6 +30,7 @@ class ResultScreen extends StatefulWidget {
   final String billId;
   final Bill? bill;
   final Comparison? comparison;
+  final void Function(Bill bill, Comparison comparison)? onCompared;
 
   /// Appelés après la fermeture de l'écran (la suppression propose « Annuler »).
   final ValueChanged<Bill>? onDelete;
@@ -39,6 +42,7 @@ class ResultScreen extends StatefulWidget {
 
 class _ResultScreenState extends State<ResultScreen> {
   late Future<(Bill, Comparison)> _data = _load();
+  bool _correcting = false;
   // Les confettis ne partent que juste après une analyse, pas en revenant
   // consulter une ancienne facture.
   late final bool _fresh = widget.comparison != null;
@@ -60,19 +64,36 @@ class _ResultScreenState extends State<ResultScreen> {
   Future<(Bill, Comparison)> _load({bool fresh = false}) async {
     final service = BillService.instance;
     final bill = (fresh ? null : widget.bill) ?? await service.bill(widget.billId);
-    final comparison = (fresh ? null : widget.comparison) ?? await service.compare(widget.billId);
+    final result = (fresh ? null : widget.comparison) ?? await service.compare(widget.billId);
+    // Un résultat en cache ne doit jamais rouvrir le partage d’un gain incertain.
+    final comparison = switch (bill) {
+      _ when bill.currency != 'EUR' => const Comparison(available: false, reason: 'unsupported_currency'),
+      _ when bill.partial => const Comparison(available: false, reason: 'partial'),
+      _ when bill.scan?.hasConflict == true => const Comparison(available: false, reason: 'check_bill'),
+      _ => result,
+    };
+    if (mounted && (fresh || widget.bill == null || widget.comparison == null)) {
+      widget.onCompared?.call(bill, comparison);
+    }
     return (bill, comparison);
   }
 
   /// Après une correction (volume, catégorie) : relit la facture et recompare.
-  Future<void> _correct(Future<void> Function() change) async {
+  Future<void> _correct(Bill bill, Future<void> Function() change) async {
+    if (_correcting) return;
+    setState(() => _correcting = true);
     try {
       await change();
+      if (!mounted) return;
+      // Si la relecture échoue, l'ancien gain n'est plus valable pour le lot.
+      widget.onCompared?.call(bill, Comparison.unavailable);
       final next = _load(fresh: true);
       setState(() => _data = next);
       await next;
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _correcting = false);
     }
   }
 
@@ -84,6 +105,12 @@ class _ResultScreenState extends State<ResultScreen> {
         child: FutureBuilder<(Bill, Comparison)>(
           future: _data,
           builder: (context, snap) {
+            if (_correcting) {
+              return const PopScope(
+                canPop: false,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
             final ready = snap.connectionState == ConnectionState.done && snap.hasData;
             return Stack(
               children: [
@@ -136,7 +163,7 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 
   Widget _body(AsyncSnapshot<(Bill, Comparison)> snap) {
-    if (!snap.hasData && !snap.hasError) {
+    if (snap.connectionState != ConnectionState.done || (!snap.hasData && !snap.hasError)) {
       return ListView(
         padding: const EdgeInsets.all(20),
         children: const [
@@ -153,25 +180,35 @@ class _ResultScreenState extends State<ResultScreen> {
         padding: const EdgeInsets.all(20),
         child: ProblemView.fromError(
           snap.error!,
-          onRetry: () => setState(() => _data = _load()),
+          onRetry: () => setState(() => _data = _load(fresh: true)),
           onBack: () => Navigator.of(context).pop(),
         ),
       );
     }
     final (bill, comparison) = snap.data!;
+    final retry = bill.currency != 'EUR' || bill.partial ||
+        comparison.reason == 'partial' || comparison.reason == 'check_bill';
+    void scanAnother() {
+      Navigator.of(context).pop();
+      widget.onScanAnother?.call();
+    }
     return ListView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
       children: [
         Reveal(child: _Header(bill: bill)),
         const SizedBox(height: 18),
-        Reveal(index: 1, offset: 40, child: _Verdict(comparison: comparison)),
-        // La réponse d'abord : l'offre à prendre, juste sous l'économie.
-        if (comparison.offers.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          Reveal(index: 2, child: _BestOffer(offer: comparison.offers.first, comparison: comparison, bill: bill)),
-        ],
-        if (bill.category == 'telecom_mobile' || bill.category == 'telecom_internet') ...[
+        Reveal(
+          index: 1,
+          offset: 40,
+          child: _DecisionCard(
+            bill: bill,
+            comparison: comparison,
+            onRescan: widget.onScanAnother == null ? null : scanAnother,
+            onRetry: () => setState(() => _data = _load(fresh: true)),
+          ),
+        ),
+        if (!retry && (bill.category == 'telecom_mobile' || bill.category == 'telecom_internet')) ...[
           const SizedBox(height: 16),
           Reveal(
             index: 3,
@@ -179,72 +216,45 @@ class _ResultScreenState extends State<ResultScreen> {
               bill: bill,
               comparison: comparison,
               onVolume: (go, unlimited) => _correct(
+                bill,
                 () => BillService.instance.setDataVolume(bill.id, go: go, unlimited: unlimited),
               ),
-              onCategory: (cat) => _correct(() => BillService.instance.setCategory(bill.id, cat)),
+              onCategory: (cat) => _correct(bill, () => BillService.instance.setCategory(bill.id, cat)),
             ),
           ),
         ],
-        if (bill.category == 'assurance_sante') ...[
+        if (!retry && bill.category == 'assurance_sante') ...[
           const SizedBox(height: 16),
           Reveal(
             index: 3,
             child: _PersonsPicker(
               current: comparison.persons,
-              onPick: (n) => _correct(() => BillService.instance.setInsuredPersons(bill.id, n)),
-            ),
-          ),
-        ],
-        // Sans offre à proposer, la comparaison au marché reste le seul repère.
-        if (comparison.offers.isEmpty && comparison.annualUser != null && comparison.marketAvgAnnual != null) ...[
-          const SizedBox(height: 16),
-          Reveal(
-            index: 3,
-            child: _Duel(user: comparison.annualUser!, market: comparison.marketAvgAnnual!),
-          ),
-        ],
-        if (_fresh) ...[
-          const SizedBox(height: 16),
-          Reveal(index: 3, child: _AlertOptIn(watchesOffers: const {'telecom_mobile', 'telecom_internet', 'electricite'}.contains(bill.category))),
-        ],
-        if (comparison.hasSavings) ...[
-          const SizedBox(height: 12),
-          Reveal(
-            index: 3,
-            child: GlassButton(
-              label: 'Partager ma trouvaille',
-              icon: AppIcons.share,
-              onTap: () => showShareSavings(context, bill: bill, savings: comparison.bestSavings),
+              onPick: (n) => _correct(bill, () => BillService.instance.setInsuredPersons(bill.id, n)),
             ),
           ),
         ],
         const SizedBox(height: 16),
-        Reveal(
-          index: 4,
-          child: _NextSteps(
-            comparison: comparison,
-            onScanAnother: widget.onScanAnother == null
-                ? null
-                : () {
-                    Navigator.of(context).pop();
-                    widget.onScanAnother!();
-                  },
+        Reveal(index: 4, child: _Details(bill: bill)),
+        if ((_fresh && !retry) || comparison.hasSavings || widget.onScanAnother != null)
+          ExpansionTile(
+            title: const Text('Autres actions', style: TextStyle(fontSize: 14)),
+            childrenPadding: const EdgeInsets.only(bottom: 12),
+            children: [
+              if (comparison.hasSavings)
+                GlassButton(
+                  label: 'Partager mon estimation', icon: AppIcons.share,
+                  onTap: () => showShareSavings(context, bill: bill, savings: comparison.bestSavings),
+                ),
+              if (_fresh && !retry) ...[
+                const SizedBox(height: 12),
+                _AlertOptIn(watchesOffers: const {'telecom_mobile', 'telecom_internet', 'electricite'}.contains(bill.category)),
+              ],
+              if (widget.onScanAnother != null) ...[
+                const SizedBox(height: 12),
+                GlassButton(label: 'Scanner une autre facture', icon: AppIcons.scan, onTap: scanAnother),
+              ],
+            ],
           ),
-        ),
-        const SizedBox(height: 16),
-        Reveal(index: 4, child: _Details(bill: bill, comparison: comparison)),
-        if (comparison.offers.length > 1) ...[
-          const SizedBox(height: 24),
-          const Reveal(index: 5, child: SectionTitle('Autres offres')),
-          for (var i = 1; i < comparison.offers.length; i++)
-            Reveal(index: 5 + i, child: _OfferTile(offer: comparison.offers[i])),
-        ],
-        const SizedBox(height: 18),
-        const Text(
-          'Estimation indicative, calculée à partir des prix publics. '
-          'Vérifie les conditions de l’offre avant de changer.',
-          style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
-        ),
       ],
     );
   }
@@ -268,9 +278,16 @@ class _Header extends StatelessWidget {
               Text(bill.title,
                   style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.6)),
               Text(
-                [categoryLabel(bill.category), if (bill.total != null) euros(bill.total!)].join(' · '),
+                [
+                  categoryLabel(bill.category),
+                  if (bill.total != null && bill.scan?.hasConflict != true) billMoney(bill, bill.total!),
+                ].join(' · '),
                 style: const TextStyle(color: AppColors.muted),
               ),
+              if (bill.scan case final scan?) ...[
+                const SizedBox(height: 4),
+                Text(scan.summary, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+              ],
             ],
           ),
         ),
@@ -279,344 +296,224 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _Verdict extends StatelessWidget {
-  const _Verdict({required this.comparison});
+class _DecisionCard extends StatelessWidget {
+  const _DecisionCard({required this.bill, required this.comparison, required this.onRetry, this.onRescan});
 
+  final Bill bill;
   final Comparison comparison;
+  final VoidCallback onRetry;
+  final VoidCallback? onRescan;
 
   @override
   Widget build(BuildContext context) {
     final c = comparison;
-    if (c.hasSavings) {
-      return LiquidGlass(
-        radius: 28,
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Row(children: [
-              Expanded(child: Text('Économie possible', style: TextStyle(
-                fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.muted))),
-              SizedBox(width: 80, child: FittedBox(child: Mascot(mood: MascotMood.celebrate, size: 96))),
-            ]),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: CountUp(
-                  value: c.bestSavings,
-                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 720),
-                  format: (v) => '${euros(v, decimals: 0)} / an',
-                  style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800,
-                    letterSpacing: -1.7, height: 1.15, color: AppColors.greenLight),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text('Soit environ ${euros(c.bestSavings / 12, decimals: 2)} par mois en changeant d’offre.',
-                style: const TextStyle(color: AppColors.muted, height: 1.4)),
-          ],
-        ),
+    if (bill.currency != 'EUR') {
+      return _notice(
+        'Devise non prise en charge',
+        'MyFakt compare uniquement les contrats en euros. Les montants ci-dessous gardent la devise de ta facture.',
       );
     }
-
-    if (c.needsPersons) {
-      return LiquidGlass(
-        radius: 30,
-        padding: const EdgeInsets.all(22),
-        child: Row(
-          children: [
-            const Mascot(mood: MascotMood.searching, size: 50),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text('Combien de personnes couvertes ?',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5)),
-                  SizedBox(height: 6),
-                  Text(
-                    'Une mutuelle familiale coûte forcément plus qu’une mutuelle solo. '
-                    'Indique-le juste en dessous pour une comparaison juste.',
-                    style: TextStyle(color: AppColors.muted, height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+    if (bill.partial || c.reason == 'partial' || c.reason == 'check_bill') {
+      final partial = bill.partial || c.reason == 'partial';
+      final conflict = bill.scan?.conflictHint;
+      return _notice(
+        partial ? 'Lecture partielle' : conflict != null ? 'Lecture à vérifier' : 'Montant à vérifier',
+        partial
+            ? 'Certaines pages manquent. Vérifie le total et la période ci-dessous. Pour comparer, importe le récapitulatif et le détail de cette facture ensemble.'
+            : conflict == null
+                ? 'Je ne peux pas confirmer le coût de cette facture. Vérifie la devise, le total TTC et les dates avant de relancer la lecture.'
+                : '$conflict À l’import, utilise « Choisir les pages » pour isoler le récapitulatif et son détail.',
+        action: onRescan == null ? null : GradientButton(label: 'Importer à nouveau', icon: AppIcons.scan, onTap: onRescan),
       );
     }
-
     if (c.needsDataVolume) {
-      return LiquidGlass(
-        radius: 30,
-        padding: const EdgeInsets.all(22),
-        child: Row(
-          children: [
-            const Mascot(mood: MascotMood.searching, size: 50),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text('Combien de Go dans ton forfait ?',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5)),
-                  SizedBox(height: 6),
-                  Text(
-                    'Ta facture ne l’indique pas clairement. Choisis-le juste en dessous : '
-                    'on te compare seulement à des forfaits équivalents.',
-                    style: TextStyle(color: AppColors.muted, height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+      return _notice('Combien de Go dans ton forfait ?', 'Indique le volume prévu dans ton forfait, même si tu en consommes moins.');
+    }
+    if (c.needsPersons) {
+      return _notice('Combien de personnes couvertes ?', 'Précise-le pour préparer une demande de tarif adaptée à ton foyer.');
+    }
+    if (c.hasSavings) return _offer(context, c.offers.single);
+    if (c.reason == 'keep' && c.wellPositioned) {
+      return _notice('Garde ton contrat', 'Parmi les offres comparables que j’ai pu vérifier, aucune ne te fait gagner au moins 1 € sur 12 mois.');
+    }
+    if (c.reason == 'engaged') {
+      final end = frDate(bill.engagementEnd);
+      return _notice('Vérifie ton engagement', 'Ton engagement est encore en cours${end == null ? '' : ' jusqu’au $end'}. Demande le montant des frais de départ avant de changer.');
+    }
+    if (c.reason == null) {
+      return _notice('Comparaison à relancer', 'La facture est enregistrée. Réessaie sans la scanner à nouveau.',
+        action: GradientButton(label: 'Relancer la comparaison', icon: AppIcons.refresh, onTap: onRetry));
+    }
+    if (c.reason == 'insufficient_bill_data' && bill.category == 'electricite') {
+      return _notice(
+        'Complète la lecture',
+        '${_comparisonLimit()} Importe la facture détaillée avec le récapitulatif et la page « Détail de ma consommation » si elle est disponible.',
+        action: onRescan == null ? null : GradientButton(label: 'Importer la facture détaillée', icon: AppIcons.scan, onTap: onRescan),
       );
     }
-
-    final good = c.available;
-    return LiquidGlass(
-      radius: 30,
-      padding: const EdgeInsets.all(22),
-      child: Row(
+    final discount = c.reason == 'uncertain_discount';
+    final request = discount
+        ? 'Bonjour, pouvez-vous me confirmer le montant mensuel TTC après remise, la date de fin de la remise et le tarif qui suivra ? Je souhaite connaître le coût total des 12 prochains mois, sans changement de contrat.'
+        : quoteRequest(bill, c);
+    return _notice(
+      discount ? 'Vérifie ta remise' : bill.category == 'eau' ? 'Fais vérifier ton relevé' : 'Demande un tarif plus bas',
+      discount
+          ? 'Je ne peux pas confirmer le prix sur 12 mois avec cette remise. Envoie ce message à ton opérateur.'
+          : '${_comparisonLimit()} Envoie ce message à ton service client.',
+      action: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Mascot(mood: good ? MascotMood.ok : MascotMood.searching, size: 50),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  good ? 'Tu es bien placé' : 'Comparaison indisponible',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  good
-                      ? 'Ta facture est dans la moyenne basse du marché. On garde un œil sur les hausses.'
-                      : 'On n’a pas encore de prix de référence fiable pour cette facture. '
-                          'Les infos lues sont ci-dessous.',
-                  style: const TextStyle(color: AppColors.muted, height: 1.4),
-                ),
-              ],
-            ),
+          SelectableText(request, style: const TextStyle(fontSize: 14, height: 1.45)),
+          const SizedBox(height: 16),
+          GradientButton(
+            label: 'Copier le message',
+            icon: AppIcons.document,
+            onTap: () async {
+              try {
+                await Clipboard.setData(ClipboardData(text: request));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Message copié. Colle-le dans ton espace client.')));
+                }
+              } catch (_) {
+                if (context.mounted) showError(context, 'Sélectionne le texte pour le copier manuellement.');
+              }
+            },
           ),
         ],
       ),
     );
   }
-}
 
-/// La meilleure offre, juste sous le verdict : ce que tu paies, ce que tu paierais, et le bouton.
-class _BestOffer extends StatelessWidget {
-  const _BestOffer({required this.offer, required this.comparison, required this.bill});
+  String _comparisonLimit() {
+    if (comparison.reason == 'insufficient_bill_data') {
+      if (bill.category == 'electricite') {
+        if ((bill.powerKva ?? 0) <= 0) return 'Il manque la puissance souscrite en kVA pour comparer les tarifs.';
+        if (bill.tariffLabel == null) return 'L’option tarifaire ne permet pas de confirmer un tarif équivalent.';
+        if ((bill.kwh ?? 0) <= 0) return 'Il manque la consommation facturée en kWh.';
+        if (bill.tariffOption == 'heures_creuses' && (bill.peakKwh == null || bill.offpeakKwh == null)) {
+          return 'Il manque le détail des kWh en heures pleines et en heures creuses.';
+        }
+        return 'Il faut un montant TTC et une période d’au moins 28 jours pour estimer le coût annuel.';
+      }
+      if (bill.category == 'telecom_mobile' || bill.category == 'telecom_internet') {
+        if ((bill.monthly ?? 0) <= 0) return 'Le tarif mensuel hors frais ponctuels n’est pas confirmé.';
+        if (bill.category == 'telecom_internet') return 'La technologie de ta box reste à confirmer pour comparer à service égal.';
+      }
+    }
+    return 'Aucune économie vérifiable pour le moment.';
+  }
 
-  final Offer offer;
-  final Comparison comparison;
-  final Bill bill;
+  Widget _notice(String title, String subtitle, {Widget? action}) => LiquidGlass(
+    radius: 28,
+    padding: const EdgeInsets.all(20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+        const SizedBox(height: 8),
+        Text(subtitle, style: const TextStyle(color: AppColors.muted, height: 1.45)),
+        if (action != null) ...[const SizedBox(height: 16), action],
+      ],
+    ),
+  );
 
-  @override
-  Widget build(BuildContext context) {
-    final url = offer.url;
-    final savings = comparison.hasSavings;
-    final yours = comparison.annualUser != null ? comparison.annualUser! / 12 : bill.monthly;
-    final theirs = offer.monthlyPrice;
-    final showDuel = savings && yours != null && theirs != null && theirs < yours;
+  Widget _offer(BuildContext context, Offer offer) {
+    final gain = comparison.bestSavings;
+    final energy = bill.category == 'electricite';
+    final consumption = bill.kwh == null ? 'ta consommation' : '${quantity(bill.kwh!)} kWh';
+    final box = bill.category == 'telecom_internet';
     return LiquidGlass(
       radius: 28,
-      tint: savings ? AppColors.green.withValues(alpha: .10) : null,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      tint: AppColors.green.withValues(alpha: .1),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Row(children: [
+            Expanded(child: Text('Économie estimée sur 12 mois',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.muted))),
+            Mascot(mood: MascotMood.celebrate, size: 56),
+          ]),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: CountUp(
+                value: gain,
+                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 720),
+                format: (v) => euros(v),
+                style: const TextStyle(fontSize: 43, fontWeight: FontWeight.w800,
+                    letterSpacing: -1.7, height: 1.15, color: AppColors.greenLight),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text('Soit ${euros(gain / 12)} de moins par mois en moyenne.'),
+          const SizedBox(height: 18),
+          Text(offer.name, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+          if (offer.label != null) Text(offer.label!, style: const TextStyle(color: AppColors.muted, height: 1.4)),
+          const SizedBox(height: 16),
+          _cost('Contrat actuel sur 12 mois', comparison.annualUser!),
+          if (!energy)
+            Text('Tarif retenu · ${euros(comparison.annualUser! / 12)} × 12 mois',
+                style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          const SizedBox(height: 6),
+          _cost('Avec ${offer.name} sur 12 mois', offer.annualPrice!),
+          const SizedBox(height: 12),
           Text(
-            savings ? 'TA MEILLEURE OPTION' : 'OFFRE DU MOMENT',
-            style: const TextStyle(fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800, color: AppColors.muted),
+            energy
+                ? 'Estimation à puissance et option identiques, à partir de $consumption sur la période facturée. La projection sur 12 mois ne corrige pas les variations saisonnières.'
+                : box
+                    ? 'Promotions et frais connus inclus. Vérifie le débit, l’éligibilité et les frais de départ avant de souscrire.'
+                    : 'À volume de données au moins égal. Vérifie ton éligibilité, la couverture et les frais de SIM et de départ avant de souscrire.',
+            style: const TextStyle(color: AppColors.muted, height: 1.4, fontSize: 13),
+          ),
+          const SizedBox(height: 14),
+          GradientButton(
+            label: energy ? 'Vérifier le devis' : 'Vérifier cette offre',
+            icon: AppIcons.outward, onTap: () => openLink(context, offer.url!),
           ),
           const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(offer.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5)),
-                    if (offer.label != null) ...[
-                      const SizedBox(height: 2),
-                      Text(offer.label!, style: const TextStyle(color: AppColors.muted, fontSize: 14)),
-                    ],
-                  ],
-                ),
-              ),
-              if (theirs != null && !showDuel)
-                Text('${euros(theirs)}/mois', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-            ],
-          ),
-          if (showDuel) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(child: _PriceBox(label: 'Aujourd’hui', value: yours, muted: true)),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10),
-                  child: AppIcon(AppIcons.forward, size: 20, color: AppColors.green),
-                ),
-                Expanded(child: _PriceBox(label: 'Avec ${offer.name}', value: theirs, muted: false)),
-              ],
-            ),
-          ],
-          if (url != null) ...[
-            const SizedBox(height: 16),
-            savings
-                ? GradientButton(label: 'Voir l’offre', icon: AppIcons.outward, onTap: () => openLink(context, url))
-                : GlassButton(label: 'Voir l’offre', icon: AppIcons.outward, onTap: () => openLink(context, url)),
-          ],
-          if (offer.partner) ...[
-            const SizedBox(height: 8),
-            const Text(
-              'Lien partenaire : MyFakt peut toucher une commission, sans surcoût pour toi. Le classement n’en tient pas compte.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, fontSize: 11.5, height: 1.35),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _PriceBox extends StatelessWidget {
-  const _PriceBox({required this.label, required this.value, required this.muted});
-
-  final String label;
-  final double value;
-  final bool muted;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: muted ? Colors.white.withValues(alpha: .05) : AppColors.green.withValues(alpha: .14),
-        border: Border.all(color: muted ? Colors.white.withValues(alpha: .10) : AppColors.green.withValues(alpha: .45)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text.rich(TextSpan(children: [
-              TextSpan(
-                text: euros(value),
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  color: muted ? AppColors.text : AppColors.green,
-                  decoration: muted ? TextDecoration.lineThrough : null,
-                  decorationColor: AppColors.muted,
-                ),
-              ),
-              const TextSpan(text: '/mois', style: TextStyle(color: AppColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
-            ])),
+          Text(
+            'Prix relevé le ${frDate(offer.checkedAt)}. Frais non renseignés exclus.'
+            '${offer.partner ? ' Lien partenaire. MyFakt peut percevoir une commission sans influencer le choix.' : ''}',
+            textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
           ),
         ],
       ),
     );
   }
-}
 
-/// Deux barres qui poussent : ton coût annuel face à la moyenne du marché.
-class _Duel extends StatelessWidget {
-  const _Duel({required this.user, required this.market});
-
-  final double user;
-  final double market;
-
-  @override
-  Widget build(BuildContext context) {
-    final max = user > market ? user : market;
-    Widget bar(String label, double value, Gradient gradient, int delayMs) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(label, style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600))),
-                Text('${euros(value, decimals: 0)}/an', style: const TextStyle(fontWeight: FontWeight.w900)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                height: 14,
-                color: Colors.white.withValues(alpha: .06),
-                alignment: Alignment.centerLeft,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: max <= 0 ? 0 : value / max),
-                  duration: Duration(milliseconds: 1300 + delayMs),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, v, _) => FractionallySizedBox(
-                    widthFactor: v,
-                    heightFactor: 1,
-                    child: DecoratedBox(decoration: BoxDecoration(gradient: gradient)),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return LiquidGlass(
-      radius: 26,
-      shadow: false,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Toi vs le marché', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 14),
-          bar(
-            'Ton coût estimé',
-            user,
-            LinearGradient(colors: [
-              (user > market ? AppColors.danger : AppColors.green).withValues(alpha: .6),
-              user > market ? AppColors.danger : AppColors.green,
-            ]),
-            0,
-          ),
-          bar('Moyenne du marché', market, AppGradients.primary, 300),
-        ],
-      ),
-    );
-  }
+  Widget _cost(String label, double cost) => Row(
+    children: [
+      Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
+      const SizedBox(width: 8),
+      Flexible(child: Text(euros(cost), textAlign: TextAlign.end,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+    ],
+  );
 }
 
 class _Details extends StatelessWidget {
-  const _Details({required this.bill, required this.comparison});
+  const _Details({required this.bill});
 
   final Bill bill;
-  final Comparison comparison;
 
   @override
   Widget build(BuildContext context) {
-    final rows = <(AppIconData, String, String)>[
-      if (bill.total != null) (AppIcons.receipt, 'Montant de la facture', euros(bill.total!)),
-      if (bill.monthly != null && (bill.total == null || (bill.total! - bill.monthly!).abs() >= .01))
-        (AppIcons.calendar, 'Abonnement mensuel', euros(bill.monthly!)),
-      if (bill.planName != null && bill.planName!.trim().isNotEmpty) (AppIcons.tag, 'Offre', bill.planName!),
-      if (bill.period != null) (AppIcons.calendar, 'Période', bill.period!),
+    final rows = <(AppIconData, String, String, String)>[
+      if (bill.total != null) (AppIcons.receipt, 'Total TTC', billMoney(bill, bill.total!), 'amount_ttc'),
+      if ((bill.creditDue ?? 0) > 0) (AppIcons.receipt, 'Crédit en ta faveur', billMoney(bill, bill.creditDue!), 'credit_due'),
+      if (bill.kwh != null) (AppIcons.stats, 'Consommation', '${quantity(bill.kwh!)} kWh', 'energy_kwh'),
+      if (bill.peakKwh != null) (AppIcons.sun, 'Heures pleines', '${quantity(bill.peakKwh!)} kWh', 'energy_hp_kwh'),
+      if (bill.offpeakKwh != null) (AppIcons.clock, 'Heures creuses', '${quantity(bill.offpeakKwh!)} kWh', 'energy_hc_kwh'),
+      if (bill.powerKva != null) (AppIcons.tag, 'Puissance', '${quantity(bill.powerKva!)} kVA', 'power_kva'),
+      if (bill.tariffLabel != null) (AppIcons.tag, 'Option tarifaire', bill.tariffLabel!, 'option_type'),
+      if (bill.monthly != null && (bill.scan?.hasConflict == true || bill.total == null || (bill.total! - bill.monthly!).abs() >= .01))
+        (AppIcons.calendar, 'Abonnement lu', billMoney(bill, bill.monthly!), 'subscription_monthly'),
+      if (bill.planName != null && bill.planName!.trim().isNotEmpty) (AppIcons.tag, 'Offre', bill.planName!, 'plan_name'),
+      if (bill.period != null) (AppIcons.calendar, 'Période', bill.period!,
+          bill.periodStart != null && bill.periodEnd != null ? 'period' : 'issue_date'),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
     return LiquidGlass(
@@ -633,7 +530,16 @@ class _Details extends StatelessWidget {
                 children: [
                   AppIcon(rows[i].$1, size: 18, color: AppColors.text),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(rows[i].$2, style: const TextStyle(color: AppColors.muted))),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(rows[i].$2, style: const TextStyle(color: AppColors.muted)),
+                        if (bill.scan?.source(rows[i].$4) case final source?)
+                          Text(source, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Flexible(
                     child: Text(rows[i].$3,
@@ -643,153 +549,6 @@ class _Details extends StatelessWidget {
               ),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _OfferTile extends StatelessWidget {
-  const _OfferTile({required this.offer});
-
-  final Offer offer;
-
-  @override
-  Widget build(BuildContext context) {
-    final url = offer.url;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Pressable(
-        onTap: url == null ? null : () => openLink(context, url),
-        scale: .97,
-        child: LiquidGlass(
-          radius: 22,
-          shadow: false,
-          tint: offer.highlight ? AppColors.green.withValues(alpha: .16) : null,
-          variant: offer.highlight ? GlassVariant.clear : GlassVariant.regular,
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(offer.name,
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
-                        ),
-                        if (offer.highlight) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              gradient: AppGradients.primary,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Text('Recommandé',
-                                style: TextStyle(
-                                    color: AppColors.background, fontSize: 11, fontWeight: FontWeight.w900)),
-                          ),
-                        ],
-                      ],
-                    ),
-                    if (offer.label != null) ...[
-                      const SizedBox(height: 3),
-                      Text(offer.label!, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-                    ],
-                    if (offer.partner) ...[
-                      const SizedBox(height: 3),
-                      const Text('Lien partenaire, sans surcoût. N\'influence pas le classement.',
-                          style: TextStyle(color: AppColors.muted, fontSize: 11.5)),
-                    ],
-                  ],
-                ),
-              ),
-              if (offer.monthlyPrice != null)
-                Text('${euros(offer.monthlyPrice!)}/mois', style: const TextStyle(fontWeight: FontWeight.w900)),
-              if (url != null) ...[
-                const SizedBox(width: 4),
-                const AppIcon(AppIcons.outward, color: AppColors.green, size: 20),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// « Et maintenant ? » : l'étape suivante, toujours claire.
-class _NextSteps extends StatelessWidget {
-  const _NextSteps({required this.comparison, this.onScanAnother});
-
-  final Comparison comparison;
-  final VoidCallback? onScanAnother;
-
-  @override
-  Widget build(BuildContext context) {
-    final steps = comparison.hasSavings
-        ? const [
-            (AppIcons.outward, 'Ouvre l’offre', 'Le bouton plus haut mène directement au site de l’opérateur.'),
-            (AppIcons.document, 'Souscris en ligne', 'Pour l’énergie et la box, le nouveau fournisseur s’occupe souvent de résilier l’ancien contrat.'),
-            (AppIcons.checkCircle, 'Vérifie l’économie', 'Scanne ta prochaine facture : on compare avant / après.'),
-          ]
-        : const [
-            (AppIcons.shield, 'Garde ton contrat', 'Il est bien placé. Rien à faire de ton côté.'),
-            (AppIcons.scan, 'Passe à la suivante', 'Box, mobile, assurance : une autre facture cache peut-être une économie.'),
-          ];
-    return LiquidGlass(
-      radius: 24,
-      shadow: false,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'ET MAINTENANT ?',
-            style: TextStyle(fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800, color: AppColors.muted),
-          ),
-          const SizedBox(height: 12),
-          for (var i = 0; i < steps.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: .08),
-                      border: Border.all(color: Colors.white.withValues(alpha: .14)),
-                    ),
-                    child: AppIcon(steps[i].$1, size: 17, color: AppColors.text),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${i + 1}. ${steps[i].$2}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                        const SizedBox(height: 2),
-                        Text(steps[i].$3, style: const TextStyle(color: AppColors.muted, height: 1.35, fontSize: 13.5)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (onScanAnother != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: comparison.hasSavings
-                  ? GlassButton(label: 'Scanner une autre facture', icon: AppIcons.scan, onTap: onScanAnother)
-                  : GradientButton(label: 'Scanner une autre facture', icon: AppIcons.scan, onTap: onScanAnother),
-            ),
         ],
       ),
     );
@@ -867,7 +626,7 @@ class _PlanFactsState extends State<_PlanFacts> {
               ],
             ),
             const SizedBox(height: 4),
-            const Text('On ne te propose que des forfaits avec au moins autant de data.',
+            const Text('La comparaison conserve au moins ce volume de données.',
                 style: TextStyle(color: AppColors.muted, fontSize: 12.5, height: 1.35)),
             const SizedBox(height: 12),
             Wrap(
@@ -946,7 +705,7 @@ class _PersonsPickerState extends State<_PersonsPicker> {
             ],
           ),
           const SizedBox(height: 4),
-          const Text('Toi, ton conjoint, tes enfants : tous ceux que le contrat couvre.',
+          const Text('Compte toutes les personnes couvertes par ce contrat.',
               style: TextStyle(color: AppColors.muted, fontSize: 12.5, height: 1.35)),
           const SizedBox(height: 12),
           Wrap(
@@ -980,7 +739,7 @@ class _PersonsPickerState extends State<_PersonsPicker> {
   }
 }
 
-/// Propose d'activer les notifications, une seule fois (tant qu'iOS n'a pas eu de réponse).
+/// Propose les alertes sur les appareils pris en charge.
 class _AlertOptIn extends StatefulWidget {
   const _AlertOptIn({required this.watchesOffers});
 
@@ -994,7 +753,7 @@ class _AlertOptIn extends StatefulWidget {
 class _AlertOptInState extends State<_AlertOptIn> {
   /// La surveillance est réservée à Premium : sans abonnement, la carte mène au paywall.
   late final Future<(bool, bool)> _state = () async {
-    final premium = await BillService.instance.usage().then((u) => u.limit == null).catchError((_) => false);
+    final premium = await BillService.instance.usage().then((u) => u.isPremium).catchError((_) => false);
     final canAsk = await NotificationService.canAsk();
     return (premium, canAsk);
   }();
@@ -1025,8 +784,8 @@ class _AlertOptInState extends State<_AlertOptIn> {
         final state = snap.data;
         if (state == null) return const SizedBox.shrink();
         final (premium, canAsk) = state;
-        // Premium déjà autorisé (ou refusé) : rien à proposer.
-        if (premium && !canAsk) return const SizedBox.shrink();
+        // Pas de promesse Android sans le canal FCM configuré.
+        if (!canAsk && (premium || NotificationService.android)) return const SizedBox.shrink();
         if (_done != null) {
           return Text(
             _done! ? 'C’est noté : on te prévient dès qu’il y a du nouveau.' : 'D’accord, pas de notifications.',

@@ -1,7 +1,7 @@
 name: fakt
 description: MyFakt — scanne tes factures, paie moins cher.
 publish_to: "none"
-version: 1.1.0+1
+version: 1.2.1+1
 
 environment:
   sdk: ">=3.8.0 <4.0.0"
@@ -17,7 +17,7 @@ dependencies:
   cunning_document_scanner: ^3.1.0
   # Import depuis l'app Fichiers (images et PDF) : sélecteur de documents iOS.
   file_picker: ^13.6.1
-  # Rendu de la 1re page d'un PDF en image (PDFKit sur iOS) : l'IA ne lit que des images.
+  # Rendu local des pages PDF en JPEG, une facture à la fois (PDFKit sur iOS).
   pdfx: ^2.11.1
   # Réduction des photos avant envoi (pur Dart, dans un isolate).
   image: ^4.2.0

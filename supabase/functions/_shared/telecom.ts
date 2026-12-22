@@ -5,6 +5,8 @@
 export interface Line { label: string; amount: number | null }
 
 const DISCOUNT = /(remise|r[ée]duction|avantage|promo|offert|geste commercial|free family)/i;
+const ONE_OFF = /\b(ponctuel(?:le)?|exceptionnel(?:le)?|geste commercial|frais (?:de |d.)?(?:mise en service|activation|raccordement)|carte sim|uniquement ce mois)\b/i;
+const TEMPORARY = /\b(promo(?:tion(?:nelle)?)?|temporaire|pendant|jusqu.au|premiers? mois|\d+\s*(?:mois|ans?))\b/i;
 
 /**
  * Prix mensuel réellement payé pour l'abonnement : si une ligne d'abonnement égale
@@ -14,12 +16,19 @@ const DISCOUNT = /(remise|r[ée]duction|avantage|promo|offert|geste commercial|f
 export function netMonthly(subscription: number | null, lines: Line[]): number | null {
   if (subscription == null) return null;
   const hasGross = lines.some((l) => l.amount != null && Math.abs(l.amount - subscription) < 0.011);
-  if (!hasGross) return subscription;
-  const discounts = lines
-    .filter((l) => l.amount != null && l.amount < 0 && DISCOUNT.test(l.label))
-    .reduce((s, l) => s + (l.amount as number), 0);
+  let discounts = 0;
+  for (const { label, amount } of lines) {
+    if (amount == null || !DISCOUNT.test(label) || ONE_OFF.test(label)) continue;
+    // Sans durée restante fiable, ne pas multiplier un tarif temporaire
+    // par douze. Une réduction sans signe moins reste ambiguë.
+    if (amount > 0 && !/^(?:remise|r[ée]duction|avantage|promo)/i.test(label.trim())) continue;
+    if (TEMPORARY.test(label) || amount > 0) return null;
+    discounts += amount;
+  }
+  // Le forfait est peut-être déjà net. Un montant ambigu ne justifie pas un changement.
+  if (discounts && !hasGross) return null;
   const net = Math.round((subscription + discounts) * 100) / 100;
-  return net > 0 ? net : subscription;
+  return net > 0 ? net : null;
 }
 
 /** Volume écrit dans le nom du forfait (« Forfait Sosh 40 Go » → 40), sinon null. */

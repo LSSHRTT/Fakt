@@ -7,6 +7,8 @@ import '../services/scan_service.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
+import 'home_shell.dart' show billMoney;
+import 'import_screen.dart' show SingleImport;
 import 'result_screen.dart';
 import '../ui/app_icons.dart';
 import '../ui/mascot.dart';
@@ -15,9 +17,16 @@ import '../ui/privacy_promise.dart';
 /// Préparation → envoi → lecture IA → comparaison. La facture scannée
 /// reste lisible pendant que les étapes s’allument une à une.
 class AnalysisScreen extends StatefulWidget {
-  const AnalysisScreen({super.key, required this.bytes, this.onDelete, this.onScanAnother});
+  const AnalysisScreen({
+    super.key,
+    required this.bytes,
+    this.onDelete,
+    this.onScanAnother,
+    this.returnResult = false,
+  });
 
   final Uint8List bytes;
+  final bool returnResult;
   final ValueChanged<Bill>? onDelete;
   final VoidCallback? onScanAnother;
 
@@ -67,6 +76,14 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       HapticFeedback.lightImpact();
       await Future<void>.delayed(const Duration(milliseconds: 650));
       if (!mounted) return;
+      if (widget.returnResult) {
+        Navigator.of(context).pop<SingleImport>((
+          billId: billId,
+          bill: bill,
+          comparison: comparison,
+        ));
+        return;
+      }
       Navigator.of(context).pushReplacement(
         smoothRoute<void>(
           ResultScreen(
@@ -287,7 +304,7 @@ class ScanProgress extends StatelessWidget {
                     Text(bill!.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                     if (bill!.total != null)
                       Text(
-                        euros(bill!.total!),
+                        billMoney(bill!, bill!.total!),
                         style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.greenLight),
                       ),
                   ],

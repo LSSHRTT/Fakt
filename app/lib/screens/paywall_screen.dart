@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../config.dart';
-import '../services/bill_service.dart' show ProblemKind;
+import '../services/bill_service.dart' show ProblemKind, ScanUsage;
 import '../services/billing_service.dart';
 import '../services/store_platform.dart';
 import '../theme.dart';
@@ -39,7 +39,7 @@ Future<bool> showPaywall(
 }
 
 /// MyFakt Premium, « le gardien de tes factures » : surveillance quotidienne des prix,
-/// alertes (offre moins chère, hausse, fin d'engagement) et analyses illimitées.
+/// alertes (offre moins chère, hausse, fin d'engagement) et quota mensuel.
 /// Prix lus dans l'App Store.
 class PaywallScreen extends StatefulWidget {
   const PaywallScreen({
@@ -303,15 +303,15 @@ class _Headline extends StatelessWidget {
     final found = savings >= 1;
     final euros = '${savings.round()} €';
     final back = resetsOn != null ? ' Elles reviennent ${firstOfMonthLabel(resetsOn!)}.' : '';
+    final highlight = found
+        ? 'Tu as déjà repéré $euros d’économies par an.'
+        : StorePlatform.current.isAndroid
+        ? 'Regroupe les factures de ton foyer dans MyFakt.'
+        : 'Tu scannes une fois, MyFakt surveille tes factures toute l’année.';
     final sub = switch (reason) {
-      PaywallReason.quota when found =>
-        'Tes ${freeLimit ?? 3} analyses du mois sont utilisées.$back '
-            'Tu as déjà repéré $euros d’économies par an : avec Premium, MyFakt veille pour que ça dure.',
-      PaywallReason.quota => 'Tes ${freeLimit ?? 3} analyses gratuites du mois sont utilisées.$back '
-          'Avec Premium, scanne sans limite et laisse MyFakt surveiller tes factures.',
-      PaywallReason.browse when found =>
-        'Tu as déjà repéré $euros d’économies par an. Avec Premium, MyFakt surveille tes factures chaque jour pour que ça dure.',
-      PaywallReason.browse => 'Tu scannes une fois, MyFakt surveille tes factures toute l’année.',
+      PaywallReason.quota =>
+        'Tes ${freeLimit ?? ScanUsage.freeScansPerMonth} analyses du mois sont utilisées.$back $highlight',
+      PaywallReason.browse => highlight,
     };
     return Column(
       children: [
@@ -337,9 +337,9 @@ class _Benefits extends StatelessWidget {
     (AppIcons.bell, 'Alerte offre moins chère', 'Prix relevés chaque jour.'),
     (AppIcons.stats, 'Hausses de prix repérées', 'Dès la facture suivante.'),
     (AppIcons.calendar, 'Rappel avant chaque échéance', '30 jours avant la fin d’engagement.'),
-    (AppIcons.scan, 'Analyses illimitées', 'Au lieu de 3 par mois.'),
+    (AppIcons.scan, 'Jusqu’à ${ScanUsage.premiumScansPerMonth} analyses par mois', 'Pour toi et ton foyer.'),
   ] : [
-    (AppIcons.scan, 'Analyses illimitées', 'Au lieu de 3 par mois.'),
+    (AppIcons.scan, 'Jusqu’à ${ScanUsage.premiumScansPerMonth} analyses par mois', 'Pour toi et ton foyer.'),
     (AppIcons.energy, 'Toutes tes factures', 'Électricité, gaz, box, mobile, assurances.'),
     (AppIcons.shield, 'Sans engagement', StorePlatform.current.cancelHint),
   ];
@@ -642,7 +642,7 @@ class _Welcome extends StatelessWidget {
                     style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.1)),
                 const SizedBox(height: 10),
                 const Text(
-                  'Tes analyses sont maintenant illimitées. Scanne toutes tes factures, Fakto s’occupe du reste.',
+                  'Tu peux faire jusqu’à ${ScanUsage.premiumScansPerMonth} analyses par mois, en comptant celles déjà faites ce mois-ci.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: AppColors.muted, height: 1.45, fontSize: 15),
                 ),

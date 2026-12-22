@@ -83,11 +83,9 @@ export function validateOffer(raw: RawOffer, provider: string, url: string, page
   if (isRestrictedOffer(name)) return null;
   if (!priceAppears(price, pageText)) return null;
 
-  let after = num(raw.price_after_promo);
-  let promo = num(raw.promo_months);
-  if (after != null && (after <= price || after > 120 || !priceAppears(after, pageText))) after = null;
-  if (after == null) promo = null;
-  else if (promo == null || promo < 1 || promo > 36) promo = 12; // durée non lue : hypothèse prudente d'un an (pire cas pour l'utilisateur)
+  const after = num(raw.price_after_promo);
+  const promo = num(raw.promo_months);
+  if (!completePrice(raw, price, after, promo, pageText, 120)) return null;
 
   const unlimited = raw.unlimited_data === true || /illimit/i.test(String(raw.data_go ?? ""));
   let data = unlimited ? null : num(raw.data_go);
@@ -120,11 +118,9 @@ export function validateBoxOffer(raw: RawOffer, provider: string, url: string, p
   if (/\+\s*(forfait|mobile|\d+\s*go)/i.test(name)) return null;
   if (!priceAppears(price, pageText)) return null;
 
-  let after = num(raw.price_after_promo);
-  let promo = num(raw.promo_months);
-  if (after != null && (after <= price || after > 150 || !priceAppears(after, pageText))) after = null;
-  if (after == null) promo = null;
-  else if (promo == null || promo < 1 || promo > 36) promo = 12;
+  const after = num(raw.price_after_promo);
+  const promo = num(raw.promo_months);
+  if (!completePrice(raw, price, after, promo, pageText, 150)) return null;
 
   const t = String(raw.tech ?? "").toLowerCase();
   const tech: BoxTech | null = /fib/.test(t) ? "fibre" : /adsl|vdsl|cuivre/.test(t) ? "adsl" : /5g/.test(t) ? "5g" : /4g/.test(t) ? "4g" : null;
@@ -134,8 +130,8 @@ export function validateBoxOffer(raw: RawOffer, provider: string, url: string, p
   if (speed != null && /g/i.test(String(raw.speed_unit ?? ""))) speed = speed * 1000;
   if (speed != null && (speed < 1 || speed > 10000)) speed = null;
 
-  let fee = num(raw.setup_fee);
-  if (fee != null && (fee <= 0 || fee > 150 || !priceAppears(fee, pageText))) fee = null;
+  const fee = num(raw.setup_fee);
+  if (fee != null && (fee < 0 || fee > 150 || (fee > 0 && !priceAppears(fee, pageText)))) return null;
 
   const commitment = Math.max(0, Math.min(24, Math.round(num(raw.commitment_months) ?? 0)));
   return {
@@ -143,6 +139,14 @@ export function validateBoxOffer(raw: RawOffer, provider: string, url: string, p
     data_go: null, network: null, commitment_months: commitment, url,
     speed_mbps: speed != null ? Math.round(speed) : null, tech, tv: raw.tv_included === true, setup_fee: fee,
   };
+}
+
+// Ne jamais transformer une promotion mal lue en tarif valable douze mois.
+function completePrice(raw: RawOffer, price: number, after: number | null, months: number | null,
+    text: string, maximum: number): boolean {
+  if (raw.price_after_promo == null && raw.promo_months == null) return true;
+  return after != null && after > price && after <= maximum && priceAppears(after, text)
+    && months != null && Number.isInteger(months) && months >= 1 && months <= 36;
 }
 
 /** Coût réel moyen par mois la 1re année pour une box : promo, prix ensuite et frais de mise en service. */

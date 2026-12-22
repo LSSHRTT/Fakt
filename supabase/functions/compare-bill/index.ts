@@ -1,34 +1,14 @@
-// Supabase Edge Function : compare-bill
-// Calcule l'économie potentielle d'une facture vs le marché (docs/04_moteur_comparaison.md).
-// Appelée après extract-bill. Crée une savings_action si l'économie dépasse un seuil.
-// La logique de calcul pure est dans _shared/comparison.ts (testée unitairement).
-// Secrets requis : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
-
+// Compare une facture à une seule offre chiffrée, ou indique ce qui manque.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parseBearer } from "../_shared/account.ts";
-import {
-  computeComparison,
-  isSwitchable,
-  annualConsumption,
-  gasProfile,
-  metricFor,
-  offersFraming,
-  powerBucket,
-  regionFrom,
-  round,
-  sortOffers,
-  type BillLike,
-  type MarketRef,
-  type OfferOut,
-  type ProviderRow,
-} from "../_shared/comparison.ts";
 import { loadPrograms, withAffiliate } from "../_shared/affiliate.ts";
 import { trustedData } from "../_shared/watch.ts";
-import { avgMonthlyFirstYear, cheapestEquivalent, offerLabel, type MarketOffer, type UserData } from "../_shared/offers.ts";
+import type { MarketOffer } from "../_shared/offers.ts";
+import type { EnergyOfferRow } from "../_shared/search.ts";
 import { netMonthly } from "../_shared/telecom.ts";
-
-const SAVINGS_THRESHOLD = 50; // €/an : en dessous, pas d'action « changement » créée
-const MAX_OFFERS = 4; // nombre d'offres « du moment » affichées
+import { normalizeLineItems } from "../_shared/bill_normalize.ts";
+import { electricityProfile, recommend } from "../_shared/recommendation.ts";
+import { saveRecommendation } from "../_shared/recommendation_store.ts";
 
 Deno.serve(async (req) => {
   const admin = createClient(
@@ -52,206 +32,103 @@ Deno.serve(async (req) => {
     // Même réponse si absente ou possédée par un autre : ne pas révéler l'existence.
     if (bErr || !bill || bill.user_id !== userId) return json({ error: "facture introuvable" }, 404);
 
-    const { data: profile } = await admin.from("profiles").select("*").eq("id", bill.user_id).single();
-    const metric = metricFor(bill.category);
-    const region = regionFrom(profile?.postal_code ?? null);
-
-    // Référence marché : on tente la région, fallback 'FR', version la plus récente.
-    const refRow = await findRef(admin, bill.category, metric, region);
-    let ref: MarketRef | null = refRow
-      ? { avg_value: Number(refRow.avg_value), p25_value: refRow.p25_value != null ? Number(refRow.p25_value) : null }
-      : null;
-    // Énergie : tarif de référence complet (abonnement + kWh) pour la puissance / le profil.
-    const contract = (bill.raw_extraction as { contract?: Record<string, unknown> } | null)?.contract ?? {};
-    const energyRef = await findEnergyRef(admin, bill, contract);
-    if (energyRef) ref = energyRef;
-    // Mutuelle : la référence est par personne.
-    const persons = Number(bill.insured_persons ?? contract.insured_persons);
+    const contract = bill.raw_extraction?.contract;
+    const persons = Number(bill.insured_persons ?? contract?.insured_persons);
     const personsKnown = Number.isFinite(persons) && persons >= 1 && persons <= 10;
-    if (ref && bill.category === "assurance_sante" && personsKnown) {
-      ref = { ...ref, persons: Math.round(persons) };
-    }
-    // Sans le nombre de personnes, une mutuelle familiale paraîtrait toujours trop chère :
-    // l'app le demande (« Personnes couvertes »).
     const needsPersons = bill.category === "assurance_sante" && !personsKnown;
+    const mobile = bill.category === "telecom_mobile";
+    const userGo = mobile ? trustedData(bill) : null;
+    const needsDataVolume = mobile && userGo == null;
 
     // Télécom : on compare le prix réellement payé (remises permanentes déduites).
     const telecom = bill.category === "telecom_mobile" || bill.category === "telecom_internet";
+    let uncertainDiscount = false;
     if (telecom && bill.subscription_monthly != null) {
-      const { data: lines } = await admin.from("bill_line_items").select("label, amount").eq("bill_id", bill.id);
-      bill.subscription_monthly = netMonthly(Number(bill.subscription_monthly),
-        (lines ?? []).map((l: { label: unknown; amount: unknown }) => ({ label: String(l.label), amount: l.amount != null ? Number(l.amount) : null })));
+      const { data: lines, error: linesError } = await admin.from("bill_line_items").select("label, amount").eq("bill_id", bill.id);
+      // Si l’écriture du détail a échoué, conserver les remises de l’extraction.
+      // Choisir une seule source afin de ne pas déduire deux fois la même ligne.
+      const backup = normalizeLineItems(bill.raw_extraction?.line_items);
+      if (linesError && !backup.length) throw linesError;
+      const items = !linesError && lines?.length ? normalizeLineItems(lines) : backup;
+      const gross = Number(bill.subscription_monthly);
+      bill.subscription_monthly = netMonthly(gross, items);
+      uncertainDiscount = gross > 0 && bill.subscription_monthly == null;
     }
 
-    // Calcul pur (annualisation, garde-fous, économie).
-    let result = computeComparison(bill as BillLike, ref);
-
-    // --- Meilleures offres du moment : TOUJOURS renvoyées (même bien placé) ---
-    // On ne pousse au changement que s'il y a une vraie économie, mais on informe
-    // toujours des offres du moment (sauf catégories non switchables → 0 provider).
-    // Vraies offres relevées sur les sites des opérateurs (market_offers) : si on en a,
-    // elles remplacent la liste de fournisseurs, et l'économie se mesure par rapport à
-    // l'offre la moins chère avec AU MOINS autant de données que le forfait actuel.
-    // Forfait illimité : seules les offres illimitées sont comparables.
-    const mobile = bill.category === "telecom_mobile";
-    const userGo = mobile ? trustedData(bill) : null;
-    // Volume inconnu : on ne propose rien plutôt que des forfaits de 1 Go à quelqu'un
-    // qui a peut-être de l'illimité. L'app demande le volume (« Ton forfait : … »).
-    const needsDataVolume = mobile && userGo == null;
-    const market = needsDataVolume ? [] : await listMarketOffers(admin, bill.category);
-    const equivalent = cheapestEquivalent(market, userGo, MAX_OFFERS);
-    let bestOffers: OfferOut[];
-    if (needsDataVolume) {
-      bestOffers = [];
-      result = { ...result, comparison_available: false, reason: "needs_data_volume" };
-    } else if (equivalent.length) {
-      bestOffers = equivalent.map((o) => ({ name: o.provider, url: o.url, label: offerLabel(o), monthly_price: o.monthly_price, highlight: false }));
-      if (userGo != null) result = vsBestOffer(bill as BillLike, result, equivalent[0], userGo === "unlimited");
-      // Repère pour l'alerte « nouvelle offre moins chère » (tâche generate-smart-alerts).
-      if (mobile) {
-        await admin.from("bills")
-          .update({ best_offer_monthly: Math.round(avgMonthlyFirstYear(equivalent[0]) * 100) / 100 })
-          .eq("id", bill.id);
-      }
-    } else {
-      const providerRows = await listProviders(admin, bill.category);
-      bestOffers = sortOffers(providerRows as ProviderRow[]).slice(0, MAX_OFFERS);
+    const profile = bill.category === "electricite" ? electricityProfile(bill) : null;
+    const market = telecom && !needsDataVolume && !uncertainDiscount ? await listMarketOffers(admin, bill.category) : [];
+    const energy = profile ? await listEnergyOffers(admin, profile.kva, profile.option) : [];
+    const decision = recommend(bill, userGo, market, energy);
+    const chosen = decision.offer;
+    const savings = decision.savings ?? 0;
+    const offers = chosen ? withAffiliate([chosen], await loadPrograms(admin)) : [];
+    if (decision.baseline != null) {
+      await admin.from("bills").update({ best_offer_monthly: decision.baseline })
+        .eq("id", bill.id).eq("user_id", userId);
     }
-    // Lien partenaire si la marque a un programme d'affiliation actif (le classement est déjà fait).
-    bestOffers = withAffiliate(bestOffers, await loadPrograms(admin));
-    if (needsPersons) result = { ...result, comparison_available: false, reason: "needs_persons" };
-    const framing = offersFraming(result);
-
-    if (!result.comparison_available) {
-      // Comparaison indisponible : on renvoie quand même les offres du moment.
-      return json({ ...result, offers_framing: framing, best_offers: bestOffers, suggested_providers: bestOffers, needs_data_volume: needsDataVolume, data_volume: userGo, needs_persons: needsPersons, persons: personsKnown ? Math.round(persons) : null });
-    }
-
-    // --- Création d'une savings_action si l'économie est significative ---
-    // Jamais pour une catégorie non switchable (eau = monopole local : la
-    // comparaison est informative, on ne suggère pas un changement impossible).
-    let actionId: string | null = null;
-    const savingsAvg = result.savings_vs_avg ?? 0;
-    if (savingsAvg >= SAVINGS_THRESHOLD && isSwitchable(bill.category)) {
-      const recId = bestOffers.length
-        ? (await recommendProvider(admin, bill.category))?.id ?? null
-        : null;
-      const { data: act } = await admin.from("savings_actions").insert({
-        bill_id: bill.id,
-        user_id: bill.user_id,
-        action_type: "changement",
-        title: `Changez et économisez ~${round(savingsAvg)} €/an`,
-        estimated_savings: round(savingsAvg),
-        recommended_provider_id: recId,
-        status: "suggested",
-      }).select("id").single();
-      actionId = act?.id ?? null;
-    }
-
-    // `best_offers` : nom + label + lien (affilié sinon officiel) + prix si connu
-    // (jamais inventé). `suggested_providers` conservé pour compat descendante.
+    const actionId = await saveRecommendation(admin, userId, bill.id,
+      chosen ? { name: chosen.name, savings } : null);
+    const keep = decision.reason === "keep";
+    const check = ["partial", "check_bill"].includes(decision.reason);
     return json({
-      ...result,
+      recommendation_version: 1,
+      comparison_available: !!chosen || keep,
+      reason: check ? decision.reason : needsPersons ? "needs_persons"
+        : needsDataVolume ? "needs_data_volume"
+        : uncertainDiscount && decision.reason === "insufficient_bill_data" ? "uncertain_discount" : decision.reason,
+      annual_cost_user: decision.current ?? null,
+      savings_vs_avg: null,
+      savings_vs_best: savings,
+      is_well_positioned: keep,
       action_id: actionId,
-      offers_framing: framing,
-      best_offers: bestOffers,
-      suggested_providers: bestOffers,
-      needs_data_volume: needsDataVolume,
+      offers_framing: chosen ? "savings" : keep ? "already_good" : "info",
+      best_offers: offers,
+      suggested_providers: offers,
+      needs_data_volume: !check && needsDataVolume,
       data_volume: userGo,
-      needs_persons: needsPersons,
+      needs_persons: !check && needsPersons,
       persons: personsKnown ? Math.round(persons) : null,
     });
-  } catch (e) {
-    console.error("compare-bill error:", e);
-    return json({ error: String(e instanceof Error ? e.message : e) }, 500);
+  } catch {
+    return json({ error: "comparaison indisponible" }, 503);
   }
 });
 
-// --- Helpers I/O (non purs, restent ici) ---
-
 // deno-lint-ignore no-explicit-any
-async function findEnergyRef(admin: any, bill: Record<string, unknown>, contract: Record<string, unknown>): Promise<MarketRef | null> {
-  let fixedMetric: string, varMetric: string;
-  if (bill.category === "electricite") {
-    const b = powerBucket(contract.power_kva as number | null);
-    fixedMetric = `trve_fixe_${b}`; varMetric = `trve_var_${b}`;
-  } else if (bill.category === "gaz") {
-    const p = gasProfile(annualConsumption(bill as unknown as BillLike));
-    fixedMetric = `prvg_fixe_${p}`; varMetric = `prvg_var_${p}`;
-  } else return null;
-  const { data } = await admin.from("market_prices").select("metric, avg_value")
-    .eq("category", bill.category).eq("region_code", "FR").in("metric", [fixedMetric, varMetric]);
-  const get = (m: string) => (data ?? []).find((r: { metric: string }) => r.metric === m)?.avg_value;
-  const fixed = get(fixedMetric), variable = get(varMetric);
-  return fixed != null && variable != null ? { avg_value: Number(variable), fixed_annual: Number(fixed) } : null;
-}
-
-async function findRef(admin: any, category: string, metric: string, region: string) {
-  for (const r of [region, "FR"]) {
-    const { data } = await admin.from("market_prices")
-      .select("*").eq("category", category).eq("metric", metric).eq("region_code", r)
-      .order("valid_from", { ascending: false }).limit(1).maybeSingle();
-    if (data) return data;
-  }
-  return null;
-}
-
-async function recommendProvider(admin: any, category: string) {
-  const { data } = await admin.from("providers")
-    .select("id, name, affiliate_url").eq("category", category)
-    .not("affiliate_url", "is", null).limit(1).maybeSingle();
-  return data;
-}
-
-/// Offres relevées depuis moins de 3 semaines (au-delà, on ne les affiche plus : prix peut-être périmé).
 async function listMarketOffers(admin: any, category: string): Promise<MarketOffer[]> {
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const { data, error } = await admin.from("market_offers")
-    .select("provider, name, monthly_price, promo_months, price_after_promo, data_go, network, commitment_months, url, checked_at")
+    .select("provider, name, monthly_price, promo_months, price_after_promo, data_go, network, commitment_months, url, checked_at, speed_mbps, tech, tv, setup_fee")
     .eq("category", category).eq("active", true).gte("checked_at", since).limit(500);
-  if (error || !data) return []; // table absente (migration 0033 pas encore passée)
+  if (error) throw error;
+  if (!data) return [];
+  // deno-lint-ignore no-explicit-any
   return data.map((o: any) => ({
     ...o,
     monthly_price: Number(o.monthly_price),
     price_after_promo: o.price_after_promo != null ? Number(o.price_after_promo) : null,
     data_go: o.data_go != null ? Number(o.data_go) : null,
+    setup_fee: o.setup_fee != null ? Number(o.setup_fee) : null,
   }));
 }
 
-/// Économie face à l'offre équivalente la moins chère (coût moyen sur 12 mois, promo comprise).
-function vsBestOffer(bill: BillLike, result: ReturnType<typeof computeComparison>, best: MarketOffer, unlimited = false) {
-  const annualUser = result.annual_cost_user
-    ?? (bill.subscription_monthly != null ? bill.subscription_monthly * 12 : null);
-  if (annualUser == null) return result;
-  const bestAnnual = avgMonthlyFirstYear(best) * 12;
-  const savings = Math.max(0, annualUser - bestAnnual);
-  const date = best.checked_at ? new Date(best.checked_at).toLocaleDateString("fr-FR") : null;
-  return {
-    ...result,
-    comparison_available: true,
-    annual_cost_user: round(annualUser),
-    savings_vs_avg: round(savings),
-    savings_vs_best: round(savings),
-    is_well_positioned: savings < 12,
-    basis: `Comparé à l'offre${unlimited ? " illimitée" : ""} la moins chère${unlimited ? "" : " avec au moins autant de données"} (${best.provider}, prix relevé sur son site${date ? ` le ${date}` : ""})`,
-  };
-}
-
-/// Fournisseurs de la catégorie (offres du moment). On renvoie les colonnes
-/// d'offre (label/prix/mise en avant) ; le tri/normalisation est pur (sortOffers).
-/// Catégories non switchables (eau) : aucun provider seedé -> liste vide.
-/// Seuls les fournisseurs proposables (`active`, migration 0032) : les marques
-/// disparues et les banques traditionnelles restent en base sans être proposées.
-/// Pas de limite arbitraire à 12 : sortOffers trie, puis MAX_OFFERS coupe.
-async function listProviders(admin: any, category: string) {
-  const columns = "name, website, affiliate_url, offer_label, monthly_price, highlight";
-  const { data, error } = await admin.from("providers")
-    .select(columns).eq("category", category).eq("active", true).limit(100);
-  if (!error) return data ?? [];
-  // Colonne `active` absente (migration 0032 pas encore passée) : ancien comportement.
-  const { data: all } = await admin.from("providers")
-    .select(columns).eq("category", category).limit(100);
-  return all ?? [];
+/** Offres d'électricité du dernier relevé officiel, pour une puissance et une option. */
+// deno-lint-ignore no-explicit-any
+async function listEnergyOffers(admin: any, kva: number, option: string): Promise<EnergyOfferRow[]> {
+  const { data: last, error: latestError } = await admin.from("energy_offers").select("surveyed_on").eq("energy", "electricite")
+    .order("surveyed_on", { ascending: false }).limit(1).maybeSingle();
+  if (latestError) throw latestError;
+  if (!last) return [];
+  const { data, error } = await admin.from("energy_offers").select("*")
+    .eq("energy", "electricite").eq("kva", kva).eq("option", option).eq("surveyed_on", last.surveyed_on).limit(500);
+  if (error) throw error;
+  if (!data) return [];
+  const n = (v: unknown) => v == null ? null : Number(v);
+  // deno-lint-ignore no-explicit-any
+  return data.map((r: any) => ({
+    ...r, sub_month: Number(r.sub_month), kwh_base: n(r.kwh_base), kwh_hp: n(r.kwh_hp), kwh_hc: n(r.kwh_hc),
+    trv_sub_month: n(r.trv_sub_month), trv_kwh_base: n(r.trv_kwh_base), trv_kwh_hp: n(r.trv_kwh_hp), trv_kwh_hc: n(r.trv_kwh_hc),
+  }));
 }
 
 function json(body: unknown, status = 200) {

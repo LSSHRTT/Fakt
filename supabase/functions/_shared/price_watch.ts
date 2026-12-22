@@ -35,6 +35,7 @@ export interface PriceIncrease {
   previousMonthly: number;
   currentMonthly: number;
   currentBillId: string;
+  previousBillId: string;
   previousDate: string | null;
   previousProvider: string | null;
 }
@@ -149,6 +150,7 @@ export function detectIncrease(
     previousMonthly: prev,
     currentMonthly: cur.value,
     currentBillId: current.id,
+    previousBillId: best.id,
     previousDate: bestTime != null ? new Date(bestTime).toISOString() : null,
     previousProvider: prevProvider !== "" ? prevProvider : null,
   };
