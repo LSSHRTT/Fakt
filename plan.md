@@ -2152,3 +2152,6 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Transcription whisperX (français, mot par mot). Version YouTube : silences de plus de 0,7 s coupés et passage répété retiré, 7 min 44, 4K 60 i/s (H.264, CRF 17, son normalisé à -14 LUFS).
 - 5 clips verticaux 1080×1920 60 i/s (recadrage sur le visage, sans agrandissement), sous-titres mot par mot en Sora ExtraBold avec le mot prononcé en vert, accroche les 3 premières secondes, mention « MyFakt · gratuit sur l'App Store » à la fin.
 - Titres, description, chapitres, sous-titres SRT et scripts : `marketing/youtube/episode1/`. Les vidéos elles-mêmes ne sont pas dans le dépôt (trop lourdes).
+
+## 101. Version 1.2.1 soumise à Apple (22 déc.)
+- Fiche 1.2.1 créée dans App Store Connect, build 1.2.1 (TestFlight du 18 déc.) et texte « Nouveautés » ajoutés, soumise par Valentin. En attente de vérification.
