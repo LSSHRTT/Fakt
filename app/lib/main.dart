@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'services/analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -38,6 +39,8 @@ Future<void> main() async {
       return;
     }
 
+    Analytics.log('app_open');
+    Analytics.log('app_open');
     runApp(const MyFaktApp());
   }, (error, stack) {
     debugPrint('Erreur non gérée : $error\n$stack');

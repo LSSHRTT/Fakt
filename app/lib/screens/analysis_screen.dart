@@ -13,6 +13,7 @@ import 'result_screen.dart';
 import '../ui/app_icons.dart';
 import '../ui/mascot.dart';
 import '../ui/privacy_promise.dart';
+import '../services/analytics.dart';
 
 /// Préparation → envoi → lecture IA → comparaison. La facture scannée
 /// reste lisible pendant que les étapes s’allument une à une.
@@ -57,6 +58,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       _error = null;
     });
     final service = BillService.instance;
+    Analytics.log('scan_started', {'source': 'scan'});
     try {
       final jpeg = await ScanService.prepare(widget.bytes);
       final documentId = await service.upload(jpeg);
@@ -71,6 +73,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       if (!mounted) return;
       setState(() => _bill = bill);
       final comparison = await service.compare(billId);
+      Analytics.log('scan_succeeded', {'source': 'scan', 'category': bill.category, 'savings': comparison.hasSavings});
       if (!mounted) return;
       setState(() => _step = 3);
       HapticFeedback.lightImpact();
@@ -96,10 +99,12 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         ),
       );
     } on UserFacingError catch (e) {
+      Analytics.log('scan_failed', {'source': 'scan', 'kind': e.kind.name});
       if (mounted) setState(() => _error = e);
     } catch (e) {
-      if (!mounted) return;
       final kind = problemKindOf(e);
+      Analytics.log('scan_failed', {'source': 'scan', 'kind': kind.name});
+      if (!mounted) return;
       setState(
         () => _error = UserFacingError(
           kind == ProblemKind.offline

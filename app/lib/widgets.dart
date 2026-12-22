@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'theme.dart';
 import 'ui/app_icons.dart';
+import 'services/analytics.dart';
 
 /// Remplace l'écran sombre muet de Flutter quand un widget plante.
 class ErrorPanel extends StatelessWidget {
@@ -139,6 +140,7 @@ class MessageView extends StatelessWidget {
 Future<void> openLink(BuildContext context, String url) async {
   final uri = Uri.tryParse(url);
   final ok = uri != null && await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (ok) Analytics.log('link_opened', {'host': uri.host});
   if (!ok && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Impossible d’ouvrir le lien.')),

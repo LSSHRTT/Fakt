@@ -1,0 +1,61 @@
+name: Bilan des mesures d'usage
+
+# Chaque lundi (et à la demande) : entonnoir des 7 derniers jours, lu dans la table
+# app_events via l'API de gestion Supabase. Le bilan s'affiche dans le résumé du run.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Nombre de jours à couvrir"
+        default: "7"
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lire l'entonnoir
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: uwdmdgzjbkxhxyrwpjqe
+          DAYS: ${{ github.event.inputs.days || '7' }}
+        run: |
+          set -euo pipefail
+          D=$(echo "$DAYS" | tr -dc '0-9'); D=${D:-7}
+          SQL=$(cat <<SQL
+          with w as (select * from public.app_events where created_at >= now() - interval '$D days'),
+          s(ord, etape, n) as (
+            select 1, 'Ouvertures de l''app', count(distinct install_id) from w where event = 'app_open'
+            union all select 2, 'Code de connexion envoyé', count(distinct install_id) from w where event = 'login_code_sent'
+            union all select 3, 'Connexion réussie', count(distinct install_id) from w where event = 'login_success'
+            union all select 4, 'Profil terminé', count(distinct install_id) from w where event = 'onboarding_done'
+            union all select 5, 'Scan lancé', count(distinct install_id) from w where event = 'scan_started'
+            union all select 6, 'Scan réussi', count(distinct install_id) from w where event = 'scan_succeeded'
+            union all select 7, 'Économie trouvée', count(distinct install_id) from w where event = 'scan_succeeded' and props->>'savings' = 'true'
+            union all select 8, 'Lien d''offre ouvert', count(distinct install_id) from w where event = 'link_opened' and coalesce(props->>'host','') not like '%myfakt%'
+            union all select 9, 'Écran Premium vu', count(distinct install_id) from w where event = 'paywall_viewed'
+            union all select 10, 'Achat lancé', count(distinct install_id) from w where event = 'purchase_started'
+            union all select 11, 'Achat réussi', count(distinct install_id) from w where event = 'purchase_result' and props->>'result' = 'success'
+            union all select 12, 'Résultat partagé', count(distinct install_id) from w where event = 'share_done'
+            union all select 13, 'Alertes activées', count(distinct install_id) from w where event = 'alerts_enabled' and props->>'ok' = 'true'
+            union all select 14, 'Scans échoués (total)', count(*) from w where event = 'scan_failed'
+          )
+          select ord, etape, n from s order by ord
+          SQL
+          )
+          BODY=$(jq -n --arg q "$SQL" '{query: $q}')
+          curl -sS --fail-with-body -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$BODY" > rows.json
+          {
+            echo "## Entonnoir MyFakt — $D derniers jours"
+            echo
+            echo "| Étape | Installations | % des ouvertures |"
+            echo "|---|---:|---:|"
+            jq -r '(map(select(.ord==1))[0].n // 0) as $o | .[] | "| \(.etape) | \(.n) | \(if $o > 0 and .ord < 14 then ((.n * 1000 / $o | floor) / 10 | tostring) + " %" else "—" end) |"' rows.json
+            echo
+            echo "_Installations distinctes (identifiant d'installation aléatoire, sans lien avec les comptes)._"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

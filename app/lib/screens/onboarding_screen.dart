@@ -10,6 +10,7 @@ import '../ui/motion.dart';
 import '../widgets.dart';
 import '../ui/app_icons.dart';
 import '../savings_goal.dart';
+import '../services/analytics.dart';
 
 /// Premier lancement, en trois pages animées : prénom, objectif (ce que l'utilisateur
 /// fera de l'argent récupéré), puis code postal (pour comparer aux prix de la région).
@@ -59,6 +60,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         postalCode: cp,
         savingsGoal: _goal,
       );
+      Analytics.log('onboarding_done', {'goal': _goal != null});
       HapticFeedback.heavyImpact();
       if (!mounted) return;
       setState(() {

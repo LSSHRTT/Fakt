@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'analytics.dart';
 
 /// Compte de démonstration pour l'App Review (Apple ne reçoit pas nos e-mails).
 /// Même compte que l'ancienne app (migration 0022), confiné par la RLS.
@@ -20,6 +21,7 @@ class AuthService {
   Future<void> sendCode(String email) async {
     if (_isDemo(email)) return;
     await _db.auth.signInWithOtp(email: email.trim(), shouldCreateUser: true);
+    Analytics.log('login_code_sent');
   }
 
   Future<void> verifyCode(String email, String code) async {
@@ -35,6 +37,7 @@ class AuthService {
       token: code.trim(),
       type: OtpType.email,
     );
+    Analytics.log('login_success');
   }
 
   /// Profil complet = code postal renseigné (sert à la comparaison régionale).

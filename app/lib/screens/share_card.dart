@@ -11,6 +11,7 @@ import '../ui/app_icons.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
+import '../services/analytics.dart';
 
 /// Aperçu de la carte « économie trouvée » puis partage (stories, messages).
 /// Le chiffre affiché est celui du résultat : rien n'est inventé.
@@ -58,6 +59,7 @@ class _ShareSheetState extends State<_ShareSheet> {
         text: _text,
         sharePositionOrigin: origin,
       ));
+      Analytics.log('share_done');
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {

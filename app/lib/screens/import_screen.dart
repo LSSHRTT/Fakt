@@ -14,6 +14,7 @@ import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'result_screen.dart';
+import '../services/analytics.dart';
 
 /// L’accueil ouvre lui-même le résultat et attend sa fermeture avant de
 /// rafraîchir le tableau de bord, corrections de contrat comprises.
@@ -77,6 +78,7 @@ class _ImportScreenState extends State<ImportScreen> {
   Future<ImportResult> _analyze(InvoiceFile file) async {
     final service = BillService.instance;
     final ownerId = widget.ownerId;
+    Analytics.log('scan_started', {'source': 'import'});
     void status(String message) {
       if (_sameAccount) setState(() => _status = message);
     }
@@ -104,6 +106,7 @@ class _ImportScreenState extends State<ImportScreen> {
     }
     if (!_sameAccount) throw StateError('Session expirée');
     if (comparison.available || comparison.reason != null) _comparisons[id] = comparison;
+    Analytics.log('scan_succeeded', {'source': 'import', 'category': bill?.category, 'savings': comparison.hasSavings});
     return _entryResult(id, bill, comparison, warning: input.warning);
   }
 

@@ -11,6 +11,7 @@ import '../ui/liquid_glass.dart';
 import '../ui/mascot.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
+import '../services/analytics.dart';
 
 /// Pourquoi le paywall s'ouvre : l'accroche s'adapte, sans jamais inventer.
 enum PaywallReason {
@@ -73,6 +74,12 @@ class PaywallScreen extends StatefulWidget {
 
 class _PaywallScreenState extends State<PaywallScreen> {
   late Future<List<PremiumOffer>> _offers = _load();
+
+  @override
+  void initState() {
+    super.initState();
+    Analytics.log('paywall_viewed');
+  }
   String? _selected;
   bool _buying = false;
   bool _restoring = false;
@@ -91,6 +98,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
   Future<void> _buy(PremiumOffer offer) async {
     HapticFeedback.mediumImpact();
     _currentOffer = offer;
+    Analytics.log('purchase_started', {'yearly': offer.yearly});
     setState(() => _buying = true);
     final outcome = await (widget.purchase ?? BillingService.instance.buy)(offer);
     if (!mounted) return;
@@ -108,6 +116,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
   }
 
   void _handle(PurchaseOutcome outcome) {
+    Analytics.log('purchase_result', {'result': outcome.result.name});
     switch (outcome.result) {
       case PurchaseResult.success:
         HapticFeedback.heavyImpact();

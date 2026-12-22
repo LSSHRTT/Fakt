@@ -14,6 +14,7 @@ import 'paywall_screen.dart';
 import 'share_card.dart';
 import '../ui/app_icons.dart';
 import '../ui/mascot.dart';
+import '../services/analytics.dart';
 
 /// Une décision principale, les justificatifs puis les outils facultatifs.
 class ResultScreen extends StatefulWidget {
@@ -50,6 +51,11 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   void initState() {
     super.initState();
+    _data.then((d) => Analytics.log('result_viewed', {
+          'fresh': _fresh,
+          'category': d.$1.category,
+          'savings': d.$2.hasSavings,
+        })).catchError((_) {});
     // Juste après une économie trouvée : bon moment pour demander un avis
     // (iOS décide s'il l'affiche, 3 fois par an au maximum).
     if (_fresh) {
@@ -763,6 +769,7 @@ class _AlertOptInState extends State<_AlertOptIn> {
   Future<void> _enable() async {
     setState(() => _busy = true);
     final ok = await NotificationService.enable();
+    Analytics.log('alerts_enabled', {'ok': ok});
     if (!mounted) return;
     setState(() {
       _busy = false;
