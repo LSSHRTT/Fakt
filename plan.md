@@ -2191,4 +2191,6 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 ## 104. Skills Claude demandés le 23 déc. (compte claude.ai, rien dans le dépôt)
 - **Matt Pocock** (« Skills For Real Engineers », annuaire officiel des plugins) : dépôt relu, des consignes en texte et deux modèles de script, rien de suspect. Carte « Ajouter » envoyée à Valentin.
 - **Karpathy, LLM Wiki** : le lien est une note d'idées, pas un skill. Emballée en plugin `llm-wiki` (texte d'origine et mode d'emploi en français), fichier envoyé à Valentin avec « Save plugin ».
-- **gstack** (Garry Tan) : pas installé. Il demande un installateur qui compile des outils et ajoute deux automatismes (hooks) aux réglages de Claude ; à refaire à chaque nouvelle machine cloud.
+- **gstack** (Garry Tan, MIT) : installé par le script de démarrage de l'environnement cloud MYFAKT, version figée 1.113.3.0 (commit `6d3a8cb`). 11 skills (`/office-hours`, `/autoplan`, `/plan-ceo-review`, `/plan-eng-review`, `/review`, `/qa`, `/gstack-ship`, `/careful`, `/freeze`, `/unfreeze`, `/gstack-upgrade`).
+  - Options : pas de hooks, télémétrie, recherche de mises à jour et relecture par Codex coupées. Variable `GSTACK_CHROMIUM_PATH` pour le navigateur déjà présent.
+  - Testé ici : installation à neuf en 13 s, diagnostic gstack sans erreur, navigateur intégré ouvre myfakt.fr. À confirmer dans une session neuve.
