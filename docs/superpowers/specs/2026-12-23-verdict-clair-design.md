@@ -29,7 +29,7 @@ quota (3 gratuits, 100 Premium), pas de nouvelle alerte Premium.
 ### Ce qui serait un échec, même si ça marche
 - Une économie annoncée qui n'existe pas. Dans le doute, on demande ou on le dit.
 - Une moyenne présentée ou comptée comme une économie.
-- L'app 1.2.1 déjà en vente qui affiche autre chose qu'aujourd'hui, hors correction TV.
+- L'app 1.2.1 déjà en vente qui affiche autre chose qu'aujourd'hui, hors deux corrections : TV des box et offres réservées (voiture électrique, solaire, forfait lié à une box).
 
 ## Approches
 
