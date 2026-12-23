@@ -2186,7 +2186,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Pages d'un autre fournisseur ou d'un autre type de contrat refusées ; la vraie facture remplace l'échéancier ; une valeur vérifiée n'est plus réécrite ; une réponse perdue après un ajout ne bloque plus.
   - Dates : dernier jour compris (« du 1er au 30 juin »), plus de 13 mois redemandé. « Sur un an » se corrige aussi pour l'électricité. Page Confidentialité : mesures d'usage complétées.
 - Contrôles : 279 tests serveur, 250 tests app, analyse sans erreur, 44 migrations rejouées, bancs sur un vrai Postgres ; les 22 exemples donnent les mêmes résultats.
-- **Reste, avec l'accord de Valentin** : copier sur `main`, déployer Supabase (migration 0046) **avant** l'app, vérifier une vraie lecture avec une facture inventée (les nouvelles consignes de lecture n'ont pas pu être essayées sur le vrai moteur), puis build iOS 1.3.0.
+- **Mise en ligne (23 déc., accord « Faire les deux »)** : branche copiée sur `main`, Supabase déployé (run 51405240046, migration 0046 appliquée).
+  - Vraie lecture avec une facture EDF inventée de 2 pages, sur le compte de démonstration : montant, kWh, puissance, option et consommation annuelle bien lus ; fausse facture supprimée après.
+  - Défaut trouvé : la page 2 porte un autre numéro (client, contrat, compteur), l'app y voyait un doute et cachait l'économie. Corrigé : le même numéro de facture sur les pages prouve que c'est la même facture. Seule une empreinte de 8 caractères est gardée (`invoice_key`), jamais le numéro. 292 tests serveur.
 
 ## 104. Skills Claude demandés le 23 déc. (compte claude.ai, rien dans le dépôt)
 - **Matt Pocock** (« Skills For Real Engineers », annuaire officiel des plugins) : dépôt relu, des consignes en texte et deux modèles de script, rien de suspect. Carte « Ajouter » envoyée à Valentin.

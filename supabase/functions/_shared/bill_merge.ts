@@ -1,5 +1,5 @@
-// Les numéros de facture servent uniquement à détecter deux documents pendant
-// la lecture. Ni ces identifiants ni les images ne sont ajoutés au résultat.
+// Les numéros de facture servent uniquement à reconnaître un même document.
+// Ni ces numéros ni les images ne sont ajoutés au résultat : seule une empreinte courte est gardée.
 import type { Bill } from "../extract-bill/index.ts";
 import { readFacts } from "./facts.ts";
 import { type Batch, BillInputError, MAX_PAGES, rejectMultipleBills, type Source, sumReadings } from "./bill_pages.ts";
@@ -22,10 +22,28 @@ export type Scan = {
   /** Nombre d'ajouts de pages après le premier scan. */
   additions?: number;
 };
-export type ScannedBill = Bill & { scan?: Scan };
+/** `invoice_key` : empreinte du numéro de facture, pour reconnaître une page ajoutée plus tard. */
+export type ScannedBill = Bill & { scan?: Scan; invoice_key?: string };
 
 function key(text?: string | null) {
   return (text ?? "").normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export function invoiceKey(number?: string | null): string | undefined {
+  const id = key(number);
+  if (!id) return undefined;
+  // FNV-1a, 32 bits : assez pour comparer deux pages, trop court pour retrouver le numéro.
+  let hash = 0x811c9dc5;
+  for (const c of id) hash = Math.imul(hash ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  return hash.toString(16).padStart(8, "0");
+}
+
+const keyOf = (p: Batch<Reading>) => invoiceKey(p.value.invoiceNumber) ?? (p.value.bill as ScannedBill).invoice_key;
+
+/** Le même numéro de facture lu partout : un numéro client ou de compteur différent n'est pas une autre facture. */
+function sameInvoice(parts: Batch<Reading>[]) {
+  const first = parts.length ? keyOf(parts[0]) : undefined;
+  return first != null && parts.every((p) => keyOf(p) === first);
 }
 
 function useful(b: Bill) {
@@ -50,9 +68,10 @@ function related(a: string, b: string) {
 function checkIdentity(parts: Batch<Reading>[], alike: (a: string, b: string) => boolean) {
   const numbers = new Set(parts.map(p => key(p.value.invoiceNumber)).filter(Boolean));
   if (numbers.size > 1) rejectMultipleBills({ multiple_bills: true });
-  const summaries = parts.map(p => p.value.bill).filter(b => b.billing.total_amount_incl_tax != null);
+  const totals = parts.filter(p => p.value.bill.billing.total_amount_incl_tax != null);
+  const summaries = totals.map(p => p.value.bill);
   const contracts = new Set(summaries.map(b => key(b.customer.contract_number)).filter(Boolean));
-  if (contracts.size > 1) rejectMultipleBills({ multiple_bills: true });
+  if (contracts.size > 1 && !sameInvoice(totals)) rejectMultipleBills({ multiple_bills: true });
   const names = summaries.map(b => key(b.provider.name)).filter(Boolean);
   if (names.some((name) => !alike(names[0], name))) rejectMultipleBills({ multiple_bills: true });
 }
@@ -72,7 +91,9 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
     throw new BillInputError("Aucun montant ni consommation trouvé. Sélectionne les pages du récapitulatif et du détail.", 422,
       "Je n’ai trouvé ni montant ni consommation. Prends la page du total et celle du détail.");
   }
-  const b = structuredClone(primary.value.bill);
+  const b: ScannedBill = structuredClone(primary.value.bill);
+  const invoice = keyOf(primary) ?? parts.map(keyOf).find(Boolean);
+  if (invoice) b.invoice_key = invoice;
   if (b.billing.total_amount_incl_tax == null && priced) b.confidence.total_amount = priced.value.bill.confidence.total_amount;
   const ordered = [primary, ...parts.filter(p => p !== primary)];
   const sources: Evidence = {};
@@ -179,7 +200,7 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
   const used = new Set(important.flatMap(k => sources[k] ?? []));
   const contributors = parts.filter(p => p.numbers.some(n => used.has(n)) || p.value.bill.consumption.data_unlimited);
   const contracts = contributors.map(p => p.value.bill.customer.contract_number).filter((n): n is string => !!key(n));
-  if (new Set(contracts.map(key)).size > 1) conflicts.add("contract_number");
+  if (new Set(contracts.map(key)).size > 1 && !sameInvoice(contributors)) conflicts.add("contract_number");
   else if (contracts.length) b.customer.contract_number = contracts[0];
   const providers = contributors.map(p => key(p.value.bill.provider.name)).filter(Boolean);
   if (providers.some(name => !alike(providers[0], name))) conflicts.add("provider");
@@ -219,6 +240,7 @@ function contractOnly(plan: Bill): Bill {
     for (const name of Object.keys(section)) if (name !== "currency" && name !== "annual_kwh") section[name] = null;
   }
   b.contract.subscription_monthly = b.amounts.credit_due = null;
+  delete (b as ScannedBill).invoice_key;
   return { ...b, document_type: "facture", line_items: [] };
 }
 

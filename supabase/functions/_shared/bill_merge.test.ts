@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addPages, billColumns, mergeReadings, nextPages, type Reading, updatedColumns } from "./bill_merge.ts";
+import { addPages, billColumns, invoiceKey, mergeReadings, nextPages, type Reading, updatedColumns } from "./bill_merge.ts";
 import { type Batch, BillInputError, reconcileEnergy } from "./bill_pages.ts";
 
 function fragment(first: number, amount: number | null = null): Batch<Reading> {
@@ -90,6 +90,54 @@ test("le détail sans TTC d'un autre contrat bloque la comparaison", () => {
   b.value.bill.customer.contract_number = "B456";
   b.value.bill.consumption.energy_kwh = 1200;
   assert.deepEqual(mergeReadings([a, b], 4, true).scan?.conflicts, ["contract_number"]);
+});
+
+test("même numéro de facture : le numéro client lu sur une autre page n'est pas un doute", () => {
+  const a = fragment(1, 156.1), b = fragment(3);
+  a.value.bill.customer.contract_number = "000 555 111 222";
+  b.value.bill.customer.contract_number = "12 345 678 901 234";
+  b.value.bill.contract.power_kva = 6;
+  a.value.invoiceNumber = "10 987 654 321";
+  b.value.invoiceNumber = "10987654321";
+  const result = mergeReadings([a, b], 4, true);
+  assert.deepEqual([result.scan?.conflicts, result.customer.contract_number], [[], "000 555 111 222"]);
+  // Le total répété sur les deux pages ne fait pas non plus deux factures.
+  b.value.bill.billing.total_amount_incl_tax = 156.1;
+  assert.deepEqual(mergeReadings([a, b], 4, true).scan?.conflicts, []);
+  // Sans numéro sur l'une des pages, rien ne prouve que c'est la même facture.
+  b.value.bill.billing.total_amount_incl_tax = null;
+  b.value.invoiceNumber = null;
+  assert.deepEqual(mergeReadings([a, b], 4, true).scan?.conflicts, ["contract_number"]);
+});
+
+test("page ajoutée plus tard : l'empreinte du numéro de facture suffit, le numéro n'est pas gardé", () => {
+  const first = fragment(1, 156.1);
+  first.numbers = [1];
+  first.value.invoiceNumber = "10 987 654 321";
+  first.value.bill.provider.name = "EDF";
+  first.value.bill.customer.contract_number = "000 555 111 222";
+  const before = mergeReadings([first], 1, false, "photo");
+  assert.equal(before.invoice_key, invoiceKey("10987654321"));
+  assert.match(before.invoice_key!, /^[0-9a-f]{8}$/);
+  assert.equal(JSON.stringify(before).replace(/\s/g, "").includes("10987654321"), false);
+  const detail = page(2, "EDF");
+  detail.value.bill.contract.power_kva = 6;
+  detail.value.bill.customer.contract_number = "12 345 678 901 234";
+  detail.value.invoiceNumber = "10987654321";
+  const result = addPages(before, [detail]);
+  assert.deepEqual([result.scan.conflicts, result.customer.contract_number, result.invoice_key], [[], "000 555 111 222", before.invoice_key]);
+  // Une autre facture du même fournisseur reste à confirmer.
+  detail.value.invoiceNumber = "10 111 222 333";
+  assert.deepEqual(addPages(before, [detail]).scan.conflicts, ["contract_number"]);
+});
+
+test("une vraie facture ajoutée à un échéancier ne garde pas l'empreinte de l'échéancier", () => {
+  const plan = scanned();
+  Object.assign(plan, { document_type: "echeancier", invoice_key: invoiceKey("ECH-1") });
+  const real = page(2, "EDF");
+  real.value.invoiceNumber = "FAC-2";
+  Object.assign(real.value.bill.billing, { total_amount_incl_tax: 156.1 });
+  assert.equal(addPages(plan, [real]).invoice_key, invoiceKey("FAC-2"));
 });
 
 test("une consommation peu sûre limite la confiance, une annexe vide est neutre", () => {

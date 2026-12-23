@@ -614,7 +614,8 @@ async function addToBill(admin: any, userId: string, { billId, pages }: AddReque
   if (!row?.raw_extraction) return json({ error: "facture introuvable" }, 404);
   const parsed = BillSchema.safeParse(row.raw_extraction);
   if (!parsed.success) throw new BillInputError("Cette facture a été lue par une ancienne version. Scanne-la à nouveau pour la compléter.", 422);
-  const previous: ScannedBill = { ...parsed.data, ...(row.raw_extraction.scan ? { scan: row.raw_extraction.scan } : {}) };
+  const previous: ScannedBill = { ...parsed.data, ...(row.raw_extraction.scan ? { scan: row.raw_extraction.scan } : {}),
+    ...(typeof row.raw_extraction.invoice_key === "string" ? { invoice_key: row.raw_extraction.invoice_key } : {}) };
   const numbers = nextPages(previous, pages.length);
 
   // La personne peut écrire dans `bills`, pas dans `scan_usage` : c'est lui qui prouve le scan et compte les essais.
