@@ -2187,3 +2187,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Dates : dernier jour compris (« du 1er au 30 juin »), plus de 13 mois redemandé. « Sur un an » se corrige aussi pour l'électricité. Page Confidentialité : mesures d'usage complétées.
 - Contrôles : 279 tests serveur, 250 tests app, analyse sans erreur, 44 migrations rejouées, bancs sur un vrai Postgres ; les 22 exemples donnent les mêmes résultats.
 - **Reste, avec l'accord de Valentin** : copier sur `main`, déployer Supabase (migration 0046) **avant** l'app, vérifier une vraie lecture avec une facture inventée (les nouvelles consignes de lecture n'ont pas pu être essayées sur le vrai moteur), puis build iOS 1.3.0.
+
+## 104. Skills Claude demandés le 23 déc. (compte claude.ai, rien dans le dépôt)
+- **Matt Pocock** (« Skills For Real Engineers », annuaire officiel des plugins) : dépôt relu, des consignes en texte et deux modèles de script, rien de suspect. Carte « Ajouter » envoyée à Valentin.
+- **Karpathy, LLM Wiki** : le lien est une note d'idées, pas un skill. Emballée en plugin `llm-wiki` (texte d'origine et mode d'emploi en français), fichier envoyé à Valentin avec « Save plugin ».
+- **gstack** (Garry Tan) : pas installé. Il demande un installateur qui compile des outils et ajoute deux automatismes (hooks) aux réglages de Claude ; à refaire à chaque nouvelle machine cloud.
