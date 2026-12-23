@@ -18,11 +18,17 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 - [ ] Dans App Store Connect, remplir « Confidentialité de l'app » avant d'envoyer la 1.3.0 : Données d'utilisation → Interaction avec le produit, usage Analyses, **non** liées à l'identité, **non** utilisées pour le suivi.
 - [ ] Tester la 1.3.0 sur TestFlight, puis la soumettre à Apple. Le texte « Nouveautés » est prêt dans `docs/15_app_store_connect_a_remplir.md`.
-- [ ] Dans App Store Connect, remplacer « analyses illimitées » par « 100 analyses par mois » (description de l'app et abonnement mensuel). C'est la vraie limite de Premium. Les textes corrigés sont dans `docs/15_app_store_connect_a_remplir.md`.
+- [ ] Avec la 1.3.0, recopier la nouvelle fiche App Store (nom, sous-titre, mots-clés, description, 6 captures) depuis `docs/15_app_store_connect_a_remplir.md`, et corriger l'abonnement mensuel : « 100 analyses/mois », pas « illimité ».
 - [ ] Avant avril 2027 (à faire par Claude) : passer à Xcode 27 pour fabriquer l'app, sinon Apple refusera les nouvelles versions.
 - [ ] Donner les numéros des marques Awin qui acceptent MyFakt, pour activer leurs liens partenaires.
 
 ## 23 décembre 2026
+
+### Nouvelle fiche App Store (§ 107) — prête, pas en ligne
+**Pourquoi :** trop peu de gens voyaient l'app. Sur l'App Store, ceux qui tapent « facture » cherchent surtout à créer des factures. Les recherches sur les abonnements ont peu de concurrents.
+- **Nom :** « MyFakt : factures, abonnements ». **Sous-titre :** « Paie moins : forfait, box, gaz ».
+- Nouveaux mots-clés, nouvelle description et 6 captures avec les vrais écrans de la 1.3.0.
+- **Erreurs corrigées :** « analyses illimitées » (la limite est de 100 par mois) et l'app annoncée « en anglais ». La langue sera corrigée au prochain build.
 
 ### App simplifiée, version 1.4.0 (§ 105) — pas en ligne
 **Pourquoi :** trop d'informations, des utilisateurs se perdaient.

@@ -19,6 +19,10 @@ set_string CFBundleDisplayName "MyFakt"
 set_string CFBundleName "MyFakt"
 set_string NSCameraUsageDescription "MyFakt utilise l'appareil photo pour scanner tes factures."
 set_string NSPhotoLibraryUsageDescription "MyFakt accède à tes photos pour analyser une facture déjà enregistrée."
+# App en français : sans ça, l'App Store affiche « Langue : anglais » et les écrans d'Apple
+# (scanner, choix de photo) s'ouvrent en anglais.
+set_string CFBundleDevelopmentRegion "fr"
+plutil -replace CFBundleLocalizations -json '["fr"]' "$PLIST"
 pb "Delete :ITSAppUsesNonExemptEncryption" 2>/dev/null || true
 pb "Add :ITSAppUsesNonExemptEncryption bool false"
 # iPhone uniquement, en portrait (comme l'app publiée).
@@ -62,7 +66,7 @@ flutter pub get
 dart run flutter_launcher_icons
 
 # Garde-fou : sans ces textes, iOS tue l'app dès qu'elle demande la caméra ou les photos.
-for key in NSCameraUsageDescription NSPhotoLibraryUsageDescription; do
+for key in NSCameraUsageDescription NSPhotoLibraryUsageDescription CFBundleDevelopmentRegion CFBundleLocalizations.0; do
   value=$(plutil -extract "$key" raw -o - "$PLIST" 2>/dev/null || true)
   if [ -z "$value" ]; then echo "ERREUR : $key absent de Info.plist" >&2; exit 1; fi
   echo "$key = $value"
