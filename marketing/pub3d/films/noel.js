@@ -32,15 +32,15 @@ const convives = [
 
 // ---- étiquettes de prix : €, €€, €€€€€ ----
 function etiquette(txt, k) {
-  const L = k > 2 ? 2.35 : txt.length > 1 ? 1.5 : 1.15, Ht = 1, G = new THREE.Group();
+  const L = txt.length > 3 ? 2.35 : txt.length > 1 ? 1.5 : 1.15, Ht = 1, G = new THREE.Group();
   const s = new THREE.Shape(), a = L / 2, b = Ht / 2, c = .3; s.moveTo(-a + c, -b); s.lineTo(a - .08, -b); s.quadraticCurveTo(a, -b, a, -b + .08); s.lineTo(a, b - .08); s.quadraticCurveTo(a, b, a - .08, b); s.lineTo(-a + c, b); s.lineTo(-a, b - c); s.lineTo(-a, -b + c); s.closePath();
   const trou = new THREE.Path(); trou.absarc(-a + .24, 0, .085, 0, Math.PI * 2, true); s.holes.push(trou);
   const geo = new THREE.ExtrudeGeometry(s, { depth: .1, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 2, curveSegments: 14 }), uv = geo.attributes.uv, p = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + a) / L, (p.getY(i) + b) / Ht);
-  const tx = toile(Math.round(420 * L), 420, (g, w, h) => { g.fillStyle = JAUNE; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(40,26,4,.85)'; g.lineWidth = 9; g.setLineDash([26, 18]); g.beginPath(); g.moveTo(190, 34); g.lineTo(w - 34, 34); g.lineTo(w - 34, h - 34); g.lineTo(190, h - 34); g.stroke(); g.fillStyle = '#1d1407'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 300px Barlow'; g.fillText(txt, w / 2 + 60, h / 2 + 14); });
+  const tx = toile(Math.round(420 * L), 420, (g, w, h) => { g.fillStyle = JAUNE; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(40,26,4,.85)'; g.lineWidth = 9; g.setLineDash([26, 18]); g.beginPath(); g.moveTo(190, 34); g.lineTo(w - 34, 34); g.lineTo(w - 34, h - 34); g.lineTo(190, h - 34); g.stroke(); g.fillStyle = '#1d1407'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${txt.length > 3 ? 272 : 300}px Barlow`; g.fillText(txt, w / 2 + (txt.length > 3 ? 62 : 60), h / 2 + 14); });
   const m = new THREE.Mesh(geo, [mat('#fff', .5, 0, { map: tx, emissive: '#fff', emissiveMap: tx, emissiveIntensity: .3 }), mat('#c8860c', .6)]); G.add(m); G.scale.setScalar(k); G.userData = { b: b * k, L: L * k }; scene.add(ombre(G)); return G;
 }
 const tags = [
-  { o: etiquette('€', 1.05), x: -1.3, y: .3, z: 4.0, t: 4.33, ry: -.1, rz: .06 }, { o: etiquette('€€', 1.35), x: 1.7, y: .3, z: -.7, t: 5.93, ry: .1, rz: -.05 }, { o: etiquette('€€€€€', 1.95), x: -.45, y: .02, z: -5.7, t: T.clac - .3, ry: -.05, rz: .035 },
+  { o: etiquette('€', 1.05), x: -1.3, y: .3, z: 4.0, t: 4.33, ry: -.1, rz: .06 }, { o: etiquette('€€', 1.35), x: 1.7, y: .3, z: -.7, t: 5.93, ry: .1, rz: -.05 }, { o: etiquette('€€€€€', 1.62), x: -.45, y: .02, z: -5.7, t: T.clac - .3, ry: -.05, rz: .035 },
 ];
 
 // ---- la vaisselle ----

@@ -14,8 +14,8 @@ def pose(b,x,t):
     if i<0: x=x[-i:]; i=0
     j=min(N,i+len(x)); b[i:j]+=x[:j-i]
 v=load(J['voix']['fichier'])
-for a,b,t in J['voix']['morceaux']:
-    m=v[int(a*SR):int(b*SR)].copy(); f=int(.012*SR); m[:f]*=np.linspace(0,1,f)[:,None]; m[-f:]*=np.linspace(1,0,f)[:,None]; pose(voix,m,t)
+for a,b,t,*db in J['voix']['morceaux']:   # 4e valeur facultative : gain en dB
+    m=v[int(a*SR):int(b*SR)].copy(); f=int(.012*SR); m[:f]*=np.linspace(0,1,f)[:,None]; m[-f:]*=np.linspace(1,0,f)[:,None]; pose(voix,m*10**((db[0] if db else 0)/20),t)
 act=rms(voix,.05); g=.1/np.sqrt((voix[act>.02]**2).mean()); voix*=g            # voix à -20 dBFS efficaces
 if 'musique' in J:
     M=load(J['musique']['fichier']); M=M*(.1/np.sqrt((M**2).mean()))
