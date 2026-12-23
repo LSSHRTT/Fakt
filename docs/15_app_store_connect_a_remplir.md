@@ -138,6 +138,18 @@ Conditions d'utilisation : https://www.myfakt.fr/cgu
 Confidentialité : https://www.myfakt.fr/confidentialite
 ```
 
+### Nouveautés de cette version (1.3.0)
+```
+Un verdict clair après chaque scan.
+
+• En une phrase : tu paies trop, ou tu es bien placé. Avec le montant par an et une seule offre, la moins chère à service égal.
+• Il manque une info ? Une question, tu réponds au doigt, et le résultat se recalcule.
+• Scanne une facture de plusieurs pages en une seule fois. Une page oubliée s'ajoute sans compter un scan de plus.
+• Une erreur de lecture ? Touche « Corriger ».
+• Le gaz est comparé aux prix relevés chaque jour.
+• Assurances, banque et eau : ta facture face à la moyenne.
+```
+
 ### URLs de la version
 | Champ | URL |
 |---|---|

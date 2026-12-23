@@ -21,7 +21,7 @@ Conception : `docs/superpowers/specs/2026-12-23-verdict-clair-design.md`. Les se
 - **Offres équivalentes** (`_shared/quotes.ts`) : même volume de données, même technologie de box, TV comparée à TV, même puissance et mêmes heures creuses, même consommation de gaz. Coût sur 12 mois, promo et frais compris. Offres réservées et relevés de plus de 7 jours écartés.
 - **Verdict** (`_shared/verdict.ts`) : `counted` vaut vrai seulement pour une économie sûre (offre réelle, pas d'engagement en cours, rien de supposé). Elle seule entre dans « À récupérer », le partage et la demande d'avis.
 - **Réponses et corrections** (`_shared/facts.ts`, colonne `bills.user_facts`, migration `0046`) : appliquées par-dessus la lecture, jamais mélangées avec elle.
-- **Alertes** (`_shared/price_watch.ts`) : même calcul que le verdict, donc l'écran et l'alerte ne peuvent pas se contredire.
+- **Alertes** (`_shared/watch.ts`) : même calcul que le verdict, donc l'écran et l'alerte ne peuvent pas se contredire.
 
 ---
 
