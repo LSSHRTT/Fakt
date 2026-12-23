@@ -1,9 +1,11 @@
 // Alertes « nouvelle offre moins chère », rappel de fin de mois, fin d'engagement.
 // Fonctions pures : testées dans watch.test.ts.
-import { avgMonthlyFirstYear, boxMonthlyFirstYear, cheapestEquivalent, isRestrictedOffer, userDataFromBill, type MarketOffer, type UserData } from "./offers.ts";
-import { annualConsumption, periodDays, type BillLike } from "./comparison.ts";
-import { ENERGY_SITES, nearestKva, providerDisplay, searchElectricity, type EnergyOfferRow } from "./search.ts";
+import { readFacts } from "./facts.ts";
+import { userDataFromBill, type MarketOffer, type UserData } from "./offers.ts";
+import { type Bill, cents } from "./quotes.ts";
+import type { EnergyOfferRow } from "./search.ts";
 import { volumeFromPlanName } from "./telecom.ts";
+import { buildVerdict, countable, type Sources } from "./verdict.ts";
 
 /**
  * Volume de data du forfait, seulement quand on peut s'y fier :
@@ -26,126 +28,39 @@ export function trustedData(bill: Record<string, unknown>): UserData {
   return null;
 }
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
-
 export type OfferWatch = {
-  /** Nouveau repère à enregistrer sur la facture (null : rien à changer). */
+  /** Nouveau repère à enregistrer sur la facture, en € par mois (null : rien à changer). */
   baseline: number | null;
   /** Alerte à envoyer (null : aucune). */
   alert: { provider: string; offer: string; monthly: number; savingsYear: number; url: string | null } | null;
 };
 
+const NOTHING: OfferWatch = { baseline: null, alert: null };
+
 /**
- * Compare la meilleure offre équivalente du jour au repère enregistré.
- * - Pas de repère (facture ancienne) : on le pose, sans alerte.
- * - Offre moins chère d'au moins 1 €/mois que le repère, et moins chère que ce
- *   que paie l'utilisateur d'au moins 2 €/mois : alerte, et le repère descend.
+ * Compare la meilleure offre équivalente du jour (forfait, box, électricité) au repère de la
+ * facture, avec le calcul du verdict : l'alerte et l'écran ne peuvent pas se contredire.
+ * - Il manque un fait à la facture : rien.
+ * - Pas encore de repère : on le pose, sans alerte.
+ * - Offre passée d'au moins 1 €/mois sous le repère : il descend, et l'alerte part si
+ *   l'économie est sûre (verdict « Tu paies trop », sans engagement ni valeur supposée).
  */
-export function watchMobile(bill: Record<string, unknown>, offers: MarketOffer[]): OfferWatch {
-  const userGo = trustedData(bill);
-  if (userGo == null) return { baseline: null, alert: null };
-  const best = cheapestEquivalent(offers, userGo, 1)[0];
-  if (!best) return { baseline: null, alert: null };
-  const bestMonthly = r2(avgMonthlyFirstYear(best));
-  const stored = bill.best_offer_monthly == null ? null : Number(bill.best_offer_monthly);
-  if (stored == null || !Number.isFinite(stored)) return { baseline: bestMonthly, alert: null };
-  if (bestMonthly > stored - 1) return { baseline: null, alert: null };
-  const paid = Number(bill.subscription_monthly ?? bill.total_amount_incl_tax);
-  if (!Number.isFinite(paid) || paid - bestMonthly < 2) return { baseline: bestMonthly, alert: null };
+export function watchOffer(row: Record<string, unknown>, market: MarketOffer[], energy: EnergyOfferRow[], now = Date.now()): OfferWatch {
+  const bill = row as unknown as Bill, facts = readFacts(row.user_facts);
+  const src: Sources = { data: trustedData(row), persons: null, market, energy, gas: [], gasFixed: null, reference: null, insurers: [] };
+  let v = buildVerdict(bill, facts, src, now);
+  // TV inconnue : une box avec TV convient dans tous les cas.
+  if (v.questions?.join() === "box_tv") v = buildVerdict(bill, { ...facts, tv: true }, src, now);
+  if (v.lowest == null) return NOTHING;
+  const monthly = cents(v.lowest / 12);
+  const stored = row.best_offer_monthly == null ? NaN : Number(row.best_offer_monthly);
+  if (!Number.isFinite(stored)) return { baseline: monthly, alert: null };
+  if (monthly > stored - 1) return NOTHING;
+  if (!countable(v)) return { baseline: monthly, alert: null };
+  const best = v.best!;
   return {
-    baseline: bestMonthly,
-    alert: {
-      provider: best.provider,
-      offer: best.name,
-      monthly: bestMonthly,
-      savingsYear: Math.round((paid - bestMonthly) * 12),
-      url: best.url ?? null,
-    },
-  };
-}
-
-/**
- * Règle commune : repère absent → on le pose sans alerte ; meilleure offre passée d'au
- * moins `minDrop` €/mois sous le repère ET moins chère d'au moins `minGap` €/mois que ce
- * que paie l'utilisateur → alerte, et le repère descend.
- */
-function decide(
-  bill: Record<string, unknown>,
-  bestMonthly: number,
-  paidMonthly: number | null,
-  minDrop: number,
-  minGap: number,
-): { baseline: number | null; savingsYear: number | null } {
-  const stored = bill.best_offer_monthly == null ? null : Number(bill.best_offer_monthly);
-  if (stored == null || !Number.isFinite(stored)) return { baseline: bestMonthly, savingsYear: null };
-  if (bestMonthly > stored - minDrop) return { baseline: null, savingsYear: null };
-  if (paidMonthly == null || !Number.isFinite(paidMonthly) || paidMonthly - bestMonthly < minGap) {
-    return { baseline: bestMonthly, savingsYear: null };
-  }
-  return { baseline: bestMonthly, savingsYear: Math.round((paidMonthly - bestMonthly) * 12) };
-}
-
-/** Fibre ou non, d'après ce que dit la facture (nom du forfait, extraction). Inconnu : null. */
-export function boxLineFromBill(bill: Record<string, unknown>): "fibre" | "other" | null {
-  const text = [bill.plan_name, bill.provider_raw_name, JSON.stringify(bill.raw_extraction ?? "")]
-    .map((v) => String(v ?? "")).join(" ").toLowerCase();
-  if (/\b(fibre|ftth|fiber)\b/.test(text)) return "fibre";
-  if (/\b[avx]dsl/.test(text)) return "other";
-  return null;
-}
-
-/**
- * Box : meilleure offre du jour sur la même technologie (fibre ou non), coût réel la
- * 1re année (promo et frais de mise en service compris). Technologie inconnue : rien,
- * pour ne jamais proposer une box fibre à quelqu'un qui ne peut pas l'avoir.
- */
-export function watchBox(bill: Record<string, unknown>, offers: MarketOffer[]): OfferWatch {
-  const line = boxLineFromBill(bill);
-  if (!line) return { baseline: null, alert: null };
-  const ok = offers.filter((o) => o.tech && !isRestrictedOffer(o.name) && (line === "fibre" ? o.tech === "fibre" : o.tech !== "fibre"));
-  if (!ok.length) return { baseline: null, alert: null };
-  const best = ok.reduce((a, b) => boxMonthlyFirstYear(b) < boxMonthlyFirstYear(a) ? b : a);
-  const bestMonthly = r2(boxMonthlyFirstYear(best));
-  const paid = Number(bill.subscription_monthly ?? bill.total_amount_incl_tax);
-  const d = decide(bill, bestMonthly, Number.isFinite(paid) ? paid : null, 1, 3);
-  if (d.savingsYear == null) return { baseline: d.baseline, alert: null };
-  return {
-    baseline: d.baseline,
-    alert: { provider: best.provider, offer: best.name, monthly: bestMonthly, savingsYear: d.savingsYear, url: best.url ?? null },
-  };
-}
-
-/**
- * Électricité : offre la moins chère du dernier relevé officiel pour la puissance et
- * l'option de la facture, à la consommation annuelle de l'utilisateur. Il faut la
- * consommation et les dates de la période (sinon le coût annuel serait une supposition).
- */
-export function watchElectricity(bill: Record<string, unknown>, rows: EnergyOfferRow[]): OfferWatch {
-  const b = bill as unknown as BillLike;
-  if (!bill.period_start || !bill.period_end) return { baseline: null, alert: null };
-  const kwh = annualConsumption(b);
-  if (kwh == null || kwh < 500) return { baseline: null, alert: null };
-  const contract = (bill.raw_extraction as { contract?: Record<string, unknown> } | null)?.contract ?? {};
-  const kvaRaw = Number(contract.power_kva);
-  const kva = nearestKva(Number.isFinite(kvaRaw) && kvaRaw > 0 ? kvaRaw : null);
-  const option = contract.option_type === "heures_creuses" ? "hp_hc" : "base";
-  const ranked = searchElectricity(rows.filter((r) => r.kva === kva && r.option === option), kwh, false);
-  if (!ranked.length) return { baseline: null, alert: null };
-  const best = ranked[0];
-  const bestMonthly = r2(best.annual / 12);
-  const total = Number(bill.total_amount_incl_tax);
-  const paid = Number.isFinite(total) && total > 0 ? r2(total * (365 / periodDays(b)) / 12) : null;
-  const d = decide(bill, bestMonthly, paid, 1, 3);
-  if (d.savingsYear == null) return { baseline: d.baseline, alert: null };
-  return {
-    baseline: d.baseline,
-    alert: {
-      provider: providerDisplay(best.row.provider),
-      offer: best.row.offer,
-      monthly: bestMonthly,
-      savingsYear: d.savingsYear,
-      url: ENERGY_SITES[best.row.provider.toLowerCase()] ?? null,
-    },
+    baseline: monthly,
+    alert: { provider: best.name, offer: best.detail.plan, monthly, savingsYear: Math.round(v.gap!), url: best.url ?? null },
   };
 }
 
