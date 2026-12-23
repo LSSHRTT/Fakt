@@ -2166,3 +2166,17 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Workflow « État App Store » (asc-status.yml, lecture seule) : le 22 déc. au soir, 1.2.1 en IN_REVIEW. Vérification automatique toutes les 3 h ; dès validation, passage en 1.2.2 et build iOS avec les mesures (accord de Valentin).
 - 23 déc. : 1.2.1 validée et en vente (READY_FOR_SALE). Passage en 1.2.2+1 et build iOS lancé (mesures d'usage incluses).
 - 23 déc. : build 1.2.2 réussi et envoyé à App Store Connect (run 51208996946). À soumettre par Valentin après la mise à jour de la rubrique Confidentialité.
+
+## 103. Verdict clair après chaque scan (23 déc.)
+- Demande de Valentin : « l'application est encore super flou sur les résultats ». Validé sur diagnostic et 4 maquettes (« Lancer avec moyennes »). Conception : `docs/superpowers/specs/2026-12-23-verdict-clair-design.md`, plan : `docs/superpowers/plans/2026-12-23-verdict-clair.md`.
+- **Résultat mesuré sur 22 factures d'exemple** : avant, 7 donnaient une réponse claire. Après, 20 donnent un chiffre (12 « Tu paies trop », 3 « Bien placé », 5 situées par rapport à une moyenne), dont 5 après une réponse au doigt et 1 après deux. Les 2 dernières ont une sortie claire (échéancier, électricité + gaz sur la même facture).
+- **Écran de résultat** : une phrase, le montant par an, la place entre la moins chère et la plus chère, une seule offre, « Ce qui change », « Ce que j'ai lu » avec « Corriger ». Une question remplace chaque impasse.
+- **Scan** : jusqu'à 12 pages en un seul scan (avant, une 2e page photographiée était perdue sans prévenir), carte « Ce que je lis » pendant l'analyse, page ajoutée après coup sans nouveau scan décompté (3 fois au plus).
+- **Comparaisons** : gaz comparé aux grilles du jour ; box avec TV comparée aux box avec TV (Livebox Classic : 180 €, pas 228 €) ; engagement en cours affiché avec sa date ; moyennes sourcées pour les 3 assurances, la banque et l'eau, jamais comptées comme une économie.
+- **Gaz** : les grilles d'Ohm Énergie et de Plenitude n'étaient plus relues depuis le 12 déc. (tableau coupé avant la lecture). Corrigé et testé sur les vraies grilles : Ohm est la moins chère pour le chauffage (63 € par an de moins qu'Octopus à 11 000 kWh).
+- **Alertes Premium** : même calcul que l'écran ; pas d'alerte « offre moins chère » pendant un engagement ni avec une valeur supposée ; seuil du forfait mobile porté de 2 à 3 € par mois.
+- **App 1.2 en vente** : réponse inchangée, sauf deux corrections (TV des box, offres réservées).
+- Serveur : `_shared/facts.ts`, `quotes.ts`, `verdict.ts`, `market_sources.ts`, migration `0046_bill_user_facts.sql`. App : `verdict.dart`, `questions.dart`, `ui/verdict_cards.dart`, `screens/correct_sheet.dart`. Version `1.3.0`.
+- Page Confidentialité : réponses et corrections ajoutées à une facture.
+- Contrôles : 265 tests serveur, 242 tests app, analyse sans erreur, 44 migrations rejouées, bancs sur un vrai Postgres.
+- **Reste, avec l'accord de Valentin** : copier sur `main`, déployer Supabase (migration 0046) **avant** l'app, vérifier une vraie lecture avec une facture inventée (les nouvelles consignes de lecture n'ont pas pu être essayées sur le vrai moteur), puis build iOS 1.3.0.

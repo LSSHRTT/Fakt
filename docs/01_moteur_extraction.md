@@ -33,6 +33,14 @@ Règle d'or : le LLM **extrait et normalise**, le **code valide** (`_shared/vali
 
 ---
 
+### Plusieurs pages (23 décembre 2026)
+
+- L'appareil photo garde jusqu'à 12 pages d'une même facture, un seul scan décompté. La 1re passe par le stockage privé, les autres accompagnent la demande (4 Mio au total) et ne sont jamais enregistrées. Toutes sont supprimées après lecture.
+- `extract-bill` accepte `{ documentId, source: "photo" | "pdf", extraPages }` pour un scan, et `{ billId, extraPages }` pour **ajouter une page** à une facture déjà lue : 3 ajouts au plus, sans nouveau scan décompté.
+- Fusion (`_shared/bill_merge.ts`) : la première lecture reste prioritaire, une valeur différente devient un doute à vérifier, une page d'une autre facture est refusée.
+
+---
+
 ## 2. Schéma JSON de sortie (contrat stable)
 
 C'est le **contrat** entre le LLM et le reste de l'app. Il ne doit pas changer sans versionnage (`schema_version`).
@@ -65,11 +73,20 @@ C'est le **contrat** entre le LLM et le reste de l'app. Il ne doit pas changer s
     "plan_name": "string | null",
     "subscription_monthly": "number | null",
     "engagement_end_date": "YYYY-MM-DD | null",
-    "option_type": "base | heures_creuses | autre | null"
+    "option_type": "base | heures_creuses | autre | null",
+    "power_kva": "number | null",
+    "technology": "fibre | adsl | 4g | 5g | null",
+    "tv_included": "boolean | null",
+    "insured_persons": "number | null"
   },
   "consumption": {
     "energy_kwh": "number | null",
+    "energy_hp_kwh": "number | null",
+    "energy_hc_kwh": "number | null",
+    "annual_kwh": "number | null (consommation des 12 derniers mois, si elle est écrite)",
+    "water_m3": "number | null",
     "data_go": "number | null",
+    "data_unlimited": "boolean",
     "unit_price_kwh": "number | null"
   },
   "line_items": [

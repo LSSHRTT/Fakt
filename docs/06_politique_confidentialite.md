@@ -23,7 +23,7 @@ Contact pour toute question relative aux données : **contact@myfakt.fr**.
 | Compte | Adresse e-mail, identifiant (connexion par **lien magique** : pas de mot de passe) | Vous, à l'inscription |
 | Profil | Nom (optionnel), **code postal** | Vous |
 | Documents | Photos de factures que vous scannez | Vous |
-| Données extraites des factures | Fournisseur, montants, dates, période, consommation, n° de contrat, type d'offre | Extraites automatiquement de vos factures |
+| Données extraites des factures | Fournisseur, montants, dates, période, consommation, n° de contrat, type d'offre, et les réponses ou corrections que vous ajoutez à une facture | Extraites automatiquement de vos factures ou données par vous |
 | Usage technique | Type d'appareil, version d'app, données de diagnostic/plantage | Automatique |
 
 > Vos factures peuvent contenir des données personnelles sensibles au sens large (situation financière). Nous les traitons avec un niveau de protection renforcé (voir §6).

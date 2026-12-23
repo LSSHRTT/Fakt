@@ -4,6 +4,27 @@
 
 ---
 
+## 0. État actuel : le verdict (23 décembre 2026)
+
+Conception : `docs/superpowers/specs/2026-12-23-verdict-clair-design.md`. Les sections 1 à 3 décrivent le premier moteur, gardées pour l'historique.
+
+`compare-bill` appelé avec `v: 2` renvoie un objet `verdict` ; sans numéro de version, il répond comme aux apps 1.2.
+
+| Statut | Ce que voit la personne |
+|---|---|
+| `overpaying` | « Tu paies trop » : l'écart sur 12 mois et **une seule** offre |
+| `well_placed` | « Bien placé » : moins de 36 € d'écart par an avec la moins chère |
+| `above_average`, `average`, `below_average` | Sa place par rapport à une moyenne sourcée (assurances, banque, eau). Jamais une économie |
+| `question` | La seule information qui manque, réponse au doigt, puis recalcul |
+| `blocked` | Une sortie claire : ajouter une page, corriger, chercher une offre |
+
+- **Offres équivalentes** (`_shared/quotes.ts`) : même volume de données, même technologie de box, TV comparée à TV, même puissance et mêmes heures creuses, même consommation de gaz. Coût sur 12 mois, promo et frais compris. Offres réservées et relevés de plus de 7 jours écartés.
+- **Verdict** (`_shared/verdict.ts`) : `counted` vaut vrai seulement pour une économie sûre (offre réelle, pas d'engagement en cours, rien de supposé). Elle seule entre dans « À récupérer », le partage et la demande d'avis.
+- **Réponses et corrections** (`_shared/facts.ts`, colonne `bills.user_facts`, migration `0046`) : appliquées par-dessus la lecture, jamais mélangées avec elle.
+- **Alertes** (`_shared/price_watch.ts`) : même calcul que le verdict, donc l'écran et l'alerte ne peuvent pas se contredire.
+
+---
+
 ## 1. Principe
 
 On compare une facture à une **référence de marché** (`market_prices`, doc 02) sur la **bonne métrique** selon la catégorie. La comparaison se fait à profil comparable (catégorie + zone + niveau de consommation), pas dans l'absolu.
