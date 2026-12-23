@@ -109,25 +109,38 @@ function boxName(name: string | null | undefined, provider: string): string {
   return core.startsWith(own) ? core.slice(own.length) : core;
 }
 
-/**
- * TV comprise d'après notre relevé : l'offre du même nom chez la même marque. Un « sans TV »
- * d'aujourd'hui ne dit rien d'un contrat plus ancien, sauf si la marque ne vend aucune box
- * avec TV. Sinon null : on pose la question.
- */
-function catalogueTv(b: Bill, market: MarketOffer[]): boolean | null {
-  const own = market.filter((o) => o.tech && sameBrand(b, o.provider));
-  if (!own.length) return null;
-  if (own.every((o) => !o.tv)) return false;
-  const plan = boxName(b.plan_name, own[0].provider);
-  if (!plan) return null;
-  const named = own.map((o) => ({ o, name: boxName(o.name, o.provider) })).filter((x) => x.name);
-  let same = named.filter((x) => x.name === plan);
+/** L'offre du même nom chez la même marque dans notre relevé, la plus précise. Null si plusieurs se contredisent. */
+export function catalogueBox(b: Bill, market: MarketOffer[]): MarketOffer | null {
+  const named = market.filter((o) => o.tech && sameBrand(b, o.provider)).map((o) => ({ o, name: boxName(o.name, o.provider) }));
+  if (!named.length) return null;
+  const plan = boxName(b.plan_name, named[0].o.provider);
+  let same = named.filter((x) => x.name && x.name === plan);
   if (!same.length) {
-    const inside = named.filter((x) => ` ${plan} `.includes(` ${x.name} `));
+    const inside = named.filter((x) => x.name && ` ${plan} `.includes(` ${x.name} `));
     const longest = Math.max(0, ...inside.map((x) => x.name.length));
     same = inside.filter((x) => x.name.length === longest);
   }
-  return same.length > 0 && same.every((x) => x.o.tv) ? true : null;
+  return same.length && same.every((x) => !!x.o.tv === !!same[0].o.tv) ? same[0].o : null;
+}
+
+/**
+ * TV comprise d'après notre relevé. Un « sans TV » d'aujourd'hui ne dit rien d'un contrat plus
+ * ancien du même nom, sauf si la marque ne vend aucune box avec TV. Sinon null : on demande.
+ */
+function catalogueTv(b: Bill, market: MarketOffer[]): boolean | null {
+  if (catalogueBox(b, market)?.tv) return true;
+  const own = market.filter((o) => o.tech && sameBrand(b, o.provider));
+  return own.length && own.every((o) => !o.tv) ? false : null;
+}
+
+/**
+ * Offre déjà souscrite, ou promo de bienvenue de sa propre marque : pas un vrai changement
+ * pour ce client. « Livebox Classic Fibre » et « Livebox Classic » sont le même contrat.
+ */
+export function ownContract(b: Bill, provider: string, name: string, promo = false): boolean {
+  if (!sameBrand(b, provider)) return false;
+  const plan = ` ${words(b.plan_name)} `, label = ` ${words(name)} `;
+  return promo || (plan.trim() !== "" && (plan.includes(label) || label.includes(plan)));
 }
 
 export function boxFacts(b: Bill, market: MarketOffer[]): { tech: string | null; tv: boolean | null; speed: number; grouped: boolean } {

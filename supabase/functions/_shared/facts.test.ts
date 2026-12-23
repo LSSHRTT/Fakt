@@ -11,7 +11,7 @@ test("réponses absentes ou abîmées : aucune réponse, jamais d'erreur", () =>
 test("réponses valides conservées telles quelles", () => {
   const facts = {
     box_tech: "fibre", tv: false, box_monthly: 29.99, power_kva: 6, option: "heures_creuses",
-    annual_kwh: 4200, span: "year", confirmed: ["amount_ttc"],
+    annual_kwh: 4200, span: 12, confirmed: ["amount_ttc"],
   };
   assert.deepEqual(readFacts(facts), facts);
   assert.deepEqual(readFacts({ box_tech: "unknown", power_kva: "unknown", option: "unknown" }),
@@ -21,7 +21,7 @@ test("réponses valides conservées telles quelles", () => {
 test("valeurs hors bornes ou inconnues ignorées, sans perdre les autres", () => {
   const facts = readFacts({
     box_tech: "satellite", tv: "oui", box_monthly: 0.4, power_kva: 37, option: "tempo",
-    annual_kwh: 0, span: "week", confirmed: ["amount_ttc", 3, "DROP TABLE", "amount_ttc", "x".repeat(60)], autre: true,
+    annual_kwh: 0, span: 13, confirmed: ["amount_ttc", 3, "DROP TABLE", "amount_ttc", "x".repeat(60)], autre: true,
   });
   assert.deepEqual(facts, { confirmed: ["amount_ttc"] });
   assert.equal(readFacts({ box_monthly: 1000.01 }).box_monthly, undefined);
@@ -29,6 +29,8 @@ test("valeurs hors bornes ou inconnues ignorées, sans perdre les autres", () =>
   assert.equal(readFacts({ annual_kwh: 200_001 }).annual_kwh, undefined);
   assert.equal(readFacts({ annual_kwh: NaN }).annual_kwh, undefined);
   assert.equal(readFacts({ box_monthly: 0.5, power_kva: 36, annual_kwh: 200_000 }).box_monthly, 0.5);
+  assert.equal(readFacts({ span: 1.5 }).span, undefined);
+  assert.equal(readFacts({ span: 2 }).span, 2);
 });
 
 test("doutes de lecture : pages contradictoires, consommation et montant peu sûrs", () => {

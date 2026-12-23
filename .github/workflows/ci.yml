@@ -62,7 +62,7 @@ jobs:
           entitlement.test.ts referral.test.ts store_verify.test.ts
           water_prices.test.ts llm_retry.test.ts bill_normalize.test.ts offers.test.ts telecom.test.ts price_watch.test.ts
           bill_pages.test.ts bill_merge.test.ts recommendation.test.ts recommendation_store.test.ts
-          facts.test.ts quotes.test.ts
+          facts.test.ts quotes.test.ts verdict.test.ts
 
   # L'app Flutter (dossier app/) est vérifiée par .github/workflows/app-check.yml.
 

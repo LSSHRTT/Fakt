@@ -12,8 +12,8 @@ export interface UserFacts {
   power_kva?: number | "unknown";
   option?: "base" | "heures_creuses" | "unknown";
   annual_kwh?: number;
-  /** Relevé de banque : le total couvre une année ou un mois. */
-  span?: "year" | "month";
+  /** Durée couverte par le document, en mois, quand ses dates manquent. */
+  span?: number;
   /** Champs vérifiés par la personne : leur doute de lecture est levé. */
   confirmed: string[];
 }
@@ -33,7 +33,7 @@ export function readFacts(raw: unknown): UserFacts {
   if (r.power_kva === "unknown" || (between(r.power_kva, 1, 36) && Number.isInteger(r.power_kva))) out.power_kva = r.power_kva;
   if (oneOf(r.option, ["base", "heures_creuses", "unknown"] as const)) out.option = r.option;
   if (between(r.annual_kwh, 1, 200_000)) out.annual_kwh = r.annual_kwh;
-  if (oneOf(r.span, ["year", "month"] as const)) out.span = r.span;
+  if (between(r.span, 1, 12) && Number.isInteger(r.span)) out.span = r.span;
   if (Array.isArray(r.confirmed)) {
     const names = r.confirmed.filter((n): n is string => typeof n === "string" && /^[a-z_]{1,40}$/.test(n));
     out.confirmed = [...new Set(names)].slice(0, 30);
