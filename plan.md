@@ -2165,3 +2165,4 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Reste : inclure l'app dans le prochain build (après validation de la 1.2.1), et déclarer dans App Store Connect → Confidentialité : « Données d'utilisation – Interaction avec le produit », non liées à l'identité, non utilisées pour le suivi.
 - Workflow « État App Store » (asc-status.yml, lecture seule) : le 22 déc. au soir, 1.2.1 en IN_REVIEW. Vérification automatique toutes les 3 h ; dès validation, passage en 1.2.2 et build iOS avec les mesures (accord de Valentin).
 - 23 déc. : 1.2.1 validée et en vente (READY_FOR_SALE). Passage en 1.2.2+1 et build iOS lancé (mesures d'usage incluses).
+- 23 déc. : build 1.2.2 réussi et envoyé à App Store Connect (run 51208996946). À soumettre par Valentin après la mise à jour de la rubrique Confidentialité.
