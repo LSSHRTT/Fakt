@@ -168,8 +168,8 @@ Un verdict clair après chaque scan.
 | URL marketing | `https://www.myfakt.fr/` |
 
 ### Captures d'écran
-- **iPhone 6,9 pouces** (1320×2868) : les 6 de `store/screenshots/` (`MyFakt_AppStore_1.png` à `_6.png`), dans l'ordre. **Supprimer d'abord les 5 anciennes** : deux affichent « Illimité avec Premium », ce qui est faux.
-- **iPhone 6,3 pouces** (facultatif) : `store/screenshots/6.3/`, mêmes 6 images.
+- **Emplacement utilisé par la fiche : iPhone 6,3 pouces (1206×2622)** : les 6 de `store/screenshots/6.3/` (`MyFakt_AppStore_6.3_1.png` à `_6.png`), dans l'ordre. **Supprimer d'abord les 5 anciennes** : deux affichent « Illimité avec Premium », ce qui est faux.
+- **iPhone 6,9 pouces** (facultatif, 1320×2868) : `store/screenshots/`, mêmes 6 images. Dans l'emplacement 6,3 pouces, Apple les refuse : « les dimensions du fichier ne sont pas valides ».
 - Pas d'iPad (app iPhone uniquement).
 - Les captures ne doivent montrer que ce que l'app fait vraiment : c'est le cas (vrais écrans, données de démo).
 
