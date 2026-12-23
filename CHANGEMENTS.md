@@ -1,0 +1,96 @@
+# Journal des changements importants — MyFakt
+
+Ce fichier raconte, en langage simple, ce qui a changé et pourquoi. Le plus récent est en haut.
+Le détail technique est dans `plan.md` (le numéro de section est indiqué à chaque fois).
+
+*Dernière mise à jour : 23 décembre 2026.*
+
+## Où on en est
+
+| Quoi | État |
+|---|---|
+| Version en vente sur l'App Store | 1.2.1 |
+| Version 1.3.0 (résultats plus clairs) | Serveur et site en ligne. Build iPhone 165 envoyé sur TestFlight le 23 décembre. **Pas encore soumise à Apple** |
+| Version 1.4.0 (app simplifiée) | Codée et testée sur la branche. **Pas en ligne** |
+| Version 1.2.2 | Sautée : la 1.3.0 contient tout |
+
+## À faire
+
+- [ ] Dans App Store Connect, remplir « Confidentialité de l'app » avant d'envoyer la 1.3.0 : Données d'utilisation → Interaction avec le produit, usage Analyses, **non** liées à l'identité, **non** utilisées pour le suivi.
+- [ ] Tester la 1.3.0 sur TestFlight, puis la soumettre à Apple. Le texte « Nouveautés » est prêt dans `docs/15_app_store_connect_a_remplir.md`.
+- [ ] Dans App Store Connect, remplacer « analyses illimitées » par « 100 analyses par mois » (description de l'app et abonnement mensuel). C'est la vraie limite de Premium. Les textes corrigés sont dans `docs/15_app_store_connect_a_remplir.md`.
+- [ ] Avant avril 2027 (à faire par Claude) : passer à Xcode 27 pour fabriquer l'app, sinon Apple refusera les nouvelles versions.
+- [ ] Donner les numéros des marques Awin qui acceptent MyFakt, pour activer leurs liens partenaires.
+
+## 23 décembre 2026
+
+### App simplifiée, version 1.4.0 (§ 105) — pas en ligne
+**Pourquoi :** trop d'informations, des utilisateurs se perdaient.
+- **Accueil :** ce que tu peux récupérer, puis une seule facture à traiter en premier.
+- **Menu du bas :** 3 entrées au lieu de 5 (Accueil, Scanner, Factures). Le compte s'ouvre avec le rond en haut à droite.
+- **Factures** remplace aussi l'onglet Économies. Le Radar s'appelle maintenant « Abonnements et échéances ».
+- **Scan :** une phrase et trois boutons. Les conseils s'affichent au premier scan.
+- **Retiré :** le grand cercle, les barres par catégorie, le bouton « Par mois / Par an » de l'accueil, les raccourcis par catégorie et les dernières factures en double.
+
+### Résultat clair après chaque scan, version 1.3.0 (§ 103)
+**Pourquoi :** sur 22 factures d'exemple, 7 seulement donnaient une réponse claire. Maintenant, 20 donnent un chiffre.
+- Un verdict en une phrase : « Tu paies trop » ou « Bien placé ».
+- S'il manque une information, l'app pose une question au lieu de s'arrêter.
+- On peut scanner plusieurs pages et corriger ce qui a été mal lu.
+- Le gaz est comparé aux prix relevés.
+- Assurances, banque et eau : une moyenne sert de repère, jamais comptée comme une économie.
+- **Erreurs corrigées :** des économies trop élevées (565 € annoncés au lieu de 53 €, par exemple) et des prix du gaz qui n'étaient plus relus depuis le 12 décembre.
+- **Corrigé après l'essai réel :** une page 2 avec un autre numéro (client, compteur) ne bloque plus le résultat.
+
+## 22 décembre 2026
+
+### Mesures d'usage (§ 102)
+**Pourquoi :** savoir où les gens s'arrêtent dans l'app.
+- L'app compte les étapes (ouverture, scan, résultat, abonnement), sans montant, sans contenu de facture et sans lien avec le compte.
+- Un bilan est calculé chaque lundi. Il se remplira avec la 1.3.0.
+
+### Version 1.2.1 envoyée à Apple (§ 101)
+- Acceptée et mise en vente dans la nuit du 22 au 23 décembre.
+
+## 15 au 18 décembre 2026
+
+- **15 décembre : MyFakt sort sur l'App Store** (§ 96). Le site renvoie vers la fiche.
+- **Version 1.1.0 :** Fakto en 3D et archivage des vieux contrats.
+- **Versions 1.2.0 et 1.2.1 :** import de plusieurs factures à la fois, factures jusqu'à 12 pages, une seule recommandation.
+- **Vidéos :** l'épisode 1 YouTube et 5 clips verticaux sont montés (§ 100).
+
+## 13 et 14 décembre 2026
+
+- **Refus d'Apple corrigé** (§ 89) : l'app plantait à l'ouverture du scanner, car il manquait l'autorisation d'utiliser l'appareil photo.
+- **Nouveau Premium, « le gardien de tes factures »** (§ 91 et 92) : alerte quand une offre équivalente coûte moins cher (mobile, box, électricité), quand une facture augmente et avant une fin d'engagement. Prix : 2,99 €/mois ou 24,99 €/an.
+- **Notifications, partage du résultat, avis App Store et économies vérifiées** (§ 90).
+- **Rafale de 8 notifications corrigée** (§ 95).
+
+## 11 et 12 décembre 2026
+
+- **De vraies offres au lieu d'une simple liste de noms** (§ 76, 77, 80, 85). **Pourquoi :** l'app ne proposait pas le forfait le moins cher.
+  - Mobile, box et gaz : prix lus chaque jour sur les sites des fournisseurs.
+  - Électricité : comparateur officiel du Médiateur national de l'énergie, vérifié chaque jour et publié environ une fois par semaine.
+- **Une seule offre, toujours** (§ 86). Assurances : un seul assureur conseillé par une règle annoncée, sans promettre que c'est le moins cher.
+- **Chercher une offre sans facture** (§ 82 et 84).
+- **Objectif d'épargne** choisi à l'inscription (§ 79).
+- **Liens partenaires Awin** prêts (§ 87). Ils ne changent jamais le classement des offres.
+
+## 9 et 10 décembre 2026
+
+- **Première version envoyée à Apple** (§ 56).
+- **Lecture des factures par Groq**, gratuit, avec plusieurs clés de secours (§ 52 et 55).
+- **Prix de référence mis à jour tout seuls** : énergie, mobile, box, assurances (§ 57 et 61), eau (§ 64).
+- **Limite Premium de 100 analyses par mois**, pour éviter les abus (§ 60).
+- **Série mensuelle** et **import depuis Fichiers** (§ 58 et 59).
+- **Google Search Console** et liens Instagram et TikTok sur le site (§ 72).
+
+## 8 décembre 2026
+
+- **App réécrite de zéro** (§ 37) avec un nouveau serveur (§ 38).
+- **Nouveau style :** aurore boréale et effet verre, avec la mascotte Fakto (§ 39 et 41).
+- **Abonnement Premium** ajouté (§ 43).
+
+---
+
+**Comment ce journal est tenu :** chaque changement important y est ajouté avec sa date, sa raison et son état (en ligne ou non). Les petites retouches restent seulement dans `plan.md`.
