@@ -37,6 +37,7 @@ void main() {
     );
     expect(result.preview, _page(1));
     expect(result.extraction, {
+      'source': 'pdf',
       'pageCount': 5,
       'pageNumbers': [1, 2, 3, 4, 5],
       'partial': false,
@@ -132,6 +133,7 @@ void main() {
     );
     expect(result.preview, _page(2));
     expect(result.extraction, {
+      'source': 'pdf',
       'pageCount': 80,
       'pageNumbers': [2, 71],
       'partial': true,
@@ -150,7 +152,7 @@ void main() {
       render: (number, _) async => _page(number),
     );
     expect(result.preview, _page(5));
-    expect(result.extraction, {'pageCount': 9, 'pageNumbers': [5], 'partial': false});
+    expect(result.extraction, {'source': 'pdf', 'pageCount': 9, 'pageNumbers': [5], 'partial': false});
     expect(result.warning, isNull);
   });
 

@@ -513,8 +513,10 @@ class NoticeCard extends StatelessWidget {
   );
 }
 
-AppIconData _factIcon(FactRow row) => row.tone == FactTone.missing ? AppIcons.help : row.tone == FactTone.good ? AppIcons.checkCircle
-    : switch (row.icon) {
+AppIconData _factIcon(FactRow row) => switch (row.tone) {
+      FactTone.missing => AppIcons.help,
+      FactTone.good || FactTone.read => AppIcons.checkCircle,
+      FactTone.normal => switch (row.icon) {
         FactIcon.price => AppIcons.receipt,
         FactIcon.plan || FactIcon.option => AppIcons.tag,
         FactIcon.data => AppIcons.data,
@@ -527,7 +529,8 @@ AppIconData _factIcon(FactRow row) => row.tone == FactTone.missing ? AppIcons.he
         FactIcon.power => AppIcons.energy,
         FactIcon.persons => AppIcons.people,
         FactIcon.water => AppIcons.water,
-      };
+      },
+    };
 
 class FactLine extends StatelessWidget {
   const FactLine(this.row, {super.key});
@@ -536,7 +539,7 @@ class FactLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (row.tone) { FactTone.good => AppColors.green, FactTone.missing => AppColors.gold, FactTone.normal => null };
+    final color = switch (row.tone) { FactTone.good => AppColors.green, FactTone.missing => AppColors.gold, _ => null };
     // Texte agrandi : la valeur passe sous son nom, sinon les mots seraient coupés.
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 12;
     final align = stacked ? TextAlign.start : TextAlign.end;
@@ -545,7 +548,7 @@ class FactLine extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(children: [
-          AppIcon(_factIcon(row), size: 18, color: color ?? AppColors.muted),
+          AppIcon(_factIcon(row), size: 18, color: color ?? (row.tone == FactTone.read ? AppColors.green : AppColors.muted)),
           const SizedBox(width: 12),
           if (!stacked) ...[
             ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: label),
@@ -598,6 +601,24 @@ class FactsCard extends StatelessWidget {
           padding: const EdgeInsets.only(top: 4, bottom: 8),
           child: Text(footer!, style: const TextStyle(fontSize: 12.5, height: 1.4, color: AppColors.muted)),
         ),
+    ]),
+  );
+}
+
+/// Pendant l'analyse : ce qui est lu se coche ligne après ligne.
+class ReadingCard extends StatelessWidget {
+  const ReadingCard({super.key, required this.rows});
+
+  final List<FactRow> rows;
+
+  @override
+  Widget build(BuildContext context) => LiquidGlass(
+    radius: 24,
+    padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('Ce que je lis', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 4),
+      for (final (i, row) in rows.indexed) Reveal(index: i, offset: 10, child: FactLine(row)),
     ]),
   );
 }

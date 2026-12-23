@@ -68,13 +68,13 @@ void main() {
     for (final step in [0, 1, 2, 3]) {
       await t.pumpWidget(
         frame(
-          ScanProgress(bytes: image!.buffer.asUint8List(), step: step, bill: step >= 2 ? bill : null),
+          ScanProgress(pages: [image!.buffer.asUint8List()], step: step, bill: step >= 2 ? bill : null),
           scale: 2,
         ),
       );
       await t.pump();
       expect(t.takeException(), isNull);
-      expect(find.text(euros(94.30)), step >= 2 ? findsOneWidget : findsNothing);
+      expect(find.text(euros(94.30).replaceAll(' ', '\u00a0')), step >= 2 ? findsOneWidget : findsNothing);
       expect(find.byKey(const ValueKey('analysis-privacy-note')), findsOneWidget);
     }
     await t.pumpWidget(

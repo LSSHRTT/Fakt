@@ -233,10 +233,10 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
           ImportScreen(files: files, ownerId: ownerId),
         ));
       } else {
-        final pages = await ScanService.capture(fromGallery: choice == ScanSource.photos, max: 1);
+        final pages = await ScanService.capture(fromGallery: choice == ScanSource.photos);
         if (pages.isEmpty || !mounted || AuthService.instance.user?.id != ownerId) return;
         single = await Navigator.of(context).push(smoothRoute<SingleImport>(
-          AnalysisScreen(bytes: pages.single, returnResult: true),
+          AnalysisScreen(pages: pages, returnResult: true),
         ));
       }
     } catch (e) {
@@ -432,6 +432,17 @@ class ScanSheet extends StatelessWidget {
                   style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.6),
                 ),
               ),
+              if (!addPage) ...[
+                const SizedBox(height: 8),
+                const Reveal(
+                  index: 1,
+                  child: Text(
+                    'Plusieurs pages ? Prends-les à la suite, c’est un seul scan.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontWeight: FontWeight.w700, height: 1.4),
+                  ),
+                ),
+              ],
               const SizedBox(height: 6),
               Reveal(
                 index: 2,

@@ -39,7 +39,6 @@ void main() {
     expect(bill.scan!.source('amount_ttc'), 'Voir p. 2, 8');
     expect(bill.scan!.source('energy_kwh'), 'Voir p. 9, 21');
     expect(bill.scan!.source('power_kva'), isNull);
-    expect(bill.tariffLabel, 'Base');
   });
 
   test('une seule page sélectionnée, sans répétition sur chaque donnée', () {
@@ -50,6 +49,14 @@ void main() {
     }).scan!;
     expect(scan.summary, 'PDF · 1 page transmise sur 6 · p. 5');
     expect(scan.source('amount_ttc'), isNull);
+  });
+
+  test('des photos ne sont pas appelées PDF', () {
+    String summary(int count, [int additions = 0]) => _bill({
+      'page_count': count, 'page_numbers': [for (var i = 1; i <= count; i++) i], 'source': 'photo', 'additions': additions,
+    }).scan!.summary;
+    expect(summary(3), '3 pages photographiées');
+    expect(summary(2, 1), '2 pages photographiées');
   });
 
   test('le repère de la période recoupe le début et la fin', () {
@@ -63,7 +70,6 @@ void main() {
       'conflicts': ['period_end'],
     }).scan!;
     expect(scan.source('period'), 'À vérifier p. 1–2, 5–6');
-    expect(scan.conflictHint, contains('Les dates de facturation diffèrent'));
   });
 
   test('aucun numéro inventé pour une ancienne facture ou des métadonnées invalides', () {

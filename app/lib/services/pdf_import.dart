@@ -11,6 +11,9 @@ import 'bill_service.dart' show ProblemKind, UserFacingError;
 /// Même plafond que dans extract-bill, pour une seule facture.
 const maxPdfPages = 12;
 
+/// Poids total des pages qui accompagnent la demande, avant base64 (plafond d’extract-bill).
+const maxExtraBytes = 4 * 1024 * 1024;
+
 /// Une facture, y compris si elle occupe plusieurs pages du fichier.
 /// Seul l’aperçu passe par Storage. Les autres pages accompagnent la requête.
 class PdfImport {
@@ -33,6 +36,7 @@ class PdfImport {
   // Les numéros restent ceux du PDF d’origine, y compris après « Séparer ».
   // Une sélection volontaire et entièrement rendue n’est pas un échec.
   Map<String, dynamic> get extraction => {
+    'source': 'pdf',
     'pageCount': pageCount,
     'pageNumbers': pageNumbers,
     'partial': partial,
@@ -129,7 +133,6 @@ Future<PdfImport> renderPdfPages({
   List<int>? selectedPages,
   void Function(int current, int total)? onProgress,
 }) async {
-  const maxExtraBytes = 4 * 1024 * 1024;
   final first = firstPage ?? 1;
   final last = lastPage ?? pagesCount;
   if (first < 1 || first > last || last > pagesCount) {

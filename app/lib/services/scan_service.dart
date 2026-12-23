@@ -89,7 +89,8 @@ class InvoiceFile {
       );
     }
     final photo = ext == 'heic' || ext == 'heif' ? await ScanService._toPng(data) : data;
-    return (jpeg: await ScanService.prepare(photo), hash: null, pages: <String, dynamic>{}, warning: null);
+    final scan = await ScanService.preparePhotos([photo]);
+    return (jpeg: scan.jpeg, hash: scan.hash, pages: scan.extraction, warning: null);
   }
 }
 
@@ -112,6 +113,20 @@ String pdfSourceHash((Uint8List, int, List<int>) input) {
   return sha256.convert(utf8.encode('$hash:$pages')).toString();
 }
 
+/// Pages photographiées d'une même facture, prêtes à envoyer.
+class PhotoScan {
+  const PhotoScan(this.jpeg, this.hash, this.extraction);
+
+  /// Première page, envoyée dans le stockage privé.
+  final Uint8List jpeg;
+
+  /// Empreinte de toutes les pages. Nulle pour une seule : celle de son JPEG suffit.
+  final String? hash;
+
+  /// Ce qui accompagne la demande de lecture : l'origine et les pages suivantes.
+  final Map<String, dynamic> extraction;
+}
+
 /// Scanner de documents natif : sur iPhone, c'est la caméra « Documents »
 /// d'iOS (bords détectés, page redressée, déclenchement automatique) ; sur
 /// Android, le scanner de documents de Google (ML Kit), sans permission caméra.
@@ -120,6 +135,7 @@ class ScanService {
 
   /// Ouvre le scanner (ou la photothèque si [fromGallery]) et renvoie les pages
   /// d'une même facture en JPEG brut, dans l'ordre. Vide si la personne annule.
+  /// Au-delà de [max], on refuse : une page perdue en silence peut être celle du total.
   static Future<List<Uint8List>> capture({bool fromGallery = false, int max = maxPdfPages}) async {
     final ScanResult? result;
     try {
@@ -144,12 +160,18 @@ class ScanService {
       throw UserFacingError('Le scanner n’a pas pu s’ouvrir (${e.message}).');
     }
     if (result == null || result.images.isEmpty) return const [];
-    final pages = [for (final path in result.images.take(max)) await File(path).readAsBytes()];
-    // Les fichiers du scanner sont temporaires : on les libère tout de suite.
     try {
-      await CunningDocumentScanner.cleanCache();
-    } catch (_) {}
-    return pages;
+      if (result.discardedPages > 0 || result.images.length > max) {
+        throw UserFacingError('Tu as pris trop de pages : $max ${max > 1 ? 'pages' : 'page'} au plus. '
+            'Garde celle du total et celle du détail.');
+      }
+      return [for (final path in result.images) await File(path).readAsBytes()];
+    } finally {
+      // Les fichiers du scanner sont temporaires : on les libère tout de suite.
+      try {
+        await CunningDocumentScanner.cleanCache();
+      } catch (_) {}
+    }
   }
 
   /// Le sélecteur v13 renvoie des références et une liste vide à l’annulation.
@@ -194,19 +216,65 @@ class ScanService {
   /// Ramène la photo à 2000 px max et la recompresse en JPEG (hors du fil
   /// principal, pour garder les animations fluides).
   static Future<Uint8List> prepare(Uint8List bytes) => compute(_shrink, bytes);
+
+  /// Toutes les photos d'une même facture, pour une seule lecture.
+  static Future<PhotoScan> preparePhotos(List<Uint8List> pages) async {
+    final first = await prepare(pages.first);
+    if (pages.length == 1) return PhotoScan(first, null, const {'source': 'photo'});
+    final extra = await prepareExtra(pages.sublist(1));
+    // Deux factures peuvent avoir la même première page.
+    final hashes = [for (final page in [first, ...extra]) sha256.convert(page)].join(',');
+    return PhotoScan(first, sha256.convert(utf8.encode('photos-v1:$hashes')).toString(),
+        {'source': 'photo', 'extraPages': [for (final page in extra) base64Encode(page)]});
+  }
+
+  /// Pages qui accompagnent une demande : elles se partagent le poids accepté par le serveur.
+  static Future<List<Uint8List>> prepareExtra(List<Uint8List> pages) async {
+    final out = <Uint8List>[];
+    var left = maxExtraBytes;
+    for (final (i, page) in pages.indexed) {
+      out.add(await fit(page, left ~/ (pages.length - i)));
+      checkWeight(out);
+      left -= out.last.length;
+    }
+    return out;
+  }
+
+  /// Une page sous [budget] octets si possible, en restant lisible.
+  @visibleForTesting
+  static Future<Uint8List> fit(Uint8List bytes, int budget) => compute(_fit, (bytes, budget));
+
+  @visibleForTesting
+  static void checkWeight(List<Uint8List> pages) {
+    if (pages.fold(0, (sum, page) => sum + page.length) > maxExtraBytes) {
+      throw const UserFacingError('Ces photos sont trop lourdes. Garde la page du total et celle du détail.',
+          kind: ProblemKind.unreadable);
+    }
+  }
 }
 
-Uint8List _shrink(Uint8List bytes) {
-  final decoded = img.decodeImage(bytes);
-  if (decoded == null) {
-    throw const UserFacingError('Image non reconnue. Essaie un PDF, un JPEG ou un PNG.', kind: ProblemKind.unreadable);
+img.Image _decode(Uint8List bytes) =>
+    img.decodeImage(bytes) ??
+    (throw const UserFacingError('Image non reconnue. Essaie un PDF, un JPEG ou un PNG.', kind: ProblemKind.unreadable));
+
+Uint8List _encode(img.Image image, int maxSide, int quality, [img.JpegChroma chroma = img.JpegChroma.yuv444]) {
+  var page = image;
+  if (page.width > maxSide || page.height > maxSide) {
+    page = page.width >= page.height ? img.copyResize(page, width: maxSide) : img.copyResize(page, height: maxSide);
   }
-  const maxSide = 2000;
-  var image = decoded;
-  if (image.width > maxSide || image.height > maxSide) {
-    image = image.width >= image.height
-        ? img.copyResize(image, width: maxSide)
-        : img.copyResize(image, height: maxSide);
+  return Uint8List.fromList(img.encodeJpg(page, quality: quality, chroma: chroma));
+}
+
+Uint8List _shrink(Uint8List bytes) => _encode(_decode(bytes), 2000, 82);
+
+/// Baisse la qualité, puis la taille, comme pour les pages d'un PDF.
+Uint8List _fit((Uint8List, int) input) {
+  final (bytes, budget) = input;
+  final image = _decode(bytes);
+  var page = _encode(image, 2000, 82);
+  for (final (side, quality) in const [(2000, 72), (1700, 70), (1400, 62), (1400, 50)]) {
+    if (page.length <= budget) break;
+    page = _encode(image, side, quality, img.JpegChroma.yuv420);
   }
-  return Uint8List.fromList(img.encodeJpg(image, quality: 82));
+  return page;
 }

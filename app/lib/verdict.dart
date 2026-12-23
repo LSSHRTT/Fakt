@@ -399,7 +399,7 @@ List<String> assumptionLines(Bill b, Verdict v) {
 
 // ───────────── « Ce que j'ai lu » et « Ce qui change » ─────────────
 
-enum FactTone { normal, good, missing }
+enum FactTone { normal, good, missing, read }
 
 enum FactIcon { price, plan, data, network, tech, tv, speed, commitment, energy, power, option, period, persons, water }
 
@@ -423,7 +423,18 @@ List<FactRow> readRows(Bill b, Verdict? v) {
   return v?.status == VerdictStatus.blocked ? rows.where((r) => r.tone != FactTone.missing).toList() : rows;
 }
 
-List<FactRow> _readRows(Bill b, Verdict? v) {
+/// « Ce que je lis », pendant l'analyse : une coche par valeur trouvée, et ce qui n'est pas sur les pages.
+List<FactRow> readingRows(Bill b, {required int pages}) {
+  final provider = (b.provider ?? '').trim();
+  return [
+    FactRow(FactIcon.plan, 'Fournisseur', provider, tone: provider.isEmpty ? FactTone.missing : FactTone.normal),
+    ..._readRows(b, null, reading: true),
+  ].map((r) => r.tone == FactTone.missing
+      ? FactRow(r.icon, r.label, pages > 1 ? 'pas sur ces pages' : 'pas sur cette page', tone: FactTone.missing)
+      : FactRow(r.icon, r.label, r.value, tone: FactTone.read)).toList();
+}
+
+List<FactRow> _readRows(Bill b, Verdict? v, {bool reading = false}) {
   // Le serveur dit ce qu'il a retenu. Sans son avis, on montre la lecture brute.
   final trusted = v != null && v.status != VerdictStatus.blocked;
   Object? fact(String key, Object? read) => v?.known[key] ?? (trusted ? null : read);
@@ -472,8 +483,8 @@ List<FactRow> _readRows(Bill b, Verdict? v) {
         period,
         if (annual != null) row(FactIcon.energy, 'Sur un an', '${formatNumber(annual)}\u00a0kWh', 'annual_kwh'),
         if (b.category == 'electricite') ...[
-          if (v != null || kva != null) row(FactIcon.power, 'Puissance', kva == null ? null : '${formatNumber(kva)}\u00a0kVA${assumed['power']}', 'power_kva'),
-          if (v != null || option != null)
+          if (v != null || reading || kva != null) row(FactIcon.power, 'Puissance', kva == null ? null : '${formatNumber(kva)}\u00a0kVA${assumed['power']}', 'power_kva'),
+          if (v != null || reading || option != null)
             row(FactIcon.option, 'Option', option == null ? null : '${option == 'base' ? 'Base' : option == 'autre' ? 'Autre' : 'Heures creuses'}${assumed['option']}', 'option_type'),
         ],
       ];

@@ -7,26 +7,28 @@ import '../services/scan_service.dart';
 import '../theme.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
-import 'home_shell.dart' show billMoney;
 import 'import_screen.dart' show SingleImport;
 import 'result_screen.dart';
 import '../ui/app_icons.dart';
 import '../ui/mascot.dart';
 import '../ui/privacy_promise.dart';
 import '../services/analytics.dart';
+import '../ui/verdict_cards.dart' show ReadingCard;
+import '../verdict.dart' show readingRows;
 
 /// Préparation → envoi → lecture IA → comparaison. La facture scannée
 /// reste lisible pendant que les étapes s’allument une à une.
 class AnalysisScreen extends StatefulWidget {
   const AnalysisScreen({
     super.key,
-    required this.bytes,
+    required this.pages,
     this.onDelete,
     this.onScanAnother,
     this.returnResult = false,
   });
 
-  final Uint8List bytes;
+  /// Photos d'une même facture, dans l'ordre.
+  final List<Uint8List> pages;
   final bool returnResult;
   final ValueChanged<Bill>? onDelete;
   final VoidCallback? onScanAnother;
@@ -58,14 +60,14 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       _error = null;
     });
     final service = BillService.instance;
-    Analytics.log('scan_started', {'source': 'scan'});
+    Analytics.log('scan_started', {'source': 'scan', 'pages': widget.pages.length});
     try {
-      final jpeg = await ScanService.prepare(widget.bytes);
-      final documentId = await service.upload(jpeg);
+      final scan = await ScanService.preparePhotos(widget.pages);
+      final documentId = await service.upload(scan.jpeg, sourceHash: scan.hash);
       if (!mounted) return;
       HapticFeedback.selectionClick();
       setState(() => _step = 1);
-      final billId = await service.extract(documentId);
+      final billId = await service.extract(documentId, pages: scan.extraction);
       if (!mounted) return;
       HapticFeedback.selectionClick();
       setState(() => _step = 2);
@@ -168,7 +170,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                           )
                         : ScanProgress(
                             key: const ValueKey('progress'),
-                            bytes: widget.bytes,
+                            pages: widget.pages,
                             step: _step,
                             bill: _bill,
                           ),
@@ -185,19 +187,20 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
 
 /// Le document et les données ont leurs propres zones de lecture.
 class ScanProgress extends StatelessWidget {
-  const ScanProgress({super.key, required this.bytes, required this.step, this.bill});
-  final Uint8List bytes;
+  const ScanProgress({super.key, required this.pages, required this.step, this.bill});
+  final List<Uint8List> pages;
   final int step;
   final Bill? bill;
-  static const _steps = [
-    ('Envoi sécurisé', AppIcons.upload),
-    ('Lecture de la facture', AppIcons.magic),
-    ('Comparaison des tarifs', AppIcons.stats),
-  ];
 
   @override
   Widget build(BuildContext context) {
-    final done = step >= _steps.length;
+    final several = pages.length > 1, read = bill;
+    final steps = [
+      ('Envoi sécurisé', AppIcons.upload),
+      (several ? 'Lecture de ${pages.length} pages' : 'Lecture de la facture', AppIcons.magic),
+      ('Comparaison des tarifs', AppIcons.stats),
+    ];
+    final done = step >= steps.length;
     final reduced = MediaQuery.disableAnimationsOf(context);
     final duration = reduced ? Duration.zero : const Duration(milliseconds: 360);
     return LayoutBuilder(
@@ -227,7 +230,7 @@ class ScanProgress extends StatelessWidget {
                           ),
                           child: AspectRatio(
                             aspectRatio: .73,
-                            child: DecoratedBox(
+                            child: _Sheets(count: pages.length, child: DecoratedBox(
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
                                 borderRadius: BorderRadius.circular(14),
@@ -238,7 +241,7 @@ class ScanProgress extends StatelessWidget {
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(9),
                                   child: Image.memory(
-                                    bytes,
+                                    pages.first,
                                     fit: BoxFit.contain,
                                     cacheWidth: 650,
                                     errorBuilder: (_, _, _) => const Center(
@@ -247,7 +250,7 @@ class ScanProgress extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            ),
+                            )),
                           ),
                         ),
                       ),
@@ -274,14 +277,14 @@ class ScanProgress extends StatelessWidget {
               Semantics(
                 liveRegion: true,
                 child: Text(
-                  done ? 'Analyse terminée' : 'Étape ${step + 1} sur ${_steps.length}',
+                  done ? 'Analyse terminée' : 'Étape ${step + 1} sur ${steps.length}${read == null ? '' : ' · ${steps[step].$1}'}',
                   style: const TextStyle(color: AppColors.greenLight, fontWeight: FontWeight.w700),
                 ),
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  for (int i = 0; i < _steps.length; i++)
+                  for (int i = 0; i < steps.length; i++)
                     Expanded(
                       child: AnimatedContainer(
                         height: 4,
@@ -299,42 +302,29 @@ class ScanProgress extends StatelessWidget {
                     ),
                 ],
               ),
-              if (bill != null) ...[
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.spaceBetween,
-                  children: [
-                    Text(bill!.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    if (bill!.total != null)
-                      Text(
-                        billMoney(bill!, bill!.total!),
-                        style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.greenLight),
-                      ),
-                  ],
-                ),
-              ],
               const SizedBox(height: 14),
-              LiquidGlass(
-                radius: 24,
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    for (int i = 0; i < _steps.length; i++)
-                      _StepRow(
-                        label: _steps[i].$1,
-                        icon: _steps[i].$2,
-                        state: i < step
-                            ? _StepState.done
-                            : i == step
-                            ? _StepState.running
-                            : _StepState.waiting,
-                        last: i == _steps.length - 1,
-                      ),
-                  ],
+              if (read != null)
+                ReadingCard(rows: readingRows(read, pages: pages.length))
+              else
+                LiquidGlass(
+                  radius: 24,
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      for (int i = 0; i < steps.length; i++)
+                        _StepRow(
+                          label: steps[i].$1,
+                          icon: steps[i].$2,
+                          state: i < step
+                              ? _StepState.done
+                              : i == step
+                              ? _StepState.running
+                              : _StepState.waiting,
+                          last: i == steps.length - 1,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(height: 18),
               const _PrivacyNote(),
               const SizedBox(height: 12),
@@ -344,6 +334,42 @@ class ScanProgress extends StatelessWidget {
       },
     );
   }
+}
+
+/// La première page, avec les suivantes derrière elle et leur nombre.
+class _Sheets extends StatelessWidget {
+  const _Sheets({required this.count, required this.child});
+  final int count;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => count < 2
+      ? child
+      : Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
+          for (final shift in [if (count > 2) 10.0, 5.0])
+            Positioned(
+              left: shift, top: shift, right: -shift, bottom: -shift,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceHigh,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.green.withValues(alpha: .3)),
+                ),
+              ),
+            ),
+          child,
+          Positioned(
+            left: 8, right: 8, bottom: 10,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: AppColors.background.withValues(alpha: .85), borderRadius: BorderRadius.circular(20)),
+                child: Text('$count pages', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+              ),
+            ),
+          ),
+        ]);
 }
 
 /// Rail indépendant de l'image. Le curseur ne passe jamais sur un montant.

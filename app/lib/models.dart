@@ -72,13 +72,16 @@ String? isoDate(String text) {
 /// Les pages transmises et les groupes qui ont fourni des valeurs.
 /// Un groupe ne localise pas un chiffre sur une page précise.
 class ScanCoverage {
-  const ScanCoverage._(this.pageCount, this.pageNumbers, this._sources, this._conflicts, this.additions);
+  const ScanCoverage._(this.pageCount, this.pageNumbers, this._sources, this._conflicts, this.additions, this.photos);
 
   final int pageCount;
   final List<int> pageNumbers;
 
   /// Pages ajoutées après coup, en nombre d'ajouts.
   final int additions;
+
+  /// Pages photographiées, et non tirées d'un PDF.
+  final bool photos;
   final Map<String, List<int>> _sources;
   final Set<String> _conflicts;
 
@@ -108,7 +111,8 @@ class ScanCoverage {
     }
     final conflicts = raw['conflicts'], additions = raw['additions'];
     return ScanCoverage._(count, numbers, sources,
-        conflicts is List ? conflicts.whereType<String>().toSet() : <String>{}, additions is int ? additions : 0);
+        conflicts is List ? conflicts.whereType<String>().toSet() : <String>{}, additions is int ? additions : 0,
+        raw['source'] == 'photo');
   }
 
   static String _ranges(List<int> pages) {
@@ -124,6 +128,7 @@ class ScanCoverage {
   }
 
   String get summary {
+    if (photos) return pageCount == 1 ? '1 page photographiée' : '$pageCount pages photographiées';
     if (pageCount == 1) return 'PDF · 1 page transmise';
     final n = pageNumbers.length;
     final sent = n == 1 ? '1 page transmise' : '$n pages transmises';
@@ -137,31 +142,6 @@ class ScanCoverage {
     final conflict = keys.any(_conflicts.contains);
     if (pages.isEmpty || pages.length == pageNumbers.length) return conflict ? 'À vérifier' : null;
     return '${conflict ? 'À vérifier' : 'Voir'} ${_ranges(pages)}';
-  }
-
-  bool get hasConflict => _conflicts.isNotEmpty;
-
-  String? get conflictHint {
-    if (!hasConflict) return null;
-    if (_conflicts.contains('amount_ttc')) {
-      return 'Les totaux TTC diffèrent selon les pages. Vérifie le total de la période, hors solde précédent et remboursements.';
-    }
-    if (_conflicts.any((key) => key.startsWith('energy_'))) {
-      return 'Les consommations diffèrent selon les pages. Vérifie les kWh facturés pour la même période.';
-    }
-    if (_conflicts.contains('subscription_monthly')) {
-      return 'Plusieurs prix mensuels apparaissent. Vérifie le tarif du forfait après remise, hors frais ponctuels.';
-    }
-    if (_conflicts.contains('period_start') || _conflicts.contains('period_end')) {
-      return 'Les dates de facturation diffèrent. Repère la période du total TTC et sélectionne le détail correspondant.';
-    }
-    if (_conflicts.contains('data_go')) {
-      return 'Les volumes de données diffèrent. Vérifie les Go inclus dans le forfait et les Go utilisés.';
-    }
-    if (_conflicts.contains('credit_due')) {
-      return 'Les crédits indiqués diffèrent. Vérifie le remboursement prévu sur le récapitulatif.';
-    }
-    return 'Les pages se contredisent. Vérifie que ta sélection correspond à une seule facture et à la même période.';
   }
 }
 
@@ -293,12 +273,6 @@ class Bill {
   }
 
   String get title => (provider != null && provider!.trim().isNotEmpty) ? provider! : categoryLabel(category);
-
-  String? get tariffLabel => switch (tariffOption) {
-    'base' => 'Base',
-    'heures_creuses' => 'Heures pleines / creuses',
-    _ => null,
-  };
 
   String? get period {
     final a = frDate(periodStart), b = frDate(periodEnd);

@@ -190,7 +190,7 @@ class _ResultScreenState extends State<ResultScreen> {
       final photos = await ScanService.capture(fromGallery: source == ScanSource.photos, max: bill.pagesLeft);
       if (photos.isEmpty || !mounted) return;
       await _refresh(photos.length == 1 ? 'Je lis ta page…' : 'Je lis tes pages…', () async {
-        await BillService.instance.addPages(bill.id, [for (final photo in photos) await ScanService.prepare(photo)]);
+        await BillService.instance.addPages(bill.id, await ScanService.prepareExtra(photos));
       });
     } catch (e) {
       if (mounted) showError(context, e);
