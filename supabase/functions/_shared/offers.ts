@@ -72,6 +72,7 @@ export function dataAppears(go: number, text: string): boolean {
  */
 /** Offres réservées à une partie du public (âge, étudiants, clients d'une box…) : pas comparables. */
 export function isRestrictedOffer(name: string): boolean {
+  if (/\+\s*(?:pure\s+)?(?:fibre|box)\b/i.test(name)) return true; // forfait vendu avec la box de la marque
   return /(^|\D)18\s*[-_à]\s*2[4-9](?!\d)|moins de 2\d\s*ans|\bjeunes?\b|[ée]tudiant|client\s+box|abonn[ée]s?\s+(box|freebox|internet)|internet client|\bsenior/i.test(name);
 }
 
@@ -253,6 +254,7 @@ export function trimPageText(text: string, maxChars = 9000): string {
 export interface GasOffer {
   provider: string; offer: string; min_kwh: number; max_kwh: number | null;
   sub_year: number; kwh_price: number; price_type: string | null; url: string;
+  checked_at?: string;
 }
 
 export interface RawGas {

@@ -178,3 +178,22 @@ test("gaz : prix vérifiés dans la grille (euros ou centimes), abonnement ramen
   assert.equal(validateGasOffer({ offer: "Classique", subscription_ttc: 30.07, kwh_price_ttc: 15.4, kwh_unit: "c€/kWh" }, "Ohm", "u", t)!.kwh_price, 0.154);
   assert.equal(validateGasOffer({ offer: "X", subscription_ttc: 12.7, kwh_price_ttc: 0.2222 }, "Z", "u", t), null);
 });
+
+import { isSpecialEnergyOffer } from "./search.ts";
+
+test("électricité : offres réservées (voiture, solaire) ou à horaires spéciaux jamais comparées", () => {
+  for (const name of ["DRIVE PACK", "OFFRE VÉHICULE ELECTRIQUE : OCTOPUS GO FIXE DÉCEMBRE 2026",
+    "OFFRE VÉHICULE ÉLECTRIQUE : INTELLIGENT OCTOPUS FIXE - DÉCEMBRE 26", "OFFRE VOITURE ÉLECTRIQUE",
+    "VERT ÉLECTRIQUE AUTO", "ELEC'CAR 1 AN AVEC OPTION ELEC'CAR+ GRATUITE", "PARTICULIER AVEC CENTRALE PHOTOVOLTAÏQUE",
+    "OFFRE MYLIGHT150 AVEC OPTION MYSMARTBATTERY", "ZEN WEEK-END PLUS", "OHM WEEK END", "TEMPO", "OCTOSAISONS",
+    "ZEN ESTIVAL", "FLEXIBILITE - 2 SAISONS + JOUR DE POINTE", "FLEXIBILITE - NUIT & WEEK-END"]) {
+    assert.ok(isSpecialEnergyOffer(name), name);
+  }
+  for (const name of ["NOVAFLEX ELEC", "ZEN ONLINE", "ZEN FIXE 3 ANS", "VERT ÉLECTRIQUE", "VERT ÉLECTRIQUE RÉGIONAL",
+    "TARIF BLEU - RÉGLEMENTÉ (PARTICULIERS)", "ECO-FIXE DÉCEMBRE 2026", "OFFRE HEURES ECO ELECTRICITÉ",
+    "FLEXIBILITE - HEURES CREUSES", "MON OFFRE ELEC VERTE DIRECT PRODUCTEUR -FIXE 3 ANS", "ESSENTIELLE - SMB PARTICULIER"]) {
+    assert.equal(isSpecialEnergyOffer(name), false, name);
+  }
+  const rows = [eo("Solaire", 5, 0.1, { offer: "PARTICULIER AVEC CENTRALE PHOTOVOLTAÏQUE" }), eo("EDF", 15, 0.2)];
+  assert.deepEqual(searchElectricity(rows, 4000, false).map((x) => x.row.provider), ["EDF"]);
+});

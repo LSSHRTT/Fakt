@@ -170,3 +170,20 @@ test("aucune promesse de gain en cas de conflit entre les pages", () => {
     assert.deepEqual(result, { reason: "check_bill" });
   }
 });
+
+test("box : la TV du catalogue évite de proposer une box sans TV", () => {
+  const b = { category: "telecom_internet", plan_name: "Livebox Classic Fibre", provider_raw_name: "Orange", subscription_monthly: 42.99 };
+  const market = [
+    plan({ provider: "Orange", name: "Livebox Classic", tech: "fibre", tv: true, monthly_price: 29.99, promo_months: 12, price_after_promo: 42.99 }),
+    plan({ provider: "RED by SFR", name: "Box 7", tech: "fibre", tv: false, monthly_price: 23.99 }),
+    plan({ provider: "SFR", name: "SFR Fibre Starter", tech: "fibre", tv: true, monthly_price: 27.99 }),
+  ];
+  const r = recommend(b, null, market, [], now);
+  assert.equal(r.offer?.name, "SFR");
+  assert.equal(r.savings, 180);
+});
+
+test("électricité : une offre réservée aux voitures électriques n'est jamais la meilleure", () => {
+  const r = recommend(bill, null, [], [rate, { ...rate, provider: "Octopus Energy", offer: "DRIVE PACK", sub_month: 1 }], now);
+  assert.equal(r.offer?.name, "EDF");
+});

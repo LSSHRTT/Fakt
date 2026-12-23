@@ -297,11 +297,20 @@ function annualCost(sub: number | null, base: number | null, hp: number | null, 
 export const offerAnnual = (r: EnergyOfferRow, kwh: number) => annualCost(r.sub_month, r.kwh_base, r.kwh_hp, r.kwh_hc, r.option, kwh);
 export const regulatedAnnualOf = (r: EnergyOfferRow, kwh: number) => annualCost(r.trv_sub_month, r.trv_kwh_base, r.trv_kwh_hp, r.trv_kwh_hc, r.option, kwh);
 
+/**
+ * Offres réservées (voiture électrique, panneaux solaires, batterie) ou dont le prix dépend de
+ * créneaux qu'une facture ne donne pas (week-end, saisons, Tempo) : jamais comparées.
+ */
+export function isSpecialEnergyOffer(name: string): boolean {
+  const n = name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ");
+  return /\b(vehicules?|voitures?|auto|elec ?car|drive|charge ?heures?)\b|octopus go\b|photovolta|solaire|autoconso|batter|\bweek ?end\b|\btempo\b|saisons?\b|\bestival|\bpointe\b/.test(n);
+}
+
 /** Offres classées par coût annuel, la moins chère par fournisseur. */
 export function searchElectricity(rows: EnergyOfferRow[], kwh: number, greenOnly: boolean): { row: EnergyOfferRow; annual: number }[] {
   const best = new Map<string, { row: EnergyOfferRow; annual: number }>();
   for (const row of rows) {
-    if (greenOnly && !row.green) continue;
+    if ((greenOnly && !row.green) || isSpecialEnergyOffer(row.offer)) continue;
     const annual = offerAnnual(row, kwh);
     if (annual == null) continue;
     const cur = best.get(row.provider);

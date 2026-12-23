@@ -124,4 +124,10 @@ test("offres réservées (18-26 ans, client box) écartées", () => {
   assert.ok(isRestrictedOffer("Forfait moins de 26 ans"));
   assert.equal(isRestrictedOffer("Forfait Free 5G+ (350 Go)"), false);
   assert.equal(isRestrictedOffer("Forfait 200 Go 5G"), false);
+  // Forfait mobile vendu seulement avec la box de la marque.
+  assert.ok(isRestrictedOffer("100 Go + Pure fibre (Bon plan)"));
+  assert.ok(isRestrictedOffer("250 Go Voyage + Pure fibre (Bon plan)"));
+  for (const name of ["B&YOU Pure fibre", "Box 5G Internet + TV", "170 Go + Streaming", "SFR Fibre Power S"]) {
+    assert.equal(isRestrictedOffer(name), false, name);
+  }
 });
