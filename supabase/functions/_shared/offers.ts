@@ -306,9 +306,11 @@ export function validateGasOffer(raw: RawGas, provider: string, url: string, tex
 /** Garde les lignes utiles d'une grille de gaz (zones, tranches, abonnement, prix). */
 export function trimGasText(text: string, maxChars = 8000): string {
   const all = text.replace(/[  ]/g, " ").split(/\n+/).map((l) => l.replace(/\s{3,}/g, "  ").trim()).filter(Boolean);
-  // Grilles mixtes électricité + gaz (TotalEnergies) : on commence à la partie gaz.
+  // Grilles mixtes électricité + gaz (TotalEnergies) : on commence à la partie gaz. Une grille de gaz seule
+  // reste entière : son tableau peut précéder la première phrase qui parle du prix du gaz (Ohm, Plenitude).
   const first = all.findIndex((l) => /gaz/i.test(l) && /(abonnement|kwh|zone|tarif|prix)/i.test(l));
-  const lines = first > 0 ? all.slice(Math.max(0, first - 2)) : all;
+  const mixed = first > 0 && all.slice(0, first).some((l) => /[ée]lectricit[ée]|kva/i.test(l));
+  const lines = mixed ? all.slice(Math.max(0, first - 2)) : all;
   const keep = new Set<number>();
   lines.forEach((l, i) => {
     if (/(gaz|zone\s*(1|a)\b|abonnement|kwh|tranche|consommation|cuisson|chauffage|offre|TTC|\d[,.]\d{4})/i.test(l)) {

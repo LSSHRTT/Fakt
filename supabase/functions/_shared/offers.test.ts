@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   avgMonthlyFirstYear, cheapestEquivalent, coversData, dataAppears, offerLabel, priceAppears, userDataFromBill,
-  isRestrictedOffer, trimPageText, validateOffer, type MarketOffer,
+  isRestrictedOffer, trimGasText, trimPageText, validateGasOffer, validateOffer, type MarketOffer,
 } from "./offers.ts";
 
 const PAGE = `Forfait 30 Go
@@ -130,4 +130,39 @@ test("offres réservées (18-26 ans, client box) écartées", () => {
   for (const name of ["B&YOU Pure fibre", "Box 5G Internet + TV", "170 Go + Streaming", "SFR Fibre Power S"]) {
     assert.equal(isRestrictedOffer(name), false, name);
   }
+});
+
+// Extraits des grilles officielles relevées le 23 décembre 2026.
+const OHM = `L'OFFRE CLASSIQUE GAZ
+   Plages de consommation          0-1 000 kWh/an       1 000-6 000 kWh/an      6 000-300 000 kWh/an
+                                   HTT      TTC(1)      HTT      TTC(1)         HTT     TTC(1)
+Abonnement
+                    Zones 1 à 6    9,40     12,67       9,40     12,67          21,00     29,96
+  €/mois
+                       Zone 1      14,23    19,08       14,23    19,08          11,17    15,40
+(1) Les prix TTC comprennent la TVA, la Taxe Intérieure de
+Consommation sur le Gaz Naturel (1,666 cts€/kWh), et la Contribution Tarifaire d'Acheminement.`;
+const PLENITUDE = `Offre de fourniture de gaz Plenifix 1 an Gaz -
+Offre à prix fixe tout compris(1) pour les clients particuliers
+          Abonnement €/an                       Consommation €/kWh
+          < 4 MWh        135,04      179,10     0,13919      0,18702
+          ≥ 4 MWh        274,24      387,43     0,11421      0,15704
+• Option tarifaire : < 4 MWh correspond à des consommateurs n'utilisant le gaz que pour leur eau chaude`;
+
+test("Grille de gaz seule : le tableau est lu même s'il précède la phrase qui parle du prix du gaz", () => {
+  for (const [grid, prices] of [[OHM, ["29,96", "15,40"]], [PLENITUDE, ["387,43", "0,15704"]]] as const) {
+    const text = trimGasText(grid);
+    for (const price of prices) assert.ok(text.includes(price), price);
+  }
+  // 29,96 € par mois et 15,40 centimes le kWh : ramenés à l'année et en euros.
+  const heating = { offer: "Offre Classique Gaz", min_kwh: 6000, max_kwh: 300000, subscription_ttc: 29.96, subscription_period: "mois", kwh_price_ttc: 15.4, kwh_unit: "c€/kWh", price_type: "indexé" };
+  const read = validateGasOffer(heating, "Ohm Energie", "https://ohm-energie.com", OHM);
+  assert.deepEqual([read?.sub_year, read?.kwh_price], [359.52, 0.154]);
+});
+
+test("Grille mixte : la partie électricité est laissée de côté", () => {
+  const power = Array.from({ length: 40 }, (_, i) => `Électricité ${i + 3} kVA abonnement 15,4${i % 10} € prix du kWh 0,19${10 + i}`);
+  const text = trimGasText([...power, "Offre Gaz : abonnement et prix du kWh", "Zone 1   30,07   0,1644"].join("\n"));
+  assert.ok(text.includes("0,1644"));
+  assert.ok(!text.includes("0,1910"));
 });
