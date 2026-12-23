@@ -62,6 +62,7 @@ jobs:
           entitlement.test.ts referral.test.ts store_verify.test.ts
           water_prices.test.ts llm_retry.test.ts bill_normalize.test.ts offers.test.ts telecom.test.ts price_watch.test.ts
           bill_pages.test.ts bill_merge.test.ts recommendation.test.ts recommendation_store.test.ts
+          facts.test.ts
 
   # L'app Flutter (dossier app/) est vérifiée par .github/workflows/app-check.yml.
 
@@ -108,4 +109,5 @@ jobs:
             psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f "$f"
           done
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/radar_archives.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/bill_user_facts.sql
           echo "Migrations et archivage validés."
