@@ -232,6 +232,16 @@ void main() {
     expect(verdictText(_box, f, today: _today).proof, 'Prix relevé aujourd’hui parmi 11 offres avec TV.');
   });
 
+  test('année d’après l’usage du gaz, ou d’après le nombre donné', () {
+    Bill b(Map<String, Object?> facts) => Bill(id: 'g', category: 'gaz', total: 540, kwh: 3000, periodStart: '2026-10-01', periodEnd: '2026-11-30', facts: facts);
+    Verdict v(String note) => _verdict({'status': 'well_placed', 'current': 1936, 'gap': 0, 'lowest': 1956, 'highest': 2173, 'count': 3, 'notes': [note], 'known': {'annual_kwh': 10000}});
+    expect(assumptionLines(b({'gas_use': 10000}), v('estimated_use')).map(_n), ['Année estimée avec 10 000 kWh, d’après ton usage.']);
+    expect(assumptionLines(b({'annual_kwh': 9800, 'gas_use': 10000}), v('estimated_year')).map(_n), ['Année estimée avec 9 800 kWh, la consommation que tu as donnée.']);
+    expect(_rows(readRows(b({'gas_use': 10000}), v('estimated_use'))).map((r) => (r.$1, _n(r.$2))), contains(('Sur un an', '10 000 kWh')));
+    expect(coveredText(b(const {})), '2\u00a0mois');
+    expect(coveredText(const Bill(id: 'x', category: 'gaz', periodStart: '2024-10-01', periodEnd: '2026-12-01')), isNull);
+  });
+
   test('moyennes : dans la moyenne, en dessous, par an pour la banque et l’eau', () {
     final near = verdictText(_car, _verdict(_average('average', 812, 805.68)), today: _today);
     expect((near.pill, _n(near.amount), near.unit, near.soft), ('Dans la moyenne', '< 1 €', 'd’écart par mois avec la moyenne', true));
@@ -282,7 +292,7 @@ void main() {
     test('chaque blocage du serveur dit quoi faire', () {
       expect({for (final r in blockedReasons) r: notice(r).step}, {
         'partial': NextStep.rescan, 'currency': null, 'category': NextStep.correct, 'dual': NextStep.search,
-        'schedule': NextStep.addPage, 'no_offer': NextStep.retry,
+        'schedule': NextStep.addPage, 'small_bill': NextStep.rescan, 'no_offer': NextStep.retry,
       });
       for (final r in blockedReasons) {
         final t = notice(r);
@@ -293,6 +303,14 @@ void main() {
       expect(notice('schedule').title, 'C’est un échéancier, pas une facture');
       expect(_n(notice('no_offer', current: 2210).body), startsWith('Tu paies 2 210 € par an.'));
       expect(_n(notice('no_offer', category: 'telecom_mobile', current: 239.88).body), startsWith('Tu paies 19,99 € par mois.'));
+    });
+
+    test('facture d’été : on dit pourquoi elle ne suffit pas et laquelle prendre', () {
+      final v = _verdict({'status': 'blocked', 'reason': 'small_bill', 'known': {'annual_kwh': 11000}});
+      final t = noticeText(const Bill(id: 'x', category: 'gaz', kwh: 60), v);
+      expect((t.title, t.button), ('Cette facture ne suffit pas', 'Scanner une autre facture'));
+      expect(_n(t.body), 'Elle compte 60 kWh sur les 11 000 de ton année : mon calcul serait faux. '
+          'Prends une facture d’hiver, ou celle qui fait le bilan de l’année. Si un de ces chiffres est faux, corrige-le.');
     });
 
     test('échéancier sans ajout possible : on rescanne', () {

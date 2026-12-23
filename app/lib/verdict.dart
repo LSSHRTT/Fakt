@@ -18,9 +18,9 @@ const verdictStatuses = <String, VerdictStatus>{
   'blocked': VerdictStatus.blocked,
 };
 const verdictNotes = {
-  'temporary_discount', 'check_fibre', 'estimated_year', 'estimated_power', 'estimated_option', 'estimated_split',
+  'temporary_discount', 'check_fibre', 'estimated_year', 'estimated_use', 'estimated_power', 'estimated_option', 'estimated_split',
 };
-const blockedReasons = {'partial', 'currency', 'category', 'dual', 'schedule', 'no_offer'};
+const blockedReasons = {'partial', 'currency', 'category', 'dual', 'schedule', 'small_bill', 'no_offer'};
 
 /// Montants en euros TTC sur 12 mois, 0 si le serveur ne les donne pas.
 class Verdict {
@@ -120,8 +120,14 @@ String _amount(Bill b, double v) =>
 /// Durée couverte : « 2 mois », « 45 jours ». Moins de 28 jours : la réponse de la personne, sinon rien.
 String? coveredText(Bill b) {
   final start = DateTime.tryParse(b.periodStart ?? ''), end = DateTime.tryParse(b.periodEnd ?? '');
-  final days = start == null || end == null ? 0 : DateTime.utc(end.year, end.month, end.day).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
-  if (days >= 28) {
+  var days = 0;
+  if (start != null && end != null) {
+    final next = DateTime.utc(end.year, end.month, end.day + 1);
+    days = next.difference(DateTime.utc(start.year, start.month, start.day)).inDays;
+    // « Du 1er juin au 1er juillet » : le dernier jour n'est pas compris, comme sur le serveur.
+    if (next.day != start.day) days--;
+  }
+  if (days >= 28 && days <= 400) {
     final months = days * 12 / 365, near = months.round();
     return (months - near).abs() <= .15 ? '$near\u00a0mois' : '$days\u00a0jours';
   }
@@ -338,6 +344,12 @@ NoticeText noticeText(Bill b, Verdict? v) {
         body: 'Il liste tes mensualités, pas ta consommation. Prends ta dernière facture en photo${b.canAddPage ? ', c’est le même scan' : ''}.',
         step: b.canAddPage ? NextStep.addPage : NextStep.rescan, button: b.canAddPage ? 'Ajouter ma facture' : 'Scanner ma facture',
       ),
+    'small_bill' => (
+        title: 'Cette facture ne suffit pas',
+        body: 'Elle compte ${formatNumber(b.kwh ?? 0)}\u00a0kWh sur les ${formatNumber(toDouble(v!.known['annual_kwh']) ?? 0)} de ton année : mon calcul serait faux. '
+            'Prends une facture d’hiver, ou celle qui fait le bilan de l’année. Si un de ces chiffres est faux, corrige-le.',
+        step: NextStep.rescan, button: 'Scanner une autre facture',
+      ),
     'no_offer' => (
         title: 'Pas d’offre à comparer aujourd’hui', body: '${paid}Je n’ai pas d’offre équivalente dans mes derniers relevés. Ta facture est gardée, relance dans quelques jours.',
         step: NextStep.retry, button: 'Relancer la comparaison',
@@ -386,14 +398,14 @@ List<String> warningLines(Bill b, Verdict v) {
 
 /// Ce que le calcul a supposé, faute de l'avoir lu.
 List<String> assumptionLines(Bill b, Verdict v) {
-  final covered = coveredText(b), estimated = v.notes.contains('estimated_year');
-  final usage = estimated && b.annualKwh == null ? toDouble(b.facts['annual_kwh']) : null;
+  final covered = coveredText(b), typed = toDouble(b.facts['annual_kwh']), touched = toDouble(b.facts['gas_use']);
   return [
     if (v.notes.contains('estimated_power')) 'Puissance inconnue : calcul fait avec 6\u00a0kVA, la plus courante.',
     if (v.notes.contains('estimated_option')) 'Option inconnue : calcul fait au tarif Base.',
     if (v.notes.contains('estimated_split')) 'Répartition entre heures pleines et creuses estimée.',
-    if (usage != null) 'Année estimée avec ${formatNumber(usage)}\u00a0kWh, d’après ton usage.'
-    else if (estimated) 'Année estimée${covered == null ? '' : ' à partir de $covered de facture'}.',
+    if (v.notes.contains('estimated_use') && touched != null) 'Année estimée avec ${formatNumber(touched)}\u00a0kWh, d’après ton usage.'
+    else if (v.notes.contains('estimated_year') && typed != null) 'Année estimée avec ${formatNumber(typed)}\u00a0kWh, la consommation que tu as donnée.'
+    else if (v.notes.contains('estimated_year')) 'Année estimée${covered == null ? '' : ' à partir de $covered de facture'}.',
   ];
 }
 
@@ -475,7 +487,7 @@ List<FactRow> _readRows(Bill b, Verdict? v, {bool reading = false}) {
       ];
     case 'electricite' || 'gaz':
       final kva = toDouble(fact('kva', b.powerKva)), option = fact('option', b.tariffOption);
-      final annual = toDouble(b.facts['annual_kwh']) ?? b.annualKwh;
+      final annual = toDouble(b.facts['annual_kwh']) ?? b.annualKwh ?? toDouble(b.facts['gas_use']);
       return [
         total, ...credit, energy,
         if (option == 'heures_creuses' && (b.offpeakKwh ?? 0) > 0)

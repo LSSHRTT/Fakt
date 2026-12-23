@@ -137,7 +137,8 @@ RÈGLES ABSOLUES
 12. N'extrais ni offres publicitaires ni historiques. Seul un total explicitement identifié comme TTC de la facture va dans total_amount_incl_tax. Un sous-total de rubrique, un report ou un montant de page n'est jamais un total de facture. Les dates de tarif ou de consommation partielle ne sont pas la période de la facture.
 13. TÉLÉCOM : distingue les remises récurrentes, les promotions limitées dans le temps, les avoirs ponctuels et le hors-forfait. Garde dans le libellé les dates, la durée et les mentions de remise ponctuelle quand elles sont imprimées.
 14. contract.technology = "fibre", "adsl" (ADSL ou VDSL), "4g" ou "5g" pour une box, UNIQUEMENT si la facture l'écrit, sinon null. contract.tv_included = true si l'abonnement de la box comprend la TV ou un décodeur, false si « sans TV » est écrit, sinon null.
-15. consumption.annual_kwh = consommation ANNUELLE en kWh si elle est imprimée (« consommation annuelle », « consommation annuelle de référence », « sur les 12 derniers mois »), même si elle est estimée. Ne la calcule pas et ne la confonds pas avec energy_kwh, la consommation de la période facturée. Sinon null.
+15. contract.subscription_monthly est le prix TTC d'UN mois d'abonnement. Pour l'énergie, si seul le montant hors taxes ou celui de plusieurs mois est écrit : null.
+16. consumption.annual_kwh = consommation ANNUELLE en kWh si elle est imprimée (« consommation annuelle », « consommation annuelle de référence », « sur les 12 derniers mois »), même si elle est estimée. Ne la calcule pas et ne la confonds pas avec energy_kwh, la consommation de la période facturée. Sinon null.
 NORMALISATION
 - Montants : nombre décimal, point décimal, sans symbole, positif ("1 234,56 €" -> 1234.56).
 - Dates : ISO YYYY-MM-DD.
@@ -596,6 +597,9 @@ function review(bill: ScannedBill): { status: "extracted" | "needs_review"; note
   };
 }
 
+/** Essais d'ajout de pages par analyse décomptée, refus compris : chacun coûte une lecture. */
+const MAX_PAGE_ATTEMPTS = 6;
+
 /**
  * Ajoute des pages à une facture déjà lue. Seules les nouvelles pages sont relues, en mémoire,
  * et aucune analyse n'est décomptée. La facture n'est modifiée que si la lecture aboutit.
@@ -613,6 +617,17 @@ async function addToBill(admin: any, userId: string, { billId, pages }: AddReque
   const previous: ScannedBill = { ...parsed.data, ...(row.raw_extraction.scan ? { scan: row.raw_extraction.scan } : {}) };
   const numbers = nextPages(previous, pages.length);
 
+  // La personne peut écrire dans `bills`, pas dans `scan_usage` : c'est lui qui prouve le scan et compte les essais.
+  const { data: usage, error: usageError } = await admin.from("scan_usage").select("id, additions")
+    .eq("user_id", userId).eq("bill_id", billId).limit(1).maybeSingle();
+  if (usageError) return json({ error: "compteur indisponible" }, 503);
+  if (!usage) throw new BillInputError("Je ne peux pas compléter cette facture. Scanne-la à nouveau, avec la page du détail.", 422);
+  if (usage.additions >= MAX_PAGE_ATTEMPTS) {
+    throw new BillInputError(`Tu as déjà essayé ${MAX_PAGE_ATTEMPTS} fois d’ajouter une page à cette facture. Réponds à la question ou corrige ce qui a été lu.`, 422);
+  }
+  const count = (from: number, to: number) =>
+    admin.from("scan_usage").update({ additions: to }).eq("id", usage.id).eq("additions", from).select("id").maybeSingle();
+
   // Une seule lecture à la fois par facture.
   const { data: doc } = await admin.from("documents").select("status").eq("id", row.document_id).eq("user_id", userId).maybeSingle();
   if (!doc) return json({ error: "facture introuvable" }, 404);
@@ -624,6 +639,8 @@ async function addToBill(admin: any, userId: string, { billId, pages }: AddReque
   if (!claimed) return busy();
   let status = doc.status;
   try {
+    const { data: counted } = await count(usage.additions, usage.additions + 1);
+    if (!counted) return busy();
     const images = pages.map((data) => ({ data, mimeType: "image/jpeg" }));
     const bill: ScannedBill = addPages(previous, await readBillBatches(images, numbers, extractWithLLM, invalidResponse));
     const reviewed = review(bill);
@@ -640,12 +657,16 @@ async function addToBill(admin: any, userId: string, { billId, pages }: AddReque
     if (error || !updated) throw new Error("Échec d’enregistrement de la page");
     status = reviewed.status;
     // Lignes de détail : la facture en garde aussi une copie dans raw_extraction.
-    const lines = bill.line_items.slice(previous.line_items.length);
+    const lines = bill.line_items.filter((li) => !previous.line_items.includes(li));
     if (lines.length) {
       const { error: linesError } = await admin.from("bill_line_items").insert(lines.map((li) => ({ bill_id: billId, label: li.label, amount: li.amount })));
       if (linesError) console.warn("extract-bill: détail disponible dans raw_extraction uniquement");
     }
     return json({ ok: true, bill_id: billId, status, notes: reviewed.notes, raw_extraction: bill });
+  } catch (e) {
+    // Une panne du moteur n'use pas un essai.
+    if (isTransient(e)) await count(usage.additions + 1, usage.additions);
+    throw e;
   } finally {
     const { error } = await admin.from("documents").update({ status }).eq("id", row.document_id).eq("status", "processing");
     if (error) console.error("extract-bill: statut indisponible");

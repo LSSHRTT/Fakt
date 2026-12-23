@@ -60,7 +60,7 @@ void main() {
     final b = Bill.fromRow({
       'id': 'x', 'category': 'telecom_internet',
       'raw_extraction': {'line_items': [
-        {'label': 'Forfait mobile 100 Go', 'amount': 14.99}, {'label': 'Remise', 'amount': -5}, {'label': 'Livebox Classic', 'amount': 42.99}, {'label': 'Décodeur', 'amount': 0},
+        {'label': 'Forfait mobile 100 Go', 'amount': 14.99}, {'label': 'Livebox Classic', 'amount': 42.99}, {'label': 'Décodeur', 'amount': 0},
       ]},
     });
     final q = questionFor('box_price', b, _ask(['box_price']));
@@ -71,13 +71,47 @@ void main() {
     expect(questionFor('box_price', const Bill(id: 'y', category: 'telecom_internet'), _ask(['box_price'])).title, 'Ta box, c’est combien par mois ?');
   });
 
+  test('box et mobile avec une remise : le prix d’une ligne serait trop haut, on demande le prix payé', () {
+    for (final line in [{'label': 'Remise Open', 'amount': -10}, {'label': 'Remise fidélité', 'amount': 10}, {'label': 'Réduction multi-lignes', 'amount': 5}]) {
+      final b = Bill.fromRow({
+        'id': 'x', 'category': 'telecom_internet',
+        'raw_extraction': {'line_items': [{'label': 'Livebox Fibre', 'amount': 42.99}, {'label': 'Forfait mobile', 'amount': 14.99}, line]},
+      });
+      final q = questionFor('box_price', b, _ask(['box_price']));
+      expect(q.choices, isEmpty, reason: '$line');
+      expect(q.title, 'Ta box, c’est combien par mois ?');
+      expect(q.why, 'Ta facture mélange box et mobile, avec des remises. Donne le prix de la box seule, remises déduites.');
+    }
+  });
+
+  test('box et mobile : corriger le prix avant de répondre donne bien le prix de la box', () {
+    const b = Bill(id: 'x', category: 'telecom_internet', monthly: 57.98);
+    final field = editFields(b, _ask(['box_price'])).first;
+    expect(correctionUpdate(b, {field.id: 32.99}), {'user_facts': {'box_monthly': 32.99}});
+    expect(editFields(b, _ask(['box_tv'])).first.id, 'price');
+  });
+
+  test('dates lues mais impossibles : on les montre au lieu de dire qu’elles manquent', () {
+    const b = Bill(id: 'x', category: 'electricite', periodStart: '2024-10-01', periodEnd: '2026-12-01');
+    expect(questionFor('period', b, _ask(['period'])).why,
+        'Je lis « du ${frDate('2024-10-01')} au ${frDate('2026-12-01')} », ça ne colle pas. Choisis la durée écrite sur ta facture.');
+    expect(questionFor('period', const Bill(id: 'x', category: 'electricite'), _ask(['period'])).why, startsWith('Je n’ai pas trouvé ses dates.'));
+  });
+
+  test('électricité : la consommation sur un an se corrige aussi', () {
+    const b = Bill(id: 'x', category: 'electricite', annualKwh: 42000);
+    final field = editFields(b, null).firstWhere((f) => f.id == 'annual');
+    expect(field.value, 42000);
+    expect(correctionUpdate(b, {'annual': 4200.0}), {'user_facts': {'annual_kwh': 4200.0, 'confirmed': ['annual_kwh']}});
+  });
+
   test('gaz : trois usages comme dans « Trouver une offre », ou la consommation exacte', () {
     const b = Bill(id: 'g', category: 'gaz');
     final q = questionFor('gas_use', b, _ask(['gas_use']));
     expect([for (final c in q.choices) (c.label, c.value)], [
       ('Cuisiner et l’eau chaude', 2000), ('Chauffer un appartement', 10000), ('Chauffer une maison', 17000),
     ]);
-    expect(answerUpdate(b, 'gas_use', 10000), {'user_facts': {'annual_kwh': 10000}});
+    expect(answerUpdate(b, 'gas_use', 10000), {'user_facts': {'gas_use': 10000}});
     expect(answerUpdate(b, 'gas_use', 11250.0, typed: true), {'user_facts': {'annual_kwh': 11250.0, 'confirmed': ['annual_kwh']}});
   });
 
@@ -143,7 +177,7 @@ void main() {
     expect(answerUpdate(b, 'box_price', 42.99), {'user_facts': {'box_tech': 'fibre', 'confirmed': ['data_go'], 'box_monthly': 42.99}});
     expect(answerUpdate(b, 'monthly_price', 39.99), {
       // Le total suit : sinon l'app redemanderait aussitôt « c'est bien ce prix ? ».
-      'subscription_monthly': 39.99, 'user_facts': {'box_tech': 'fibre', 'confirmed': ['data_go', 'subscription_monthly', 'amount_ttc']},
+      'subscription_monthly': 39.99, 'user_facts': {'box_tech': 'fibre', 'confirmed': ['data_go', 'subscription_monthly', 'amount_ttc', 'monthly_price']},
     });
     const e = Bill(id: 'e', category: 'electricite');
     expect(answerUpdate(e, 'total', 158.0), {'total_amount_incl_tax': 158.0, 'user_facts': {'confirmed': ['amount_ttc']}});
@@ -184,7 +218,7 @@ void main() {
       List<String> ids(String category) => [for (final f in editFields(Bill(id: 'x', category: category), null)) f.id];
       expect(ids('telecom_mobile'), ['price', 'data', 'commitment', 'category']);
       expect(ids('telecom_internet'), ['price', 'tech', 'tv', 'commitment', 'category']);
-      expect(ids('electricite'), ['total', 'energy', 'period_start', 'period_end', 'power', 'option', 'category']);
+      expect(ids('electricite'), ['total', 'energy', 'period_start', 'period_end', 'annual', 'power', 'option', 'category']);
       expect(ids('gaz'), ['total', 'energy', 'period_start', 'period_end', 'annual', 'category']);
       expect(ids('assurance_auto'), ['price', 'commitment', 'category']);
       expect(ids('assurance_sante'), ['price', 'persons', 'commitment', 'category']);

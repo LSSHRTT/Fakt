@@ -97,11 +97,13 @@ Question questionFor(String id, Bill b, Verdict v) {
           input: _price, page: page);
     case 'box_price':
       final box = RegExp(r'box|fibre|internet|[avx]dsl', caseSensitive: false);
-      final lines = [...b.lines]..sort((x, y) {
+      // Une remise porte sur la box, le mobile ou les deux : aucune ligne ne donne le prix payé.
+      final lines = [if (!b.discounted) ...b.lines]..sort((x, y) {
           final a = box.hasMatch(x.label) ? 0 : 1, c = box.hasMatch(y.label) ? 0 : 1;
           return a != c ? a - c : y.amount.compareTo(x.amount);
         });
-      return Question(id, lines.isEmpty ? 'Ta box, c’est combien par mois ?' : 'Ta box, c’est quelle ligne ?', 'Ta facture mélange box et mobile. Je compare seulement la box.',
+      return Question(id, lines.isEmpty ? 'Ta box, c’est combien par mois ?' : 'Ta box, c’est quelle ligne ?', b.discounted ? 'Ta facture mélange box et mobile, avec des remises. Donne le prix de la box seule, remises déduites.'
+              : 'Ta facture mélange box et mobile. Je compare seulement la box.',
           choices: [for (final l in lines.take(4)) Choice(l.label, l.amount, hint: '${euros(l.amount)} par mois')], input: _price);
     case 'total':
       return Question(id, 'Il me manque le total', 'C’est le montant TTC à payer.${page ? ' S’il est sur une autre page, prends-la en photo, c’est le même scan.' : ''}',
@@ -111,7 +113,9 @@ Question questionFor(String id, Bill b, Verdict v) {
       return b.category == 'banque'
           ? Question(id, 'Ces frais, c’est sur combien de temps ?', 'Le relevé de janvier couvre toute l’année passée. Les autres couvrent un mois.',
               choices: const [Choice('Sur un an', 12), Choice('Sur un mois', 1)], input: _span)
-          : Question(id, 'Ta facture couvre combien de temps ?', 'Je n’ai pas trouvé ses dates. Il me les faut pour calculer ton prix sur un an.',
+          : Question(id, 'Ta facture couvre combien de temps ?',
+              b.periodStart != null && b.periodEnd != null ? 'Je lis « ${b.period} », ça ne colle pas. Choisis la durée écrite sur ta facture.'
+                  : 'Je n’ai pas trouvé ses dates. Il me les faut pour calculer ton prix sur un an.',
               choices: const [Choice('1 mois', 1), Choice('2 mois', 2), Choice('6 mois', 6), Choice('1 an', 12)], input: _span, page: page);
     case 'data_volume':
       return Question(id, 'Combien de Go dans ton forfait ?', 'Ta facture ne l’écrit pas. Je te compare seulement à des forfaits avec au moins autant de Go.',
@@ -200,7 +204,8 @@ _Write _write(Bill b, String field, Object? value) {
   _Write fact(String name, [List<String> confirmed = const []]) => (columns: const {}, facts: {name: value}, confirmed: confirmed);
   return switch (field) {
     'price' when b.facts['box_monthly'] != null => fact('box_monthly'),
-    'price' => column('subscription_monthly', ['subscription_monthly', 'amount_ttc']),
+    // « monthly_price » : prix tapé, à prendre tel quel, sans redéduire les remises lues.
+    'price' => column('subscription_monthly', ['subscription_monthly', 'amount_ttc', 'monthly_price']),
     'total' => column('total_amount_incl_tax', ['amount_ttc']),
     'energy' => column('energy_kwh', ['energy_kwh', 'energy_hp_kwh', 'energy_hc_kwh']),
     'water' => column('water_m3'),
@@ -217,7 +222,7 @@ _Write _write(Bill b, String field, Object? value) {
     'option' => fact('option'),
     'annual' => fact('annual_kwh', ['annual_kwh']),
     'box_price' => fact('box_monthly'),
-    'gas_use' => fact('annual_kwh'),
+    'gas_use' => fact('gas_use'),
     'span' => fact('span'),
     _ => throw ArgumentError.value(field, 'field'),
   };
@@ -273,13 +278,15 @@ List<EditField> editFields(Bill b, Verdict? v) {
   Object? kept(String key, Object? read) => v?.known[key] ?? read;
   double? number(Object? x) => toDouble(x);
   final facts = b.facts;
-  final price = EditField('price', 'Prix par mois', number(facts['box_monthly']) ?? number(kept('price', b.monthly)), input: _price);
+  // Box et mobile ensemble : le prix corrigé est celui de la box, pas de la facture.
+  final price = EditField(v?.questions.contains('box_price') == true ? 'box_price' : 'price', 'Prix par mois', number(facts['box_monthly']) ?? number(kept('price', b.monthly)), input: _price);
   final total = EditField('total', b.category == 'banque' ? 'Total des frais' : 'Total TTC', b.total, input: _total);
   final energy = EditField('energy', 'Consommation', b.kwh, input: _energy);
   final period = [EditField('period_start', 'Début de période', b.periodStart), EditField('period_end', 'Fin de période', b.periodEnd)];
   final commitment = EditField('commitment', b.category.startsWith('assurance_') ? 'Échéance du contrat' : 'Engagé jusqu’au', b.engagementEnd, optional: true);
   final category = EditField('category', 'Type de facture', b.category,
       choices: [for (final e in categoryLabels.entries) Choice(e.value, e.key)]);
+  final annual = EditField('annual', 'Consommation sur un an', number(facts['annual_kwh']) ?? b.annualKwh ?? number(facts['gas_use']), input: _energy);
   Object? fact(String key) => facts[key] == 'unknown' ? null : facts[key];
   return [
     ...switch (b.category) {
@@ -296,14 +303,11 @@ List<EditField> editFields(Bill b, Verdict? v) {
           commitment,
         ],
       'electricite' => [
-          total, energy, ...period,
+          total, energy, ...period, annual,
           EditField('power', 'Puissance', fact('power_kva') ?? kept('kva', b.powerKva), choices: _powers),
           EditField('option', 'Option', fact('option') ?? kept('option', b.tariffOption), choices: _options),
         ],
-      'gaz' => [
-          total, energy, ...period,
-          EditField('annual', 'Consommation sur un an', number(facts['annual_kwh']) ?? b.annualKwh, input: _energy),
-        ],
+      'gaz' => [total, energy, ...period, annual],
       'assurance_auto' || 'assurance_habitation' => [price, commitment],
       'assurance_sante' => [price, EditField('persons', 'Personnes couvertes', kept('persons', b.persons), choices: _persons), commitment],
       'banque' => [total, ...period],

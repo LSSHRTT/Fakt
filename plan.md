@@ -2178,5 +2178,12 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **App 1.2 en vente** : réponse inchangée, sauf deux corrections (TV des box, offres réservées).
 - Serveur : `_shared/facts.ts`, `quotes.ts`, `verdict.ts`, `market_sources.ts`, migration `0046_bill_user_facts.sql`. App : `verdict.dart`, `questions.dart`, `ui/verdict_cards.dart`, `screens/correct_sheet.dart`. Version `1.3.0`.
 - Page Confidentialité : réponses et corrections ajoutées à une facture.
-- Contrôles : 265 tests serveur, 242 tests app, analyse sans erreur, 44 migrations rejouées, bancs sur un vrai Postgres.
+- **Relecture indépendante, corrigée le 23 déc.** (chaque correction a son test, vu en échec avant) :
+  - Facture d'énergie trop légère pour l'année (gaz en été) : plus de prix inventé, l'app demande une facture d'hiver ou annuelle. Avant : jusqu'à 565 € d'économie annoncée pour 53 € réels.
+  - « C'est bon » garde le prix remisé affiché (avant : 192 € annoncés au lieu de 72 €).
+  - Box + mobile avec une remise : l'app demande le prix de la box, remises déduites, au lieu de proposer les lignes brutes.
+  - Ajout de pages : il faut un scan décompté, 6 essais au plus par scan, comptés dans `scan_usage.additions` (écrit par le serveur seulement, migration 0046).
+  - Pages d'un autre fournisseur ou d'un autre type de contrat refusées ; la vraie facture remplace l'échéancier ; une valeur vérifiée n'est plus réécrite ; une réponse perdue après un ajout ne bloque plus.
+  - Dates : dernier jour compris (« du 1er au 30 juin »), plus de 13 mois redemandé. « Sur un an » se corrige aussi pour l'électricité. Page Confidentialité : mesures d'usage complétées.
+- Contrôles : 279 tests serveur, 250 tests app, analyse sans erreur, 44 migrations rejouées, bancs sur un vrai Postgres ; les 22 exemples donnent les mêmes résultats.
 - **Reste, avec l'accord de Valentin** : copier sur `main`, déployer Supabase (migration 0046) **avant** l'app, vérifier une vraie lecture avec une facture inventée (les nouvelles consignes de lecture n'ont pas pu être essayées sur le vrai moteur), puis build iOS 1.3.0.

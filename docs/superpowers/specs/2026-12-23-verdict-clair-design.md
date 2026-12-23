@@ -43,6 +43,12 @@ quota (3 gratuits, 100 Premium), pas de nouvelle alerte Premium.
 
 - **Coût actuel** : mobile et box, prix mensuel net × 12. Énergie, total TTC ramené à 12 mois. Si la consommation
   annuelle est écrite ou donnée, on garde l'abonnement tel quel et on ne projette que les kWh.
+- **Facture trop légère** : une facture de moins de 300 jours qui compte moins des deux tiers des kWh attendus pour sa durée
+  (gaz en été, chauffage électrique) ne donne aucun prix. Quelques euros d'écart y deviendraient des centaines sur l'année.
+  L'app demande une facture d'hiver ou celle qui fait le bilan de l'année.
+- **Garde-fous** : un prix du kWh loin du tarif de référence, ou une année plus petite que la facture, se vérifie avant le calcul.
+  « Du 1er au 30 juin » compte 30 jours. Plus de 13 mois : la durée est redemandée.
+- **« C'est bon »** ne change jamais une valeur affichée. Seul un prix tapé est pris tel quel, sans redéduire les remises.
 - **Remise temporaire** : on prend le prix remisé (prudent : l'économie n'est jamais gonflée) et on prévient que le prix remontera.
 - **Meilleure offre** : même règles d'équivalence qu'aujourd'hui (Go au moins égaux, même technologie, débit s'il est
   écrit, même puissance et option), plus la TV. Frais de mise en service et promo comptés sur 12 mois.
@@ -50,6 +56,7 @@ quota (3 gratuits, 100 Premium), pas de nouvelle alerte Premium.
 - **Bien placé** : écart de moins de 36 € par an. Cet écart n'est pas compté dans « À récupérer ».
 - **Gaz** : le chauffage se concentre l'hiver, donc une facture de moins de 300 jours n'est jamais multipliée. On utilise la
   consommation annuelle écrite, sinon on demande l'usage (cuisson, appartement, maison : 2 000, 10 000, 17 000 kWh, comme « Trouver une offre »).
+  Un usage choisi au doigt donne un résultat, jamais compté dans « À récupérer ».
 - **Engagé** : le calcul se fait quand même. L'économie est montrée avec sa date, jamais comptée avant.
 - **Moyennes** : « Au-dessus », « Dans » ou « En dessous de la moyenne », avec la même tolérance de 3 € par mois. Jamais
   dans « À récupérer », jamais partageables. Eau : prix au m³ du département, à volume égal. Mutuelle : par personne couverte.
@@ -65,10 +72,11 @@ quota (3 gratuits, 100 Premium), pas de nouvelle alerte Premium.
 | Consommation | Ajouter une page, saisir les kWh, ou l'usage pour le gaz |
 | Prix ou total | Ajouter une page, saisir le montant |
 | Frais bancaires sans période | Sur un an, sur un mois |
-| Box et mobile sur la même facture | Choisir la ligne de la box ou saisir son prix |
+| Box et mobile sur la même facture | Choisir la ligne de la box ou saisir son prix. Avec une remise : saisir le prix, remises déduites |
 | Montant lu avec un doute, pages qui se contredisent | Vérifier et confirmer ce qui a été lu |
 | Électricité et gaz ensemble | Comparer l'une ou l'autre avec « Trouver une offre » |
-| Échéancier sans total | Dit clairement qu'il faut la facture, et propose de l'ajouter |
+| Échéancier sans total | Dit clairement qu'il faut la facture, et propose de l'ajouter : elle prend alors sa place |
+| Facture trop légère pour l'année | Dit pourquoi, et laquelle scanner |
 
 ## Où vont les données
 

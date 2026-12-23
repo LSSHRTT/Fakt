@@ -180,6 +180,49 @@ test("une page d'une autre facture est refusée", () => {
   assert.throws(() => addPages(before, [second]), { status: 422 });
 });
 
+test("une page d'un autre fournisseur est refusée, même pour le même type de facture", () => {
+  const rival = page(2, "ENGIE");
+  rival.value.bill.category = "electricite";
+  Object.assign(rival.value.bill.contract, { power_kva: 12, subscription_monthly: 25 });
+  assert.throws(() => addPages(scanned(), [rival]), (e) => e instanceof BillInputError && e.status === 422 && e.photo.includes("ENGIE") && e.photo.includes("EDF"));
+  // Même numéro de contrat : la même facture, quel que soit le nom au bas de la page.
+  const before = scanned();
+  before.customer.contract_number = rival.value.bill.customer.contract_number = "A 123";
+  assert.equal(addPages(before, [rival]).contract.power_kva, 12);
+});
+
+test("la première lecture reste la base, même si le total vient de la page ajoutée", () => {
+  const before = scanned(), summary = page(2, "EDF");
+  before.billing.total_amount_incl_tax = null;
+  before.confidence.total_amount = 0;
+  summary.value.bill.category = "electricite";
+  Object.assign(summary.value.bill.billing, { total_amount_incl_tax: 158, period_start: "2026-01-01" });
+  summary.value.bill.consumption.energy_kwh = 64;
+  summary.value.bill.confidence.total_amount = .95;
+  const result = addPages(before, [summary]);
+  assert.deepEqual([result.billing.total_amount_incl_tax, result.billing.period_start, result.consumption.energy_kwh], [158, "2026-10-01", 640]);
+  assert.deepEqual(result.scan.conflicts, ["period_start", "energy_kwh"]);
+  assert.equal(result.confidence.total_amount, .95, "la confiance suit la page qui donne le total");
+});
+
+test("une page d'un autre type de contrat, même marque, ne remplit pas la facture", () => {
+  for (const [kind, other, brand] of [["telecom_mobile", "telecom_internet", "Orange"], ["electricite", "gaz", "EDF"]] as const) {
+    const before = scanned(), line = page(2, brand);
+    Object.assign(before, { category: kind });
+    before.provider.name = brand;
+    before.billing.total_amount_incl_tax = null;
+    line.value.bill.category = other;
+    Object.assign(line.value.bill.billing, { total_amount_incl_tax: 42.99 });
+    assert.throws(() => addPages(before, [line]), (e) => e instanceof BillInputError && e.status === 422 && /pas du même contrat/.test(e.photo), kind);
+  }
+  // Une facture électricité et gaz peut avoir une page pour chacun.
+  const dual = scanned(), gas = page(2, "EDF");
+  Object.assign(dual, { category: "energie_duale" });
+  gas.value.bill.category = "gaz";
+  gas.value.bill.contract.plan_name = "Gaz";
+  assert.equal(addPages(dual, [gas]).category, "energie_duale");
+});
+
 test("le nom légal ou le gestionnaire de réseau au bas d'une page n'est pas une autre facture", () => {
   for (const name of ["Électricité de France", "Enedis", "edf particuliers", null]) {
     const detail = page(2, name);
@@ -218,6 +261,43 @@ test("la vraie facture ajoutée à un échéancier devient la facture", () => {
   real.value.bill.consumption.energy_kwh = 4200;
   const result = addPages(plan, [real]);
   assert.deepEqual([result.document_type, result.billing.total_amount_incl_tax, result.consumption.energy_kwh], ["facture", 1032, 4200]);
+});
+
+test("échéancier avec total et dates : la vraie facture prend toute la place", () => {
+  const plan = scanned(), real = { ...fragment(2, 158), numbers: [2] };
+  Object.assign(plan, { document_type: "echeancier", line_items: [{ label: "Mensualité janvier", amount: 86 }] });
+  Object.assign(plan.billing, { total_amount_incl_tax: 1032, period_start: "2026-01-01", period_end: "2026-12-31" });
+  Object.assign(plan.contract, { subscription_monthly: 86, power_kva: 6 });
+  Object.assign(plan.consumption, { energy_kwh: null, annual_kwh: 4200 });
+  real.value.bill.provider.name = "EDF";
+  Object.assign(real.value.bill.billing, { period_start: "2026-10-01", period_end: "2026-12-01" });
+  real.value.bill.consumption.energy_kwh = 640;
+  const result = addPages(plan, [real]);
+  assert.deepEqual([result.document_type, result.billing.total_amount_incl_tax, result.billing.period_start, result.billing.period_end, result.consumption.energy_kwh],
+    ["facture", 158, "2026-10-01", "2026-12-01", 640]);
+  // La mensualité n'est pas un abonnement ; la puissance et l'année du même contrat servent encore.
+  assert.deepEqual([result.contract.subscription_monthly, result.contract.power_kva, result.consumption.annual_kwh, result.scan.conflicts], [null, 6, 4200, []]);
+  assert.equal(result.line_items.some((l) => l.label.startsWith("Mensualité")), false);
+  assert.deepEqual([result.scan.page_count, result.scan.page_numbers, result.scan.additions], [2, [1, 2], 1]);
+});
+
+test("une page de plus sur un échéancier reste un échéancier", () => {
+  const plan = scanned(), next = page(2, "EDF");
+  Object.assign(plan, { document_type: "echeancier" });
+  Object.assign(next.value.bill, { document_type: "echeancier", category: "electricite" });
+  next.value.bill.contract.power_kva = 6;
+  const result = addPages(plan, [next]);
+  assert.deepEqual([result.document_type, result.billing.total_amount_incl_tax], ["echeancier", 158]);
+});
+
+test("une valeur vérifiée par la personne n'est pas réécrite par une page ajoutée", () => {
+  const before = scanned(), after = structuredClone(before), row = { ...billColumns(before), user_facts: { confirmed: ["energy_kwh", "amount_ttc", "period_end"] } };
+  after.billing.total_amount_incl_tax = 15.8;
+  after.consumption.energy_kwh = 64;
+  after.contract.plan_name = "Zen";
+  const changed = updatedColumns({ ...row, period_end: null }, { ...before, billing: { ...before.billing, period_end: null } }, after);
+  assert.equal("energy_kwh" in changed || "total_amount_incl_tax" in changed, false);
+  assert.deepEqual([changed.plan_name, changed.period_end], ["Zen", "2026-12-01"], "le reste, et ce qui manquait, est complété");
 });
 
 test("une valeur choisie par la personne reste la sienne après un ajout", () => {

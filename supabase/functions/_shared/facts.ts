@@ -11,10 +11,13 @@ export interface UserFacts {
   box_monthly?: number;
   power_kva?: number | "unknown";
   option?: "base" | "heures_creuses" | "unknown";
+  /** Consommation annuelle tapée par la personne. */
   annual_kwh?: number;
+  /** Usage du gaz choisi au doigt : un ordre de grandeur en kWh par an. */
+  gas_use?: number;
   /** Durée couverte par le document, en mois, quand ses dates manquent. */
   span?: number;
-  /** Champs vérifiés par la personne : leur doute de lecture est levé. */
+  /** Champs vérifiés par la personne : leur doute de lecture est levé. « monthly_price » : prix par mois tapé. */
   confirmed: string[];
 }
 
@@ -33,6 +36,7 @@ export function readFacts(raw: unknown): UserFacts {
   if (r.power_kva === "unknown" || (between(r.power_kva, 1, 36) && Number.isInteger(r.power_kva))) out.power_kva = r.power_kva;
   if (oneOf(r.option, ["base", "heures_creuses", "unknown"] as const)) out.option = r.option;
   if (between(r.annual_kwh, 1, 200_000)) out.annual_kwh = r.annual_kwh;
+  if (between(r.gas_use, 1, 200_000)) out.gas_use = r.gas_use;
   if (between(r.span, 1, 12) && Number.isInteger(r.span)) out.span = r.span;
   if (Array.isArray(r.confirmed)) {
     const names = r.confirmed.filter((n): n is string => typeof n === "string" && /^[a-z_]{1,40}$/.test(n));

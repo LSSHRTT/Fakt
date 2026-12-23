@@ -18,3 +18,7 @@ from public.bills b
 left join public.radar_archive_bills a on a.user_id = b.user_id and a.bill_id = b.id;
 revoke all on public.radar_watch_bills from public, anon, authenticated, service_role;
 grant select on public.radar_watch_bills to service_role;
+
+-- Essais d'ajout de pages après un scan, refus compris. `scan_usage` est écrit par le
+-- serveur seulement : remettre `bills` à zéro ne redonne pas de lecture gratuite.
+alter table public.scan_usage add column if not exists additions smallint not null default 0;

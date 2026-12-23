@@ -35,6 +35,9 @@ class _Bills extends Fake implements BillService {
   final sent = <Map<String, dynamic>>[];
   final pages = <List<Uint8List>>[];
   Object? failure;
+
+  /// Page bien ajoutée par le serveur, mais réponse perdue en route.
+  bool lost = false;
   int step = 0, compared = 0;
 
   void _save() {
@@ -52,6 +55,7 @@ class _Bills extends Fake implements BillService {
   Future<void> addPages(String billId, List<Uint8List> added) async {
     _save();
     pages.add(added);
+    if (lost) throw const UserFacingError('Connexion perdue.', kind: ProblemKind.offline);
   }
 
   @override
@@ -227,7 +231,8 @@ void main() {
     expect(_text('6 kVA, supposée'), findsOneWidget);
   });
 
-  testWidgets('ajouter la page qui manque : même facture, complétée puis comparée', (t) async {
+  for (final lost in [false, true]) {
+  testWidgets('ajouter la page qui manque : même facture, complétée puis comparée${lost ? ', même si la réponse se perd' : ''}', (t) async {
     const label = 'Élec · 1re page seule (pas de kVA)';
     final folder = Directory.systemTemp.createTempSync('fakt_pages');
     final photos = [for (var i = 0; i < 2; i++) '${folder.path}/$i.jpg'];
@@ -240,7 +245,10 @@ void main() {
       CunningDocumentScannerPlatform.instance = real;
       folder.deleteSync(recursive: true);
     });
-    final bills = await _open(t, [_real(label), _real('$label · réponse 1')]);
+    final (after, reply) = _real('$label · réponse 1');
+    final merged = Bill.fromRow({'id': after.id, 'category': after.category, 'raw_extraction': {'scan': {'page_count': 3, 'page_numbers': [1, 2, 3], 'additions': 1}}});
+    final bills = await _open(t, [_real(label), (merged, reply)]);
+    bills.lost = lost;
     await _tap(t, 'Ajouter une page');
     expect(_text('Ajoute la page qui manque'), findsOneWidget);
     expect(_text('C’est le même scan : il ne compte pas en plus.'), findsOneWidget);
@@ -255,7 +263,9 @@ void main() {
     expect((scanner.max, scanner.cleaned), (11, 1));
     expect(bills.pages.single, hasLength(2));
     expect(_text('Bien placé'), findsOneWidget);
+    expect(_text('Connexion perdue.'), findsNothing);
   });
+  }
 
   testWidgets('un nombre tapé hors des bornes n’est pas envoyé', (t) async {
     const b = Bill(id: 'g', category: 'gaz', provider: 'Engie', total: 300);
@@ -299,7 +309,7 @@ void main() {
     await _tap(t, 'Enregistrer');
     expect(t.takeException(), isNull);
     expect(bills.sent.single['subscription_monthly'], 9.99);
-    expect(bills.sent.single['user_facts']['confirmed'], ['subscription_monthly', 'amount_ttc']);
+    expect(bills.sent.single['user_facts']['confirmed'], ['subscription_monthly', 'amount_ttc', 'monthly_price']);
     expect(bills.sent.single.containsKey('data_go'), isFalse);
     expect(_text('Corriger la lecture'), findsNothing);
     expect(_text('Bien placé'), findsOneWidget);

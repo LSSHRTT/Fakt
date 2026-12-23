@@ -1,6 +1,7 @@
 // Les numéros de facture servent uniquement à détecter deux documents pendant
 // la lecture. Ni ces identifiants ni les images ne sont ajoutés au résultat.
 import type { Bill } from "../extract-bill/index.ts";
+import { readFacts } from "./facts.ts";
 import { type Batch, BillInputError, MAX_PAGES, rejectMultipleBills, type Source, sumReadings } from "./bill_pages.ts";
 
 export interface Reading {
@@ -37,6 +38,7 @@ function useful(b: Bill) {
 const FAMILIES = [
   ["edf", "electricitedefrance"], ["engie", "gdfsuez"], ["totalenergies", "totaldirectenergie", "directenergie"], ["orange", "sosh"],
   ["sfr", "red"], ["bouygues", "bbox", "byou", "betyou"], ["free", "iliad"], ["boursobank", "boursorama"],
+  ["nrj", "eitelecom", "euroinformation", "creditmutuel", "cic"], ["laposte"], ["directassurance", "avanssur", "axa"],
 ];
 
 /** Même marque, son nom légal, ou le gestionnaire du réseau cité au bas de la page. */
@@ -62,13 +64,16 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
   // Sans origine : ancienne app, comparaison stricte des noms comme avant.
   const alike = source ? related : (a: string, b: string) => a.includes(b) || b.includes(a);
   checkIdentity(parts, alike);
-  const primary = parts.find(p => p.value.bill.billing.total_amount_incl_tax != null) ??
+  // Une facture déjà lue reste la base : une page ajoutée la complète, elle ne la remplace pas.
+  const priced = parts.find(p => p.value.bill.billing.total_amount_incl_tax != null);
+  const primary = parts.find(p => p.value.merged) ?? priced ??
     parts.find(p => useful(p.value.bill));
   if (!primary) {
     throw new BillInputError("Aucun montant ni consommation trouvé. Sélectionne les pages du récapitulatif et du détail.", 422,
       "Je n’ai trouvé ni montant ni consommation. Prends la page du total et celle du détail.");
   }
   const b = structuredClone(primary.value.bill);
+  if (b.billing.total_amount_incl_tax == null && priced) b.confidence.total_amount = priced.value.bill.confidence.total_amount;
   const ordered = [primary, ...parts.filter(p => p !== primary)];
   const sources: Evidence = {};
   const conflicts = new Set<string>();
@@ -207,30 +212,48 @@ function content(b: Bill) {
   return JSON.stringify([b.billing, b.amounts, b.contract, { ...b.consumption, data_unlimited: b.consumption.data_unlimited === true }, b.line_items]);
 }
 
+/** Ce qu'un échéancier apprend encore quand la vraie facture arrive : le contrat, pas les mensualités. */
+function contractOnly(plan: Bill): Bill {
+  const b = structuredClone(plan);
+  for (const section of [b.billing, b.consumption] as Record<string, unknown>[]) {
+    for (const name of Object.keys(section)) if (name !== "currency" && name !== "annual_kwh") section[name] = null;
+  }
+  b.contract.subscription_monthly = b.amounts.credit_due = null;
+  return { ...b, document_type: "facture", line_items: [] };
+}
+
 /**
  * Fusionne la lecture gardée avec les pages ajoutées. La première lecture reste prioritaire,
  * une valeur différente devient un doute à vérifier, une page d'une autre facture est refusée.
+ * Seule exception : une vraie facture ajoutée à un échéancier prend sa place.
  */
 export function addPages(previous: ScannedBill, added: Batch<Reading>[]): Bill & { scan: Scan } {
   const { scan: before, ...bill } = previous;
   for (const { value: { bill: page } } of added) {
-    if (page.category !== "autre" && previous.category !== "autre" && page.category !== previous.category &&
-      !related(key(previous.provider.name), key(page.provider.name))) {
+    const contract = key(page.customer.contract_number);
+    if (!related(key(previous.provider.name), key(page.provider.name)) &&
+      (!contract || contract !== key(previous.customer.contract_number))) {
       throw refuse(`Cette page vient d’une facture ${page.provider.name}, pas ${previous.provider.name}. Ajoute seulement une page de la même facture.`);
+    }
+    // Box et mobile, électricité et gaz : le prix de l'un ne complète pas l'autre.
+    const kinds = [page.category, previous.category];
+    if (page.category !== previous.category && !kinds.includes("autre") && !kinds.includes("energie_duale")) {
+      throw refuse("Cette page ne parle pas du même contrat. Ajoute seulement une page de la même facture.");
     }
   }
   const pages = before?.page_numbers ?? [1];
   const count = Math.max(before?.page_count ?? 1, ...added.flatMap((p) => p.numbers));
   const source = before ? before.source ?? "pdf" : "photo";
-  const prior = { numbers: pages, value: { bill, invoiceNumber: null, merged: true } };
+  const real = bill.document_type === "echeancier" && added.some((p) => p.value.bill.document_type === "facture" && useful(p.value.bill));
+  const prior = { numbers: pages, value: { bill: real ? contractOnly(bill) : bill, invoiceNumber: null, merged: true } };
   const { scan, ...merged } = mergeReadings([prior, ...added], count, true, source);
   if (previous.provider.name) merged.provider = previous.provider;
-  const conflicts = [...new Set([...(before?.conflicts ?? []), ...scan!.conflicts])];
+  const conflicts = [...new Set([...(real ? [] : before?.conflicts ?? []), ...scan!.conflicts])];
   if (content(merged) === content(bill) && conflicts.length === (before?.conflicts.length ?? 0)) {
     throw refuse("Je n’ai rien trouvé de nouveau sur cette page. Prends la page du détail en entier, bien à plat.");
   }
   // Une valeur déjà connue garde les pages où elle avait été lue.
-  for (const [name, own] of Object.entries(before?.sources ?? {})) {
+  for (const [name, own] of real ? [] : Object.entries(before?.sources ?? {})) {
     const extra = (scan!.sources[name] ?? []).filter((n) => !pages.includes(n));
     scan!.sources[name] = [...own, ...extra];
   }
@@ -267,11 +290,12 @@ export function billColumns(bill: ScannedBill) {
   };
 }
 
-/** Colonnes à réécrire après un ajout. Une valeur que la personne a changée ou choisie reste la sienne. */
+/** Colonnes à réécrire après un ajout. Une valeur que la personne a changée, choisie ou vérifiée reste la sienne. */
 export function updatedColumns(row: Record<string, unknown>, previous: ScannedBill, merged: ScannedBill): Record<string, unknown> {
   const read = billColumns(previous) as Record<string, unknown>;
   const same = (a: unknown, b: unknown) =>
     typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 0.01 : (a ?? null) === (b ?? null);
+  const { confirmed } = readFacts(row.user_facts);
   return Object.fromEntries(Object.entries(billColumns(merged)).filter(([name]) =>
-    same(row[name], read[name]) && !(row.data_set_by_user === true && name.startsWith("data_"))));
+    same(row[name], read[name]) && !(row[name] != null && confirmed.includes(name === "total_amount_incl_tax" ? "amount_ttc" : name)) && !(row.data_set_by_user === true && name.startsWith("data_"))));
 }

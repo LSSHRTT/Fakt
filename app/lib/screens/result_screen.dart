@@ -190,7 +190,14 @@ class _ResultScreenState extends State<ResultScreen> {
       final photos = await ScanService.capture(fromGallery: source == ScanSource.photos, max: bill.pagesLeft);
       if (photos.isEmpty || !mounted) return;
       await _refresh(photos.length == 1 ? 'Je lis ta page…' : 'Je lis tes pages…', () async {
-        await BillService.instance.addPages(bill.id, await ScanService.prepareExtra(photos));
+        final service = BillService.instance, images = await ScanService.prepareExtra(photos);
+        try {
+          await service.addPages(bill.id, images);
+        } catch (_) {
+          // Réponse perdue en route, ou page déjà ajoutée au premier envoi : la facture gardée le dit.
+          final kept = await service.bill(bill.id).then<Bill?>((b) => b, onError: (_) => null);
+          if ((kept?.scan?.additions ?? 0) <= (bill.scan?.additions ?? 0)) rethrow;
+        }
       });
     } catch (e) {
       if (mounted) showError(context, e);

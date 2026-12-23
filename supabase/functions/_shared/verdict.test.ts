@@ -80,7 +80,7 @@ test("remise temporaire : prix payé aujourd'hui, et le prix d'après est annonc
   assert.deepEqual(v.notes, ["temporary_discount"]);
   assert.deepEqual(v.known, { price: 14.99, price_later: 24.99, data: 50 });
   // Prix saisi par la personne : plus aucune déduction, sinon la question reviendrait sans fin.
-  const typed = run({ ...promo, subscription_monthly: 14.99, total_amount_incl_tax: 31 }, { confirmed: ["subscription_monthly"] }, { data: 50, market });
+  const typed = run({ ...promo, subscription_monthly: 14.99, total_amount_incl_tax: 31 }, { confirmed: ["monthly_price"] }, { data: 50, market });
   assert.equal(typed.current, 179.88);
   assert.deepEqual(typed.notes, []);
   assert.deepEqual(run({ ...promo, total_amount_incl_tax: 31 }, {}, { data: 50, market }).questions, ["monthly_price"]);
@@ -99,6 +99,18 @@ test("prix lu supérieur au montant du mois : on demande le vrai prix", () => {
 });
 
 // ───────────── Box ─────────────
+
+test("« C'est bon » garde exactement les valeurs affichées", () => {
+  const market = [offer("A", "Essentiel", 8.99)];
+  const promo = { ...mobile, subscription_monthly: 24.99, total_amount_incl_tax: 14.99,
+    raw_extraction: { line_items: [{ label: "Forfait 100 Go", amount: 24.99 }, { label: "Remise fidélité", amount: -10 }], scan: { conflicts: ["subscription_monthly"] } } };
+  const doubt = run(promo, {}, { data: 50, market });
+  assert.deepEqual([doubt.doubts, doubt.known.price], [["subscription_monthly"], 14.99]);
+  const sure = run(promo, { confirmed: doubt.doubts }, { data: 50, market });
+  assert.deepEqual([sure.known, sure.current, sure.gap], [doubt.known, 179.88, 72]);
+  // Le prix tapé par la personne, lui, est pris tel quel.
+  assert.equal(run(promo, { confirmed: ["subscription_monthly", "amount_ttc", "monthly_price"] }, { data: 50, market }).known.price, 24.99);
+});
 
 const boxes = [box("RED by SFR", "Box 7", 23.99), box("SFR", "SFR Fibre Starter", 27.99, { tv: true, commitment_months: 12 }),
   box("Free", "Freebox Pop", 29.99, { tv: true, promo_months: 12, price_after_promo: 39.99, speed_mbps: 5000 }),
@@ -260,16 +272,96 @@ test("gaz : facture annuelle comparée aux grilles du jour", () => {
 test("gaz : une facture d'hiver n'est jamais multipliée", () => {
   const winter = { ...gasBill, ...twoMonths, energy_kwh: 3000, total_amount_incl_tax: 540 };
   assert.deepEqual(run(winter, {}, { gas, gasFixed }).questions, ["gas_use"]);
-  const v = run(winter, { annual_kwh: 10_000 }, { gas, gasFixed });
+  const v = run(winter, { gas_use: 10_000 }, { gas, gasFixed });
   near(v.current, 1936.44);
   assert.deepEqual([v.status, v.gap, v.best, v.highest], ["well_placed", 0, undefined, 2173.36]);
-  assert.deepEqual(v.notes, ["estimated_year"]);
+  assert.deepEqual(v.notes, ["estimated_use"]);
   const read = run({ ...winter, raw_extraction: { consumption: { annual_kwh: 10_000 } } }, {}, { gas, gasFixed });
   assert.deepEqual([read.current, read.notes], [v.current, []]);
 });
 
 test("gaz : des m³ lus comme des kWh sont signalés", () => {
   assert.deepEqual(run({ ...gasBill, energy_kwh: 1000, total_amount_incl_tax: 1200 }, {}, { gas, gasFixed }).doubts, ["amount_ttc", "energy_kwh"]);
+});
+
+// ───────────── D'une facture courte à l'année ─────────────
+
+/** Facture construite à partir d'un vrai tarif : on connaît donc son vrai coût annuel. */
+const billOf = (base: Record<string, unknown>, fee: number, unit: number, annual: number, period_start: string, period_end: string, months: number, kwh: number,
+  o: Record<string, unknown> = {}) => ({
+  ...base, period_start, period_end, energy_kwh: kwh, total_amount_incl_tax: Math.round((fee * months + unit * kwh) * 100) / 100,
+  raw_extraction: { contract: { power_kva: 9 }, consumption: { annual_kwh: annual } }, ...o,
+});
+const gasOf = (start: string, end: string, months: number, kwh: number, o = {}) => billOf(gasBill, 30.07, 0.1644, 11_000, start, end, months, kwh, o);
+const elecOf = (start: string, end: string, months: number, kwh: number, o = {}) => billOf(elec, 19.99, 0.1985, 12_000, start, end, months, kwh, o);
+const energy9 = [row("EDF", "ZEN ONLINE", 19.99, 0.19, { kva: 9, trv_sub_month: 19.99, trv_kwh_base: 0.1985 })];
+
+test("facture courte : le coût sur un an reste celui du vrai contrat", () => {
+  const bills = [
+    [gasOf("2026-12-01", "2026-12-31", 1, 1800, { subscription_monthly: 30.07 }), 2169.24], [gasOf("2026-10-01", "2026-12-01", 2, 2000, { subscription_monthly: 30.07 }), 2169.24],
+    [gasOf("2026-10-01", "2026-11-30", 2, 1300, { subscription_monthly: 30.07 }), 2169.24], [gasOf("2026-10-01", "2026-11-30", 2, 1300), 2169.24],
+    [gasOf("2025-11-01", "2026-04-30", 6, 8500, { subscription_monthly: 30.07 }), 2169.24],
+    [elecOf("2026-10-01", "2026-12-01", 2, 2600, { subscription_monthly: 19.99 }), 2621.88], [elecOf("2026-09-01", "2026-10-31", 2, 1500), 2621.88],
+    // Abonnement lu hors taxes : l'économie n'est jamais gonflée.
+    [elecOf("2026-09-01", "2026-10-31", 2, 1500, { subscription_monthly: 14.5 }), 2621.88],
+  ] as const;
+  for (const [b, real] of bills) {
+    const v = run(b, {}, { gas, gasFixed, energy: energy9 });
+    assert.ok(Math.abs((v.current ?? NaN) - real) < real / 100, `${b.category} ${b.period_start} ${b.energy_kwh} kWh : ${v.current} au lieu de ${real} (${v.status})`);
+  }
+});
+
+test("une facture d'été ne dit presque rien de l'année : pas de prix inventé", () => {
+  for (const b of [
+    gasOf("2026-06-01", "2026-06-30", 1, 60, { subscription_monthly: 30.07 }), gasOf("2026-07-01", "2026-08-31", 2, 120), gasOf("2026-06-01", "2026-07-31", 2, 120, { subscription_monthly: 27.5 }),
+    elecOf("2026-07-01", "2026-08-31", 2, 250, { subscription_monthly: 14.5 }),
+  ]) {
+    const v = run(b, {}, { gas, gasFixed, energy: energy9 });
+    assert.deepEqual([v.status, v.reason, v.current], ["blocked", "small_bill", undefined], `${b.category} ${b.energy_kwh}`);
+    assert.equal(countable(v), false);
+  }
+  // La même année, avec une consommation annuelle lue dix fois trop grande.
+  assert.equal(run({ ...elec, ...twoMonths, energy_kwh: 640, total_amount_incl_tax: 178, raw_extraction: { contract: { power_kva: 6 }, consumption: { annual_kwh: 42_000 } } }, {}, { energy }).reason, "small_bill");
+});
+
+test("une année plus petite que la facture se vérifie, puis la facture sert de minimum", () => {
+  const b = { ...elec, ...twoMonths, energy_kwh: 640, total_amount_incl_tax: 158, raw_extraction: { contract: { power_kva: 6 }, consumption: { annual_kwh: 420 } } };
+  const v = run(b, {}, { energy });
+  assert.deepEqual([v.questions, v.doubts], [["confirm"], ["annual_kwh", "energy_kwh"]]);
+  assert.equal(run(b, { confirmed: ["annual_kwh", "energy_kwh"] }, { energy }).known.annual_kwh, 640);
+  near(run(b, { annual_kwh: 4200, confirmed: ["annual_kwh"] }, { energy }).known.annual_kwh as number, 4200);
+});
+
+test("un prix du kWh loin du tarif de référence se vérifie", () => {
+  // Total avec un ancien solde : 316 € au lieu de 158 €.
+  const b = { ...elec, ...twoMonths, energy_kwh: 640, total_amount_incl_tax: 316 };
+  assert.deepEqual(run(b, {}, { energy }).doubts, ["amount_ttc", "energy_kwh"]);
+  assert.equal(run(b, { confirmed: ["amount_ttc", "energy_kwh"] }, { energy }).status, "overpaying");
+  assert.deepEqual(run({ ...gasBill, total_amount_incl_tax: 4400 }, {}, { gas, gasFixed }).doubts, ["amount_ttc", "energy_kwh"]);
+});
+
+test("« du 1er au 30 juin » couvre un mois entier, dernier jour compris", () => {
+  const month = (period_start: string, period_end: string) => run({ ...elec, period_start, period_end, energy_kwh: 350, total_amount_incl_tax: 86 }, {}, { energy }).current;
+  near(month("2026-06-01", "2026-06-30"), 1046.33);
+  near(month("2026-06-01", "2026-07-01"), 1046.33);
+  near(month("2026-02-01", "2026-02-28"), 1121.07);
+  near(month("2026-06-15", "2026-07-14"), 1046.33);
+});
+
+test("une année mal lue dans les dates : la durée est demandée", () => {
+  const b = { ...elec, period_start: "2024-10-01", period_end: "2026-12-01", energy_kwh: 640, total_amount_incl_tax: 158 };
+  assert.deepEqual(run(b, {}, { energy }).questions, ["period"]);
+  near(run(b, { span: 2 }, { energy }).current, 948);
+});
+
+test("usage du gaz choisi au doigt : le résultat s'affiche, sans rien compter", () => {
+  const winter = { ...gasBill, ...twoMonths, energy_kwh: 3000, total_amount_incl_tax: 660 };
+  const touched = run(winter, { gas_use: 10_000 }, { gas, gasFixed }), typed = run(winter, { annual_kwh: 10_000, confirmed: ["annual_kwh"] }, { gas, gasFixed });
+  assert.deepEqual([touched.status, touched.notes, countable(touched)], ["overpaying", ["estimated_use"], false]);
+  assert.deepEqual([typed.status, typed.current, typed.notes, countable(typed)], ["overpaying", touched.current, ["estimated_year"], true]);
+  // Ce qui est écrit sur une page ajoutée ensuite remplace l'ordre de grandeur.
+  const written = { ...winter, raw_extraction: { consumption: { annual_kwh: 9000 } } };
+  assert.equal(run(written, { gas_use: 17_000 }, { gas, gasFixed }).known.annual_kwh, 9000);
 });
 
 // ───────────── Engagement ─────────────
@@ -391,7 +483,7 @@ test("une page ajoutée répond à la place d'une réponse approximative", () =>
   const gas = { category: "gaz", provider_raw_name: "Engie", total_amount_incl_tax: 300, energy_kwh: 1500, period_start: "2026-10-01", period_end: "2026-12-01",
     raw_extraction: { consumption: { annual_kwh: 11240 } } };
   const src = { gas: [], gasFixed: { cuisson: 152, chauffage: 361 } };
-  assert.equal(run(gas, { annual_kwh: 10000 }, src).known.annual_kwh, 11240);
+  assert.equal(run(gas, { gas_use: 10000 }, src).known.annual_kwh, 11240);
   assert.equal(run(gas, { annual_kwh: 10000, confirmed: ["annual_kwh"] }, src).known.annual_kwh, 10000);
   // Durée choisie faute de dates, puis dates lues.
   const bank = { category: "banque", total_amount_incl_tax: 20, period_start: "2026-11-01", period_end: "2026-12-01" };

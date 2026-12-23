@@ -15,9 +15,9 @@ import { netMonthlyDetail } from "./telecom.ts";
 export type QuestionId =
   | "confirm" | "monthly_price" | "total" | "period" | "data_volume" | "persons" | "box_price" | "box_tech" | "box_tv"
   | "power_kva" | "option" | "energy_kwh" | "gas_use" | "water_m3";
-export type BlockedReason = "partial" | "currency" | "category" | "dual" | "schedule" | "no_offer";
+export type BlockedReason = "partial" | "currency" | "category" | "dual" | "schedule" | "small_bill" | "no_offer";
 export type Note =
-  | "temporary_discount" | "check_fibre" | "estimated_year" | "estimated_power" | "estimated_option" | "estimated_split";
+  | "temporary_discount" | "check_fibre" | "estimated_year" | "estimated_use" | "estimated_power" | "estimated_option" | "estimated_split";
 
 /** Montants en euros TTC sur 12 mois. */
 export interface Verdict {
@@ -68,10 +68,13 @@ const ask = (questions: QuestionId[], known: Record<string, unknown> = {}, doubt
 const blocked = (reason: BlockedReason, current?: number, known: Record<string, unknown> = {}) =>
   verdict("blocked", known, { reason, ...(current != null ? { current } : {}) });
 
-/** Jours entre les dates lues. Une période absente, inversée ou de moins de 28 jours ne s'annualise pas : null. */
+/** Jours couverts d'après les dates lues. Une période absente, inversée, de moins de 28 jours ou de plus de 13 mois est mal lue : null. */
 function datedDays(b: Bill): number | null {
-  const days = (Date.parse(b.period_end ?? "") - Date.parse(b.period_start ?? "")) / DAY;
-  return days >= 28 ? days : null;
+  const start = Date.parse(b.period_start ?? ""), end = Date.parse(b.period_end ?? "");
+  // « Du 1er au 30 juin » : le dernier jour est compris. « Du 1er juin au 1er juillet » : non.
+  const whole = new Date(start).getUTCDate() === new Date(end + DAY).getUTCDate();
+  const days = (end - start) / DAY + (whole ? 1 : 0);
+  return days >= 28 && days <= 400 ? days : null;
 }
 
 /** Durée couverte en jours, d'après les dates lues, sinon la réponse de la personne. */
@@ -101,7 +104,8 @@ function average(current: number, reference: number, known: Record<string, unkno
 function monthlyPrice(b: Bill, facts: UserFacts): { price: number | null; later: number | null } {
   const sub = b.subscription_monthly;
   if (!positive(sub)) return { price: null, later: null };
-  if (facts.confirmed.includes("subscription_monthly")) return { price: sub, later: null };
+  // Prix tapé par la personne : pris tel quel. Un prix seulement vérifié garde ses remises.
+  if (facts.confirmed.includes("monthly_price")) return { price: sub, later: null };
   const total = positive(b.total_amount_incl_tax) ? b.total_amount_incl_tax : null;
   const { net, later } = netMonthlyDetail(sub, normalizeLineItems(b.raw_extraction?.line_items), total);
   // Le mois a coûté moins que le prix lu : une remise nous échappe.
@@ -185,8 +189,8 @@ function energy(b: Bill, facts: UserFacts, src: Sources, now: number): Verdict {
   if (!positive(kwh) && b.raw_extraction?.document_type === "echeancier") return blocked("schedule");
   const used = b.raw_extraction?.consumption;
   const written = positive(used?.annual_kwh) && used.annual_kwh <= 200_000 ? used.annual_kwh : null;
-  // L'usage choisi au doigt est un ordre de grandeur : la consommation écrite est plus précise, sauf correction.
-  const annual = facts.confirmed.includes("annual_kwh") ? facts.annual_kwh ?? written : written ?? facts.annual_kwh ?? null;
+  // Ce que la personne a tapé, sinon ce que la facture écrit, sinon l'usage choisi au doigt.
+  let annual = facts.annual_kwh ?? written ?? facts.gas_use ?? null;
   const days = coveredDays(b, facts);
   const power = gas ? null : powerFor(b, facts);
   const known: Record<string, unknown> = {
@@ -202,22 +206,37 @@ function energy(b: Bill, facts: UserFacts, src: Sources, now: number): Verdict {
   // Le chauffage se concentre l'hiver : une facture de gaz courte ne se multiplie pas.
   if (gas && annual == null && days != null && days < 300) missing.push("gas_use");
   if (missing.length) return ask(missing, known);
-  const doubts = plausible(gas, total!, kwh!, days! / MONTH) ? []
-    : ["amount_ttc", "energy_kwh"].filter((name) => !facts.confirmed.includes(name));
-  if (doubts.length) return ask(["confirm"], known, doubts);
+  const months = days! / MONTH, short = days! < 300;
+  const verify = (...names: string[]) => {
+    const doubts = names.filter((name) => !facts.confirmed.includes(name));
+    return doubts.length ? ask(["confirm"], known, doubts) : null;
+  };
+  let doubt = plausible(gas, total!, kwh!, months) ? null : verify("amount_ttc", "energy_kwh");
+  if (doubt) return doubt;
+  if (short && annual != null && annual < kwh!) {
+    // Une année ne peut pas consommer moins que la facture.
+    if ((doubt = verify("annual_kwh", "energy_kwh"))) return doubt;
+    annual = kwh!;
+  }
+  // kWh qu'une facture de cette durée compterait au rythme moyen de l'année.
+  const usual = annual != null ? annual * days! / 365 : kwh!;
+  // Une facture d'été en compte bien moins : quelques euros d'écart y fausseraient l'année de centaines.
+  if (short && usual > 1.5 * kwh!) return blocked("small_bill", undefined, known);
+  const fee = monthlyFee(b, src, power, annual ?? kwh! * 365 / days!, usual > kwh!), tariff = kwhPrice(src, power);
+  const unit = fee == null ? null : Math.max(0, (total! - fee * months) / kwh!);
+  if (unit != null && tariff != null && (unit > 1.75 * tariff || unit < tariff / 2) && (doubt = verify("amount_ttc", "energy_kwh"))) return doubt;
 
   const notes: Note[] = [...(power?.guessed ?? [])];
 
   let current = total! * 365 / days!, yearly = kwh! * 365 / days!;
-  const fixed = annual != null && days! < 300 ? monthlyFee(b, src, power, annual) : null;
-  if (gas && days! < 300 && fixed == null) return blocked("no_offer", undefined, known);
-  if (fixed != null) {
+  if (gas && short && fee == null) return blocked("no_offer", undefined, known);
+  if (short && annual != null && fee != null) {
     // L'abonnement ne suit pas la saison : seuls les kWh sont ramenés à l'année.
-    const unit = Math.max(0, (total! - fixed * days! / MONTH) / kwh!);
-    current = 12 * fixed + unit * annual!;
-    yearly = annual!;
-    if (annual !== written) notes.push("estimated_year");
-  } else if (days! < 300) notes.push("estimated_year");
+    current = 12 * fee + unit! * annual;
+    yearly = annual;
+    if (facts.annual_kwh != null) notes.push("estimated_year");
+    else if (written == null) notes.push("estimated_use");
+  } else if (short) notes.push("estimated_year");
   known.annual_kwh = Math.round(yearly);
   current = cents(current);
 
@@ -234,15 +253,32 @@ function energy(b: Bill, facts: UserFacts, src: Sources, now: number): Verdict {
   return compare(current, electricityQuotes(b, use, rows, now), known, notes);
 }
 
-/** Abonnement mensuel TTC : lu s'il est crédible, sinon le tarif de référence (réglementé ou CRE). */
-function monthlyFee(b: Bill, src: Sources, power: ReturnType<typeof powerFor> | null, annual: number): number | null {
+/**
+ * Abonnement mensuel TTC : lu s'il est crédible, sinon le tarif de référence (réglementé ou CRE).
+ * `light` : la facture compte peu de kWh pour sa durée. Un abonnement lu trop bas (hors taxes)
+ * y gonflerait le prix du kWh, donc l'économie : on garde le plus haut des deux.
+ */
+function monthlyFee(b: Bill, src: Sources, power: ReturnType<typeof powerFor> | null, annual: number, light: boolean): number | null {
   const reference = power
     ? src.energy.find((r) => r.kva === power.kva && r.option === power.option && positive(r.trv_sub_month))?.trv_sub_month ?? null
     : src.gasFixed ? src.gasFixed[gasProfile(annual) as "cuisson" | "chauffage"] / 12 : null;
   const read = b.subscription_monthly;
   if (!positive(read)) return reference;
-  // Un abonnement de deux mois ou hors taxes ne passe pas pour un prix mensuel.
-  return reference == null || (read >= 0.6 * reference && read <= 1.6 * reference) ? read : reference;
+  if (reference == null) return read;
+  // Un abonnement de deux mois ne passe pas pour un prix mensuel.
+  if (read < 0.6 * reference || read > 1.6 * reference) return reference;
+  return light ? Math.max(read, reference) : read;
+}
+
+/** Prix du kWh TTC de référence : tarif réglementé pour l'électricité, prix médian des grilles du jour pour le gaz. */
+function kwhPrice(src: Sources, power: ReturnType<typeof powerFor> | null): number | null {
+  if (!power) {
+    const prices = src.gas.map((r) => r.kwh_price).filter(positive).sort((a, b) => a - b);
+    return prices[prices.length >> 1] ?? null;
+  }
+  const row = src.energy.find((r) => r.kva === power.kva && r.option === power.option);
+  if (power.option === "base") return row?.trv_kwh_base ?? null;
+  return row?.trv_kwh_hp != null && row.trv_kwh_hc != null ? row.trv_kwh_hp * (1 - HC_SHARE) + row.trv_kwh_hc * HC_SHARE : null;
 }
 
 // ───────────── Moyennes : assurances, banque, eau ─────────────
@@ -345,5 +381,5 @@ export function buildVerdict(b: Bill, facts: UserFacts, src: Sources, now = Date
 /** Économie sûre, à compter dans « À récupérer » : une vraie offre, tout de suite, sans fait supposé. */
 export function countable(v: Verdict): boolean {
   return v.status === "overpaying" && v.best != null && v.engaged_until == null &&
-    !v.notes.some((n) => n === "check_fibre" || n === "estimated_power" || n === "estimated_split");
+    !v.notes.some((n) => n === "check_fibre" || n === "estimated_use" || n === "estimated_power" || n === "estimated_split");
 }

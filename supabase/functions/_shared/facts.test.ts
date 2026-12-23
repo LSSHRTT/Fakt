@@ -28,6 +28,7 @@ test("valeurs hors bornes ou inconnues ignorées, sans perdre les autres", () =>
   assert.equal(readFacts({ power_kva: 6.5 }).power_kva, undefined);
   assert.equal(readFacts({ annual_kwh: 200_001 }).annual_kwh, undefined);
   assert.equal(readFacts({ annual_kwh: NaN }).annual_kwh, undefined);
+  assert.deepEqual([readFacts({ gas_use: 10_000 }).gas_use, readFacts({ gas_use: 200_001 }).gas_use], [10_000, undefined]);
   assert.equal(readFacts({ box_monthly: 0.5, power_kva: 36, annual_kwh: 200_000 }).box_monthly, 0.5);
   assert.equal(readFacts({ span: 1.5 }).span, undefined);
   assert.equal(readFacts({ span: 2 }).span, 2);

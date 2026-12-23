@@ -176,6 +176,7 @@ class Bill {
     this.dataUnlimited = false,
     this.persons,
     this.lines = const [],
+    this.discounted = false,
     this.facts = const {},
   });
 
@@ -212,6 +213,9 @@ class Bill {
 
   /// Lignes de détail payantes, pour retrouver le prix de la box seule.
   final List<({String label, double amount})> lines;
+
+  /// Une remise figure dans le détail : le prix d'une ligne n'est pas forcément le prix payé.
+  final bool discounted;
 
   /// Réponses de la personne quand la facture ne dit pas tout (`bills.user_facts`).
   final Map<String, Object?> facts;
@@ -268,6 +272,8 @@ class Bill {
             if (line['label'] is String && (toDouble(line['amount']) ?? 0) > 0)
               (label: (line['label'] as String).trim(), amount: toDouble(line['amount'])!),
       ],
+      discounted: items is List && items.whereType<Map>().any((line) =>
+          (toDouble(line['amount']) ?? 0) < 0 || RegExp(r'^\s*(remise|r[ée]duction|avantage|promo)', caseSensitive: false).hasMatch('${line['label']}')),
       facts: facts is Map ? Map<String, Object?>.from(facts) : const {},
     );
   }
