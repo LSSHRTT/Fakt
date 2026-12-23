@@ -2212,4 +2212,5 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 
 ## 106. Journal des changements importants (23 déc.)
 - Demande de Valentin : garder tous les changements importants dans un fichier. `CHANGEMENTS.md`, à la racine : langage simple, le plus récent en haut, état de chaque version et liste « À faire ». À compléter à chaque changement important, en plus de `plan.md`. Dépôt public : rien de sensible dedans.
+- Règle ajoutée dans `CLAUDE.md` (accord de Valentin) : les prochaines sessions tiennent aussi ce journal.
 - `docs/15` : « analyses illimitées » remplacé par « 100 analyses par mois » (la vraie limite, déjà dans l'app et les CGU). À recopier dans App Store Connect.
