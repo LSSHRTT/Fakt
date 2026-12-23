@@ -131,9 +131,10 @@ async function verdictFor(admin: any, userId: string, bill: any) {
   if (verdict.lowest != null) {
     await admin.from("bills").update({ best_offer_monthly: cents(verdict.lowest / 12) }).eq("id", bill.id).eq("user_id", userId);
   }
-  const actionId = await saveRecommendation(admin, userId, bill.id,
-    countable(verdict) ? { name: verdict.best!.name, savings: verdict.gap! } : null);
-  return { verdict_version: 2, verdict, data_volume: data, persons, action_id: actionId };
+  // Seule une économie sûre compte dans « À récupérer », se partage et se fête.
+  const counted = countable(verdict);
+  const actionId = await saveRecommendation(admin, userId, bill.id, counted ? { name: verdict.best!.name, savings: verdict.gap! } : null);
+  return { verdict_version: 2, verdict: { ...verdict, counted }, data_volume: data, persons, action_id: actionId };
 }
 
 function json(body: unknown, status = 200) {

@@ -4,6 +4,8 @@ library;
 import 'dart:convert';
 import 'package:crypto/crypto.dart' show sha256;
 
+import 'verdict.dart';
+
 // Only a comparison key lives in memory, never the clear contract number.
 String? _contractKey(Object? raw) {
   if (raw is! Map || raw['customer'] is! Map) return null;
@@ -59,13 +61,24 @@ String? frDate(String? iso) {
   return '${two(d.day)}/${two(d.month)}/${d.year}';
 }
 
+/// « 14/03/2026 » → « 2026-03-14 ». Null si la date n'existe pas.
+String? isoDate(String text) {
+  final m = RegExp(r'^(\d{1,2})/(\d{1,2})/(20\d\d)$').firstMatch(text.trim());
+  if (m == null) return null;
+  final day = int.parse(m[1]!), month = int.parse(m[2]!), date = DateTime.utc(int.parse(m[3]!), month, day);
+  return date.month == month && date.day == day ? date.toIso8601String().substring(0, 10) : null;
+}
+
 /// Les pages transmises et les groupes qui ont fourni des valeurs.
 /// Un groupe ne localise pas un chiffre sur une page précise.
 class ScanCoverage {
-  const ScanCoverage._(this.pageCount, this.pageNumbers, this._sources, this._conflicts);
+  const ScanCoverage._(this.pageCount, this.pageNumbers, this._sources, this._conflicts, this.additions);
 
   final int pageCount;
   final List<int> pageNumbers;
+
+  /// Pages ajoutées après coup, en nombre d'ajouts.
+  final int additions;
   final Map<String, List<int>> _sources;
   final Set<String> _conflicts;
 
@@ -93,9 +106,9 @@ class ScanCoverage {
         if (group != null && group.every(numbers.contains)) sources[key] = group;
       }
     }
-    final conflicts = raw['conflicts'];
+    final conflicts = raw['conflicts'], additions = raw['additions'];
     return ScanCoverage._(count, numbers, sources,
-        conflicts is List ? conflicts.whereType<String>().toSet() : <String>{});
+        conflicts is List ? conflicts.whereType<String>().toSet() : <String>{}, additions is int ? additions : 0);
   }
 
   static String _ranges(List<int> pages) {
@@ -177,6 +190,13 @@ class Bill {
     this.periodStart,
     this.periodEnd,
     this.createdAt,
+    this.waterM3,
+    this.annualKwh,
+    this.dataGo,
+    this.dataUnlimited = false,
+    this.persons,
+    this.lines = const [],
+    this.facts = const {},
   });
 
   final String id;
@@ -202,11 +222,32 @@ class Bill {
   final String? periodStart;
   final String? periodEnd;
   final DateTime? createdAt;
+  final double? waterM3;
+
+  /// Consommation annuelle écrite sur la facture.
+  final double? annualKwh;
+  final double? dataGo;
+  final bool dataUnlimited;
+  final int? persons;
+
+  /// Lignes de détail payantes, pour retrouver le prix de la box seule.
+  final List<({String label, double amount})> lines;
+
+  /// Réponses de la personne quand la facture ne dit pas tout (`bills.user_facts`).
+  final Map<String, Object?> facts;
+
+  /// Prix au mois (télécom, assurances) plutôt qu'à l'année.
+  bool get perMonth => category.startsWith('telecom_') || category.startsWith('assurance_');
+
+  /// Pages que l'on peut encore ajouter : le serveur accepte 3 ajouts et 12 pages par facture.
+  int get pagesLeft => scan == null ? 11 : scan!.additions < 3 ? 12 - scan!.pageNumbers.length : 0;
+  bool get canAddPage => pagesLeft > 0;
 
   factory Bill.fromRow(Map<String, dynamic> r) {
     final raw = r['raw_extraction'];
     final contract = raw is Map ? raw['contract'] : null;
     final option = r['option_type'] ?? (contract is Map ? contract['option_type'] : null);
+    final facts = r['user_facts'], items = raw is Map ? raw['line_items'] : null;
     double? field(String section, String key) {
       final values = raw is Map ? raw[section] : null;
       final n = values is Map ? toDouble(values[key]) : null;
@@ -236,6 +277,18 @@ class Bill {
       periodStart: r['period_start'] as String?,
       periodEnd: r['period_end'] as String?,
       createdAt: DateTime.tryParse((r['created_at'] as String?) ?? ''),
+      waterM3: toDouble(r['water_m3']),
+      annualKwh: field('consumption', 'annual_kwh'),
+      dataGo: toDouble(r['data_go']),
+      dataUnlimited: r['data_unlimited'] == true,
+      persons: toDouble(r['insured_persons'])?.round(),
+      lines: [
+        if (items is List)
+          for (final line in items.whereType<Map>())
+            if (line['label'] is String && (toDouble(line['amount']) ?? 0) > 0)
+              (label: (line['label'] as String).trim(), amount: toDouble(line['amount'])!),
+      ],
+      facts: facts is Map ? Map<String, Object?>.from(facts) : const {},
     );
   }
 
@@ -264,6 +317,7 @@ class Offer {
     this.checkedAt,
     this.highlight = false,
     this.partner = false,
+    this.detail = const {},
   });
 
   final String name;
@@ -277,6 +331,9 @@ class Offer {
   /// Lien partenaire (affiliation) : à signaler à l'utilisateur.
   final bool partner;
 
+  /// Contenu de l'offre : nom, Go, débit, TV, engagement, promo, frais.
+  final Map<String, Object?> detail;
+
   factory Offer.fromJson(Map<String, dynamic> j) => Offer(
     name: (j['name'] as String?) ?? 'Offre',
     url: j['url'] as String?,
@@ -286,89 +343,24 @@ class Offer {
     checkedAt: j['checked_at'] as String?,
     highlight: j['highlight'] == true,
     partner: j['partner'] == true,
+    detail: j['detail'] is Map ? Map<String, Object?>.from(j['detail'] as Map) : const {},
   );
 }
 
-/// Réponse de l'Edge Function `compare-bill`.
+/// Réponse de l'Edge Function `compare-bill`. Sans verdict : comparaison à relancer.
 class Comparison {
-  const Comparison({
-    required this.available,
-    this.reason,
-    this.annualUser,
-    this.marketAvgAnnual,
-    this.savingsVsAvg,
-    this.savingsVsBest,
-    this.wellPositioned = false,
-    this.offers = const [],
-    this.needsDataVolume = false,
-    this.dataGo,
-    this.dataUnlimited = false,
-    this.needsPersons = false,
-    this.persons,
-  });
+  const Comparison([this.verdict]);
 
-  final bool available;
-  final String? reason;
-  final double? annualUser;
-  final double? marketAvgAnnual;
-  final double? savingsVsAvg;
-  final double? savingsVsBest;
-  final bool wellPositioned;
-  final List<Offer> offers;
+  final Verdict? verdict;
 
-  /// Forfait mobile dont on ne connaît pas le volume de data : l'app le demande.
-  final bool needsDataVolume;
+  static const unavailable = Comparison();
 
-  /// Volume retenu pour la comparaison (null si inconnu ou illimité).
-  final double? dataGo;
-  final bool dataUnlimited;
+  factory Comparison.fromJson(Map<String, dynamic> j) => Comparison(Verdict.fromJson(j['verdict']));
 
-  /// Mutuelle dont on ne connaît pas le nombre de personnes couvertes : l'app le demande.
-  final bool needsPersons;
-  final int? persons;
+  bool get available => verdict != null;
 
-  static const unavailable = Comparison(available: false);
-
-  factory Comparison.fromJson(Map<String, dynamic> j) {
-    final raw = j['best_offers'] ?? j['suggested_providers'];
-    // Un ancien serveur pouvait renvoyer un partenaire et une moyenne sans lien.
-    final offers = j['recommendation_version'] == 1 && raw is List && raw.length == 1
-        ? raw.whereType<Map>().map((m) => Offer.fromJson(Map<String, dynamic>.from(m))).toList()
-        : <Offer>[];
-    return Comparison(
-      available: j['comparison_available'] == true,
-      reason: j['reason'] as String?,
-      annualUser: toDouble(j['annual_cost_user']),
-      marketAvgAnnual: toDouble(j['market_avg_annual']),
-      savingsVsAvg: toDouble(j['savings_vs_avg']),
-      savingsVsBest: toDouble(j['savings_vs_best']),
-      wellPositioned: j['is_well_positioned'] == true,
-      offers: offers,
-      needsDataVolume: j['needs_data_volume'] == true,
-      dataGo: j['data_volume'] is num ? toDouble(j['data_volume']) : null,
-      dataUnlimited: j['data_volume'] == 'unlimited',
-      needsPersons: j['needs_persons'] == true,
-      persons: (j['persons'] as num?)?.toInt(),
-    );
-  }
-
-  /// La seule économie affichable est la différence avec l’offre retenue.
-  double get bestSavings {
-    if (!available || wellPositioned || needsDataVolume || needsPersons ||
-        offers.length != 1 || reason != 'cheaper_offer') {
-      return 0;
-    }
-    final offer = offers.single;
-    final uri = Uri.tryParse(offer.url ?? '');
-    final before = annualUser, after = offer.annualPrice;
-    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty ||
-        offer.name.trim().isEmpty || frDate(offer.checkedAt) == null ||
-        before == null || !before.isFinite || after == null || !after.isFinite || after <= 0) {
-      return 0;
-    }
-    final gain = ((before - after) * 100).round() / 100;
-    return gain >= 1 ? gain : 0;
-  }
+  /// La seule économie qui se compte, se partage et se fête. Jamais une moyenne.
+  double get bestSavings => verdict != null && verdict!.counted ? verdict!.gap : 0;
 
   bool get hasSavings => bestSavings > 0;
 }

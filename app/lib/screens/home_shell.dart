@@ -233,10 +233,10 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
           ImportScreen(files: files, ownerId: ownerId),
         ));
       } else {
-        final bytes = await ScanService.capture(fromGallery: choice == ScanSource.photos);
-        if (bytes == null || !mounted || AuthService.instance.user?.id != ownerId) return;
+        final pages = await ScanService.capture(fromGallery: choice == ScanSource.photos, max: 1);
+        if (pages.isEmpty || !mounted || AuthService.instance.user?.id != ownerId) return;
         single = await Navigator.of(context).push(smoothRoute<SingleImport>(
-          AnalysisScreen(bytes: bytes, returnResult: true),
+          AnalysisScreen(bytes: pages.single, returnResult: true),
         ));
       }
     } catch (e) {
@@ -394,7 +394,10 @@ enum ScanSource { camera, photos, files }
 
 /// Feuille de choix avant le scan : scanner, Photos ou Fichiers.
 class ScanSheet extends StatelessWidget {
-  const ScanSheet({super.key});
+  const ScanSheet({super.key, this.addPage = false});
+
+  /// La page qui manque à une facture déjà lue : photo seulement.
+  final bool addPage;
 
   @override
   Widget build(BuildContext context) {
@@ -421,21 +424,23 @@ class ScanSheet extends StatelessWidget {
               const SizedBox(height: 18),
               const Reveal(child: Center(child: ScanIllustration(size: 150))),
               const SizedBox(height: 18),
-              const Reveal(
+              Reveal(
                 index: 1,
                 child: Text(
-                  'Scanne ta facture',
+                  addPage ? 'Ajoute la page qui manque' : 'Scanne ta facture',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.6),
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.6),
                 ),
               ),
               const SizedBox(height: 6),
-              const Reveal(
+              Reveal(
                 index: 2,
                 child: Text(
-                  'Avec Fichiers, importe plusieurs factures à la fois. Pour une facture au nom d’un autre membre de ton foyer, demande-lui son accord.',
+                  addPage
+                      ? 'C’est le même scan : il ne compte pas en plus.'
+                      : 'Avec Fichiers, importe plusieurs factures à la fois. Pour une facture au nom d’un autre membre de ton foyer, demande-lui son accord.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.muted, height: 1.4),
+                  style: const TextStyle(color: AppColors.muted, height: 1.4),
                 ),
               ),
               const SizedBox(height: 16),
@@ -458,7 +463,7 @@ class ScanSheet extends StatelessWidget {
               Reveal(
                 index: 4,
                 child: GradientButton(
-                  label: 'Ouvrir le scanner',
+                  label: addPage ? 'Prendre en photo' : 'Ouvrir le scanner',
                   icon: AppIcons.scan,
                   onTap: () => Navigator.of(context).pop(ScanSource.camera),
                 ),
@@ -475,14 +480,16 @@ class ScanSheet extends StatelessWidget {
                         onTap: () => Navigator.of(context).pop(ScanSource.photos),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: GlassButton(
-                        label: 'Fichiers',
-                        icon: AppIcons.document,
-                        onTap: () => Navigator.of(context).pop(ScanSource.files),
+                    if (!addPage) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: GlassButton(
+                          label: 'Fichiers',
+                          icon: AppIcons.document,
+                          onTap: () => Navigator.of(context).pop(ScanSource.files),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

@@ -118,13 +118,13 @@ String pdfSourceHash((Uint8List, int, List<int>) input) {
 class ScanService {
   ScanService._();
 
-  /// Ouvre le scanner (ou la photothèque si [fromGallery]) et renvoie la page
-  /// en JPEG brut, ou null si l'utilisateur annule.
-  static Future<Uint8List?> capture({bool fromGallery = false}) async {
+  /// Ouvre le scanner (ou la photothèque si [fromGallery]) et renvoie les pages
+  /// d'une même facture en JPEG brut, dans l'ordre. Vide si la personne annule.
+  static Future<List<Uint8List>> capture({bool fromGallery = false, int max = maxPdfPages}) async {
     final ScanResult? result;
     try {
       result = await CunningDocumentScanner.scanDocuments(
-        noOfPages: 1,
+        noOfPages: max,
         scannerSource: fromGallery ? ScannerSource.gallery : ScannerSource.camera,
         iosScannerOptions: IosScannerOptions(
           imageFormat: IosImageFormat.jpg,
@@ -143,13 +143,13 @@ class ScanService {
       }
       throw UserFacingError('Le scanner n’a pas pu s’ouvrir (${e.message}).');
     }
-    if (result == null || result.images.isEmpty) return null;
-    final bytes = await File(result.images.first).readAsBytes();
+    if (result == null || result.images.isEmpty) return const [];
+    final pages = [for (final path in result.images.take(max)) await File(path).readAsBytes()];
     // Les fichiers du scanner sont temporaires : on les libère tout de suite.
     try {
       await CunningDocumentScanner.cleanCache();
     } catch (_) {}
-    return bytes;
+    return pages;
   }
 
   /// Le sélecteur v13 renvoie des références et une liste vide à l’annulation.

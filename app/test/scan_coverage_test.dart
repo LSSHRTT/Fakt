@@ -83,46 +83,35 @@ void main() {
         'energy_kwh': [11, 12],
       },
     });
-    await _show(tester, bill, const Comparison(available: true, reason: 'keep', wellPositioned: true));
+    await _show(tester, bill, Comparison.fromJson({
+      'verdict': {
+        'status': 'well_placed', 'current': 900, 'gap': 0, 'lowest': 900, 'highest': 1200, 'count': 5, 'notes': <String>[], 'known': {'kva': 6, 'option': 'base'},
+      },
+    }));
     expect(find.text('PDF · 12 pages transmises sur 12'), findsOneWidget);
-    expect(find.text('Garde ton contrat'), findsOneWidget);
+    expect(find.text('Bien placé'), findsOneWidget);
     expect(find.text('Voir p. 1–2'), findsOneWidget);
     expect(find.text('Voir p. 11–12'), findsOneWidget);
-    expect(find.text('320 kWh'), findsOneWidget);
+    expect(find.text('320\u00a0kWh'), findsOneWidget);
   });
 
-  testWidgets('un conflit de totaux bloque aussi une offre en cache', (tester) async {
+  testWidgets('des totaux qui se contredisent donnent une vérification, jamais une offre', (tester) async {
     final bill = _bill({
       'page_count': 3,
       'page_numbers': [1, 2, 3],
+      'sources': {'amount_ttc': [1, 2]},
       'conflicts': ['amount_ttc'],
     });
-    const stale = Comparison(
-      available: true, reason: 'cheaper_offer', annualUser: 900,
-      offers: [Offer(name: 'Ancien tarif', annualPrice: 600, checkedAt: '2026-01-01', url: 'https://example.org')],
-    );
-    expect(stale.hasSavings, isTrue);
-    await _show(tester, bill, stale);
-    expect(find.text('Lecture à vérifier'), findsOneWidget);
-    expect(find.textContaining('Les totaux TTC diffèrent'), findsOneWidget);
-    expect(find.text('Ancien tarif'), findsNothing);
+    await _show(tester, bill, Comparison.fromJson({
+      'verdict': {
+        'status': 'question', 'questions': ['confirm'], 'doubts': ['amount_ttc'], 'notes': <String>[], 'known': {'kva': 6, 'option': 'base'},
+        // Un serveur qui enverrait quand même une offre ne la ferait pas apparaître.
+        'best': {'name': 'Ancien tarif', 'url': 'https://example.org', 'annual_price': 600},
+      },
+    }));
+    expect(find.text('C’est bien ça ?'), findsOneWidget);
+    expect(find.text('À vérifier p. 1–2'), findsNWidgets(2));
+    expect(find.textContaining('Ancien tarif'), findsNothing);
     expect(find.text('Autres actions'), findsNothing);
-  });
-
-  testWidgets('une remise ambiguë donne une demande de prix précise, sans économie annuelle', (tester) async {
-    const bill = Bill(id: 'promo', category: 'telecom_mobile', monthly: 35);
-    await _show(tester, bill, const Comparison(available: false, reason: 'uncertain_discount'));
-    expect(find.text('Vérifie ta remise'), findsOneWidget);
-    expect(find.textContaining('la date de fin de la remise'), findsOneWidget);
-    expect(find.text('Économie estimée sur 12 mois'), findsNothing);
-  });
-
-  testWidgets('si la comparaison est impossible, le motif indique le détail manquant', (tester) async {
-    const bill = Bill(id: 'pdf', category: 'electricite', kwh: 320, powerKva: 6, tariffOption: 'heures_creuses');
-    await _show(tester, bill, const Comparison(available: false, reason: 'insufficient_bill_data'));
-    expect(find.textContaining('Il manque le détail des kWh'), findsOneWidget);
-    expect(find.text('Complète la lecture'), findsOneWidget);
-    expect(find.text('Copier le message'), findsNothing);
-    expect(find.text('Économie estimée sur 12 mois'), findsNothing);
   });
 }

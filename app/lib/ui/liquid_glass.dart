@@ -251,7 +251,8 @@ class GlassIconButton extends StatelessWidget {
         grouped: false, // souvent posée au-dessus d'une liste qui défile
         radius: size / 2,
         shadow: false,
-        child: SizedBox(width: size, height: size, child: AppIcon(icon, size: size * .48, color: AppColors.text)),
+        // Centrée : sans cela, l'icône s'étire à la taille du bouton.
+        child: SizedBox.square(dimension: size, child: Center(child: AppIcon(icon, size: size * .48, color: AppColors.text))),
       ),
     );
     return tooltip == null ? button : Semantics(label: tooltip, button: true, child: button);

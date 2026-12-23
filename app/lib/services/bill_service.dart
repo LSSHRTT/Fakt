@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' show sha256;
@@ -21,7 +22,9 @@ class UserFacingError implements Exception {
 /// Scan → envoi → lecture IA (extract-bill) → comparaison (compare-bill).
 class BillService {
   BillService._();
-  static final instance = BillService._();
+
+  /// Remplacée dans les tests d'écran.
+  static BillService instance = BillService._();
 
   static const _bucket = 'bills';
   static const _maxBytes = 10 * 1024 * 1024;
@@ -80,14 +83,18 @@ class BillService {
   }
 
   /// Lecture de la facture par l'IA. Renvoie l'id de la facture créée.
-  Future<String> extract(String documentId, {Map<String, dynamic> pages = const {}}) async {
+  Future<String> extract(String documentId, {Map<String, dynamic> pages = const {}}) =>
+      _read({...pages, 'documentId': documentId});
+
+  /// Complète une facture déjà lue avec d'autres pages (JPEG). Ne compte pas comme un scan.
+  Future<void> addPages(String billId, List<Uint8List> pages) =>
+      _read({'billId': billId, 'extraPages': [for (final page in pages) base64Encode(page)]});
+
+  Future<String> _read(Map<String, dynamic> body) async {
     try {
       // Le serveur gère les reprises du moteur. Une nouvelle tentative depuis
       // l’interface repasse par upload si le fichier précédent a été supprimé.
-      final res = await _db.functions.invoke(
-        'extract-bill',
-        body: {...pages, 'documentId': documentId},
-      );
+      final res = await _db.functions.invoke('extract-bill', body: body);
       final data = res.data;
       final billId = data is Map ? data['bill_id'] as String? : null;
       if (billId == null) {
@@ -136,7 +143,8 @@ class BillService {
     try {
       final res = await _retry(() => _db.functions.invoke(
             'compare-bill',
-            body: {'billId': billId},
+            // Version 2 : verdict complet. Sans numéro, le serveur répond comme aux apps 1.2.
+            body: {'billId': billId, 'v': 2},
           ));
       final data = res.data;
       if (data is Map) return Comparison.fromJson(Map<String, dynamic>.from(data));
@@ -146,23 +154,10 @@ class BillService {
     return Comparison.unavailable;
   }
 
-  /// Volume de data du forfait mobile, confirmé par l'utilisateur (prime sur la lecture).
-  Future<void> setDataVolume(String billId, {double? go, bool unlimited = false}) async {
-    await _db.from('bills').update({
-      'data_go': unlimited ? null : go,
-      'data_unlimited': unlimited,
-      'data_set_by_user': true,
-    }).eq('id', billId);
-  }
-
-  /// Mutuelle : nombre de personnes couvertes, confirmé par l'utilisateur.
-  Future<void> setInsuredPersons(String billId, int persons) async {
-    await _db.from('bills').update({'insured_persons': persons}).eq('id', billId);
-  }
-
-  /// Corrige la catégorie quand la lecture s'est trompée (box rangée en mobile…).
-  Future<void> setCategory(String billId, String category) async {
-    await _db.from('bills').update({'category': category}).eq('id', billId);
+  /// Enregistre ce que la personne répond ou corrige (voir `questions.dart`).
+  Future<void> answer(String billId, Map<String, dynamic> update) async {
+    final rows = await _db.from('bills').update(update).eq('id', billId).select('id');
+    if (rows.isEmpty) throw const UserFacingError('Cette facture n’existe plus. Reviens à l’accueil.');
   }
 
   Future<Bill> bill(String id) async {

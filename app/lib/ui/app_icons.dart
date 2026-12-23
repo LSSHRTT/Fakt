@@ -46,6 +46,7 @@ class AppIcons {
   static const stats = HugeIcons.strokeRoundedAnalytics01;
   static const idea = HugeIcons.strokeRoundedBulb;
   static const clock = HugeIcons.strokeRoundedClock01;
+  static const info = HugeIcons.strokeRoundedInformationCircle;
   static const help = HugeIcons.strokeRoundedHelpCircle;
 
   // Formulaires et infos
@@ -61,6 +62,13 @@ class AppIcons {
   static const euro = HugeIcons.strokeRoundedEuro;
   static const sun = HugeIcons.strokeRoundedSun03;
   static const crop = HugeIcons.strokeRoundedCrop;
+
+  // Contenu d'une offre
+  static const data = HugeIcons.strokeRoundedDatabase01;
+  static const signal = HugeIcons.strokeRoundedSignalFull02;
+  static const tv = HugeIcons.strokeRoundedTv01;
+  static const speed = HugeIcons.strokeRoundedDashboardSpeed01;
+  static const people = HugeIcons.strokeRoundedUserGroup;
 
   // Catégories
   static const energy = HugeIcons.strokeRoundedFlash;

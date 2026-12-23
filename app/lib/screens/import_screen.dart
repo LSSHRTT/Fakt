@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../ui/app_icons.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
+import '../verdict.dart';
 import '../widgets.dart';
 import 'result_screen.dart';
 import '../services/analytics.dart';
@@ -105,29 +106,18 @@ class _ImportScreenState extends State<ImportScreen> {
       // L’extraction a réussi. Le détail pourra être rechargé sans nouvel envoi.
     }
     if (!_sameAccount) throw StateError('Session expirée');
-    if (comparison.available || comparison.reason != null) _comparisons[id] = comparison;
+    if (comparison.available) _comparisons[id] = comparison;
     Analytics.log('scan_succeeded', {'source': 'import', 'category': bill?.category, 'savings': comparison.hasSavings});
     return _entryResult(id, bill, comparison, warning: input.warning);
   }
 
   ImportResult _entryResult(String id, Bill? bill, Comparison comparison, {String? warning}) {
-    if (bill == null) {
-      warning ??= 'Facture enregistrée. Ouvre-la pour recharger le détail.';
-    } else if (bill.currency != 'EUR') {
-      warning ??= 'Comparaison indisponible pour cette devise.';
-    } else if (bill.partial || comparison.reason == 'partial') {
-      warning ??= 'Lecture partielle. Vérifie le total et la période.';
-    } else if (bill.scan?.hasConflict == true) {
-      warning ??= 'Les pages se contredisent. Vérifie le détail de la facture.';
-    } else if (comparison.reason == 'check_bill') {
-      warning ??= 'Vérifie les montants lus avant toute comparaison.';
-    }
-    return (
-      billId: id,
-      bill: bill,
-      saving: comparison.hasSavings && warning == null ? comparison.bestSavings : 0.0,
-      warning: warning,
-    );
+    final v = comparison.verdict;
+    warning ??= bill == null ? 'Facture enregistrée. Ouvre-la pour recharger le détail.'
+        : v?.status == VerdictStatus.question ? 'Il me manque une réponse. Ouvre la facture.'
+        : v == null || v.status == VerdictStatus.blocked ? noticeText(bill, v).title
+        : null;
+    return (billId: id, bill: bill, saving: warning == null ? comparison.bestSavings : 0.0, warning: warning);
   }
 
   Future<void> _run() async {
