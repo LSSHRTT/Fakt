@@ -2229,3 +2229,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Textes adaptés : lien App Store cliquable à la place de « lien en bio », moins de hashtags.
 - Non repris : les 5 visuels d'avant la sortie (« Illimité avec Premium », anciennes sources, sujets refaits depuis), les stories, le teaser. En attente : les 2 Reels publiés à la main (test de l'app à 24,99 €, « je commence à 5 h »), car Buffer n'a pas les fichiers, et la vidéo « 12 testeurs Android » (à confirmer).
 - Au 23 déc., plus rien n'est programmé sur Instagram ni sur TikTok.
+
+## 109. Version gratuite : on garde 3 scans par mois (24 déc.)
+- Décision de Valentin, après une remarque de sa famille (« 3 scans offerts, c'est énorme »). Raison : très peu d'utilisateurs pour l'instant, et Premium vend la surveillance, pas le nombre de scans.
+- À revoir avec les mesures d'usage, vers une centaine d'utilisateurs. Piste si presque personne ne s'abonne : 3 scans au début, puis 1 par mois, pour les nouveaux inscrits seulement. Il faudrait alors changer le serveur, l'app, le site, la fiche App Store et les publications qui disent « 3 scans offerts chaque mois ».
+- Build iPhone 1.4.0 lancé depuis la branche pour TestFlight (run 51448112972, accord de Valentin). `main` et la 1.3.0 (build 166) ne changent pas.
