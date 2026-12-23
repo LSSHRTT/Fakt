@@ -10,7 +10,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 | Quoi | État |
 |---|---|
 | Version en vente sur l'App Store | 1.2.1 |
-| Version 1.3.0 (résultats plus clairs) | Serveur et site en ligne. Build iPhone 165 envoyé sur TestFlight le 23 décembre. **Pas encore soumise à Apple** |
+| Version 1.3.0 (résultats plus clairs) | Serveur et site en ligne. Build iPhone **166** (app déclarée en français) envoyé sur TestFlight le 23 décembre ; il remplace le 165. **Pas encore soumise à Apple** |
 | Version 1.4.0 (app simplifiée) | Codée et testée sur la branche. **Pas en ligne** |
 | Version 1.2.2 | Sautée : la 1.3.0 contient tout |
 
@@ -28,7 +28,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 **Pourquoi :** trop peu de gens voyaient l'app. Sur l'App Store, ceux qui tapent « facture » cherchent surtout à créer des factures. Les recherches sur les abonnements ont peu de concurrents.
 - **Nom :** « MyFakt : factures, abonnements ». **Sous-titre :** « Paie moins : forfait, box, gaz ».
 - Nouveaux mots-clés, nouvelle description et 6 captures avec les vrais écrans de la 1.3.0.
-- **Erreurs corrigées :** « analyses illimitées » (la limite est de 100 par mois) et l'app annoncée « en anglais ». La langue sera corrigée au prochain build.
+- **Erreurs corrigées :** « analyses illimitées » (la limite est de 100 par mois) et l'app annoncée « en anglais ». La langue est corrigée dans le build 166.
 
 ### App simplifiée, version 1.4.0 (§ 105) — pas en ligne
 **Pourquoi :** trop d'informations, des utilisateurs se perdaient.
