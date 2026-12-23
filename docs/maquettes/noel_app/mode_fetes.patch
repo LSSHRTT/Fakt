@@ -1,7 +1,8 @@
-diff -ruN app/lib/screens/home_tab.dart app_noel/lib/screens/home_tab.dart
---- app/lib/screens/home_tab.dart	2026-12-23 18:36:56.224965819 +0000
-+++ app_noel/lib/screens/home_tab.dart	2026-12-23 23:16:39.178598369 +0000
-@@ -8,6 +8,7 @@
+diff --git a/app/lib/screens/home_tab.dart b/app/lib/screens/home_tab.dart
+index b1888f1..2a5024a 100644
+--- a/app/lib/screens/home_tab.dart
++++ b/app/lib/screens/home_tab.dart
+@@ -8,6 +8,7 @@ import '../services/auth_service.dart';
  import '../services/bill_service.dart' show ScanUsage;
  import '../theme.dart';
  import '../ui/app_icons.dart';
@@ -9,7 +10,7 @@ diff -ruN app/lib/screens/home_tab.dart app_noel/lib/screens/home_tab.dart
  import '../ui/liquid_glass.dart';
  import '../ui/mascot.dart';
  import '../ui/motion.dart';
-@@ -176,6 +177,8 @@
+@@ -176,6 +177,8 @@ class _Greeting extends StatelessWidget {
    final VoidCallback onOpenAccount;
  
    String get _hello {
@@ -18,7 +19,7 @@ diff -ruN app/lib/screens/home_tab.dart app_noel/lib/screens/home_tab.dart
      final h = DateTime.now().hour;
      if (h < 5 || h >= 18) return 'Bonsoir';
      return 'Bonjour';
-@@ -196,12 +199,23 @@
+@@ -196,12 +199,23 @@ class _Greeting extends StatelessWidget {
                child: Column(
                  crossAxisAlignment: CrossAxisAlignment.start,
                  children: [
@@ -46,7 +47,7 @@ diff -ruN app/lib/screens/home_tab.dart app_noel/lib/screens/home_tab.dart
                      style: const TextStyle(color: AppColors.muted, fontSize: 14.5),
                    ),
                  ],
-@@ -331,7 +345,9 @@
+@@ -331,7 +345,9 @@ class _HeroCard extends StatelessWidget {
          ),
        ),
        child: Stack(
@@ -56,9 +57,11 @@ diff -ruN app/lib/screens/home_tab.dart app_noel/lib/screens/home_tab.dart
            Padding(
              padding: const EdgeInsets.all(20),
              child: LayoutBuilder(
-diff -ruN app/lib/ui/fete.dart app_noel/lib/ui/fete.dart
---- app/lib/ui/fete.dart	1970-01-01 00:00:00.000000000 +0000
-+++ app_noel/lib/ui/fete.dart	2026-12-23 23:17:49.387854680 +0000
+diff --git a/app/lib/ui/fete.dart b/app/lib/ui/fete.dart
+new file mode 100644
+index 0000000..0c13ee2
+--- /dev/null
++++ b/app/lib/ui/fete.dart
 @@ -0,0 +1,239 @@
 +import 'dart:math' as math;
 +
@@ -299,10 +302,11 @@ diff -ruN app/lib/ui/fete.dart app_noel/lib/ui/fete.dart
 +  @override
 +  bool shouldRepaint(_SapinPainter old) => false;
 +}
-diff -ruN app/lib/ui/mascot.dart app_noel/lib/ui/mascot.dart
---- app/lib/ui/mascot.dart	2026-12-16 13:03:13.848753815 +0000
-+++ app_noel/lib/ui/mascot.dart	2026-12-23 23:16:39.178905599 +0000
-@@ -9,6 +9,7 @@
+diff --git a/app/lib/ui/mascot.dart b/app/lib/ui/mascot.dart
+index 66e7f89..7690757 100644
+--- a/app/lib/ui/mascot.dart
++++ b/app/lib/ui/mascot.dart
+@@ -9,6 +9,7 @@ import '../services/store_platform.dart';
  import '../theme.dart';
  import '../widgets.dart';
  import 'app_icons.dart';
@@ -310,7 +314,7 @@ diff -ruN app/lib/ui/mascot.dart app_noel/lib/ui/mascot.dart
  import 'liquid_glass.dart';
  import 'motion.dart';
  
-@@ -153,7 +154,7 @@
+@@ -153,7 +154,7 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
                        child: Transform(
                          alignment: Alignment.bottomCenter,
                          transform: Matrix4.diagonal3Values(scaleX, scaleY, 1),
@@ -319,7 +323,7 @@ diff -ruN app/lib/ui/mascot.dart app_noel/lib/ui/mascot.dart
                              ? _face(s)
                              : CustomPaint(
                                  size: Size.square(s * 1.14),
-@@ -172,13 +173,23 @@
+@@ -172,13 +173,23 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
      );
    }
  

@@ -74,7 +74,7 @@ function dessineApp(t) {
     let d = g.createLinearGradient(0, 0, 0, 300); d.addColorStop(0, 'rgba(0,0,0,.9)'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(0, 0, 786, 300); d = g.createLinearGradient(0, 1340, 0, 1704); d.addColorStop(0, 'rgba(0,0,0,0)'); d.addColorStop(1, 'rgba(0,0,0,.8)'); g.fillStyle = d; g.fillRect(0, 1340, 786, 364);
     g.strokeStyle = VERT; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round'; for (const [x, y, a, b] of [[60, 370, 1, 1], [726, 370, -1, 1], [60, 1300, 1, -1], [726, 1300, -1, -1]]) { g.beginPath(); g.moveTo(x, y + b * 78); g.lineTo(x, y + b * 22); g.quadraticCurveTo(x, y, x + a * 22, y); g.lineTo(x + a * 78, y); g.stroke(); }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '700 40px Inter'; g.fillText('Cadre ta facture', 393, 190); g.lineWidth = 8; g.strokeStyle = '#fff'; g.beginPath(); g.arc(393, 1530, 66, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(393, 1530, 52, 0, 7); g.fill(); const f = 1 - seg(t, 13.8, .15); if (t > 13.8) { g.fillStyle = `rgba(255,255,255,${1 - f * .3})`; g.fillRect(0, 0, 786, 1704); }
-  } else { plein(sc0); plein(sc1, seg(t, 14.35, .12)); plein(sc2, seg(t, 14.85, .12)); plein(res, seg(t, T.ok - .05, .12)); const fl = 1 - seg(t, 13.95, .2); if (fl > 0) { g.fillStyle = `rgba(255,255,255,${fl})`; g.fillRect(0, 0, 786, 1704); } }
+  } else { plein(sc0); plein(sc1, +(t >= 14.35)); plein(sc2, +(t >= 14.85)); plein(res, +(t >= T.ok)); const fl = 1 - seg(t, 13.95, .2); if (fl > 0) { g.fillStyle = `rgba(255,255,255,${fl})`; g.fillRect(0, 0, 786, 1704); } }
   O.barreIOS(g, '10:24'); O.indicateur(g); ecranApp.needsUpdate = true;
 }
 
