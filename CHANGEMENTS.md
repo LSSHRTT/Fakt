@@ -3,7 +3,7 @@
 Ce fichier raconte, en langage simple, ce qui a changé et pourquoi. Le plus récent est en haut.
 Le détail technique est dans `plan.md` (le numéro de section est indiqué à chaque fois).
 
-*Dernière mise à jour : 23 décembre 2026.*
+*Dernière mise à jour : 24 décembre 2026.*
 
 ## Où on en est
 
@@ -22,6 +22,20 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - [ ] Avant avril 2027 (à faire par Claude) : passer à Xcode 27 pour fabriquer l'app, sinon Apple refusera les nouvelles versions.
 - [ ] Donner les numéros des marques Awin qui acceptent MyFakt, pour activer leurs liens partenaires.
 
+## 24 décembre 2026
+
+### Pub de Noël et image du 25 décembre refaites (§ 110) — rien n'est programmé
+**Pourquoi :** Valentin a refusé la première version : le téléphone ne ressemblait pas à un iPhone et le décor était pauvre.
+- Nouveau décor : un salon de Noël avec une table en bois, du sapin, des bougeoirs et des cadeaux.
+- De vrais iPhone en 3D, avec les vrais écrans de l'app.
+- L'image du 25 décembre est prête. La vidéo est en cours de fabrication.
+
+### Décoration de Noël dans l'app (§ 111) — maquette, pas en ligne
+**Pourquoi :** Valentin veut une app aux couleurs des fêtes.
+- Neige légère, Fakto en bonnet, « Joyeux Noël » puis « Bonne année ».
+- Elle s'allumerait et s'éteindrait toute seule, du 1er décembre au 6 janvier, chaque année.
+- Elle ne peut pas arriver chez les utilisateurs pour ce Noël : il faut une mise à jour validée par Apple.
+
 ## 23 décembre 2026
 
 ### Nouvelle fiche App Store (§ 107) — prête, pas en ligne
@@ -33,7 +47,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 ### Nouvelle série de pubs en 3D (§ 110) — en préparation
 **Pourquoi :** plus rien n'était programmé sur les réseaux, et les vidéos marchent mieux que les images.
 - 7 vidéos et 3 publications prévues du 24 décembre au 2 janvier, dans l'esprit de la vidéo « Ça part tout seul », avec une histoire différente à chaque fois.
-- La première vidéo (« le jeu de Noël ») et l'image du 25 décembre sont faites. Rien n'est programmé : Valentin valide d'abord.
+- Rien n'est programmé : Valentin valide d'abord le style.
 
 ### Page Facebook (§ 108) — publiée
 **Pourquoi :** la page était vide alors qu'Instagram avait déjà ses publications.

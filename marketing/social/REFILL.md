@@ -13,7 +13,7 @@
 - Organisation : « My organization » (`6b19bdc65307c68e7137f7ca`), fuseau Europe/Paris.
 - Instagram `faktinapp` (business) : `6b19bf3b5ead0a865d74294e`
 - TikTok `faktinapp` : `6b19c0385ead0a865d743191`
-- **Style depuis le 23 déc. (Valentin)** : plus de vidéos que de publications ; pubs en 3D dans l'esprit de « Ça part tout seul » (voir `marketing/pub3d/` et plan.md § 110), en s'inspirant du style sans refaire la même scène.
+- **Style depuis le 23 déc. (Valentin)** : plus de vidéos que de publications ; pubs en 3D dans l'esprit de « Ça part tout seul » (voir `marketing/pub3d/` et plan.md § 110), en s'inspirant du style sans refaire la même scène. Exigence du 24 déc. : vrai modèle d'iPhone, vrais écrans de l'app, décor détaillé et réaliste (`src/objets.js`, `src/decor_salon.js`).
 - LinkedIn n'est pas relié à Buffer : donner les textes à Valentin dans la discussion.
 - Facebook, page « MyFakt » (connectée le 23 déc.) : `6b2c3f6201be4a856cd04e6f`. Reprendre ce qui passe sur Instagram ; pas de « lien en bio » : mettre le vrai lien App Store. Vidéo = `type: reel`, image = `type: post`.
 - Offre gratuite : 10 publications programmées max par compte.

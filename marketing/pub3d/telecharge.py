@@ -1,0 +1,21 @@
+"""python3 telecharge.py : récupère les décors et objets libres de droits (CC0) de polyhaven.com dans objets/ (non versionné)."""
+import json,os,sys,urllib.request,concurrent.futures as cf
+D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'objets'); UA={'User-Agent':'Mozilla/5.0'}
+MODELES=['brass_candleholders','brass_goblets','dining_chair_02','fir_sapling_medium','wine_bottles_01','croissant','tea_set_01','wooden_candlestick']
+TEXTURES={'wood_table_001':'2k','rough_linen':'1k'}
+HDRIS={'christmas_photo_studio_01':'4k','christmas_photo_studio_05':'4k','christmas_photo_studio_07':'4k'}
+def lit(u): return urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=60).read()
+def prend(u,p):
+    if os.path.exists(p): return 0
+    os.makedirs(os.path.dirname(p),exist_ok=True); b=lit(u); open(p,'wb').write(b); return len(b)
+def info(n): return json.loads(lit(f'https://api.polyhaven.com/files/{n}'))
+T=[]
+with cf.ThreadPoolExecutor(8) as ex:
+    I=dict(zip([*MODELES,*TEXTURES,*HDRIS],ex.map(info,[*MODELES,*TEXTURES,*HDRIS])))
+    for m in MODELES:
+        g=I[m]['gltf']['1k']['gltf']; T.append((g['url'],f'{D}/{m}/{m}.gltf')); T+=[(v['url'],f'{D}/{m}/{k}') for k,v in g['include'].items()]
+    for t,r in TEXTURES.items():
+        for c,n in (('Diffuse','couleur'),('nor_gl','normale'),('Rough','rugosite')): T.append((I[t][c][r]['jpg']['url'],f'{D}/{t}/{n}.jpg'))
+    for h,r in HDRIS.items():
+        T.append((I[h]['hdri'][r]['hdr']['url'],f'{D}/{h}/{r}.hdr')); T.append((I[h]['hdri']['1k']['hdr']['url'],f'{D}/{h}/1k.hdr'))
+    s=sum(ex.map(lambda a:prend(*a),T)); print(len(T),'fichiers',round(s/1e6),'Mo')

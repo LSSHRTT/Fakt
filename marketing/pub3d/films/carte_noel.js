@@ -1,33 +1,41 @@
-// Publication du 25 décembre : la pile de factures est ficelée, elle attendra demain.
+// Publication du 25 décembre : la pile de factures est ficelée comme un cadeau, elle attendra demain.
 import * as S from '../src/studio.js';
-import { decorNoel } from '../src/decor_noel.js';
-const { THREE, W, H, rnd, mat, ombre, toile, rr, JAUNE } = S;
+import * as O from '../src/objets.js';
+import { salon, lumieres } from '../src/decor_salon.js';
+const { THREE, W, rnd, mat, ombre, toile, rr } = S;
 await S.prepare();
-const scene = new THREE.Scene(), { bougies, cle } = decorNoel(scene);
-bougies[0].position.set(2.35, 0, 1.2); bougies[1].position.set(-2.5, 0, .2); bougies[2].position.set(2.9, 0, -5); cle.position.set(-5, 13, 11); cle.target.position.set(0, 1, 2);
-// pile de factures
-const pile = new THREE.Group(), L = 3.0, P = 3.5; pile.position.set(0, .02, 2.6); pile.rotation.y = -.16; scene.add(pile);
-const dessus = toile(720, 840, (g, w, h) => { g.fillStyle = '#fbf7ee'; g.fillRect(0, 0, w, h); g.fillStyle = '#17804f'; g.fillRect(0, 0, w, 18); g.fillStyle = '#1b1611'; g.font = '800 120px Barlow'; g.fillText('FACTURE', 50, 165); g.fillStyle = '#8d8070'; g.font = '700 28px Inter'; g.fillText('Exemple', 54, 212); for (let i = 0; i < 9; i++) { g.fillStyle = '#b9ad9b'; rr(g, 54, 280 + i * 58, 190 + rnd(i) * 190, 15, 8); g.fill(); rr(g, w - 160, 280 + i * 58, 100, 15, 8); g.fill(); } });
-const teintes = ['#f7f2e6', '#fffdf6', '#efe6d2', '#f6f1ff', '#fff6e6']; let y = 0;
-for (let i = 0; i < 17; i++) { const e = .05 + rnd(i) * .035, m = new THREE.Mesh(new THREE.BoxGeometry(L, e, P), [0, 1, 2, 3, 4, 5].map(f => f === 2 && i === 16 ? mat('#fff', .85, 0, { map: dessus }) : mat(teintes[i % 5], .9))); m.position.set((rnd(i + 5) - .5) * .13, y + e / 2, (rnd(i + 9) - .5) * .13); m.rotation.y = (rnd(i + 3) - .5) * .07; y += e + .006; pile.add(m); }
-// ruban et nœud
-const ru = mat('#c4162c', .32, .1, { envMapIntensity: 1.5, side: THREE.DoubleSide }), b = (w, h, d, x, yy, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ru); m.position.set(x, yy, z); pile.add(m); };
-b(.42, .03, P + .26, 0, y + .02, 0); b(L + .26, .03, .42, 0, y + .025, 0); b(.42, y + .04, .03, 0, y / 2, P / 2 + .12); b(.03, y + .04, .42, L / 2 + .12, y / 2, 0); b(.03, y + .04, .42, -L / 2 - .12, y / 2, 0);
-function boucle(sens) { // bande de ruban en boucle
-  const n = 40, pos = [], idx = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, r = 1.02 * Math.abs(Math.sin(a / 2)) ** .7, X = sens * r * Math.sin(a / 2 + .0) * 1.05, Y = .62 * Math.sin(a) * r + .12 * r, w = .13 + .1 * r; pos.push(X, Y, -w, X, Y, w); if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, ru); m.position.set(0, y + .1, 0); m.rotation.y = .5; return m;
-}
-pile.add(boucle(1), boucle(-1)); const noeud = new THREE.Mesh(new S.THREE.SphereGeometry(.2, 20, 14), ru); noeud.scale.set(1.15, .85, 1); noeud.position.set(0, y + .16, 0); pile.add(noeud);
-for (const s of [1, -1]) { const g = new THREE.PlaneGeometry(.34, 1.25, 1, 12), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getY(i) * 4) * .07); g.computeVertexNormals(); const m = new THREE.Mesh(g, ru); m.position.set(s * .42, y + .1, .62); m.rotation.set(-Math.PI / 2 + .06, 0, s * .55); pile.add(m); }
-ombre(pile);
-// étiquette « DEMAIN »
-{ const l = 2.05, h = .95, s = new THREE.Shape(), a = l / 2, c = h / 2, k = .28; s.moveTo(-a + k, -c); s.lineTo(a, -c); s.lineTo(a, c); s.lineTo(-a + k, c); s.lineTo(-a, c - k); s.lineTo(-a, -c + k); s.closePath(); const t = new THREE.Path(); t.absarc(-a + .24, 0, .08, 0, Math.PI * 2, true); s.holes.push(t);
-  const geo = new THREE.ExtrudeGeometry(s, { depth: .07, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 2 }), uv = geo.attributes.uv, p = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + a) / l, (p.getY(i) + c) / h);
-  const tx = toile(860, 400, (g, w, H2) => { g.fillStyle = JAUNE; g.fillRect(0, 0, w, H2); g.strokeStyle = 'rgba(40,26,4,.85)'; g.lineWidth = 8; g.setLineDash([24, 16]); g.strokeRect(176, 32, w - 208, H2 - 64); g.fillStyle = '#1d1407'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 205px Barlow'; g.fillText('DEMAIN', w / 2 + 72, H2 / 2 + 12); });
-  const m = new THREE.Mesh(geo, [mat('#fff', .5, 0, { map: tx, emissive: '#fff', emissiveMap: tx, emissiveIntensity: .25 }), mat('#c8860c', .6)]); m.position.set(.2, .66, 4.8); m.rotation.set(-.12, -.06, .05); scene.add(ombre(m)); }
-const m1 = S.mot('JOYEUX', 2, { large: 4.7 }), m2 = S.mot('NOËL', 2, { large: 3.9 }); m1.position.set(0, 4.25, -1.2); m2.position.set(0, 2.3, -1.0); scene.add(m1, m2);
-const cam = S.camera([{ p: [0, 5.4, 15.6], l: [0, 2.0, 1.2], fov: 42, ap: .07 }]), monde = S.rendu(scene, cam, { expo: 1.15, grade: [1.05, .99, .9], vignette: 1.05 });
-S.lance({ duree: 1, monde: { R: monde.R, frame: (t, f, N) => monde.frame(1, f, N, () => bougies.forEach(x => x.userData.flamme(1))) }, dessus: { dessine(g) {
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = '700 50px Inter'; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 24; g.strokeStyle = 'rgba(8,8,6,.92)'; g.lineWidth = 12; const t = "Aujourd'hui, les factures attendent."; g.strokeText(t, W / 2, 1560); g.shadowBlur = 0; g.fillStyle = '#fff'; g.fillText(t, W / 2, 1560);
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#1a0d07', 26, 70);
+const L = lumieres(scene); L.centre.set(0, 0, 1.5); L.pos.set(-6, 14, 10);
+const cam = S.camera([{ p: [.3, 6.7, 20.2], l: [0, 2.62, 1], fov: 40, ap: .1 }]);
+const monde = S.rendu(scene, cam, { expo: 1.0, grade: [.98, 1, 1.12], vignette: .8, photo: true, sous: (i, N) => L.sous(i, N) });
+const D = await salon(monde.R, scene, { z0: -1.6 }), { soir } = D;
+
+// la pile : tranche de papier, feuilles qui dépassent, facture du dessus
+const pile = new THREE.Group(), l = 3.05, p = 3.7, h = 1.5; pile.position.set(0, .04, 2.5); pile.rotation.y = -.2; soir.add(pile);
+const papier = (c, o = {}) => mat(c, .92, 0, o), tranche = toile(1024, 512, (g, w, H) => { g.fillStyle = '#e9e2d2'; g.fillRect(0, 0, w, H); for (let y = 0, i = 0; y < H; i++) { const e = 2 + rnd(i) * 5; g.fillStyle = ['#f6f1e4', '#fffaf0', '#ddd3bf', '#efe7d6', '#cfc4ae'][Math.floor(rnd(i + 7) * 5)]; g.fillRect(0, y, w, e); g.fillStyle = `rgba(70,50,28,${.14 + rnd(i + 2) * .34})`; g.fillRect(rnd(i) * 60, y + e, w - rnd(i + 5) * 90, 1.3); y += e + 1.3; } });
+const cote = papier('#fff', { map: tranche }), corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), [cote, cote, papier('#f4eede'), papier('#ddd'), cote, cote]); corps.position.y = h / 2; pile.add(corps);
+for (let i = 0; i < 13; i++) { const f = new THREE.Mesh(new O.Boite(l + .02, .022, p + .02, .02), papier(['#fffaf0', '#f1ead9', '#e7eefb', '#fff3d9', '#f8f4ea'][i % 5])); f.position.set((rnd(i + 5) - .5) * .2, .08 + i * .112 + rnd(i) * .03, (rnd(i + 9) - .5) * .2); f.rotation.y = (rnd(i + 3) - .5) * .11; pile.add(f); }
+const facture = toile(1220, 1480, (g, w, H) => {
+  g.fillStyle = '#fffdf7'; g.fillRect(0, 0, w, H); g.fillStyle = '#17804f'; g.fillRect(0, 0, w, 26); g.fillStyle = '#17120c'; g.font = '800 170px Barlow'; g.fillText('FACTURE', 84, 230); g.fillStyle = '#8b7f6e'; g.font = '500 40px Inter'; g.fillText('Exemple · décembre 2026', 90, 300);
+  ['Abonnement', 'Options', 'Consommation', 'Mise en service', 'Assurance', 'Taxes'].forEach((t, i) => { const y = 440 + i * 104; g.fillStyle = '#3b332a'; g.font = '500 44px Inter'; g.fillText(t, 90, y); g.textAlign = 'right'; g.fillText('••,•• €', w - 90, y); g.textAlign = 'left'; g.fillStyle = '#e2d9c8'; g.fillRect(90, y + 34, w - 180, 3); });
+  g.fillStyle = '#17120c'; rr(g, 84, 1100, w - 168, 150, 26); g.fill(); g.fillStyle = '#fff'; g.font = '700 58px Inter'; g.fillText('Total à payer', 130, 1196); g.textAlign = 'right'; g.fillStyle = '#ffd92e'; g.fillText('••,•• €', w - 130, 1196);
+});
+facture.flipY = false; const haut = h + .03, feuille = new THREE.Mesh(new O.Boite(l, .025, p, .02), papier('#fff', { map: facture })); feuille.position.y = haut; feuille.rotation.y = .035; pile.add(feuille);
+
+// ruban de satin, nœud, étiquette et sa ficelle
+const ru = O.satin('#8f0c1f'); ru.roughness = .42; ru.envMapIntensity = .75; const bande = (a, b, c, x, y, z) => { const m = new THREE.Mesh(new O.Boite(a, b, c, .012), ru); m.position.set(x, y, z); pile.add(m); }, H1 = haut + .035, dx = l / 2 + .13, dz = p / 2 + .13;
+bande(.44, .024, 2 * dz, 0, H1, 0); bande(2 * dx, .024, .44, 0, H1 + .006, 0);
+for (const s of [1, -1]) { const v = new THREE.Mesh(new THREE.BoxGeometry(.44, H1, .024), ru), u = new THREE.Mesh(new THREE.BoxGeometry(.024, H1, .44), ru); v.position.set(0, H1 / 2, s * dz); u.position.set(s * dx, H1 / 2, 0); pile.add(v, u); }
+const n = O.noeud(ru, 1.35); n.position.y = H1 + .03; n.rotation.y = .3; pile.add(n); ombre(pile);
+const et = O.etiquette('DEMAIN', 1.0, 2.7); et.position.set(.55, .62, 5.05); et.rotation.set(-.16, -.05, .05); soir.add(et);
+
+// autour : branches, boules, étoiles, verre
+soir.add(O.guirlande(6.9, 3.6, z => -2.95 + Math.sin(z) * .25, 26), O.guirlande(7.0, 4.4, z => 3.0 + Math.sin(z * 1.3) * .25, 20));
+[[-2.75, 5.9, .42, 0], [-3.45, 4.7, .3, 1], [-2.35, 6.7, .24, 2], [2.95, 6.1, .38, 1], [3.6, 5.0, .27, 0], [2.4, 6.85, .2, 3], [-2.55, .6, .3, 2]].forEach(([x, z, r, k]) => { const b = O.boule(r, k, .8 + k * .4); b.position.set(x, r + .03, z); soir.add(b); });
+[[-1.6, 6.5, .2], [1.35, 6.75, .15], [2.5, 1.2, .2], [-2.5, 2.4, .15]].forEach(([x, z, r], i) => { const e = O.etoile(r); e.position.set(x, .07, z); e.rotation.set(-Math.PI / 2, 0, i * 1.3); soir.add(e); });
+
+const o = { verni: true, lueur: .48, prof: .34, tranche: '#b4530a' }, m1 = S.mot('JOYEUX', 2.25, { large: 5.6, ...o }), m2 = S.mot('NOËL', 2.25, { large: 4.6, ...o }); m1.position.set(0, 5.18, -2.6); m2.position.set(0, 2.9, -2.3); soir.add(m1, m2);
+S.lance({ duree: 1, monde: { R: monde.R, frame: (t, f, N) => monde.frame(1, f, N, () => D.maj(1)) }, dessus: { dessine(g) {
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = '700 50px Inter'; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 24; g.strokeStyle = 'rgba(8,8,6,.92)'; g.lineWidth = 12; const t = "Aujourd'hui, les factures attendent."; g.strokeText(t, W / 2, 1556); g.shadowBlur = 0; g.fillStyle = '#fff'; g.fillText(t, W / 2, 1556);
 } } });
 window.pret = true;

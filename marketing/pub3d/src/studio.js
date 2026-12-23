@@ -79,12 +79,13 @@ export const mat = (color, rough = .6, metal = 0, x = {}) => new THREE.MeshStand
 export function ombre(o, porte = true, recoit = true) { o.traverse(m => { if (m.isMesh) { m.castShadow = porte; m.receiveShadow = recoit; } }); return o; }
 
 /** Mot en relief : une lettre = un objet, pour les faire tomber une par une. */
-export function mot(texte, taille = 1, { prof = .28, face = JAUNE, tranche = '#c8560c', espace = .04, lueur = .3, large = 0 } = {}) {
-  const G = new THREE.Group(), mf = mat(face, .42, 0, { emissive: face, emissiveIntensity: lueur }), mt = mat(tranche, .6, 0, { emissive: tranche, emissiveIntensity: .12 });
+export function mot(texte, taille = 1, { prof = .28, face = JAUNE, tranche = '#c8560c', espace = .04, lueur = .3, large = 0, verni = false } = {}) {
+  const G = new THREE.Group(), vern = (c, e) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .26, clearcoat: 1, clearcoatRoughness: .05, emissive: c, emissiveIntensity: e, envMapIntensity: .75 });
+  const mf = verni ? vern(face, lueur) : mat(face, .42, 0, { emissive: face, emissiveIntensity: lueur }), mt = verni ? vern(tranche, .06) : mat(tranche, .6, 0, { emissive: tranche, emissiveIntensity: .12 });
   let x = 0; const L = [];
   for (const ch of texte) {
     if (ch === ' ') { x += taille * .28; continue; }
-    const geo = new TextGeometry(ch, { font: police3d, size: taille, depth: prof * taille, curveSegments: 6, bevelEnabled: true, bevelThickness: .03 * taille, bevelSize: .018 * taille, bevelSegments: 2 });
+    const geo = new TextGeometry(ch, { font: police3d, size: taille, depth: prof * taille, curveSegments: verni ? 12 : 6, bevelEnabled: true, bevelThickness: .03 * taille, bevelSize: .018 * taille, bevelSegments: verni ? 4 : 2 });
     geo.computeBoundingBox(); const b = geo.boundingBox, w = b.max.x - b.min.x; geo.translate(-(b.min.x + b.max.x) / 2, 0, 0);
     const m = new THREE.Mesh(geo, [mf, mt]); m.position.x = x + w / 2; m.userData.x = m.position.x; x += w + espace * taille; L.push(m); G.add(m);
   }
@@ -146,13 +147,16 @@ export function camera(cles, chocs = []) {
   } };
 }
 
+/** Enchaîne deux caméras : la première jusqu'à tc, la seconde ensuite. */
+export const relais = (a, b, tc) => ({ cam: a.cam, pose: t => (t < tc ? a : b).pose(t) });
+
 // ---------- rendu : N sous-images = flou de mouvement + profondeur de champ + bords lisses ----------
-export function rendu(scene, cam, { grade = [1.04, 1, .93], expo = 1, vignette = 1.05 } = {}) {
+export function rendu(scene, cam, { grade = [1.04, 1, .93], expo = 1, vignette = 1.05, photo = false, sous = null, ech = 1 } = {}) {
   const R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); R.setPixelRatio(1); R.setSize(W, H, false);
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NoToneMapping;
-  const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
+  if (!photo) scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture;
   const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-  const A = new THREE.WebGLRenderTarget(W, H, o), S = new THREE.WebGLRenderTarget(W, H, { ...o, depthBuffer: false }), B1 = new THREE.WebGLRenderTarget(W / 6, H / 6, { ...o, depthBuffer: false }), B2 = B1.clone();
+  const w1 = Math.round(W * ech), h1 = Math.round(H * ech), A = new THREE.WebGLRenderTarget(w1, h1, o), S = new THREE.WebGLRenderTarget(W, H, { ...o, depthBuffer: false }), B1 = new THREE.WebGLRenderTarget(W / 6, H / 6, { ...o, depthBuffer: false }), B2 = B1.clone();
   const oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(); qs.add(q); q.frustumCulled = false;
   const vs = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', sh = (fs, u, x = {}) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: 'varying vec2 v;' + fs, uniforms: u, depthTest: false, depthWrite: false, ...x });
   const mA = sh('uniform sampler2D a;uniform float k;void main(){gl_FragColor=vec4(min(texture2D(a,v).rgb,vec3(6.))*k,1.);}', { a: { value: A.texture }, k: { value: 1 } }, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
@@ -167,9 +171,9 @@ export function rendu(scene, cam, { grade = [1.04, 1, .93], expo = 1, vignette =
   return { R, mF, frame(t, fps, N, update) {
     R.autoClear = true; R.setRenderTarget(S); R.setClearColor(0, 1); R.clear();
     for (let i = 0; i < N; i++) {
-      const ts = t + ((i + .5) / N - .5) * .55 / fps; update(ts); const s = cam.pose(ts), c = cam.cam; c.fov = s.fov; c.updateProjectionMatrix(); c.position.set(...s.p); c.lookAt(...s.l); c.updateMatrixWorld();
+      const ts = t + ((i + .5) / N - .5) * .55 / fps; update(ts); sous?.(i, N, ts); const s = cam.pose(ts), c = cam.cam; c.fov = s.fov; c.updateProjectionMatrix(); c.position.set(...s.p); c.lookAt(...s.l); c.updateMatrixWorld();
       const a = i * 2.39996, r = Math.sqrt((i + .5) / N) * s.ap; dr.setFromMatrixColumn(c.matrixWorld, 0); up.setFromMatrixColumn(c.matrixWorld, 1); c.position.addScaledVector(dr, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r); c.lookAt(...s.l);
-      c.setViewOffset(W, H, (i * .618 + .3) % 1 - .5, (i * .7549 + .6) % 1 - .5, W, H); R.autoClear = true; R.setRenderTarget(A); R.render(scene, c); c.clearViewOffset();
+      c.setViewOffset(w1, h1, (i * .618 + .3) % 1 - .5, (i * .7549 + .6) % 1 - .5, w1, h1); R.autoClear = true; R.setRenderTarget(A); R.render(scene, c); c.clearViewOffset();
       R.autoClear = false; mA.uniforms.k.value = 1 / N; passe(mA, S);
     }
     passe(mT, B2); mB.uniforms.a.value = B2.texture; mB.uniforms.d.value.set(1 / (W / 6), 0); passe(mB, B1); mB.uniforms.a.value = B1.texture; mB.uniforms.d.value.set(0, 1 / (H / 6)); passe(mB, B2);
@@ -196,7 +200,7 @@ export function sousTitres(g, t, groupes, y = 1392) {
 // ---------- branchement avec render.mjs ----------
 export function lance({ duree, fps = 30, monde, dessus }) {
   const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const g = c2.getContext('2d'); document.body.style.margin = 0; document.body.append(c2);
-  window.film = { duree, fps, image(i, N = 8, q = .95) {
+  window.film = { duree, fps, monde, image(i, N = 8, q = .95) {
     const t = i / fps; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); const plein = dessus.couvre?.(t); if (!plein) { monde.frame(t, fps, N); g.drawImage(monde.R.domElement, 0, 0); }
     dessus.dessine(g, t); return c2.toDataURL('image/jpeg', q).split(',')[1];
   } };
