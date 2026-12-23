@@ -10,15 +10,16 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 | Quoi | État |
 |---|---|
 | Version en vente sur l'App Store | 1.2.1 |
-| Version 1.3.0 (résultats plus clairs) | Serveur et site en ligne. Build iPhone en attente d'une machine Apple chez GitHub |
+| Version 1.3.0 (résultats plus clairs) | Serveur et site en ligne. Build iPhone 165 envoyé sur TestFlight le 23 décembre. **Pas encore soumise à Apple** |
 | Version 1.4.0 (app simplifiée) | Codée et testée sur la branche. **Pas en ligne** |
 | Version 1.2.2 | Sautée : la 1.3.0 contient tout |
 
-## À faire par Valentin
+## À faire
 
 - [ ] Dans App Store Connect, remplir « Confidentialité de l'app » avant d'envoyer la 1.3.0 : Données d'utilisation → Interaction avec le produit, usage Analyses, **non** liées à l'identité, **non** utilisées pour le suivi.
 - [ ] Tester la 1.3.0 sur TestFlight, puis la soumettre à Apple. Le texte « Nouveautés » est prêt dans `docs/15_app_store_connect_a_remplir.md`.
 - [ ] Dans App Store Connect, remplacer « analyses illimitées » par « 100 analyses par mois » (description de l'app et abonnement mensuel). C'est la vraie limite de Premium. Les textes corrigés sont dans `docs/15_app_store_connect_a_remplir.md`.
+- [ ] Avant avril 2027 (à faire par Claude) : passer à Xcode 27 pour fabriquer l'app, sinon Apple refusera les nouvelles versions.
 - [ ] Donner les numéros des marques Awin qui acceptent MyFakt, pour activer leurs liens partenaires.
 
 ## 23 décembre 2026

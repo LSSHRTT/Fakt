@@ -2189,7 +2189,7 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **Mise en ligne (23 déc., accord « Faire les deux »)** : branche copiée sur `main`, Supabase déployé (run 51405240046, migration 0046 appliquée).
   - Vraie lecture avec une facture EDF inventée de 2 pages, sur le compte de démonstration : montant, kWh, puissance, option et consommation annuelle bien lus ; fausse facture supprimée après.
   - Défaut trouvé : la page 2 porte un autre numéro (client, contrat, compteur), l'app y voyait un doute et cachait l'économie. Corrigé : le même numéro de facture sur les pages prouve que c'est la même facture. Seule une empreinte de 8 caractères est gardée (`invoice_key`), jamais le numéro. 292 tests serveur.
-  - Correction déployée (run 51406151761) et même essai refait : après la page 2, l'app répond « Bien placé » (33 € d'écart par an). Build iPhone 1.3.0 lancé (run 51406488140).
+  - Correction déployée (run 51406151761) et même essai refait : après la page 2, l'app répond « Bien placé » (33 € d'écart par an). Build iPhone 1.3.0 (165) envoyé sur TestFlight le 23 déc. (run 51406488140, 2e essai : la première fois, GitHub n'avait pas de machine macOS libre). Avertissement d'Apple : à partir d'avril 2027, il faudra le SDK iOS 27 (Xcode 27) ; aujourd'hui iOS 26.2 sur la machine `macos-15`.
   - Prix de l'électricité : relevé lancé chaque jour, mais la source officielle n'a rien publié depuis le 18 déc.
 
 ## 104. Skills Claude demandés le 23 déc. (compte claude.ai, rien dans le dépôt)
