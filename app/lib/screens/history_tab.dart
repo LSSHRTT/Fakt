@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../confirmed_savings.dart';
 import '../models.dart';
+import '../radar.dart';
 import '../theme.dart';
+import '../ui/app_icons.dart';
+import '../ui/liquid_glass.dart';
+import '../ui/mascot.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart';
-import '../ui/app_icons.dart';
-import '../ui/mascot.dart';
+import 'home_tab.dart' show ActionRow, BlockTitle;
 
-/// Toutes les factures, groupées par mois, filtrables par catégorie.
+/// Toutes les factures : celles qui peuvent baisser d'abord, puis les autres.
 class HistoryTab extends StatefulWidget {
   const HistoryTab({
     super.key,
@@ -17,8 +21,15 @@ class HistoryTab extends StatefulWidget {
     required this.onOpenBill,
     required this.onScan,
     required this.onDeleteBill,
+    required this.onOpenPlans,
+    required this.hidden,
   });
 
+  /// À partir de ce nombre, on retrouve les filtres et les mois.
+  static const many = 8;
+
+  final ValueNotifier<bool> hidden;
+  final VoidCallback onOpenPlans;
   final Future<Dashboard> data;
   final Future<void> Function() onRefresh;
   final ValueChanged<Bill> onOpenBill;
@@ -33,8 +44,18 @@ class _HistoryTabState extends State<HistoryTab> {
   String? _filter;
 
   static const _months = [
-    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
+    'Janvier',
+    'Février',
+    'Mars',
+    'Avril',
+    'Mai',
+    'Juin',
+    'Juillet',
+    'Août',
+    'Septembre',
+    'Octobre',
+    'Novembre',
+    'Décembre',
   ];
 
   @override
@@ -45,17 +66,12 @@ class _HistoryTabState extends State<HistoryTab> {
         future: widget.data,
         builder: (context, snap) {
           final data = snap.data;
-          final categories = <String>{for (final b in data?.bills ?? const <Bill>[]) b.category}.toList();
-          final bills = (data?.bills ?? const <Bill>[])
-              .where((b) => _filter == null || b.category == _filter)
-              .toList();
-
-          // Regroupement par mois de scan.
-          final groups = <String, List<Bill>>{};
-          for (final b in bills) {
-            final d = (b.createdAt ?? DateTime.now()).toLocal();
-            groups.putIfAbsent('${_months[d.month - 1]} ${d.year}', () => []).add(b);
-          }
+          final all = data?.bills ?? const <Bill>[];
+          final many = all.length >= HistoryTab.many;
+          final categories = <String>{for (final b in all) b.category}.toList();
+          // La dernière facture d'un type a pu être supprimée pendant qu'il était filtré.
+          final filter = many && categories.contains(_filter) ? _filter : null;
+          final bills = all.where((b) => filter == null || b.category == filter).toList();
 
           return RefreshIndicator(
             color: AppColors.green,
@@ -77,7 +93,7 @@ class _HistoryTabState extends State<HistoryTab> {
                     ),
                   ),
                 ),
-                if (categories.length > 1)
+                if (many && categories.length > 1)
                   SliverToBoxAdapter(
                     child: SizedBox(
                       height: 44,
@@ -86,14 +102,18 @@ class _HistoryTabState extends State<HistoryTab> {
                         physics: const BouncingScrollPhysics(),
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         children: [
-                          _FilterChip(label: 'Toutes', selected: _filter == null, onTap: () => setState(() => _filter = null)),
+                          _FilterChip(
+                            label: 'Toutes',
+                            selected: filter == null,
+                            onTap: () => setState(() => _filter = null),
+                          ),
                           for (final c in categories)
                             _FilterChip(
                               label: categoryLabel(c),
                               icon: categoryIcon(c),
                               color: categoryColor(c),
-                              selected: _filter == c,
-                              onTap: () => setState(() => _filter = _filter == c ? null : c),
+                              selected: filter == c,
+                              onTap: () => setState(() => _filter = filter == c ? null : c),
                             ),
                         ],
                       ),
@@ -113,8 +133,11 @@ class _HistoryTabState extends State<HistoryTab> {
                         ),
                       ),
                       child: KeyedSubtree(
-                        key: ValueKey('${snap.hasData}-${snap.hasError}-$_filter-${bills.isEmpty}'),
-                        child: _content(snap, data, groups),
+                        key: ValueKey('${snap.hasData}-${snap.hasError}-$filter-${bills.isEmpty}'),
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: widget.hidden,
+                          builder: (context, masked, _) => _content(snap, data, bills, filter, masked),
+                        ),
                       ),
                     ),
                   ),
@@ -127,12 +150,11 @@ class _HistoryTabState extends State<HistoryTab> {
     );
   }
 
-  Widget _content(AsyncSnapshot<Dashboard> snap, Dashboard? data, Map<String, List<Bill>> groups) {
+  Widget _content(AsyncSnapshot<Dashboard> snap, Dashboard? data, List<Bill> bills, String? filter, bool masked) {
     if (!snap.hasData && !snap.hasError) {
       return Column(
         children: [
-          for (var i = 0; i < 5; i++)
-            const Padding(padding: EdgeInsets.only(bottom: 10), child: Skeleton(height: 70)),
+          for (var i = 0; i < 5; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: Skeleton(height: 70)),
         ],
       );
     }
@@ -152,29 +174,143 @@ class _HistoryTabState extends State<HistoryTab> {
         ),
       );
     }
+    final gains = data.potentialSavings;
+    final cheaper = bills.where((b) => (gains[b.id] ?? 0) >= 1).toList()
+      ..sort((a, b) => gains[b.id]!.compareTo(gains[a.id]!));
+    final others = bills.where((b) => (gains[b.id] ?? 0) < 1).toList();
+    final total = cheaper.fold<double>(0, (sum, b) => sum + gains[b.id]!);
+    final confirmed = confirmedSavings(data.bills);
+
+    // Regroupement par mois de scan, utile seulement dans une longue liste.
+    final groups = <String, List<Bill>>{};
+    for (final b in others) {
+      final d = (b.createdAt ?? DateTime.now()).toLocal();
+      final month = data.bills.length >= HistoryTab.many ? '${_months[d.month - 1]} ${d.year}' : '';
+      groups.putIfAbsent(month, () => []).add(b);
+    }
     var index = 0;
+    Widget tile(Bill b, {double? savings}) => Reveal(
+      key: ValueKey('row-${b.id}'),
+      index: index++,
+      child: Dismissible(
+        key: ValueKey('bill-${b.id}'),
+        direction: DismissDirection.endToStart,
+        onDismissed: (_) => widget.onDeleteBill(b),
+        background: const _DeleteBackground(),
+        child: BillTile(bill: b, savings: savings, hideAmounts: masked, onTap: () => widget.onOpenBill(b)),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final entry in groups.entries) ...[
-          Reveal(index: index++, child: SectionTitle(entry.key)),
-          for (final b in entry.value)
-            Reveal(
-              index: index++,
-              child: Dismissible(
-                key: ValueKey('bill-${b.id}'),
-                direction: DismissDirection.endToStart,
-                onDismissed: (_) => widget.onDeleteBill(b),
-                background: const _DeleteBackground(),
-                child: BillTile(bill: b, savings: data.savings[b.id], onTap: () => widget.onOpenBill(b)),
-              ),
-            ),
+        if (filter == null) ...[
+          ActionRow(
+            icon: AppIcons.calendar,
+            title: 'Abonnements et échéances',
+            subtitle: _plansHint(data),
+            onTap: widget.onOpenPlans,
+          ),
           const SizedBox(height: 10),
+          if (confirmed.isNotEmpty) ...[
+            ActionRow(
+              icon: AppIcons.checkCircle,
+              title: 'Déjà récupéré',
+              subtitle: masked
+                  ? 'Vérifié sur tes factures'
+                  : '${euros(confirmed.fold<double>(0, (sum, c) => sum + c.perYear), decimals: 0)} par an, vérifié sur tes factures',
+              onTap: () => _showConfirmed(context, confirmed, masked),
+            ),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 12),
+        ],
+        if (cheaper.isNotEmpty) ...[
+          BlockTitle('Peuvent baisser', trailing: masked ? null : '${euros(total, decimals: 0)} par an'),
+          const SizedBox(height: 10),
+          for (final b in cheaper) tile(b, savings: gains[b.id]),
+          const SizedBox(height: 14),
+        ],
+        if (others.isNotEmpty) ...[
+          if (cheaper.isNotEmpty) ...[const BlockTitle('Autres factures'), const SizedBox(height: 10)],
+          for (final entry in groups.entries) ...[
+            if (entry.key.isNotEmpty) SectionTitle(entry.key),
+            for (final b in entry.value) tile(b),
+          ],
         ],
       ],
     );
   }
+
+  static String _plansHint(Dashboard data) {
+    final radar = Radar(data.bills).excluding(data.archive?.value ?? const <String>{});
+    if (radar.contracts.isEmpty) return 'Voir les abonnements archivés';
+    if (radar.increases > 0) return '${radar.increases} hausse${radar.increases > 1 ? 's' : ''} à vérifier';
+    if (radar.events.isNotEmpty) return '${radar.events.first.label} · ${radar.events.first.date}';
+    return 'Ce que tu paies par mois, fins d’engagement';
+  }
 }
+
+/// Avant / après un vrai changement de fournisseur.
+Future<void> _showConfirmed(
+  BuildContext context,
+  List<ConfirmedSaving> items,
+  bool masked,
+) => showModalBottomSheet<void>(
+  context: context,
+  backgroundColor: Colors.transparent,
+  barrierColor: Colors.black.withValues(alpha: .55),
+  isScrollControlled: true,
+  builder: (context) => Padding(
+    padding: EdgeInsets.fromLTRB(12, 0, 12, MediaQuery.paddingOf(context).bottom + 12),
+    child: LiquidGlass(
+      radius: 34,
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Ce que tu as déjà récupéré',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -.6),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Constaté sur tes factures, avant et après ton changement de fournisseur. Ta consommation peut aussi avoir changé.',
+              style: TextStyle(color: AppColors.muted, height: 1.4),
+            ),
+            const SizedBox(height: 18),
+            for (final c in items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Row(
+                  children: [
+                    CategoryBadge(category: c.category, size: 40),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${c.from} → ${c.to}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          Text(categoryLabel(c.category), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      masked ? '••••' : '${euros(c.perYear, decimals: 0)}/an',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.greenLight),
+                    ),
+                  ],
+                ),
+              ),
+            GlassButton(label: 'Fermer', icon: AppIcons.close, onTap: () => Navigator.of(context).pop()),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
 
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
@@ -249,7 +385,10 @@ class _DeleteBackground extends StatelessWidget {
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Supprimer', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.text)),
+          Text(
+            'Supprimer',
+            style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.text),
+          ),
           SizedBox(width: 8),
           AppIcon(AppIcons.delete, size: 22, color: AppColors.text),
         ],

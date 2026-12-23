@@ -5,7 +5,6 @@ import '../models.dart';
 import '../radar.dart';
 import '../radar_archive.dart';
 import '../theme.dart';
-import '../ui/app_icons.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/mascot.dart';
 import '../ui/motion.dart';
@@ -15,80 +14,7 @@ const _hint = TextStyle(color: AppColors.muted, fontSize: 13, height: 1.45);
 const _strong = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
 const _mint = TextStyle(color: AppColors.greenLight, fontWeight: FontWeight.w700);
 
-class RadarEntry extends StatelessWidget {
-  const RadarEntry({
-    super.key,
-    required this.data,
-    required this.hidden,
-    required this.onOpenBill,
-    required this.onScan,
-  });
-  final Dashboard data;
-  final bool hidden;
-  final ValueChanged<Bill> onOpenBill;
-  final VoidCallback onScan;
-  @override
-  Widget build(BuildContext context) {
-    final all = Radar(data.bills);
-    final archive = data.archive;
-    if (archive == null) return _entry(context, all, all);
-    return ValueListenableBuilder<Set<String>>(
-      valueListenable: archive,
-      builder: (context, ids, _) => _entry(context, all, all.excluding(ids)),
-    );
-  }
-
-  Widget _entry(BuildContext context, Radar all, Radar radar) {
-    return Pressable(
-      onTap: () {
-        if (data.bills.isEmpty) {
-          onScan();
-          return;
-        }
-        Navigator.of(context).push(
-          smoothRoute<void>(
-            RadarScreen(radar: all, archive: data.archive, savings: data.savings, hidden: hidden, onOpenBill: onOpenBill),
-          ),
-        );
-      },
-      child: LiquidGlass(
-        radius: 22,
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            const AppIcon(AppIcons.stats, size: 26, color: AppColors.greenLight),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Radar des abonnements', style: _strong),
-                  const SizedBox(height: 4),
-                  Text(
-                    data.bills.isEmpty
-                        ? 'Scanne une facture pour commencer'
-                        : radar.contracts.isEmpty
-                        ? 'Voir les abonnements archivés'
-                        : hidden
-                        ? 'Montants masqués · Demander à Fakto'
-                        : radar.increases > 0
-                        ? '${radar.increases} hausse${radar.increases > 1 ? 's' : ''} à vérifier avec Fakto'
-                        : radar.events.isEmpty
-                        ? 'Explorer avec Fakto'
-                        : '${radar.events.first.label} · ${radar.events.first.date}',
-                    style: _hint,
-                  ),
-                ],
-              ),
-            ),
-            const AppIcon(AppIcons.chevron, size: 18, color: AppColors.muted),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
+/// Abonnements et échéances : ce qui est payé par mois, les hausses, les dates et Fakto.
 class RadarScreen extends StatefulWidget {
   const RadarScreen({
     super.key,
@@ -149,7 +75,7 @@ class _RadarScreenState extends State<RadarScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Mon radar'),
+          title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Abonnements et échéances')),
           actions: [
             IconButton(
               tooltip: hidden ? 'Afficher les montants' : 'Masquer les montants',
@@ -160,7 +86,7 @@ class _RadarScreenState extends State<RadarScreen> {
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Abonnements'),
-              Tab(text: 'Calendrier'),
+              Tab(text: 'Échéances'),
             ],
           ),
         ),
@@ -220,7 +146,7 @@ class _RadarScreenState extends State<RadarScreen> {
                                 Text(
                                   radar.contracts.isEmpty
                                       ? 'Tu peux restaurer un abonnement ci-dessous.'
-                                      : '${radar.priced} sur ${radar.contracts.length} avec montant en euros. ${Radar.caveat}',
+                                      : 'Prix connu pour ${radar.priced} contrat${radar.priced > 1 ? 's' : ''} sur ${radar.contracts.length}. ${Radar.caveat}',
                                   style: _hint,
                                 ),
                               ],
@@ -230,7 +156,7 @@ class _RadarScreenState extends State<RadarScreen> {
                             const Padding(
                               padding: EdgeInsets.only(top: 16),
                               child: Text(
-                                'Sans numéro de contrat, les factures sont regroupées par fournisseur, catégorie et offre. Vérifie les lignes similaires.',
+                                'Certains contrats sont regroupés sans leur numéro. Vérifie les lignes qui se ressemblent.',
                                 style: _hint,
                               ),
                             ),
@@ -259,7 +185,7 @@ class _RadarScreenState extends State<RadarScreen> {
                                           hidden
                                               ? '••••'
                                               : c.cents == null
-                                              ? 'Mensualité inconnue'
+                                              ? 'Prix par mois inconnu'
                                               : '${euros(c.cents! * (annual ? 12 : 1) / 100)} / ${annual ? 'an' : 'mois'}',
                                           style: _mint,
                                         ),
@@ -303,7 +229,7 @@ class _RadarScreenState extends State<RadarScreen> {
                                     const Padding(
                                       padding: EdgeInsets.symmetric(horizontal: 16),
                                       child: Text(
-                                        'Exclus du Radar et des économies possibles. Tes factures restent dans l’historique.',
+                                        'Exclus de cette page et des économies possibles. Tes factures restent dans Factures.',
                                         style: _hint,
                                       ),
                                     ),

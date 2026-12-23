@@ -36,8 +36,6 @@ void main() {
             children: [
               SavingsHero(
                 data: dashboard,
-                error: false,
-                onScan: () {},
                 hidden: hidden,
                 onToggle: () => update(() => hidden = !hidden),
               ),
@@ -49,9 +47,7 @@ void main() {
     );
     await t.pump();
     expect(find.text(euros(216, decimals: 0)), findsOneWidget);
-    await t.tap(find.text('Par mois'));
-    await t.pump();
-    expect(find.text(euros(18, decimals: 2)), findsOneWidget);
+    expect(find.text('par an, soit ${euros(18, decimals: 0)} par mois'), findsOneWidget);
     await t.tap(find.byIcon(Icons.visibility_outlined));
     await t.pump();
     expect(find.textContaining('€'), findsNothing);
@@ -82,7 +78,7 @@ void main() {
         ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            SavingsHero(data: dashboard, error: false, onScan: () {}, hidden: false, onToggle: () {}),
+            SavingsHero(data: dashboard, hidden: false, onToggle: () {}),
           ],
         ),
         scale: 2,

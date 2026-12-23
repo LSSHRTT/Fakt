@@ -132,7 +132,7 @@ void main() {
     await t.tap(find.text('12 mois'));
     await t.pump();
     expect(find.text(euros(396.48)), findsOneWidget);
-    await t.tap(find.text('Calendrier'));
+    await t.tap(find.text('Échéances'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
     expect(find.text('14/03/2026'), findsOneWidget);

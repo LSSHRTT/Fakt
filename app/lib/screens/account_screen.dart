@@ -9,12 +9,16 @@ import '../theme.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
-import 'home_shell.dart' show PageHeader, tabBarClearance;
+import 'home_shell.dart' show Dashboard, PageHeader;
 import '../ui/app_icons.dart';
+import '../ui/streak_strip.dart';
 
-/// Compte : profil, liens utiles, déconnexion, suppression du compte.
+/// Compte : profil, abonnement, série, liens utiles, déconnexion, suppression.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.onGoPremium});
+  const AccountScreen({super.key, required this.data, required this.onGoPremium, required this.onScan});
+
+  final Future<Dashboard> data;
+  final VoidCallback onScan;
 
   /// Ouvre le paywall ; vrai si l'abonnement a été validé.
   final Future<bool> Function() onGoPremium;
@@ -25,6 +29,13 @@ class AccountScreen extends StatefulWidget {
 
 class _AccountScreenState extends State<AccountScreen> {
   late Future<Map<String, dynamic>?> _profile = AuthService.instance.profile();
+
+  void _reloadProfile() {
+    final next = AuthService.instance.profile();
+    setState(() {
+      _profile = next;
+    });
+  }
 
   Future<String?> _ask(String title, String? current, {bool digits = false}) async {
     final controller = TextEditingController(text: current ?? '');
@@ -103,7 +114,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Future<void> _save(Future<void> Function() op) async {
     try {
       await op();
-      if (mounted) setState(() => _profile = AuthService.instance.profile());
+      if (mounted) _reloadProfile();
     } catch (e) {
       if (mounted) showError(context, e);
     }
@@ -132,13 +143,19 @@ class _AccountScreenState extends State<AccountScreen> {
     if (confirmed != true || !mounted) return;
     try {
       await AuthService.instance.deleteAccount();
+      if (mounted) _close();
     } catch (e) {
       if (mounted) showError(context, 'Suppression impossible : ${friendlyError(e)}');
     }
   }
 
+  /// Sans compte, cet écran ne doit pas rester au-dessus de la connexion.
+  void _close() => Navigator.of(context).popUntil((route) => route.isFirst);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Scaffold(body: AuroraBackground(intensity: .4, child: _body(context)));
+
+  Widget _body(BuildContext context) {
     final email = AuthService.instance.user?.email ?? '';
     return SafeArea(
       bottom: false,
@@ -151,8 +168,17 @@ class _AccountScreenState extends State<AccountScreen> {
           final display = name != null && name.isNotEmpty ? name : email;
           return ListView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, tabBarClearance),
+            padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.paddingOf(context).bottom + 28),
             children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: GlassIconButton(
+                  icon: AppIcons.back,
+                  tooltip: 'Retour',
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+              const SizedBox(height: 14),
               const Reveal(child: PageHeader(title: 'Compte')),
               Reveal(
                 index: 1,
@@ -203,9 +229,24 @@ class _AccountScreenState extends State<AccountScreen> {
                   premium: profile?['is_premium'] == true,
                   onUpgrade: () async {
                     final ok = await widget.onGoPremium();
-                    if (ok && mounted) setState(() => _profile = AuthService.instance.profile());
+                    if (ok && mounted) _reloadProfile();
                   },
                 ),
+              ),
+              FutureBuilder<Dashboard>(
+                future: widget.data,
+                builder: (context, snap) => snap.data?.bills.isNotEmpty != true
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: StreakStrip(
+                          streak: snap.data!.streak,
+                          onScan: () {
+                            Navigator.of(context).pop();
+                            widget.onScan();
+                          },
+                        ),
+                      ),
               ),
               const SizedBox(height: 24),
               const Reveal(index: 2, child: SectionTitle('Profil')),
@@ -264,7 +305,10 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: GlassButton(
                   label: 'Se déconnecter',
                   icon: AppIcons.logout,
-                  onTap: () => AuthService.instance.signOut(),
+                  onTap: () {
+                    _close();
+                    AuthService.instance.signOut();
+                  },
                 ),
               ),
               const SizedBox(height: 8),

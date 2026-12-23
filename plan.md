@@ -2198,3 +2198,14 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **gstack** (Garry Tan, MIT) : installé par le script de démarrage de l'environnement cloud MYFAKT, version figée 1.113.3.0 (commit `6d3a8cb`). 11 skills (`/office-hours`, `/autoplan`, `/plan-ceo-review`, `/plan-eng-review`, `/review`, `/qa`, `/gstack-ship`, `/careful`, `/freeze`, `/unfreeze`, `/gstack-upgrade`).
   - Options : pas de hooks, télémétrie, recherche de mises à jour et relecture par Codex coupées. Variable `GSTACK_CHROMIUM_PATH` pour le navigateur déjà présent.
   - Testé ici : installation à neuf en 13 s, diagnostic gstack sans erreur, navigateur intégré ouvre myfakt.fr. À confirmer dans une session neuve.
+
+## 105. App simple, version 1.4.0 (23 déc., sur la branche seulement)
+- Demande de Valentin : trop d'informations, des utilisateurs se perdent. Maquette corrigée acceptée (« Faire les deux »). Conception : `docs/superpowers/specs/2026-12-23-app-simple-design.md`.
+- **Accueil** : ce que tu peux récupérer (par an et par mois, « Estimation »), « Commence par celle-ci » avec un seul bouton, une alerte seulement si utile (hausse d'au moins 1 €/mois sur 60 jours, sinon fin d'engagement dans les 60 jours), « Chercher une offre sans facture ». Première ouverture : une carte, un bouton.
+- **Barre** : Accueil, Scanner (avec son nom), Factures. Le compte s'ouvre par le rond de l'accueil.
+- **Factures** remplace aussi Économies : « Peuvent baisser » du plus gros au plus petit, puis « Autres factures ». « Abonnements et échéances » (ancien Radar, Fakto compris) et « Déjà récupéré » en haut. Filtres et mois à partir de 8 factures.
+- **Scan** : une phrase et trois boutons, analyses restantes, « Tes données sont protégées ». Conseils photo et accord des proches au premier scan ; l'accord reste aussi dans la fiche sur les données.
+- **Compte** : reçoit la série de mois et les jokers. L'œil masque maintenant les montants dans toute l'app.
+- Retiré : cercle et barres par catégorie, bouton « Par mois / Par an » de l'accueil, raccourcis par catégorie, factures en double.
+- Contrôles : 268 tests app (18 nouveaux, dont un parcours complet de la vraie app), analyse sans erreur, captures sur iPhone 15 et SE, texte doublé. Pas encore vu sur un vrai iPhone.
+- **Avant la sortie** : accord de Valentin, essai TestFlight, remplacer « Radar » dans `landing/support.html`, refaire les captures App Store de l'accueil. Ne pas copier la branche sur `main` avant : le build iPhone part de `main`.

@@ -2,54 +2,43 @@ import 'package:flutter/material.dart';
 
 import '../confirmed_savings.dart';
 import '../models.dart';
+import '../radar.dart';
+import '../savings_goal.dart';
 import '../services/auth_service.dart';
+import '../services/bill_service.dart' show ScanUsage;
 import '../theme.dart';
+import '../ui/app_icons.dart';
 import '../ui/liquid_glass.dart';
+import '../ui/mascot.dart';
 import '../ui/motion.dart';
 import '../widgets.dart';
 import 'home_shell.dart';
-import 'radar_screen.dart';
-import 'search_screen.dart';
-import '../ui/app_icons.dart';
-import '../savings_goal.dart';
-import '../ui/mascot.dart';
-import '../services/bill_service.dart' show ScanUsage;
-import '../streak.dart';
-import '../ui/premium.dart';
 
-/// Accueil : bonjour, compteur d'économies, grand bouton scanner, catégories,
-/// dernières factures.
-class HomeTab extends StatefulWidget {
+/// Accueil : ce que tu peux récupérer, la facture par laquelle commencer,
+/// et une alerte seulement quand il y a quelque chose à signaler.
+class HomeTab extends StatelessWidget {
   const HomeTab({
     super.key,
     required this.data,
+    required this.profile,
+    required this.hidden,
     required this.onRefresh,
     required this.onScan,
+    required this.onSearch,
     required this.onOpenBill,
-    required this.onSeeAll,
+    required this.onOpenPlans,
     required this.onOpenAccount,
     required this.onGoPremium,
-    this.onOpenSavings,
   });
 
   final Future<Dashboard> data;
+  final Future<Map<String, dynamic>?> profile;
+
+  /// Montants masqués, partagé avec l'onglet Factures.
+  final ValueNotifier<bool> hidden;
   final Future<void> Function() onRefresh;
-  final VoidCallback onScan;
+  final VoidCallback onScan, onSearch, onOpenPlans, onOpenAccount, onGoPremium;
   final ValueChanged<Bill> onOpenBill;
-  final VoidCallback onSeeAll;
-
-  /// Ouvre l'onglet Économies depuis la carte du haut.
-  final VoidCallback? onOpenSavings;
-  final VoidCallback onOpenAccount;
-  final VoidCallback onGoPremium;
-
-  @override
-  State<HomeTab> createState() => _HomeTabState();
-}
-
-class _HomeTabState extends State<HomeTab> {
-  late final Future<Map<String, dynamic>?> _profile = AuthService.instance.profile();
-  bool _hidden = false;
 
   @override
   Widget build(BuildContext context) {
@@ -58,96 +47,125 @@ class _HomeTabState extends State<HomeTab> {
       child: RefreshIndicator(
         color: AppColors.green,
         backgroundColor: AppColors.surface,
-        onRefresh: widget.onRefresh,
+        onRefresh: onRefresh,
         child: ListView(
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, tabBarClearance),
           children: [
             Reveal(
-              child: _Greeting(profile: _profile, onOpenAccount: widget.onOpenAccount),
+              child: _Greeting(profile: profile, onOpenAccount: onOpenAccount),
             ),
             const SizedBox(height: 20),
-            FutureBuilder<Dashboard>(
-              future: widget.data,
-              builder: (context, snap) {
-                final loading = !snap.hasData && !snap.hasError;
-                final data = snap.data;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Reveal(
-                      index: 1,
-                      child: loading
-                          ? const Skeleton(height: 168, radius: 28)
-                          : SavingsHero(
-                              data: data,
-                              error: snap.hasError,
-                              onOpen: widget.onOpenSavings,
-                              onScan: widget.onScan,
-                              hidden: _hidden,
-                              onToggle: () => setState(() => _hidden = !_hidden),
-                            ),
-                    ),
-                    const SizedBox(height: 14),
-                    Reveal(
-                      index: 2,
-                      child: _QuickActions(
-                        onScan: widget.onScan,
-                        onGoPremium: widget.onGoPremium,
-                        usage: data?.usage,
-                      ),
-                    ),
-                    if (data != null) ...[
-                      const SizedBox(height: 12),
-                      RadarEntry(data: data, hidden: _hidden, onOpenBill: widget.onOpenBill, onScan: widget.onScan),
-                    ],
-                    if (data != null && data.bills.isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      Reveal(
-                        index: 3,
-                        child: _StreakStrip(streak: data.streak, onScan: widget.onScan),
-                      ),
-                    ],
-                    const SizedBox(height: 26),
-                    const Reveal(index: 3, child: SectionTitle('Trouver une offre')),
-                    const Reveal(index: 4, child: _CategoryStrip()),
-                    if (loading || snap.hasError || data!.bills.isNotEmpty) ...[
-                      const SizedBox(height: 22),
-                      Reveal(
-                        index: 5,
-                        child: Row(
-                          children: [
-                            const Expanded(child: SectionTitle('Dernières factures')),
-                            if ((data?.bills.length ?? 0) > 3)
-                              TextButton(onPressed: widget.onSeeAll, child: const Text('Tout voir')),
-                          ],
-                        ),
-                      ),
-                      if (loading)
-                        for (var i = 0; i < 3; i++)
-                          const Padding(padding: EdgeInsets.only(bottom: 10), child: Skeleton(height: 70))
-                      else if (snap.hasError)
-                        ProblemView.fromError(snap.error!, onRetry: widget.onRefresh, compact: true)
-                      else
-                        for (var i = 0; i < data!.bills.length && i < 3; i++)
-                          Reveal(
-                            index: 6 + i,
-                            child: BillTile(
-                              hideAmounts: _hidden,
-                              bill: data.bills[i],
-                              savings: data.potentialSavings[data.bills[i].id],
-                              onTap: () => widget.onOpenBill(data.bills[i]),
-                            ),
-                          ),
-                    ],
-                  ],
-                );
-              },
+            ValueListenableBuilder<bool>(
+              valueListenable: hidden,
+              builder: (context, masked, _) => FutureBuilder<Dashboard>(
+                future: data,
+                builder: (context, snap) =>
+                    Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _blocks(snap, masked)),
+              ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  List<Widget> _blocks(AsyncSnapshot<Dashboard> snap, bool masked) {
+    if (snap.hasError) {
+      return [ProblemView.fromError(snap.error!, onRetry: onRefresh, compact: true)];
+    }
+    final d = snap.data;
+    if (d == null) {
+      return const [Skeleton(height: 196, radius: 30), SizedBox(height: 22), Skeleton(height: 170, radius: 26)];
+    }
+    if (d.bills.isEmpty) {
+      return [
+        Reveal(
+          index: 1,
+          child: FirstBillCard(usage: d.usage, onScan: onScan, onSearch: onSearch),
+        ),
+      ];
+    }
+    final best = d.bestSaving;
+    final notice = Notice.of(d);
+    final usage = d.usage;
+    return [
+      Reveal(
+        index: 1,
+        child: SavingsHero(data: d, hidden: masked, onToggle: () => hidden.value = !masked),
+      ),
+      const SizedBox(height: 22),
+      Reveal(index: 2, child: BlockTitle(best == null ? 'Ta dernière facture' : 'Commence par celle-ci')),
+      const SizedBox(height: 10),
+      Reveal(
+        index: 2,
+        child: best == null
+            ? BillTile(bill: d.bills.first, hideAmounts: masked, onTap: () => onOpenBill(d.bills.first))
+            : _BestBill(
+                bill: best,
+                saving: d.potentialSavings[best.id]!,
+                hidden: masked,
+                onOpen: () => onOpenBill(best),
+              ),
+      ),
+      const SizedBox(height: 14),
+      if (notice != null) ...[
+        Reveal(
+          index: 3,
+          child: ActionRow(
+            icon: AppIcons.bell,
+            color: AppColors.gold,
+            title: notice.title,
+            subtitle: masked && notice.amount ? 'Montant masqué' : notice.text,
+            onTap: onOpenPlans,
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+      Reveal(
+        index: 3,
+        child: ActionRow(icon: AppIcons.search, title: 'Chercher une offre sans facture', onTap: onSearch),
+      ),
+      if (usage != null && (usage.exhausted || (!usage.isPremium && usage.left == 1)))
+        _QuotaLine(usage: usage, onGoPremium: onGoPremium),
+    ];
+  }
+}
+
+/// Ce qui mérite une ligne sur l'accueil : une hausse récente, sinon une fin d'engagement proche.
+class Notice {
+  const Notice(this.title, this.text, {this.amount = false});
+
+  final String title;
+  final String text;
+
+  /// La ligne contient un montant : à cacher avec les autres.
+  final bool amount;
+
+  static const _recent = Duration(days: 60), _soon = Duration(days: 60);
+
+  static Notice? of(Dashboard d) {
+    final now = DateTime.now();
+    final radar = Radar(d.bills).excluding(d.archive?.value ?? const <String>{});
+    // Moins d'un euro par mois : du bruit, pas une alerte.
+    final rises =
+        radar.contracts
+            .where(
+              (c) => (c.change ?? 0) >= 100 && c.bill.createdAt != null && now.difference(c.bill.createdAt!) < _recent,
+            )
+            .toList()
+          ..sort((a, b) => b.change!.compareTo(a.change!));
+    if (rises.isNotEmpty) {
+      final c = rises.first;
+      final rise = euros(c.change! / 100, decimals: c.change! % 100 == 0 ? 0 : 2);
+      return Notice('${c.bill.title} a augmenté', '+$rise par mois depuis la dernière facture', amount: true);
+    }
+    for (final e in radar.events) {
+      if (e.commitment && e.day.difference(now) < _soon) {
+        return Notice('Fin d’engagement ${e.bill.title}', 'Le ${e.date}');
+      }
+    }
+    return null;
   }
 }
 
@@ -183,9 +201,7 @@ class _Greeting extends StatelessWidget {
                     style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.8),
                   ),
                   Text(
-                    goal == null
-                        ? 'Prêt à faire baisser tes factures ?'
-                        : 'Objectif : ${goal.reminder} ${goal.emoji}',
+                    goal == null ? 'Prêt à faire baisser tes factures ?' : 'Objectif : ${goal.reminder} ${goal.emoji}',
                     style: const TextStyle(color: AppColors.muted, fontSize: 14.5),
                   ),
                 ],
@@ -215,114 +231,95 @@ class _Greeting extends StatelessWidget {
   }
 }
 
-/// Le potentiel du tableau de bord ne s'ajoute jamais aux écarts constatés.
-class SavingsHero extends StatefulWidget {
-  const SavingsHero({
-    super.key,
-    required this.data,
-    required this.error,
-    this.onOpen,
-    required this.onScan,
-    required this.hidden,
-    required this.onToggle,
-  });
-  final Dashboard? data;
-  final bool error, hidden;
-  final VoidCallback? onOpen;
-  final VoidCallback onScan, onToggle;
+/// Titre d'un bloc, en clair.
+class BlockTitle extends StatelessWidget {
+  const BlockTitle(this.text, {super.key, this.trailing});
+
+  final String text;
+  final String? trailing;
+
   @override
-  State<SavingsHero> createState() => _SavingsHeroState();
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 12,
+    children: [
+      Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -.4)),
+      if (trailing != null)
+        Text(
+          trailing!,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.greenLight),
+        ),
+    ],
+  );
 }
 
-class _SavingsHeroState extends State<SavingsHero> {
-  bool annual = true;
+/// Une ligne qui mène ailleurs : icône, titre, précision facultative.
+class ActionRow extends StatelessWidget {
+  const ActionRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.color = AppColors.greenLight,
+  });
+
+  final AppIconData icon;
+  final String title;
+  final String? subtitle;
+  final Color color;
+  final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) {
-    final data = widget.data;
-    final count = data?.bills.length ?? 0;
-    final first = count == 0 && !widget.error;
-    final available = !first && !widget.error;
-    final total = data?.totalSavings ?? 0;
-    final verified = confirmedSavings(data?.bills ?? const []);
-    final compact = MediaQuery.textScalerOf(context).scale(14) > 18;
-    final mood = widget.error
-        ? MascotMood.sad
-        : first || total > 0
-        ? MascotMood.happy
-        : MascotMood.ok;
-    final display = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (!available)
-          Text(
-            first ? 'Ta première facture' : 'Chiffres indisponibles',
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 26,
-              height: 1.08,
-              letterSpacing: -.9,
-            ),
-          )
-        else ...[
-          const Text(
-            'Économies possibles',
-            style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600, fontSize: 14),
-          ),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: widget.hidden
-                ? const Text('••••', semanticsLabel: 'Montant masqué', style: TextStyle(fontSize: 40))
-                : CountUp(
-                    value: annual ? total : total / 12,
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 540),
-                    format: (v) => euros(v, decimals: annual ? 0 : 2),
-                    style: const TextStyle(
-                      color: AppColors.greenLight,
-                      fontSize: 46,
-                      letterSpacing: -2,
-                      fontWeight: FontWeight.w800,
-                      height: 1.12,
-                    ),
-                  ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 4,
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      child: Pressable(
+        onTap: onTap,
+        scale: .98,
+        child: LiquidGlass(
+          radius: 22,
+          shadow: false,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
             children: [
-              for (final year in [false, true])
-                Semantics(
-                  selected: annual == year,
-                  button: true,
-                  child: Pressable(
-                    onTap: () => setState(() => annual = year),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      constraints: const BoxConstraints(minHeight: 44),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        color: annual == year ? AppColors.green.withValues(alpha: .14) : Colors.transparent,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-                      child: Text(
-                        year ? 'Par an' : 'Par mois',
-                        style: TextStyle(
-                          color: annual == year ? AppColors.greenLight : AppColors.muted,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ),
+              AppIcon(icon, size: 21, color: color),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    if (subtitle != null)
+                      Text(subtitle!, style: const TextStyle(fontSize: 13, height: 1.35, color: AppColors.muted)),
+                  ],
                 ),
+              ),
+              const SizedBox(width: 8),
+              const AppIcon(AppIcons.chevron, size: 18, color: AppColors.muted),
             ],
           ),
-        ],
-      ],
-    );
+        ),
+      ),
+    ),
+  );
+}
+
+const _title = TextStyle(fontSize: 26, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -.9);
+const _hint = TextStyle(fontSize: 13, height: 1.4, color: AppColors.muted);
+
+/// Carte verte du haut, avec Fakto à droite, ou au-dessus sur un petit écran.
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.mood, required this.child, this.action, this.below});
+
+  final MascotMood mood;
+  final Widget child;
+  final Widget? action, below;
+
+  @override
+  Widget build(BuildContext context) {
+    final large = MediaQuery.textScalerOf(context).scale(14) > 18;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
@@ -333,473 +330,275 @@ class _SavingsHeroState extends State<SavingsHero> {
           colors: [Color(0xFF115946), Color(0xFF09241F), Color(0xFF071713)],
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 14, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    first ? 'BIENVENUE' : 'MON BILAN',
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      letterSpacing: 1.65,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.greenLight,
-                    ),
-                  ),
-                ),
-                if (available)
-                  IconButton(
-                    tooltip: widget.hidden
-                        ? 'Afficher les montants de l’accueil'
-                        : 'Masquer les montants de l’accueil',
-                    onPressed: widget.onToggle,
-                    icon: Icon(
-                      widget.hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                      size: 21,
-                      color: AppColors.muted,
-                    ),
-                  ),
-              ],
-            ),
-            LayoutBuilder(
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: LayoutBuilder(
               builder: (context, box) {
-                final small = compact || box.maxWidth < 270;
+                final small = large || box.maxWidth < 270;
                 final mascot = SizedBox(
-                  width: small ? 112 : box.maxWidth * .405,
-                  height: small ? 94 : 120,
+                  width: small ? 100 : box.maxWidth * .34,
+                  height: small ? 88 : 112,
                   child: FittedBox(child: Mascot(size: 150, mood: mood)),
                 );
-                return small
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (small) ...[
+                      Align(alignment: Alignment.centerLeft, child: mascot),
+                      child,
+                    ] else
+                      Row(
                         children: [
-                          Center(child: mascot),
-                          display,
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          Expanded(child: display),
+                          Expanded(child: child),
                           mascot,
                         ],
-                      );
+                      ),
+                    if (below != null) ...[const SizedBox(height: 16), below!],
+                  ],
+                );
               },
             ),
-            const SizedBox(height: 10),
-            Text(
-              first
-                  ? 'Prends une photo ou importe un PDF pour comparer ton tarif.'
-                  : widget.error
-                  ? 'Tire vers le bas pour réessayer.'
-                  : total > 0
-                  ? 'Estimation sur $count facture${count == 1 ? '' : 's'} analysée${count == 1 ? '' : 's'}.'
-                  : 'Aucune économie détectée sur tes dernières factures.',
-              style: const TextStyle(color: AppColors.muted, height: 1.4, fontSize: 13),
-            ),
-            if (available && verified.isNotEmpty) ...[
-              const Divider(height: 24, color: AppColors.border),
-              Text(
-                widget.hidden
-                    ? 'Écart constaté · ••••'
-                    : 'Baisse constatée · ${euros(verified.fold<double>(0, (sum, item) => sum + item.perYear) / 12)} par mois',
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.greenLight,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Text(
-                'Après changement de fournisseur. Ta consommation peut aussi avoir changé.',
-                style: TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-            ],
-            if (first || (available && widget.onOpen != null))
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: first ? widget.onScan : widget.onOpen,
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    foregroundColor: AppColors.greenLight,
-                  ),
-                  child: Text(
-                    first ? 'Scanner ma première facture  ›' : 'Voir le détail  ›',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-          ],
-        ),
+          ),
+          if (action != null) Positioned(top: 6, right: 6, child: action!),
+        ],
       ),
     );
   }
 }
 
-class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.onScan, required this.onGoPremium, this.usage});
+/// Première ouverture : une question, un bouton.
+class FirstBillCard extends StatelessWidget {
+  const FirstBillCard({super.key, required this.usage, required this.onScan, required this.onSearch});
 
-  final VoidCallback onScan;
-  final VoidCallback onGoPremium;
   final ScanUsage? usage;
+  final VoidCallback onScan, onSearch;
 
   @override
   Widget build(BuildContext context) {
     final u = usage;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _ActionButton(
-                icon: AppIcons.scan,
-                label: 'Scanner',
-                caption: 'une facture',
-                primary: true,
-                onTap: onScan,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _ActionButton(
-                icon: AppIcons.search,
-                cycle: const [
-                  AppIcons.search,
-                  AppIcons.mobile,
-                  AppIcons.internet,
-                  AppIcons.energy,
-                  AppIcons.car,
-                  AppIcons.house,
-                ],
-                label: 'Chercher',
-                caption: 'une offre',
-                onTap: () => Navigator.of(context).push(smoothRoute(const SearchScreen())),
-              ),
-            ),
+    return _HeroCard(
+      mood: MascotMood.happy,
+      below: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GradientButton(label: 'Scanner ma première facture', onTap: onScan),
+          if (u != null && (!u.isPremium || u.exhausted)) ...[
+            const SizedBox(height: 14),
+            Text(quotaLabel(u), textAlign: TextAlign.center, style: _hint),
           ],
-        ),
-        if (u != null)
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: u.isPremium ? null : onGoPremium,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 40),
-              child: Center(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: u.exhausted
-                            ? 'Analyses du mois épuisées · retour ${firstOfMonthLabel(u.resetsOn)}'
-                            : u.isPremium
-                            ? 'Premium · Analyses restantes · ${u.left} / ${u.limit}'
-                            : '${u.left} analyse${u.left > 1 ? 's' : ''} gratuite${u.left > 1 ? 's' : ''} ce mois-ci',
-                      ),
-                      if (!u.isPremium)
-                        const TextSpan(
-                          text: '  ·  Premium',
-                          style: TextStyle(color: AppColors.greenLight, fontWeight: FontWeight.w800),
-                        ),
-                    ],
-                  ),
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: u.exhausted ? AppColors.gold : AppColors.muted,
-                  ),
-                ),
-              ),
+          TextButton(
+            onPressed: onSearch,
+            style: TextButton.styleFrom(foregroundColor: AppColors.greenLight, minimumSize: const Size(44, 44)),
+            child: const Text(
+              'Je n’ai pas de facture sous la main',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
-      ],
+        ],
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Combien tu paies en trop ?', style: _title),
+          SizedBox(height: 8),
+          Text(
+            'Une photo de ta facture, et je cherche moins cher.',
+            style: TextStyle(fontSize: 14.5, height: 1.4, color: AppColors.muted),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    required this.caption,
-    required this.onTap,
-    this.primary = false,
-    this.cycle,
-  });
+/// Le potentiel du tableau de bord ne s'ajoute jamais aux écarts constatés.
+class SavingsHero extends StatelessWidget {
+  const SavingsHero({super.key, required this.data, required this.hidden, required this.onToggle});
 
-  final AppIconData icon;
-  final List<AppIconData>? cycle;
-  final String label;
-  final String caption;
-  final VoidCallback onTap;
-  final bool primary;
+  final Dashboard data;
+  final bool hidden;
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
-    final fg = primary ? AppColors.background : AppColors.text;
-    final content = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+    final count = data.bills.length;
+    final bills = '$count facture${count == 1 ? '' : 's'}';
+    final total = data.totalSavings;
+    final verified = confirmedSavings(data.bills).fold<double>(0, (sum, item) => sum + item.perYear);
+    return _HeroCard(
+      mood: total >= 1 ? MascotMood.happy : MascotMood.ok,
+      action: IconButton(
+        tooltip: hidden ? 'Afficher les montants' : 'Masquer les montants',
+        onPressed: onToggle,
+        icon: Icon(
+          hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          size: 21,
+          color: AppColors.muted,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: primary ? Colors.black.withValues(alpha: .12) : AppColors.green.withValues(alpha: .14),
+          if (total < 1) ...[
+            const Padding(
+              padding: EdgeInsets.only(right: 28),
+              child: Text('Rien de moins cher trouvé', style: _title),
             ),
-            alignment: Alignment.center,
-            child: cycle != null
-                ? CyclingIcon(icons: cycle!)
-                : AppIcon(icon, size: 21, color: primary ? AppColors.background : AppColors.greenLight),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            label,
-            style: TextStyle(color: fg, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.3),
-          ),
-          Text(
-            caption,
-            style: TextStyle(
-              color: primary ? AppColors.background.withValues(alpha: .7) : AppColors.muted,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+            const SizedBox(height: 8),
+            Text('Sur $bills. Scanne une autre facture pour continuer.', style: _hint),
+          ] else ...[
+            const Padding(
+              padding: EdgeInsets.only(right: 28),
+              child: Text('Tu peux récupérer', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             ),
-          ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: hidden
+                  ? const Text('••••', semanticsLabel: 'Montant masqué', style: TextStyle(fontSize: 48, height: 1.2))
+                  : CountUp(
+                      value: total,
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 540),
+                      format: (v) => euros(v, decimals: 0),
+                      style: const TextStyle(
+                        color: AppColors.greenLight,
+                        fontSize: 50,
+                        height: 1.14,
+                        letterSpacing: -2.2,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+            ),
+            if (!hidden)
+              Text(
+                'par an, soit ${euros(total / 12, decimals: 0)} par mois',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+            const SizedBox(height: 2),
+            Text('Estimation sur $bills', style: _hint),
+          ],
+          if (verified >= 1 && !hidden) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const AppIcon(AppIcons.checkCircle, size: 16, color: AppColors.greenLight),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Déjà récupéré : ${euros(verified, decimals: 0)}/an',
+                    style: const TextStyle(color: AppColors.greenLight, fontSize: 13.5, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
-    return Semantics(
-      button: true,
-      label: '$label $caption',
-      child: Pressable(
-        onTap: onTap,
-        scale: .95,
-        child: primary
-            ? ScanBeam(
-                radius: 24,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: AppGradients.primary,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.green.withValues(alpha: .28),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
+  }
+}
+
+/// La facture qui rapporte le plus, avec un seul bouton.
+class _BestBill extends StatelessWidget {
+  const _BestBill({required this.bill, required this.saving, required this.hidden, required this.onOpen});
+
+  final Bill bill;
+  final double saving;
+  final bool hidden;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return LiquidGlass(
+      radius: 26,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              CategoryBadge(category: bill.category, size: 48),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      bill.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    ),
+                    Text(categoryLabel(bill.category), style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .3),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        hidden ? '••••' : '−${euros(saving, decimals: 0)}',
+                        style: const TextStyle(color: AppColors.greenLight, fontSize: 21, fontWeight: FontWeight.w900),
                       ),
+                      const Text('par an', style: TextStyle(color: AppColors.muted, fontSize: 13)),
                     ],
                   ),
-                  child: content,
                 ),
-              )
-            : LiquidGlass(radius: 24, shadow: false, padding: EdgeInsets.zero, child: content),
-      ),
-    );
-  }
-}
-
-class _CategoryStrip extends StatelessWidget {
-  const _CategoryStrip();
-
-  static const _items = [
-    ('electricite', 'Électricité'),
-    ('gaz', 'Gaz'),
-    ('telecom_internet', 'Box'),
-    ('telecom_mobile', 'Mobile'),
-    ('assurance_habitation', 'Habitation'),
-    ('assurance_auto', 'Auto'),
-    ('assurance_sante', 'Mutuelle'),
-    ('eau', 'Eau'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 70 + 22 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        clipBehavior: Clip.none,
-        itemCount: _items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, i) => Reveal(
-          index: i,
-          delay: const Duration(milliseconds: 300),
-          child: Pressable(
-            onTap: () => Navigator.of(context).push(smoothRoute(SearchScreen(initialCategory: _items[i].$1))),
-            scale: .94,
-            child: SizedBox(
-              width: 78,
-              child: Column(
-                children: [
-                  CategoryBadge(category: _items[i].$1, size: 56),
-                  const SizedBox(height: 8),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      _items[i].$2,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                  ),
-                ],
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Série mensuelle, en une seule ligne : titre, 12 points (un par mois), jokers.
-/// Ton encourageant : jamais de menace, une série cassée ne fait rien perdre.
-class _StreakStrip extends StatelessWidget {
-  const _StreakStrip({required this.streak, required this.onScan});
-
-  final Streak streak;
-  final VoidCallback onScan;
-
-  String get _title {
-    final n = streak.current;
-    if (n == 0) return streak.broken ? 'On repart ?' : 'Ta série commence';
-    return 'Série de $n mois';
-  }
-
-  String get _hint => streak.thisMonthDone ? 'Mois validé' : 'Un scan valide ce mois';
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: '$_title. $_hint. ${streak.jokers} joker${streak.jokers > 1 ? 's' : ''}.',
-      child: Pressable(
-        onTap: streak.thisMonthDone ? null : onScan,
-        scale: .98,
-        child: LiquidGlass(
-          radius: 22,
-          shadow: false,
-          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _title,
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.text,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _hint,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: streak.thisMonthDone ? AppColors.muted : AppColors.greenLight,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _JokerPill(count: streak.jokers),
-                ],
-              ),
-              const SizedBox(height: 12),
-              ExcludeSemantics(child: _MonthDots(months: streak.months)),
             ],
           ),
-        ),
+          const SizedBox(height: 16),
+          GradientButton(label: 'Voir l’offre moins chère', onTap: onOpen),
+        ],
       ),
     );
   }
 }
 
-/// 12 points, un par mois : plein (scan), cyan (joker), anneau (mois en cours).
-class _MonthDots extends StatelessWidget {
-  const _MonthDots({required this.months});
+/// Analyses restantes, avec les mêmes mots partout.
+String quotaLabel(ScanUsage u) {
+  if (u.exhausted) return 'Analyses du mois épuisées · retour ${firstOfMonthLabel(u.resetsOn)}';
+  final s = u.left > 1 ? 's' : '';
+  final left = u.isPremium ? '${u.left} analyse$s ce mois-ci' : '${u.left} analyse$s gratuite$s ce mois-ci';
+  return u.used == 0 ? left : 'Il te reste $left';
+}
 
-  final List<MonthCell> months;
+class _QuotaLine extends StatelessWidget {
+  const _QuotaLine({required this.usage, required this.onGoPremium});
+
+  final ScanUsage usage;
+  final VoidCallback onGoPremium;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < months.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: Duration(milliseconds: 350 + 45 * i),
-              curve: Curves.easeOutBack,
-              builder: (context, v, child) => Transform.scale(scale: v.clamp(0.0, 1.2), child: child),
-              child: Container(
-                height: 8,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
-                  color: switch (months[i].status) {
-                    MonthStatus.scanned => AppColors.green,
-                    MonthStatus.joker => AppColors.cyan.withValues(alpha: .7),
-                    _ => Colors.white.withValues(alpha: .08),
-                  },
-                  border: months[i].status == MonthStatus.pending
-                      ? Border.all(color: AppColors.greenLight.withValues(alpha: .8), width: 1.2)
-                      : null,
-                ),
+    final color = usage.exhausted ? AppColors.gold : AppColors.muted;
+    return TextButton(
+      onPressed: usage.isPremium ? null : onGoPremium,
+      style: TextButton.styleFrom(minimumSize: const Size(44, 48)),
+      child: Text.rich(
+        TextSpan(
+          text: quotaLabel(usage),
+          children: [
+            if (!usage.isPremium)
+              const TextSpan(
+                text: '\nVoir Premium',
+                style: TextStyle(color: AppColors.greenLight, fontWeight: FontWeight.w800),
               ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _JokerPill extends StatelessWidget {
-  const _JokerPill({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: Colors.white.withValues(alpha: .07),
-        border: Border.all(color: Colors.white.withValues(alpha: .12)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppIcon(AppIcons.shield, size: 14, color: count > 0 ? AppColors.cyan : AppColors.muted),
-          const SizedBox(width: 5),
-          Text(
-            '$count joker${count > 1 ? 's' : ''}',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: count > 0 ? AppColors.cyan : AppColors.muted,
-            ),
-          ),
-        ],
+          ],
+        ),
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: color),
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'package:fakt/screens/home_shell.dart' show ScanSheet;
 import 'package:fakt/services/bill_service.dart';
 import 'package:fakt/services/scan_service.dart';
 import 'package:fakt/theme.dart';
+import 'package:fakt/ui/privacy_promise.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,9 +138,17 @@ void main() {
       expect(t.takeException(), isNull);
     }
 
-    await show(const ScanSheet());
-    expect(find.text('Plusieurs pages ? Prends-les à la suite, c’est un seul scan.'), findsOneWidget);
-    expect(find.textContaining('demande-lui son accord'), findsOneWidget);
+    // Premier scan : les conseils et l'accord des proches. Ensuite, l'essentiel seulement.
+    for (final first in [true, false]) {
+      await show(ScanSheet(first: first, usage: const ScanUsage.free(1)));
+      expect(find.text('Plusieurs pages ? Prends-les à la suite, c’est un seul scan.'), findsOneWidget);
+      expect(find.textContaining('demande-lui son accord'), first ? findsOneWidget : findsNothing);
+      expect(find.text('Montant visible'), first ? findsOneWidget : findsNothing);
+      expect(find.text('Il te reste 2 analyses gratuites ce mois-ci'), findsOneWidget);
+      expect(find.text(PrivacyPromise.title), findsOneWidget);
+    }
+    await show(const ScanSheet(usage: ScanUsage.premium(20)));
+    expect(find.textContaining('nalyse'), findsNothing, reason: 'le compteur Premium n’apparaît que vers la fin');
     await show(const ScanSheet(addPage: true));
     expect(find.textContaining('Plusieurs pages'), findsNothing);
     expect(find.text('C’est le même scan : il ne compte pas en plus.'), findsOneWidget);

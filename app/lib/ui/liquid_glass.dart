@@ -277,75 +277,75 @@ class GlassTabBar extends StatelessWidget {
     required this.tabs,
     required this.index,
     required this.onChanged,
-    required this.center,
+    required this.onScan,
   });
 
-  /// 4 onglets : 2 à gauche du bouton central, 2 à droite.
+  /// Deux onglets, de part et d'autre du bouton Scanner.
   final List<GlassTab> tabs;
   final int index;
   final ValueChanged<int> onChanged;
-  final Widget center;
+  final VoidCallback onScan;
 
-  static const height = 64.0;
-  static const _centerWidth = 68.0;
+  static const height = 66.0;
+  static const _scanWidth = 132.0;
 
   @override
   Widget build(BuildContext context) {
-    assert(tabs.length == 4);
+    assert(tabs.length == 2);
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(14, 0, 14, bottom > 0 ? bottom - 8 : 14),
-      child: LiquidGlass(
-        radius: height / 2,
-        grouped: false, // floute la liste qui défile dessous
-        child: SizedBox(
-          height: height,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final slot = (constraints.maxWidth - 8 - _centerWidth) / 4;
-              final left = 4 + slot * index + (index >= 2 ? _centerWidth : 0);
-              Widget tab(int i) => _TabItem(
-                    width: slot,
-                    tab: tabs[i],
-                    selected: i == index,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      onChanged(i);
-                    },
-                  );
-              return Stack(
-                children: [
-                  // La pastille : glisse avec un léger rebond.
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 460),
-                    curve: Curves.easeOutBack,
-                    left: left,
-                    top: 4,
-                    width: slot,
-                    height: height - 8,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .13),
-                        borderRadius: BorderRadius.circular((height - 8) / 2),
-                        border: Border.all(color: Colors.white.withValues(alpha: .10)),
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 0, 14, bottom > 0 ? bottom - 8 : 14),
+        child: LiquidGlass(
+          radius: height / 2,
+          grouped: false, // floute la liste qui défile dessous
+          child: SizedBox(
+            height: height,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final slot = (constraints.maxWidth - 8 - _scanWidth) / 2;
+                Widget tab(int i) => _TabItem(
+                      width: slot,
+                      tab: tabs[i],
+                      selected: i == index,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        onChanged(i);
+                      },
+                    );
+                return Stack(
+                  children: [
+                    // La pastille : glisse avec un léger rebond.
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 460),
+                      curve: Curves.easeOutBack,
+                      left: 4 + (index == 0 ? 0 : slot + _scanWidth),
+                      top: 4,
+                      width: slot,
+                      height: height - 8,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .13),
+                          borderRadius: BorderRadius.circular((height - 8) / 2),
+                          border: Border.all(color: Colors.white.withValues(alpha: .10)),
+                        ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(
-                      children: [
-                        tab(0),
-                        tab(1),
-                        SizedBox(width: _centerWidth, child: Center(child: center)),
-                        tab(2),
-                        tab(3),
-                      ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        children: [
+                          tab(0),
+                          SizedBox(width: _scanWidth, child: Center(child: ScanTabButton(onTap: onScan))),
+                          tab(1),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -353,27 +353,27 @@ class GlassTabBar extends StatelessWidget {
   }
 }
 
-/// Bouton scanner au centre de la barre : disque vert doux et viseur dessiné.
+/// Bouton Scanner au centre de la barre : viseur dessiné et son nom.
 class ScanTabButton extends StatelessWidget {
-  const ScanTabButton({super.key, required this.onTap, this.label = 'Scanner une facture'});
+  const ScanTabButton({super.key, required this.onTap});
 
   final VoidCallback onTap;
-  final String label;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: label,
+      label: 'Scanner une facture',
       child: Pressable(
         onTap: onTap,
-        scale: .88,
+        scale: .94,
         child: Container(
-          width: 52,
           height: 52,
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
+            borderRadius: BorderRadius.circular(26),
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -383,10 +383,21 @@ class ScanTabButton extends StatelessWidget {
               BoxShadow(color: AppColors.green.withValues(alpha: .30), blurRadius: 12, offset: const Offset(0, 3)),
             ],
           ),
-          child: const SizedBox(
-            width: 22,
-            height: 22,
-            child: CustomPaint(painter: _ViewfinderPainter(Color(0xFF02140B))),
+          child: const ExcludeSemantics(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(width: 20, height: 20, child: CustomPaint(painter: _ViewfinderPainter(Color(0xFF02140B)))),
+                  SizedBox(width: 9),
+                  Text(
+                    'Scanner',
+                    style: TextStyle(fontFamily: 'Sora', fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF02140B)),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -470,7 +481,7 @@ class _TabItem extends StatelessWidget {
                 softWrap: false,
                 style: TextStyle(
                   fontFamily: 'Sora',
-                  fontSize: 10.5,
+                  fontSize: 12,
                   letterSpacing: -.1,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: color,

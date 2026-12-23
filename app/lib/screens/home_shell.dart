@@ -22,7 +22,8 @@ import 'import_screen.dart';
 import 'paywall_screen.dart';
 import 'home_tab.dart';
 import 'result_screen.dart';
-import 'savings_tab.dart';
+import 'radar_screen.dart';
+import 'search_screen.dart';
 import '../ui/app_icons.dart';
 import '../ui/privacy_promise.dart';
 
@@ -74,6 +75,17 @@ class Dashboard {
 
   double get totalSavings => potentialSavings.values.fold(0, (a, b) => a + b);
 
+  /// La facture par laquelle commencer : la plus grosse économie possible.
+  Bill? get bestSaving {
+    final gains = potentialSavings;
+    Bill? best;
+    for (final b in bills) {
+      final gain = gains[b.id] ?? 0;
+      if (gain >= 1 && (best == null || gain > gains[best.id]!)) best = b;
+    }
+    return best;
+  }
+
   /// Série mensuelle, calculée à partir des dates de scan des factures.
   Streak get streak => Streak.fromDates([
         for (final b in bills)
@@ -108,8 +120,8 @@ class Dashboard {
   }
 }
 
-/// Structure principale : 4 onglets + bouton scanner central, dans une barre
-/// de verre flottante. Les onglets se croisent en fondu.
+/// Structure principale : Accueil et Factures, avec le bouton Scanner au milieu,
+/// dans une barre de verre flottante. Le compte s'ouvre depuis l'accueil.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -130,7 +142,9 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) _tabIn.forward(from: 0);
   }
   final Set<String> _hidden = {};
+  final _masked = ValueNotifier(false);
   late Future<Dashboard> _data;
+  late Future<Map<String, dynamic>?> _profile = AuthService.instance.profile();
   RadarArchive? _archive;
   int _loadId = 0;
 
@@ -151,7 +165,9 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
 
   Future<void> _reload() async {
     final next = _loadDashboard();
-    setState(() => _data = next);
+    setState(() {
+      _data = next;
+    });
     await next.catchError((_) => const Dashboard(bills: [], savings: {}));
   }
 
@@ -187,7 +203,8 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
   Future<void> _openScanner() async {
     // Un compteur épuisé peut dater du mois précédent ou précéder un
     // changement de formule. Ne jamais revendre Premium pour débloquer Premium.
-    final usage = (await _data.then<Dashboard?>((d) => d).catchError((_) => null))?.usage;
+    final dashboard = await _data.then<Dashboard?>((d) => d).catchError((_) => null);
+    var usage = dashboard?.usage;
     if (!mounted) return;
     if (usage != null && usage.exhausted) {
       final ScanUsage current;
@@ -209,6 +226,8 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
       } else {
         _reload();
       }
+      // Compteur à jour dans la feuille, abonnement tout juste pris compris.
+      usage = (await _data.then<Dashboard?>((d) => d).catchError((_) => null))?.usage;
     }
     if (!mounted) return;
     final choice = await showModalBottomSheet<ScanSource>(
@@ -216,7 +235,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: .55),
       isScrollControlled: true,
-      builder: (_) => const ScanSheet(),
+      builder: (_) => ScanSheet(first: dashboard?.bills.isEmpty ?? false, usage: usage),
     );
     if (choice == null || !mounted) return;
     final ownerId = AuthService.instance.user?.id;
@@ -255,6 +274,32 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     }
     if (mounted && AuthService.instance.user?.id == ownerId) _reload();
   }
+
+  Future<void> _openAccount() async {
+    await Navigator.of(context).push(smoothRoute<void>(
+      AccountScreen(data: _data, onGoPremium: _goPremium, onScan: _openScanner),
+    ));
+    // Prénom ou objectif changés : l'accueil les reprend.
+    if (!mounted) return;
+    final profile = AuthService.instance.profile();
+    setState(() {
+      _profile = profile;
+    });
+  }
+
+  Future<void> _openPlans() async {
+    final d = await _data.then<Dashboard?>((d) => d).catchError((_) => null);
+    if (d == null || !mounted) return;
+    await Navigator.of(context).push(smoothRoute<void>(RadarScreen(
+      radar: Radar(d.bills),
+      archive: d.archive,
+      savings: d.savings,
+      hidden: _masked.value,
+      onOpenBill: _openBill,
+    )));
+  }
+
+  void _search() => Navigator.of(context).push(smoothRoute<void>(const SearchScreen()));
 
   Future<void> _openBill(Bill bill) async {
     await Navigator.of(context).push(smoothRoute<void>(
@@ -316,6 +361,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     _archive?.removeListener(_refreshEstimates);
     BillingService.instance.premiumGranted.removeListener(_onPremium);
     _tabIn.dispose();
+    _masked.dispose();
     super.dispose();
   }
 
@@ -324,23 +370,25 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     final pages = <Widget>[
       HomeTab(
         data: _data,
+        profile: _profile,
+        hidden: _masked,
         onRefresh: _reload,
         onScan: _openScanner,
+        onSearch: _search,
         onOpenBill: _openBill,
-        onSeeAll: () => _selectTab(1),
-        onOpenAccount: () => _selectTab(3),
+        onOpenPlans: _openPlans,
+        onOpenAccount: _openAccount,
         onGoPremium: _goPremium,
-        onOpenSavings: () => _selectTab(2),
       ),
       HistoryTab(
         data: _data,
+        hidden: _masked,
         onRefresh: _reload,
         onOpenBill: _openBill,
+        onOpenPlans: _openPlans,
         onScan: _openScanner,
         onDeleteBill: _deleteBill,
       ),
-      SavingsTab(data: _data, onRefresh: _reload, onOpenBill: _openBill, onScan: _openScanner),
-      AccountScreen(onGoPremium: _goPremium),
     ];
     return Scaffold(
       extendBody: true,
@@ -374,10 +422,8 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
                 tabs: const [
                   GlassTab(icon: AppIcons.home, label: 'Accueil'),
                   GlassTab(icon: AppIcons.bills, label: 'Factures'),
-                  GlassTab(icon: AppIcons.savings, label: 'Économies'),
-                  GlassTab(icon: AppIcons.account, label: 'Compte'),
                 ],
-                center: ScanTabButton(onTap: _openScanner),
+                onScan: _openScanner,
               ),
             ),
           ],
@@ -394,7 +440,13 @@ enum ScanSource { camera, photos, files }
 
 /// Feuille de choix avant le scan : scanner, Photos ou Fichiers.
 class ScanSheet extends StatelessWidget {
-  const ScanSheet({super.key, this.addPage = false});
+  const ScanSheet({super.key, this.addPage = false, this.first = false, this.usage});
+
+  /// Premier scan : conseils photo, import de plusieurs factures, accord des proches.
+  final bool first;
+
+  /// Analyses restantes, affichées au moment où elles comptent.
+  final ScanUsage? usage;
 
   /// La page qui manque à une facture déjà lue : photo seulement.
   final bool addPage;
@@ -443,39 +495,39 @@ class ScanSheet extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 6),
-              Reveal(
-                index: 2,
-                child: Text(
-                  addPage
-                      ? 'C’est le même scan : il ne compte pas en plus.'
-                      : 'Avec Fichiers, importe plusieurs factures à la fois. Pour une facture au nom d’un autre membre de ton foyer, demande-lui son accord.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.muted, height: 1.4),
+              if (addPage || first) ...[
+                const SizedBox(height: 6),
+                Reveal(
+                  index: 2,
+                  child: Text(
+                    addPage
+                        ? 'C’est le même scan : il ne compte pas en plus.'
+                        : 'Avec Fichiers, importe plusieurs factures à la fois. Pour une facture au nom d’un autre membre de ton foyer, demande-lui son accord.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.muted, height: 1.4),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const Reveal(
-                index: 3,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _Tip(icon: AppIcons.sun, label: 'Bonne lumière'),
-                    SizedBox(width: 8),
-                    _Tip(icon: AppIcons.crop, label: 'Page entière'),
-                    SizedBox(width: 8),
-                    _Tip(icon: AppIcons.euro, label: 'Montant visible'),
-                  ],
+                const SizedBox(height: 16),
+                const Reveal(
+                  index: 3,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _Tip(icon: AppIcons.sun, label: 'Bonne lumière'),
+                      SizedBox(width: 8),
+                      _Tip(icon: AppIcons.crop, label: 'Page entière'),
+                      SizedBox(width: 8),
+                      _Tip(icon: AppIcons.euro, label: 'Montant visible'),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              const Reveal(index: 3, child: PrivacyPromiseLink()),
-              const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 18),
               Reveal(
                 index: 4,
                 child: GradientButton(
-                  label: addPage ? 'Prendre en photo' : 'Ouvrir le scanner',
-                  icon: AppIcons.scan,
+                  label: 'Prendre en photo',
+                  icon: AppIcons.camera,
                   onTap: () => Navigator.of(context).pop(ScanSource.camera),
                 ),
               ),
@@ -504,6 +556,14 @@ class ScanSheet extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 12),
+              if (!addPage && usage != null && (!usage!.isPremium || usage!.left <= 10))
+                Text(
+                  quotaLabel(usage!),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                ),
+              const PrivacyPromiseLink(),
             ],
           ),
         ),
@@ -727,24 +787,31 @@ class BillTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(hideAmounts?'••••':bill.total != null ? billMoney(bill, bill.total!) : '—',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                  if (!hideAmounts && saving >= 1) ...[
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.green.withValues(alpha: .16),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text('−${euros(saving, decimals: 0)}/an',
-                          style: const TextStyle(color: AppColors.greenLight, fontSize: 11, fontWeight: FontWeight.w800)),
-                    ),
-                  ],
-                ],
+              // Grand texte sur petit écran : le montant rétrécit au lieu de déborder.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .32),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(hideAmounts ? '••••' : bill.total != null ? billMoney(bill, bill.total!) : '—',
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                      if (!hideAmounts && saving >= 1) ...[
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.green.withValues(alpha: .16),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text('−${euros(saving, decimals: 0)}/an',
+                              style: const TextStyle(color: AppColors.greenLight, fontSize: 11, fontWeight: FontWeight.w800)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ],
           ),

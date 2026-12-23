@@ -123,5 +123,5 @@ class Radar {
   int get monthly => contracts.fold(0, (s, c) => s + (c.cents ?? 0));
   int get increases => contracts.where((c) => (c.change ?? 0) > 0).length;
   static const caveat =
-      'Dernier abonnement mensuel lu par groupe, hors consommation et avant remises éventuelles. Archive les contrats terminés pour les exclure du calcul.';
+      'Hors consommation et avant remises. Archive un contrat terminé pour ne plus le compter.';
 }
