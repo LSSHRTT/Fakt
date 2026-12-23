@@ -11,7 +11,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 |---|---|
 | Version en vente sur l'App Store | 1.2.1 |
 | Version 1.3.0 (résultats plus clairs) | Serveur et site en ligne. Build iPhone **166** (app déclarée en français) envoyé sur TestFlight le 23 décembre ; il remplace le 165. **Pas encore soumise à Apple** |
-| Version 1.4.0 (app simplifiée) | Codée et testée sur la branche. **Pas en ligne** |
+| Version 1.4.0 (app simplifiée) | Build iPhone **167** envoyé sur TestFlight le 23 décembre, pour essai. **Pas en ligne**, à ne pas soumettre avant la 1.3.0 |
 | Version 1.2.2 | Sautée : la 1.3.0 contient tout |
 
 ## À faire
@@ -30,9 +30,14 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - Nouveaux mots-clés, nouvelle description et 6 captures avec les vrais écrans de la 1.3.0.
 - **Erreurs corrigées :** « analyses illimitées » (la limite est de 100 par mois) et l'app annoncée « en anglais ». La langue est corrigée dans le build 166.
 
-### Page Facebook (§ 108) — programmée
+### Nouvelle série de pubs en 3D (§ 110) — en préparation
+**Pourquoi :** plus rien n'était programmé sur les réseaux, et les vidéos marchent mieux que les images.
+- 7 vidéos et 3 publications prévues du 24 décembre au 2 janvier, dans l'esprit de la vidéo « Ça part tout seul », avec une histoire différente à chaque fois.
+- La première vidéo (« le jeu de Noël ») et l'image du 25 décembre sont faites. Rien n'est programmé : Valentin valide d'abord.
+
+### Page Facebook (§ 108) — publiée
 **Pourquoi :** la page était vide alors qu'Instagram avait déjà ses publications.
-- 10 publications reprises d'Instagram, 2 par jour du 24 au 28 décembre, avec le lien de l'App Store.
+- 10 publications reprises d'Instagram, avec le lien de l'App Store. Elles étaient prévues du 24 au 28 décembre, mais sont toutes parties le 23 au soir.
 
 ### App simplifiée, version 1.4.0 (§ 105) — pas en ligne
 **Pourquoi :** trop d'informations, des utilisateurs se perdaient.
