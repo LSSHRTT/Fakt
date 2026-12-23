@@ -13,6 +13,7 @@
 - Organisation : « My organization » (`6b19bdc65307c68e7137f7ca`), fuseau Europe/Paris.
 - Instagram `faktinapp` (business) : `6b19bf3b5ead0a865d74294e`
 - TikTok `faktinapp` : `6b19c0385ead0a865d743191`
+- Facebook, page « MyFakt » (connectée le 23 déc.) : `6b2c3f6201be4a856cd04e6f`. Reprendre ce qui passe sur Instagram ; pas de « lien en bio » : mettre le vrai lien App Store. Vidéo = `type: reel`, image = `type: post`.
 - Offre gratuite : 10 publications programmées max par compte.
 
 ## 1. TikTok : des vidéos 10 fois meilleures

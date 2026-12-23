@@ -30,6 +30,10 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - Nouveaux mots-clés, nouvelle description et 6 captures avec les vrais écrans de la 1.3.0.
 - **Erreurs corrigées :** « analyses illimitées » (la limite est de 100 par mois) et l'app annoncée « en anglais ». La langue est corrigée dans le build 166.
 
+### Page Facebook (§ 108) — programmée
+**Pourquoi :** la page était vide alors qu'Instagram avait déjà ses publications.
+- 10 publications reprises d'Instagram, 2 par jour du 24 au 28 décembre, avec le lien de l'App Store.
+
 ### App simplifiée, version 1.4.0 (§ 105) — pas en ligne
 **Pourquoi :** trop d'informations, des utilisateurs se perdaient.
 - **Accueil :** ce que tu peux récupérer, puis une seule facture à traiter en premier.
