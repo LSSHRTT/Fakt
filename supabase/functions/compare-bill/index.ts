@@ -1,14 +1,17 @@
-// Compare une facture à une seule offre chiffrée, ou indique ce qui manque.
+// Compare une facture aux offres équivalentes : un verdict chiffré, une question ou une
+// raison claire (`v: 2`, app 1.3 et suivantes). Sans `v` : réponse des apps précédentes.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parseBearer } from "../_shared/account.ts";
 import { loadPrograms, withAffiliate } from "../_shared/affiliate.ts";
 import { trustedData } from "../_shared/watch.ts";
-import type { MarketOffer } from "../_shared/offers.ts";
-import type { EnergyOfferRow } from "../_shared/search.ts";
 import { netMonthly } from "../_shared/telecom.ts";
 import { normalizeLineItems } from "../_shared/bill_normalize.ts";
+import { readFacts } from "../_shared/facts.ts";
+import { averagePrice, departmentOf, energyOffers, gasFixed, gasOffers, insurers, marketOffers } from "../_shared/market_sources.ts";
+import { cents } from "../_shared/quotes.ts";
 import { electricityProfile, recommend } from "../_shared/recommendation.ts";
 import { saveRecommendation } from "../_shared/recommendation_store.ts";
+import { buildVerdict, countable, powerFor } from "../_shared/verdict.ts";
 
 Deno.serve(async (req) => {
   const admin = createClient(
@@ -25,12 +28,14 @@ Deno.serve(async (req) => {
     const userId = userData?.user?.id;
     if (userErr || !userId) return json({ error: "session invalide" }, 401);
 
-    const { billId } = await req.json();
+    const { billId, v } = await req.json();
     if (!billId) return json({ error: "billId requis" }, 400);
 
     const { data: bill, error: bErr } = await admin.from("bills").select("*").eq("id", billId).single();
     // Même réponse si absente ou possédée par un autre : ne pas révéler l'existence.
     if (bErr || !bill || bill.user_id !== userId) return json({ error: "facture introuvable" }, 404);
+
+    if (v === 2) return json(await verdictFor(admin, userId, bill));
 
     const contract = bill.raw_extraction?.contract;
     const persons = Number(bill.insured_persons ?? contract?.insured_persons);
@@ -56,8 +61,8 @@ Deno.serve(async (req) => {
     }
 
     const profile = bill.category === "electricite" ? electricityProfile(bill) : null;
-    const market = telecom && !needsDataVolume && !uncertainDiscount ? await listMarketOffers(admin, bill.category) : [];
-    const energy = profile ? await listEnergyOffers(admin, profile.kva, profile.option) : [];
+    const market = telecom && !needsDataVolume && !uncertainDiscount ? await marketOffers(admin, bill.category) : [];
+    const energy = profile ? await energyOffers(admin, profile.kva, profile.option) : [];
     const decision = recommend(bill, userGo, market, energy);
     const chosen = decision.offer;
     const savings = decision.savings ?? 0;
@@ -95,40 +100,40 @@ Deno.serve(async (req) => {
 });
 
 // deno-lint-ignore no-explicit-any
-async function listMarketOffers(admin: any, category: string): Promise<MarketOffer[]> {
-  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const { data, error } = await admin.from("market_offers")
-    .select("provider, name, monthly_price, promo_months, price_after_promo, data_go, network, commitment_months, url, checked_at, speed_mbps, tech, tv, setup_fee")
-    .eq("category", category).eq("active", true).gte("checked_at", since).limit(500);
-  if (error) throw error;
-  if (!data) return [];
-  // deno-lint-ignore no-explicit-any
-  return data.map((o: any) => ({
-    ...o,
-    monthly_price: Number(o.monthly_price),
-    price_after_promo: o.price_after_promo != null ? Number(o.price_after_promo) : null,
-    data_go: o.data_go != null ? Number(o.data_go) : null,
-    setup_fee: o.setup_fee != null ? Number(o.setup_fee) : null,
-  }));
-}
-
-/** Offres d'électricité du dernier relevé officiel, pour une puissance et une option. */
-// deno-lint-ignore no-explicit-any
-async function listEnergyOffers(admin: any, kva: number, option: string): Promise<EnergyOfferRow[]> {
-  const { data: last, error: latestError } = await admin.from("energy_offers").select("surveyed_on").eq("energy", "electricite")
-    .order("surveyed_on", { ascending: false }).limit(1).maybeSingle();
-  if (latestError) throw latestError;
-  if (!last) return [];
-  const { data, error } = await admin.from("energy_offers").select("*")
-    .eq("energy", "electricite").eq("kva", kva).eq("option", option).eq("surveyed_on", last.surveyed_on).limit(500);
-  if (error) throw error;
-  if (!data) return [];
-  const n = (v: unknown) => v == null ? null : Number(v);
-  // deno-lint-ignore no-explicit-any
-  return data.map((r: any) => ({
-    ...r, sub_month: Number(r.sub_month), kwh_base: n(r.kwh_base), kwh_hp: n(r.kwh_hp), kwh_hc: n(r.kwh_hc),
-    trv_sub_month: n(r.trv_sub_month), trv_kwh_base: n(r.trv_kwh_base), trv_kwh_hp: n(r.trv_kwh_hp), trv_kwh_hc: n(r.trv_kwh_hc),
-  }));
+async function verdictFor(admin: any, userId: string, bill: any) {
+  const category: string = bill.category;
+  const facts = readFacts(bill.user_facts);
+  const read = Number(bill.insured_persons ?? bill.raw_extraction?.contract?.insured_persons);
+  const persons = read >= 1 && read <= 10 ? Math.round(read) : null;
+  const data = category === "telecom_mobile" ? trustedData(bill) : null;
+  const power = category === "electricite" ? powerFor(bill, facts) : null;
+  const insurance = category.startsWith("assurance_");
+  let region = "FR";
+  if (category === "eau") {
+    const { data: profile } = await admin.from("profiles").select("postal_code").eq("id", userId).maybeSingle();
+    region = departmentOf(bill.raw_extraction?.customer?.postal_code, profile?.postal_code);
+  }
+  const [market, energy, gas, fixed, reference, online] = await Promise.all([
+    category.startsWith("telecom_") ? marketOffers(admin, category) : [],
+    power?.kva != null && power.option != null ? energyOffers(admin, power.kva, power.option) : [],
+    category === "gaz" ? gasOffers(admin) : [],
+    category === "gaz" ? gasFixed(admin) : null,
+    insurance || category === "banque" || category === "eau" ? averagePrice(admin, category, region) : null,
+    insurance ? insurers(admin, category) : [],
+  ]);
+  const verdict = buildVerdict(bill, facts, { data, persons, market, energy, gas, gasFixed: fixed, reference, insurers: online });
+  if (verdict.best || verdict.insurer) {
+    const programs = await loadPrograms(admin);
+    if (verdict.best) [verdict.best] = withAffiliate([verdict.best], programs);
+    if (verdict.insurer) [verdict.insurer] = withAffiliate([verdict.insurer], programs);
+  }
+  // Repère des alertes « offre moins chère ».
+  if (verdict.lowest != null) {
+    await admin.from("bills").update({ best_offer_monthly: cents(verdict.lowest / 12) }).eq("id", bill.id).eq("user_id", userId);
+  }
+  const actionId = await saveRecommendation(admin, userId, bill.id,
+    countable(verdict) ? { name: verdict.best!.name, savings: verdict.gap! } : null);
+  return { verdict_version: 2, verdict, data_volume: data, persons, action_id: actionId };
 }
 
 function json(body: unknown, status = 200) {

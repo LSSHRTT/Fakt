@@ -9,11 +9,12 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parseBearer } from "../_shared/account.ts";
 import { loadPrograms, withAffiliate } from "../_shared/affiliate.ts";
 import { regionFrom, round, sortOffers, type OfferOut } from "../_shared/comparison.ts";
-import { avgMonthlyFirstYear, type GasOffer, type MarketOffer } from "../_shared/offers.ts";
+import { energyOffers, gasOffers, marketOffers } from "../_shared/market_sources.ts";
+import { avgMonthlyFirstYear } from "../_shared/offers.ts";
 import {
   ARCEP_BOX_MAP, ARCEP_MOBILE_MAP, HC_SHARE, boxReasons, boxToOffer, electricityReasons, electricityToOffer, energyMetrics, eur,
   INSURANCE_REASONS, ONLINE_INSURERS, gasReasons, gasToOffer, searchGas, insurerOffers, limitOffers, mobileReasons, onlyBest, pickInsurer, nearestKva, parseData, regulatedAnnual, regulatedAnnualOf, searchBox, searchElectricity,
-  searchMobile, youngDriverFacts, type BoxLine, type BoxPriority, type EnergyOfferRow, type MobilePriority, type SearchResult,
+  searchMobile, youngDriverFacts, type BoxLine, type BoxPriority, type MobilePriority, type SearchResult,
 } from "../_shared/search.ts";
 
 const CATEGORIES = new Set([
@@ -63,7 +64,7 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
   if (category === "telecom_mobile") {
     const data = parseData(a.data);
     const priority = (["price", "value", "network"].includes(String(a.priority)) ? a.priority : "value") as MobilePriority;
-    const raw = await listMarketOffers(admin, category);
+    const raw = await marketOffers(admin, category).catch(() => []);
     const offers = searchMobile(raw, data, num(a.budget), priority);
     const bestRaw = offers.length ? raw.find((o) => o.url === offers[0].url && o.provider === offers[0].name && Math.abs(avgMonthlyFirstYear(o) - (offers[0].monthly_price ?? 0)) < .01) : undefined;
     return {
@@ -83,7 +84,7 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
     const line: BoxLine = a.fibre === true || a.fibre === "yes" ? "fibre" : a.fibre === false || a.fibre === "no" ? "other" : "unknown";
     const priority = (["price", "speed", "value"].includes(String(a.priority)) ? a.priority : "value") as BoxPriority;
     const tv = a.tv === true || a.tv === "yes" ? true : null;
-    const found = searchBox(await listMarketOffers(admin, category), line, priority, tv, num(a.budget));
+    const found = searchBox(await marketOffers(admin, category).catch(() => []), line, priority, tv, num(a.budget));
     return {
       ...base,
       headline: found.length ? "Ta meilleure box" : "Aucune box ne correspond",
@@ -106,7 +107,7 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
     const kwh = num(a.kwh) ?? 4500;
     const kva = nearestKva(num(a.kva));
     const option = a.option === "hp_hc" ? "hp_hc" : "base";
-    const rows = await listEnergyOffers(admin, kva, option);
+    const rows = await energyOffers(admin, kva, option).catch(() => []);
     const ranked = searchElectricity(rows, kwh, a.green === true || a.green === "yes");
     const regulated = rows.length ? regulatedAnnualOf(rows[0], kwh) : null;
     const optLabel = option === "hp_hc" ? `heures pleines / creuses (${Math.round(HC_SHARE * 100)} % en heures creuses)` : "option base";
@@ -133,7 +134,7 @@ async function search(admin: any, category: string, a: Record<string, unknown>, 
     const get = (k: string) => (data ?? []).find((r: { metric: string }) => r.metric === k)?.avg_value;
     const fixed = get(m.fixed), variable = get(m.variable);
     const reference = fixed != null && variable != null ? regulatedAnnual(Number(fixed), Number(variable), kwh) : null;
-    const ranked = searchGas(await listGasOffers(admin), kwh);
+    const ranked = searchGas(await gasOffers(admin).catch(() => []), kwh);
     return {
       ...base,
       headline: ranked.length ? "Ta meilleure offre de gaz" : "Ton repère pour le gaz",
@@ -226,40 +227,6 @@ async function findRef(admin: any, category: string, metric: string, region: str
 }
 
 // deno-lint-ignore no-explicit-any
-async function listMarketOffers(admin: any, category: string): Promise<MarketOffer[]> {
-  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const { data, error } = await admin.from("market_offers")
-    .select("provider, name, monthly_price, promo_months, price_after_promo, data_go, network, commitment_months, url, checked_at, speed_mbps, tech, tv, setup_fee")
-    .eq("category", category).eq("active", true).gte("checked_at", since).limit(500);
-  if (error || !data) return [];
-  // deno-lint-ignore no-explicit-any
-  return data.map((o: any) => ({
-    ...o,
-    monthly_price: Number(o.monthly_price),
-    price_after_promo: o.price_after_promo != null ? Number(o.price_after_promo) : null,
-    data_go: o.data_go != null ? Number(o.data_go) : null,
-    setup_fee: o.setup_fee != null ? Number(o.setup_fee) : null,
-  }));
-}
-
-/** Offres d'électricité du dernier relevé officiel, pour une puissance et une option. */
-// deno-lint-ignore no-explicit-any
-async function listEnergyOffers(admin: any, kva: number, option: string): Promise<EnergyOfferRow[]> {
-  const { data: last } = await admin.from("energy_offers").select("surveyed_on").eq("energy", "electricite")
-    .order("surveyed_on", { ascending: false }).limit(1).maybeSingle();
-  if (!last) return [];
-  const { data, error } = await admin.from("energy_offers").select("*")
-    .eq("energy", "electricite").eq("kva", kva).eq("option", option).eq("surveyed_on", last.surveyed_on).limit(500);
-  if (error || !data) return [];
-  const n = (v: unknown) => v == null ? null : Number(v);
-  // deno-lint-ignore no-explicit-any
-  return data.map((r: any) => ({
-    ...r, sub_month: Number(r.sub_month), kwh_base: n(r.kwh_base), kwh_hp: n(r.kwh_hp), kwh_hc: n(r.kwh_hc),
-    trv_sub_month: n(r.trv_sub_month), trv_kwh_base: n(r.trv_kwh_base), trv_kwh_hp: n(r.trv_kwh_hp), trv_kwh_hc: n(r.trv_kwh_hc),
-  }));
-}
-
-// deno-lint-ignore no-explicit-any
 async function listProviders(admin: any, category: string, young = false) {
   const columns = `name, website, affiliate_url, offer_label, monthly_price, highlight${young ? ", young_driver_url" : ""}`;
   const { data, error } = await admin.from("providers").select(columns).eq("category", category).eq("active", true).limit(100);
@@ -267,17 +234,6 @@ async function listProviders(admin: any, category: string, young = false) {
   const { data: all } = await admin.from("providers").select("name, website, affiliate_url, offer_label, monthly_price, highlight")
     .eq("category", category).eq("active", true).limit(100);
   return all ?? [];
-}
-
-/** Offres de gaz relevées ces 7 derniers jours. */
-// deno-lint-ignore no-explicit-any
-async function listGasOffers(admin: any): Promise<GasOffer[]> {
-  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const { data, error } = await admin.from("gas_offers").select("provider, offer, min_kwh, max_kwh, sub_year, kwh_price, price_type, url")
-    .eq("active", true).gte("checked_at", since).limit(500);
-  if (error || !data) return [];
-  // deno-lint-ignore no-explicit-any
-  return data.map((r: any) => ({ ...r, sub_year: Number(r.sub_year), kwh_price: Number(r.kwh_price) }));
 }
 
 /** L'assureur conseillé, seul (liste vide si aucun). */

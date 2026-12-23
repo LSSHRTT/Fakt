@@ -45,7 +45,9 @@ export function readFacts(raw: unknown): UserFacts {
  * Champs dont la lecture reste douteuse et que la personne n'a pas confirmés :
  * pages contradictoires, consommation incohérente, montant peu sûr.
  */
-export function openDoubts(bill: Raw, facts: UserFacts): string[] {
+export function openDoubts(
+  bill: { raw_extraction?: unknown; extraction_notes?: unknown; confidence_amount?: unknown; confidence_overall?: unknown }, facts: UserFacts,
+): string[] {
   const conflicts = object(object(bill.raw_extraction).scan).conflicts;
   const doubts = new Set<string>(Array.isArray(conflicts) ? conflicts.filter((n) => typeof n === "string") : []);
   const notes = String(bill.extraction_notes ?? "").split(/;\s*/);

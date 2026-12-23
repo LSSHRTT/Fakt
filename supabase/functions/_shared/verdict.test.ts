@@ -32,8 +32,7 @@ test("mobile : tu paies trop, avec une seule offre, le plus cher et le nombre d'
   assert.equal(v.gap, 114.36);
   assert.equal(v.best?.name, "C");
   assert.equal(v.best?.annual_price, 125.64);
-  assert.equal(v.highest, 360);
-  assert.equal(v.count, 3);
+  assert.deepEqual([v.lowest, v.highest, v.count], [125.64, 360, 3]);
   assert.deepEqual(v.known, { price: 20, data: 50 });
   assert.equal(countable(v), true);
 });
@@ -50,6 +49,7 @@ test("déjà moins cher que toutes les offres : aucun écart négatif, aucune of
   for (const price of [25, 19.95]) {
     const v = run(mobile, {}, { data: 50, market: [offer("A", "Essentiel", price)] });
     assert.deepEqual([v.status, v.gap, v.best, v.count], ["well_placed", 0, undefined, 1]);
+    near(v.lowest, price * 12);
     near(v.highest, price * 12);
   }
 });
@@ -84,6 +84,13 @@ test("remise temporaire : prix payé aujourd'hui, et le prix d'après est annonc
   assert.equal(typed.current, 179.88);
   assert.deepEqual(typed.notes, []);
   assert.deepEqual(run({ ...promo, total_amount_incl_tax: 31 }, {}, { data: 50, market }).questions, ["monthly_price"]);
+});
+
+test("lignes d'une facture ancienne, écrites avec d'autres clés : la remise compte quand même", () => {
+  const old = { ...mobile, subscription_monthly: 24.99, raw_extraction: { line_items: [
+    { libelle: "Forfait 50 Go", montant: "24,99 €" }, { libelle: "Remise fidélité", montant: "-5,00 €" }, null, { libelle: "Total" },
+  ] } };
+  near(run(old, {}, { data: 50, market: [offer("A", "Essentiel", 10)] }).current, 239.88);
 });
 
 test("prix lu supérieur au montant du mois : on demande le vrai prix", () => {
@@ -295,6 +302,13 @@ test("assurances : un repère, jamais une économie comptée", () => {
   assert.equal(run({ ...auto, subscription_monthly: null, total_amount_incl_tax: 540, ...year }, {}, { reference }).current, 540);
   assert.deepEqual(run({ ...auto, subscription_monthly: null, total_amount_incl_tax: 540 }, {}, { reference }).questions, ["monthly_price"]);
   assert.equal(run(auto).reason, "no_offer");
+});
+
+test("l'assureur conseillé n'est jamais celui de la facture", () => {
+  const auto = { category: "assurance_auto", subscription_monthly: 74 }, reference = { value: 67.14, source: "Assurland 2025" };
+  const own = run({ ...auto, provider_raw_name: "LEOCARE SAS" }, {}, { reference, insurers });
+  assert.equal(own.insurer?.name, "Direct Assurance");
+  assert.equal(run({ ...auto, provider_raw_name: "Leocare" }, {}, { reference, insurers: insurers.slice(1) }).insurer, undefined);
 });
 
 test("mutuelle : moyenne par personne couverte", () => {

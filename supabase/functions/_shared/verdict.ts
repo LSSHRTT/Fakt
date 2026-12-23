@@ -2,14 +2,15 @@
 // équivalente ou, à défaut de prix publics, à une moyenne. Quand un fait manque, la question
 // à poser ; quand rien n'est comparable, la raison. L'app écrit les phrases.
 // Logique pure, testée (verdict.test.ts).
+import { normalizeLineItems } from "./bill_normalize.ts";
 import { gasProfile, type OfferOut } from "./comparison.ts";
 import { openDoubts, type UserFacts } from "./facts.ts";
 import type { GasOffer, MarketOffer, UserData } from "./offers.ts";
 import {
-  type Bill, boxFacts, boxQuotes, catalogueBox, cents, DAY, electricityQuotes, gasQuotes, mobileQuotes, ownContract, positive, type Quote, rank,
+  type Bill, boxFacts, boxQuotes, catalogueBox, cents, DAY, electricityQuotes, gasQuotes, mobileQuotes, ownContract, positive, type Quote, rank, sameBrand,
 } from "./quotes.ts";
 import { type EnergyOfferRow, HC_SHARE, nearestKva, ONLINE_INSURERS, pickInsurer } from "./search.ts";
-import { type Line, netMonthlyDetail } from "./telecom.ts";
+import { netMonthlyDetail } from "./telecom.ts";
 
 export type QuestionId =
   | "confirm" | "monthly_price" | "total" | "period" | "data_volume" | "persons" | "box_price" | "box_tech" | "box_tv"
@@ -25,6 +26,8 @@ export interface Verdict {
   /** Écart avec la meilleure offre ou la moyenne, jamais négatif : `status` dit le sens. */
   gap?: number;
   best?: Quote;
+  /** Bornes de l'échelle : offres équivalentes la moins chère et la plus chère. */
+  lowest?: number;
   highest?: number;
   count?: number;
   average?: number;
@@ -76,7 +79,7 @@ function compare(current: number, quotes: Quote[], known: Record<string, unknown
   const ranked = rank(quotes);
   if (!ranked.length) return blocked("no_offer", current, known);
   const gap = cents(current - ranked[0].annual_price);
-  const scale = { current, highest: ranked[ranked.length - 1].annual_price, count: ranked.length };
+  const scale = { current, lowest: ranked[0].annual_price, highest: ranked[ranked.length - 1].annual_price, count: ranked.length };
   // Déjà au prix de la meilleure offre, ou en dessous.
   if (gap < 1) return verdict("well_placed", known, { ...scale, gap: 0 }, notes);
   return verdict(gap >= TOLERANCE ? "overpaying" : "well_placed", known, { ...scale, gap, best: ranked[0] }, notes);
@@ -95,10 +98,8 @@ function monthlyPrice(b: Bill, facts: UserFacts): { price: number | null; later:
   const sub = b.subscription_monthly;
   if (!positive(sub)) return { price: null, later: null };
   if (facts.confirmed.includes("subscription_monthly")) return { price: sub, later: null };
-  const items = b.raw_extraction?.line_items;
-  const lines = (Array.isArray(items) ? items : []).filter((l): l is Line => typeof l?.label === "string");
   const total = positive(b.total_amount_incl_tax) ? b.total_amount_incl_tax : null;
-  const { net, later } = netMonthlyDetail(sub, lines, total);
+  const { net, later } = netMonthlyDetail(sub, normalizeLineItems(b.raw_extraction?.line_items), total);
   // Le mois a coûté moins que le prix lu : une remise nous échappe.
   const days = (Date.parse(b.period_end ?? "") - Date.parse(b.period_start ?? "")) / DAY;
   if (net != null && total != null && days >= 27 && days <= 32 && net > total + 0.01) return { price: null, later: null };
@@ -241,7 +242,8 @@ function insurance(b: Bill, facts: UserFacts, src: Sources): Verdict {
   if (missing.length) return ask(missing, known);
   if (!src.reference) return blocked("no_offer", current!, known);
   const preferred = ONLINE_INSURERS[b.category.replace("assurance_", "")] ?? [];
-  return average(current!, src.reference.value * 12 * persons!, known, src, [], pickInsurer(src.insurers, preferred));
+  const others = src.insurers.filter((o) => !sameBrand(b, o.name));
+  return average(current!, src.reference.value * 12 * persons!, known, src, [], pickInsurer(others, preferred));
 }
 
 function bank(b: Bill, facts: UserFacts, src: Sources): Verdict {
