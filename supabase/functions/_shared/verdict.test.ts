@@ -193,12 +193,12 @@ test("électricité : puissance et option manquantes, demandées puis estimées 
   const v = run(page1, { power_kva: "unknown", option: "unknown" }, { energy });
   assert.equal(v.status, "well_placed");
   assert.deepEqual(v.notes, ["estimated_power", "estimated_option"]);
-  assert.deepEqual(powerFor(page1, readFacts({ power_kva: "unknown", option: "unknown" })), { kva: 6, option: "base" });
-  assert.deepEqual(powerFor(page1, readFacts({})), { kva: null, option: null });
-  assert.deepEqual(powerFor(elec, readFacts({ power_kva: 9, option: "heures_creuses" })), { kva: 9, option: "hp_hc" }, "la correction prime");
-  assert.deepEqual(powerFor({ ...elec, option_type: "autre" }, readFacts({})), { kva: 6, option: "base" }, "Tempo : comparé en base");
+  assert.deepEqual(powerFor(page1, readFacts({ power_kva: "unknown", option: "unknown" })), { kva: 6, option: "base", guessed: ["estimated_power", "estimated_option"] });
+  assert.deepEqual(powerFor(page1, readFacts({})), { kva: null, option: null, guessed: [] });
+  assert.deepEqual(powerFor(elec, readFacts({ power_kva: 9, option: "heures_creuses" })), { kva: 9, option: "hp_hc", guessed: [] }, "la correction prime");
+  assert.deepEqual(powerFor({ ...elec, option_type: "autre" }, readFacts({})), { kva: 6, option: "base", guessed: ["estimated_option"] }, "Tempo : comparé en base");
   const split = { contract: { power_kva: 7 }, consumption: { energy_hp_kwh: 10, energy_hc_kwh: 5 } };
-  assert.deepEqual(powerFor({ ...elec, option_type: null, raw_extraction: split }, readFacts({})), { kva: 6, option: "hp_hc" });
+  assert.deepEqual(powerFor({ ...elec, option_type: null, raw_extraction: split }, readFacts({})), { kva: 6, option: "hp_hc", guessed: [] });
 });
 
 test("heures creuses : répartition lue, sinon 40 % en creuses et on le dit", () => {
@@ -373,4 +373,28 @@ test("facture ancienne, vide ou abîmée : une question ou une sortie, jamais un
       assert.ok(v.status === "question" ? v.questions!.length > 0 : v.status === "blocked" && !!v.reason, `${category} ${JSON.stringify(v)}`);
     }
   }
+});
+
+test("une page ajoutée répond à la place d'une réponse approximative", () => {
+  // « Je ne sais pas », puis la puissance et l'option lues sur la nouvelle page.
+  const read = { category: "electricite", option_type: "heures_creuses", raw_extraction: { contract: { power_kva: 9 } } } as Parameters<typeof powerFor>[0];
+  assert.deepEqual(powerFor(read, readFacts({ power_kva: "unknown", option: "unknown" })), { kva: 9, option: "hp_hc", guessed: [] });
+  assert.deepEqual(powerFor(read, readFacts({ power_kva: 6, option: "base" })), { kva: 6, option: "base", guessed: [] }, "une valeur donnée reste prioritaire");
+  // Puissance mal lue (42) : on la demande, et « je ne sais pas » suffit à avancer.
+  const wrong = { category: "electricite", option_type: "autre", raw_extraction: { contract: { power_kva: 42 } } } as typeof read;
+  assert.equal(powerFor(wrong, readFacts({})).kva, null);
+  assert.deepEqual(powerFor(wrong, readFacts({ power_kva: "unknown" })), { kva: 6, option: "base", guessed: ["estimated_power", "estimated_option"] });
+  const line = { category: "telecom_internet", provider_raw_name: "Free", plan_name: "Freebox", subscription_monthly: 40, raw_extraction: { contract: { technology: "fibre" } } };
+  const v = run(line, { box_tech: "unknown", tv: false }, { market: [box("A", "Box", 25), box("B", "Box 4G", 15, { tech: "4g" })] });
+  assert.deepEqual([v.best?.name, v.notes], ["A", []]);
+  // Usage choisi au doigt, puis consommation annuelle écrite ; une correction reste prioritaire.
+  const gas = { category: "gaz", provider_raw_name: "Engie", total_amount_incl_tax: 300, energy_kwh: 1500, period_start: "2026-10-01", period_end: "2026-12-01",
+    raw_extraction: { consumption: { annual_kwh: 11240 } } };
+  const src = { gas: [], gasFixed: { cuisson: 152, chauffage: 361 } };
+  assert.equal(run(gas, { annual_kwh: 10000 }, src).known.annual_kwh, 11240);
+  assert.equal(run(gas, { annual_kwh: 10000, confirmed: ["annual_kwh"] }, src).known.annual_kwh, 10000);
+  // Durée choisie faute de dates, puis dates lues.
+  const bank = { category: "banque", total_amount_incl_tax: 20, period_start: "2026-11-01", period_end: "2026-12-01" };
+  assert.equal(run(bank, { span: 12 }, { reference: { value: 191.9, source: "x" } }).current, 243.33);
+  assert.equal(run({ ...bank, period_end: null }, { span: 12 }, { reference: { value: 191.9, source: "x" } }).current, 20);
 });

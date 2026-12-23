@@ -68,11 +68,15 @@ const ask = (questions: QuestionId[], known: Record<string, unknown> = {}, doubt
 const blocked = (reason: BlockedReason, current?: number, known: Record<string, unknown> = {}) =>
   verdict("blocked", known, { reason, ...(current != null ? { current } : {}) });
 
-/** Durée couverte en jours. Une période absente, inversée ou de moins de 28 jours ne s'annualise pas : null. */
-function coveredDays(b: Bill, facts: UserFacts): number | null {
-  if (facts.span) return facts.span * MONTH;
+/** Jours entre les dates lues. Une période absente, inversée ou de moins de 28 jours ne s'annualise pas : null. */
+function datedDays(b: Bill): number | null {
   const days = (Date.parse(b.period_end ?? "") - Date.parse(b.period_start ?? "")) / DAY;
   return days >= 28 ? days : null;
+}
+
+/** Durée couverte en jours, d'après les dates lues, sinon la réponse de la personne. */
+function coveredDays(b: Bill, facts: UserFacts): number | null {
+  return datedDays(b) ?? (facts.span ? facts.span * MONTH : null);
 }
 
 function compare(current: number, quotes: Quote[], known: Record<string, unknown>, notes: Note[]): Verdict {
@@ -122,7 +126,8 @@ function internet(b: Bill, facts: UserFacts, src: Sources, now: number): Verdict
   // Box et mobile sur la même facture : seule la part de la box se compare.
   const { price, later } = facts.box_monthly != null ? { price: facts.box_monthly, later: null }
     : read.grouped ? { price: null, later: null } : monthlyPrice(b, facts);
-  const tech = facts.box_tech ?? read.tech;
+  // « Je ne sais pas » cède la place à ce qu'une page ajoutée dit ensuite.
+  const tech = facts.box_tech && facts.box_tech !== "unknown" ? facts.box_tech : read.tech ?? facts.box_tech;
   const tv = facts.tv ?? read.tv;
   const speed = read.speed || catalogueBox(b, src.market)?.speed_mbps;
   const known = {
@@ -142,16 +147,30 @@ function internet(b: Bill, facts: UserFacts, src: Sources, now: number): Verdict
 
 // ───────────── Énergie ─────────────
 
-/** Puissance et option à comparer. « Je ne sais pas » : 6 kVA et Base, les plus courants. */
-export function powerFor(b: Bill, facts: UserFacts): { kva: number | null; option: "base" | "hp_hc" | null } {
+/**
+ * Puissance et option à comparer : la valeur donnée par la personne, sinon celle de la facture.
+ * « Je ne sais pas » : 6 kVA et Base, les plus courants. `guessed` dit ce qui a été supposé.
+ */
+export function powerFor(b: Bill, facts: UserFacts): { kva: number | null; option: "base" | "hp_hc" | null; guessed: Note[] } {
   const contract = b.raw_extraction?.contract, used = b.raw_extraction?.consumption;
-  const kva = facts.power_kva ?? contract?.power_kva;
+  const guessed: Note[] = [];
+  let kva = typeof facts.power_kva === "number" ? facts.power_kva : null;
+  if (kva == null && positive(contract?.power_kva) && contract.power_kva <= 36) kva = contract.power_kva;
+  if (kva == null && facts.power_kva === "unknown") {
+    kva = 6;
+    guessed.push("estimated_power");
+  }
   const split = positive(used?.energy_hp_kwh) && positive(used?.energy_hc_kwh) ? "heures_creuses" : null;
-  const option = facts.option ?? b.option_type ?? contract?.option_type ?? split;
-  return {
-    kva: kva === "unknown" ? 6 : positive(kva) && kva <= 36 ? nearestKva(kva) : null,
-    option: option == null ? null : option === "heures_creuses" ? "hp_hc" : "base",
-  };
+  let option = facts.option === "unknown" ? null : facts.option ?? null;
+  if (option == null) {
+    const read = b.option_type ?? contract?.option_type ?? split;
+    if (read === "base" || read === "heures_creuses") option = read;
+    else if (read != null || facts.option === "unknown") {
+      option = "base";
+      guessed.push("estimated_option");
+    }
+  }
+  return { kva: kva == null ? null : nearestKva(kva), option: option == null ? null : option === "base" ? "base" : "hp_hc", guessed };
 }
 
 /** Un montant ou une consommation mal lus (index de compteur, m³ de gaz) donnent un prix du kWh absurde. */
@@ -166,7 +185,8 @@ function energy(b: Bill, facts: UserFacts, src: Sources, now: number): Verdict {
   if (!positive(kwh) && b.raw_extraction?.document_type === "echeancier") return blocked("schedule");
   const used = b.raw_extraction?.consumption;
   const written = positive(used?.annual_kwh) && used.annual_kwh <= 200_000 ? used.annual_kwh : null;
-  const annual = facts.annual_kwh ?? written;
+  // L'usage choisi au doigt est un ordre de grandeur : la consommation écrite est plus précise, sauf correction.
+  const annual = facts.confirmed.includes("annual_kwh") ? facts.annual_kwh ?? written : written ?? facts.annual_kwh ?? null;
   const days = coveredDays(b, facts);
   const power = gas ? null : powerFor(b, facts);
   const known: Record<string, unknown> = {
@@ -186,9 +206,7 @@ function energy(b: Bill, facts: UserFacts, src: Sources, now: number): Verdict {
     : ["amount_ttc", "energy_kwh"].filter((name) => !facts.confirmed.includes(name));
   if (doubts.length) return ask(["confirm"], known, doubts);
 
-  const notes: Note[] = [];
-  if (facts.power_kva === "unknown") notes.push("estimated_power");
-  if (power && (facts.option === "unknown" || (facts.option == null && b.option_type === "autre"))) notes.push("estimated_option");
+  const notes: Note[] = [...(power?.guessed ?? [])];
 
   let current = total! * 365 / days!, yearly = kwh! * 365 / days!;
   const fixed = annual != null && days! < 300 ? monthlyFee(b, src, power, annual) : null;
@@ -198,7 +216,7 @@ function energy(b: Bill, facts: UserFacts, src: Sources, now: number): Verdict {
     const unit = Math.max(0, (total! - fixed * days! / MONTH) / kwh!);
     current = 12 * fixed + unit * annual!;
     yearly = annual!;
-    if (facts.annual_kwh != null) notes.push("estimated_year");
+    if (annual !== written) notes.push("estimated_year");
   } else if (days! < 300) notes.push("estimated_year");
   known.annual_kwh = Math.round(yearly);
   current = cents(current);
@@ -276,14 +294,15 @@ function water(b: Bill, facts: UserFacts, src: Sources): Verdict {
 /** Valeurs qui entrent dans le calcul de cette facture : un doute sur le reste ne pose pas de question. */
 function checkable(b: Bill, src: Sources, facts: UserFacts): Record<string, unknown> {
   const contract = b.raw_extraction?.contract;
-  const dates = facts.span ? {} : { period_start: b.period_start, period_end: b.period_end };
+  const dates = datedDays(b) == null ? {} : { period_start: b.period_start, period_end: b.period_end };
   const always = { category: b.category, provider: true, contract_number: true };
   const total = b.total_amount_incl_tax;
   switch (b.category) {
     case "electricite": case "gaz":
       return {
         ...always, ...dates, amount_ttc: total, energy_kwh: b.energy_kwh, energy_hp_kwh: b.energy_kwh, energy_hc_kwh: b.energy_kwh,
-        power_kva: facts.power_kva == null ? contract?.power_kva : null, option_type: facts.option == null ? b.option_type : null,
+        power_kva: typeof facts.power_kva === "number" ? null : contract?.power_kva,
+        option_type: facts.option && facts.option !== "unknown" ? null : b.option_type,
         engagement_end_date: b.engagement_end_date,
       };
     case "banque": return { ...always, ...dates, amount_ttc: total };

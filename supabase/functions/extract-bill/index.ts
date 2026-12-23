@@ -23,10 +23,10 @@ import { parseBearer } from "../_shared/account.ts";
 import { businessValidate } from "../_shared/validation.ts";
 import { normalizeBillJson, toAmount } from "../_shared/bill_normalize.ts";
 import {
-  type BillImage, BillInputError, geminiParts, invoiceImages, openAIContent, readBillBatches, readBillRequest,
-  reconcileEnergy, rejectMultipleBills, sumReadings, tariffOption,
+  type AddRequest, type BillImage, BillInputError, boxTechnology, geminiParts, invoiceImages, openAIContent, readBillBatches,
+  readBillRequest, reconcileEnergy, rejectMultipleBills, sumReadings, tariffOption,
 } from "../_shared/bill_pages.ts";
-import { mergeReadings, type Reading } from "../_shared/bill_merge.ts";
+import { addPages, billColumns, mergeReadings, nextPages, type Reading, type ScannedBill, updatedColumns } from "../_shared/bill_merge.ts";
 import { looksLikeBox, volumeFromPlanName } from "../_shared/telecom.ts";
 import { collectKeys, isTransient, KeyRing, LlmHttpError, parseRetryAfter, stripReasoning, withRetry } from "../_shared/llm_retry.ts";
 
@@ -76,6 +76,9 @@ const BillSchema = z.object({
     // électricité : puissance souscrite (kVA) ; mutuelle : nombre de personnes couvertes
     power_kva: z.number().nullable().optional().default(null),
     insured_persons: z.number().nullable().optional().default(null),
+    // box : technologie et TV, seulement si la facture les écrit
+    technology: z.preprocess(boxTechnology, z.enum(["fibre", "adsl", "4g", "5g"]).nullable()),
+    tv_included: z.boolean().nullable().catch(null),
   }),
   consumption: z.object({
     energy_kwh: amount, data_go: num, unit_price_kwh: amount,
@@ -87,6 +90,8 @@ const BillSchema = z.object({
     data_unlimited: z.boolean().nullable().optional().default(false),
     // données CONSOMMÉES sur la période (à ne pas confondre avec le volume du forfait)
     data_used_go: z.number().nullable().optional().default(null),
+    // énergie : consommation annuelle imprimée, distincte de celle de la période
+    annual_kwh: z.preprocess(toAmount, z.number().positive().finite().nullable().catch(null)),
   }),
   line_items: z.array(z.object({ label: z.string(), amount: z.number() })).default([]),
   confidence: z.object({
@@ -131,6 +136,8 @@ RÈGLES ABSOLUES
 11. unreadable=true si une page de facture est illisible. Une annexe, page blanche, publicité ou page de conditions générales n'est pas une erreur. Renvoie alors un schéma complet avec des objets vides, catégorie "autre" et des confiances à 0 si le lot ne contient aucune donnée facturée.
 12. N'extrais ni offres publicitaires ni historiques. Seul un total explicitement identifié comme TTC de la facture va dans total_amount_incl_tax. Un sous-total de rubrique, un report ou un montant de page n'est jamais un total de facture. Les dates de tarif ou de consommation partielle ne sont pas la période de la facture.
 13. TÉLÉCOM : distingue les remises récurrentes, les promotions limitées dans le temps, les avoirs ponctuels et le hors-forfait. Garde dans le libellé les dates, la durée et les mentions de remise ponctuelle quand elles sont imprimées.
+14. contract.technology = "fibre", "adsl" (ADSL ou VDSL), "4g" ou "5g" pour une box, UNIQUEMENT si la facture l'écrit, sinon null. contract.tv_included = true si l'abonnement de la box comprend la TV ou un décodeur, false si « sans TV » est écrit, sinon null.
+15. consumption.annual_kwh = consommation ANNUELLE en kWh si elle est imprimée (« consommation annuelle », « consommation annuelle de référence », « sur les 12 derniers mois »), même si elle est estimée. Ne la calcule pas et ne la confonds pas avec energy_kwh, la consommation de la période facturée. Sinon null.
 NORMALISATION
 - Montants : nombre décimal, point décimal, sans symbole, positif ("1 234,56 €" -> 1234.56).
 - Dates : ISO YYYY-MM-DD.
@@ -182,12 +189,14 @@ const GEMINI_SCHEMA = {
         plan_name: nul(S), subscription_monthly: nul(N), engagement_end_date: nul(S),
         option_type: nul(S, { enum: ["base", "heures_creuses", "autre"] }),
         power_kva: nul(N), insured_persons: nul(N),
+        technology: nul(S, { enum: ["fibre", "adsl", "4g", "5g"] }), tv_included: nul("BOOLEAN"),
       },
     },
     consumption: { type: O, properties: {
       energy_kwh: nul(N), energy_hp_kwh: { type: "ARRAY", items: { type: N } },
       energy_hc_kwh: { type: "ARRAY", items: { type: N } },
       data_go: nul(N), unit_price_kwh: nul(N), water_m3: nul(N), data_unlimited: nul("BOOLEAN"), data_used_go: nul(N),
+      annual_kwh: nul(N),
     } },
     line_items: { type: "ARRAY", items: { type: O, properties: { label: { type: S }, amount: { type: N } } } },
     confidence: {
@@ -307,8 +316,8 @@ const JSON_TEMPLATE = `Réponds UNIQUEMENT avec un objet JSON valide (aucun text
   + `"category":"electricite|gaz|energie_duale|telecom_mobile|telecom_internet|assurance_auto|assurance_habitation|assurance_sante|banque|eau|autre",`
   + `"provider":{"name":null,"raw_name":null},"customer":{"name":null,"postal_code":null,"contract_number":null},`
   + `"billing":{"currency":"EUR","total_amount_incl_tax":null,"total_amount_excl_tax":null,"vat_amount":null,"issue_date":null,"due_date":null,"period_start":null,"period_end":null},`
-  + `"contract":{"plan_name":null,"subscription_monthly":null,"engagement_end_date":null,"option_type":null,"power_kva":null,"insured_persons":null},`
-  + `"consumption":{"energy_kwh":null,"energy_hp_kwh":[],"energy_hc_kwh":[],"data_go":null,"unit_price_kwh":null,"water_m3":null,"data_unlimited":false,"data_used_go":null},`
+  + `"contract":{"plan_name":null,"subscription_monthly":null,"engagement_end_date":null,"option_type":null,"power_kva":null,"insured_persons":null,"technology":null,"tv_included":null},`
+  + `"consumption":{"energy_kwh":null,"energy_hp_kwh":[],"energy_hc_kwh":[],"data_go":null,"unit_price_kwh":null,"water_m3":null,"data_unlimited":false,"data_used_go":null,"annual_kwh":null},`
   + `"line_items":[],"confidence":{"overall":0,"total_amount":0,"provider":0,"period":0},"extraction_notes":null}
 `
   + `Chaque élément de "line_items" est un objet {"label": texte de la ligne, "amount": montant en euros (nombre)}.`;
@@ -390,6 +399,8 @@ Deno.serve(async (req) => {
   // Chemin de la photo, pour la supprimer aussi quand la lecture échoue.
   let storagePath: string | undefined;
   let finalStatus: "failed" | "extracted" | "needs_review" = "failed";
+  // Pages photographiées : les consignes ne parlent pas de PDF.
+  let photo = false;
   try {
     // 1. Identifier l'appelant par son JWT (jamais par le body). La fonction
     //    tourne en service_role : sans ce contrôle, n'importe qui pourrait
@@ -401,6 +412,8 @@ Deno.serve(async (req) => {
     if (userErr || !userId) return json({ error: "session invalide" }, 401);
 
     const request = await readBillRequest(req);
+    photo = "billId" in request || request.source === "photo";
+    if ("billId" in request) return await addToBill(admin, userId, request);
     documentId = request.documentId;
 
     const { data: doc, error: docErr } = await admin
@@ -484,17 +497,8 @@ Deno.serve(async (req) => {
     // une extraction de la première page enregistrée à la place du PDF.
     const images = invoiceImages(b64, mediaType, request.pages);
     const batches = await readBillBatches(images, request.pageNumbers, extractWithLLM, invalidResponse);
-    const bill = mergeReadings(batches, request.pageCount, request.pdf);
-
-    fixTelecom(bill);
-    const validation = businessValidate(bill);
-    const notes = validation.notes;
-    const mismatch = reconcileEnergy(bill.category, bill.consumption, false);
-    if (mismatch) notes.push("energy_mismatch");
-    const conflict = (bill.scan?.conflicts.length ?? 0) > 0;
-    if (conflict) notes.push("page_conflict");
-    const status = mismatch || conflict ? "needs_review" : validation.status;
-    const mergedNotes = [bill.extraction_notes, ...notes].filter(Boolean).join("; ") || null;
+    const bill = mergeReadings(batches, request.pageCount, request.pdf, request.source);
+    const { status, notes: mergedNotes } = review(bill);
 
     // Lier / créer le fournisseur (best-effort)
     let providerId: string | null = null;
@@ -509,26 +513,7 @@ Deno.serve(async (req) => {
       document_id: documentId,
       user_id: doc.user_id,
       provider_id: providerId,
-      schema_version: bill.schema_version,
-      category: bill.category,
-      provider_raw_name: bill.provider.raw_name ?? bill.provider.name,
-      currency: bill.billing.currency,
-      total_amount_incl_tax: bill.billing.total_amount_incl_tax,
-      total_amount_excl_tax: bill.billing.total_amount_excl_tax,
-      vat_amount: bill.billing.vat_amount,
-      issue_date: bill.billing.issue_date,
-      due_date: bill.billing.due_date,
-      period_start: bill.billing.period_start,
-      period_end: bill.billing.period_end,
-      plan_name: bill.contract.plan_name,
-      subscription_monthly: bill.contract.subscription_monthly,
-      engagement_end_date: bill.contract.engagement_end_date,
-      option_type: bill.contract.option_type,
-      energy_kwh: bill.consumption.energy_kwh,
-      data_go: bill.consumption.data_go,
-      unit_price_kwh: bill.consumption.unit_price_kwh,
-      water_m3: bill.consumption.water_m3,
-      data_unlimited: bill.consumption.data_unlimited ?? false,
+      ...billColumns(bill),
       confidence_overall: bill.confidence.overall,
       confidence_amount: bill.confidence.total_amount,
       extraction_notes: mergedNotes,
@@ -558,7 +543,7 @@ Deno.serve(async (req) => {
     if (!(e instanceof BillInputError)) {
       console.error("extract-bill error:", e instanceof LlmHttpError ? e.status : e instanceof Error ? e.name : "unknown");
     }
-    if (e instanceof BillInputError) return json({ error: "invalid_document", message: e.message }, e.status);
+    if (e instanceof BillInputError) return json({ error: "invalid_document", message: photo ? e.photo : e.message }, e.status);
     // Moteur saturé malgré les nouvelles tentatives : 503, que l'app ne relance
     // pas (le serveur a déjà attendu) et présente comme une simple attente.
     if (isTransient(e)) {
@@ -572,7 +557,8 @@ Deno.serve(async (req) => {
     if (invalidResponse(e) || (e instanceof LlmHttpError && e.status === 422)) {
       return json({
         error: "lecture de la facture impossible",
-        message: "La lecture automatique n’a pas abouti. Sélectionne la page du total TTC et celle des consommations, ou une photo nette du récapitulatif.",
+        message: photo ? "La lecture n’a pas abouti. Reprends la page bien à plat, sans reflet, puis réessaie."
+          : "La lecture automatique n’a pas abouti. Sélectionne la page du total TTC et celle des consommations, ou une photo nette du récapitulatif.",
       }, 422);
     }
     if (e instanceof LlmHttpError) {
@@ -595,6 +581,76 @@ Deno.serve(async (req) => {
     }
   }
 });
+
+/** Contrôles déterministes après la lecture : statut du document et notes gardées avec la facture. */
+function review(bill: ScannedBill): { status: "extracted" | "needs_review"; notes: string | null } {
+  fixTelecom(bill);
+  const { status, notes } = businessValidate(bill);
+  const mismatch = reconcileEnergy(bill.category, bill.consumption, false);
+  if (mismatch) notes.push("energy_mismatch");
+  const conflict = (bill.scan?.conflicts.length ?? 0) > 0;
+  if (conflict) notes.push("page_conflict");
+  return {
+    status: mismatch || conflict ? "needs_review" : status,
+    notes: [bill.extraction_notes, ...notes].filter(Boolean).join("; ") || null,
+  };
+}
+
+/**
+ * Ajoute des pages à une facture déjà lue. Seules les nouvelles pages sont relues, en mémoire,
+ * et aucune analyse n'est décomptée. La facture n'est modifiée que si la lecture aboutit.
+ */
+// deno-lint-ignore no-explicit-any
+async function addToBill(admin: any, userId: string, { billId, pages }: AddRequest): Promise<Response> {
+  const load = async () => {
+    const { data, error } = await admin.from("bills").select("*").eq("id", billId).eq("user_id", userId).maybeSingle();
+    return error ? null : data;
+  };
+  const row = await load();
+  if (!row?.raw_extraction) return json({ error: "facture introuvable" }, 404);
+  const parsed = BillSchema.safeParse(row.raw_extraction);
+  if (!parsed.success) throw new BillInputError("Cette facture a été lue par une ancienne version. Scanne-la à nouveau pour la compléter.", 422);
+  const previous: ScannedBill = { ...parsed.data, ...(row.raw_extraction.scan ? { scan: row.raw_extraction.scan } : {}) };
+  const numbers = nextPages(previous, pages.length);
+
+  // Une seule lecture à la fois par facture.
+  const { data: doc } = await admin.from("documents").select("status").eq("id", row.document_id).eq("user_id", userId).maybeSingle();
+  if (!doc) return json({ error: "facture introuvable" }, 404);
+  const busy = () => json({ error: "busy", message: "Une page est déjà en cours d’ajout sur cette facture. Réessaie dans un instant." }, 409);
+  if (doc.status === "processing") return busy();
+  const { data: claimed, error: lockError } = await admin.from("documents").update({ status: "processing" })
+    .eq("id", row.document_id).eq("user_id", userId).eq("status", doc.status).select("id").maybeSingle();
+  if (lockError) return json({ error: "document indisponible" }, 503);
+  if (!claimed) return busy();
+  let status = doc.status;
+  try {
+    const images = pages.map((data) => ({ data, mimeType: "image/jpeg" }));
+    const bill: ScannedBill = addPages(previous, await readBillBatches(images, numbers, extractWithLLM, invalidResponse));
+    const reviewed = review(bill);
+    // Relue maintenant : une correction faite pendant la lecture n'est pas écrasée.
+    const latest = await load();
+    if (!latest) return json({ error: "facture introuvable" }, 404);
+    const { data: updated, error } = await admin.from("bills").update({
+      ...updatedColumns(latest, previous, bill),
+      confidence_overall: bill.confidence.overall,
+      confidence_amount: bill.confidence.total_amount,
+      extraction_notes: reviewed.notes,
+      raw_extraction: bill,
+    }).eq("id", billId).eq("user_id", userId).select("id").maybeSingle();
+    if (error || !updated) throw new Error("Échec d’enregistrement de la page");
+    status = reviewed.status;
+    // Lignes de détail : la facture en garde aussi une copie dans raw_extraction.
+    const lines = bill.line_items.slice(previous.line_items.length);
+    if (lines.length) {
+      const { error: linesError } = await admin.from("bill_line_items").insert(lines.map((li) => ({ bill_id: billId, label: li.label, amount: li.amount })));
+      if (linesError) console.warn("extract-bill: détail disponible dans raw_extraction uniquement");
+    }
+    return json({ ok: true, bill_id: billId, status, notes: reviewed.notes, raw_extraction: bill });
+  } finally {
+    const { error } = await admin.from("documents").update({ status }).eq("id", row.document_id).eq("status", "processing");
+    if (error) console.error("extract-bill: statut indisponible");
+  }
+}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

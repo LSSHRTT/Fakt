@@ -3,23 +3,36 @@
 import { LlmHttpError } from "./llm_retry.ts";
 
 const EXTRA_BYTES = 4 * 1024 * 1024;
-const MAX_PAGES = 12;
+export const MAX_PAGES = 12;
 const MAX_BODY_BYTES = Math.ceil(EXTRA_BYTES / 3) * 4 + 4096;
 
 export class BillInputError extends Error {
   readonly status: number;
-  constructor(message: string, status = 400) {
+  /** Même consigne pour des pages photographiées. */
+  readonly photo: string;
+  constructor(message: string, status = 400, photo = message) {
     super(message);
     this.status = status;
+    this.photo = photo;
   }
 }
 
 function oversized(): never {
-  throw new BillInputError("Ce PDF est trop lourd. Sélectionne les pages du récapitulatif et du détail.", 413);
+  throw new BillInputError("Ce PDF est trop lourd. Sélectionne les pages du récapitulatif et du détail.", 413,
+    "Ces photos sont trop lourdes. Garde la page du total et celle du détail.");
 }
 
+export type Source = "photo" | "pdf";
+export interface ScanRequest {
+  documentId: string; pages: string[]; pageCount: number; pageNumbers: number[]; pdf: boolean; partial: boolean;
+  /** Absent : app 1.2 et antérieures. */
+  source?: Source;
+}
+/** Pages ajoutées à une facture déjà lue. */
+export interface AddRequest { billId: string; pages: string[] }
+
 // Borner le flux avant le décodage JSON même sans en-tête Content-Length.
-export async function readBillRequest(req: Request) {
+export async function readBillRequest(req: Request): Promise<ScanRequest | AddRequest> {
   if (Number(req.headers.get("content-length")) > MAX_BODY_BYTES) oversized();
   if (!req.body) throw new BillInputError("Requête vide.");
   const reader = req.body.getReader();
@@ -44,10 +57,14 @@ export async function readBillRequest(req: Request) {
   try { body = JSON.parse(text + decoder.decode()); }
   catch { throw new BillInputError("Requête invalide."); }
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new BillInputError("Requête invalide.");
-  const { documentId, extraPages = [], pageCount, pageNumbers, partial = false } = body as Record<string, unknown>;
-  if (typeof documentId !== "string" || !documentId.trim()) throw new BillInputError("documentId requis");
-  if (!Array.isArray(extraPages) || typeof partial !== "boolean") throw new BillInputError("Pages invalides.");
+  const { documentId, billId, source, extraPages = [], pageCount, pageNumbers, partial = false } = body as Record<string, unknown>;
+  const adding = billId !== undefined;
+  const id = adding ? billId : documentId;
+  if (typeof id !== "string" || !id.trim() || (adding && documentId !== undefined)) throw new BillInputError("documentId requis");
+  if (!Array.isArray(extraPages) || typeof partial !== "boolean" || (adding && !extraPages.length) ||
+    (source !== undefined && source !== "photo" && source !== "pdf")) throw new BillInputError("Pages invalides.");
   if (extraPages.length >= MAX_PAGES) oversized();
+  if (adding) return { billId: id, pages: jpegPages(extraPages) };
   const count = pageCount === undefined ? extraPages.length + 1 : pageCount;
   if (typeof count !== "number" || !Number.isSafeInteger(count) || count < extraPages.length + 1) {
     throw new BillInputError("Nombre de pages invalide.");
@@ -58,8 +75,19 @@ export async function readBillRequest(req: Request) {
     pageNumbers.some((n, i) => !Number.isSafeInteger(n) || n < 1 || n > count || (i > 0 && n <= pageNumbers[i - 1])))) {
     throw new BillInputError("Numéros de pages invalides.");
   }
+  const pages = jpegPages(extraPages);
+  return {
+    documentId: id, pages, pageCount: count,
+    pageNumbers: (pageNumbers ?? Array.from({ length: pages.length + 1 }, (_, i) => i + 1)) as number[],
+    pdf: pageCount !== undefined || pageNumbers !== undefined || pages.length > 0,
+    partial: partial || (pageNumbers === undefined && count > pages.length + 1),
+    ...(source ? { source } : {}),
+  };
+}
+
+function jpegPages(values: unknown[]): string[] {
   let total = 0;
-  const pages = extraPages.map((value: unknown) => {
+  return values.map((value) => {
     if (typeof value !== "string" || value.length % 4 !== 0 || !value.startsWith("/9j/")) {
       throw new BillInputError("Page JPEG invalide.");
     }
@@ -71,12 +99,6 @@ export async function readBillRequest(req: Request) {
     if (total > EXTRA_BYTES) oversized();
     return value;
   });
-  return {
-    documentId, pages, pageCount: count,
-    pageNumbers: (pageNumbers ?? Array.from({ length: pages.length + 1 }, (_, i) => i + 1)) as number[],
-    pdf: pageCount !== undefined || pageNumbers !== undefined || pages.length > 0,
-    partial: partial || (pageNumbers === undefined && count > pages.length + 1),
-  };
 }
 
 export interface BillImage { data: string; mimeType: string }
@@ -141,7 +163,8 @@ export async function readBillBatches<T>(
           // Certains moteurs n'acceptent qu'une image. Lire les deux ou
           // renoncer à la facture entière, jamais valider seulement la première.
           if (subset.length === 2) return [...await read(start, 1), ...await read(start + 1, 1)];
-          throw new BillInputError(`Le moteur a refusé la page ${pages[0]}. Vérifie sa lisibilité ou choisis les pages utiles. Aucune analyse décomptée.`, 422);
+          throw new BillInputError(`Le moteur a refusé la page ${pages[0]}. Vérifie sa lisibilité ou choisis les pages utiles. Aucune analyse décomptée.`, 422,
+            `Je n’arrive pas à lire la page ${pages[0]}. Reprends-la bien à plat et sans reflet. Aucune analyse décomptée.`);
         }
         if (invalidResponse(e)) {
           throw new BillInputError(`Lecture impossible (p. ${pages.join(", ")}). Vérifie ces pages et réessaie. Aucune analyse décomptée.`, 422);
@@ -177,9 +200,18 @@ export function tariffOption(value: unknown): "base" | "heures_creuses" | "autre
   return clean ? "autre" : null;
 }
 
+/** Technologie d'une box, ramenée aux mots de notre relevé. Deux technologies citées : null. */
+export function boxTechnology(value: unknown): "fibre" | "adsl" | "4g" | "5g" | null {
+  if (typeof value !== "string") return null;
+  const found = ([["fibre", /\b(fibre|ftth|fiber)\b/i], ["adsl", /\b[avx]dsl/i], ["4g", /\b4g\b/i], ["5g", /\b5g\b/i]] as const)
+    .filter(([, pattern]) => pattern.test(value));
+  return found.length === 1 ? found[0][0] : null;
+}
+
 export function rejectMultipleBills(raw: unknown) {
   if (raw && typeof raw === "object" && (raw as Record<string, unknown>).multiple_bills === true) {
-    throw new BillInputError("Ce PDF contient plusieurs factures. Sélectionne les pages de chaque facture avant de relancer l’analyse.", 422);
+    throw new BillInputError("Ce PDF contient plusieurs factures. Sélectionne les pages de chaque facture avant de relancer l’analyse.", 422,
+      "Ces pages viennent de plusieurs factures. Scanne une seule facture à la fois.");
   }
 }
 

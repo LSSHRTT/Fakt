@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LlmHttpError } from "./llm_retry.ts";
 import {
-  BillInputError, geminiParts, invoiceImages, openAIContent, readBillBatches, readBillRequest, reconcileEnergy,
+  BillInputError, boxTechnology, geminiParts, invoiceImages, openAIContent, readBillBatches, readBillRequest, reconcileEnergy,
   rejectMultipleBills, sumReadings, tariffOption,
 } from "./bill_pages.ts";
 
@@ -23,6 +23,30 @@ test("L’option tarifaire accepte les libellés de la facture sans inventer une
 
 test("Une photo sans paramètres PDF conserve le protocole précédent", async () => {
   assert.deepEqual(await readBillRequest(request({})), { documentId: "doc", pages: [], pageCount: 1, pageNumbers: [1], pdf: false, partial: false });
+});
+
+test("Plusieurs photos : même protocole, avec leur origine", async () => {
+  const body = { extraPages: [jpeg(2)], source: "photo" };
+  assert.deepEqual(await readBillRequest(request(body)), { documentId: "doc", pages: [jpeg(2)], pageCount: 2, pageNumbers: [1, 2], pdf: true, partial: false, source: "photo" });
+  assert.equal("source" in await readBillRequest(request({})), false, "ancienne app");
+  await assert.rejects(readBillRequest(request({ source: "video" })), { status: 400 });
+});
+
+test("Ajouter des pages à une facture déjà lue", async () => {
+  const add = (body: object) => readBillRequest(new Request("https://example.test", { method: "POST", body: JSON.stringify(body) }));
+  assert.deepEqual(await add({ billId: "b1", extraPages: [jpeg(1), jpeg(2)] }), { billId: "b1", pages: [jpeg(1), jpeg(2)] });
+  for (const body of [{}, { billId: "" }, { billId: 12, extraPages: [jpeg(1)] }, { billId: "b1" }, { billId: "b1", extraPages: [] },
+    { billId: "b1", extraPages: ["x"] }, { billId: "b1", documentId: "doc", extraPages: [jpeg(1)] }]) {
+    await assert.rejects(add(body), { status: 400 }, JSON.stringify(body));
+  }
+  await assert.rejects(add({ billId: "b1", extraPages: Array(12).fill(jpeg(1)) }), { status: 413 });
+});
+
+test("La technologie d'une box est ramenée à quatre mots, sans deviner", () => {
+  for (const [text, tech] of [["Fibre optique", "fibre"], ["FTTH", "fibre"], ["VDSL2", "adsl"], ["adsl", "adsl"], ["Box 5G", "5g"], ["4g", "4g"]]) {
+    assert.equal(boxTechnology(text), tech);
+  }
+  for (const other of ["satellite", "câble", "", null, 5, "fibre ou ADSL"]) assert.equal(boxTechnology(other), null);
 });
 
 test("Les cinq pages d'une facture restent ordonnées dans une demande", async () => {
@@ -141,7 +165,7 @@ test("Le nombre de pages, le poids cumulé et le flux JSON sont bornés", async 
 
 test("Une détection de factures distinctes bloque l'insertion et donne une consigne", () => {
   assert.throws(() => rejectMultipleBills({ multiple_bills: true }),
-    (e) => e instanceof BillInputError && e.status === 422 && e.message.includes("Sélectionne les pages"));
+    (e) => e instanceof BillInputError && e.status === 422 && e.message.includes("Sélectionne les pages") && !/PDF|Sélectionne/.test(e.photo));
   assert.doesNotThrow(() => rejectMultipleBills({ multiple_bills: false }));
 });
 

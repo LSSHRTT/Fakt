@@ -1,21 +1,27 @@
 // Les numéros de facture servent uniquement à détecter deux documents pendant
 // la lecture. Ni ces identifiants ni les images ne sont ajoutés au résultat.
 import type { Bill } from "../extract-bill/index.ts";
-import { type Batch, BillInputError, rejectMultipleBills, sumReadings } from "./bill_pages.ts";
+import { type Batch, BillInputError, MAX_PAGES, rejectMultipleBills, type Source, sumReadings } from "./bill_pages.ts";
 
 export interface Reading {
   bill: Bill;
   invoiceNumber: string | null;
+  /** Lecture précédente, déjà fusionnée : toutes ses lignes comptent. */
+  merged?: boolean;
 }
 
 type Evidence = Record<string, number[]>;
-type Scan = {
+export type Scan = {
   page_count: number;
   page_numbers: number[];
   batch_count: number;
   sources: Evidence;
   conflicts: string[];
+  source?: Source;
+  /** Nombre d'ajouts de pages après le premier scan. */
+  additions?: number;
 };
+export type ScannedBill = Bill & { scan?: Scan };
 
 function key(text?: string | null) {
   return (text ?? "").normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -28,27 +34,39 @@ function useful(b: Bill) {
     c.data_go != null || c.data_unlimited || c.water_m3 != null;
 }
 
-function checkIdentity(parts: Batch<Reading>[]) {
+const FAMILIES = [
+  ["edf", "electricitedefrance"], ["engie", "gdfsuez"], ["totalenergies", "totaldirectenergie", "directenergie"], ["orange", "sosh"],
+  ["sfr", "red"], ["bouygues", "bbox", "byou", "betyou"], ["free", "iliad"], ["boursobank", "boursorama"],
+];
+
+/** Même marque, son nom légal, ou le gestionnaire du réseau cité au bas de la page. */
+function related(a: string, b: string) {
+  return [a, b].some((name) => !name || /^(?:enedis|grdf)/.test(name)) || a.includes(b) || b.includes(a) ||
+    FAMILIES.some((names) => [a, b].every((name) => names.some((n) => name.startsWith(n))));
+}
+
+function checkIdentity(parts: Batch<Reading>[], alike: (a: string, b: string) => boolean) {
   const numbers = new Set(parts.map(p => key(p.value.invoiceNumber)).filter(Boolean));
   if (numbers.size > 1) rejectMultipleBills({ multiple_bills: true });
   const summaries = parts.map(p => p.value.bill).filter(b => b.billing.total_amount_incl_tax != null);
   const contracts = new Set(summaries.map(b => key(b.customer.contract_number)).filter(Boolean));
   if (contracts.size > 1) rejectMultipleBills({ multiple_bills: true });
   const names = summaries.map(b => key(b.provider.name)).filter(Boolean);
-  for (const name of names.slice(1)) {
-    if (!name.includes(names[0]) && !names[0].includes(name)) rejectMultipleBills({ multiple_bills: true });
-  }
+  if (names.some((name) => !alike(names[0], name))) rejectMultipleBills({ multiple_bills: true });
 }
 
 /** Fusion déterministe. Une somme TTC ou une remise répétée n'est jamais
  * additionnée entre deux lots. Les sources sont celles du lot, pas une
  * prétendue localisation exacte au sein d'une paire d'images. */
-export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: boolean): Bill & { scan?: Scan } {
-  checkIdentity(parts);
+export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: boolean, source?: Source): ScannedBill {
+  // Sans origine : ancienne app, comparaison stricte des noms comme avant.
+  const alike = source ? related : (a: string, b: string) => a.includes(b) || b.includes(a);
+  checkIdentity(parts, alike);
   const primary = parts.find(p => p.value.bill.billing.total_amount_incl_tax != null) ??
     parts.find(p => useful(p.value.bill));
   if (!primary) {
-    throw new BillInputError("Aucun montant ni consommation trouvé. Sélectionne les pages du récapitulatif et du détail.", 422);
+    throw new BillInputError("Aucun montant ni consommation trouvé. Sélectionne les pages du récapitulatif et du détail.", 422,
+      "Je n’ai trouvé ni montant ni consommation. Prends la page du total et celle du détail.");
   }
   const b = structuredClone(primary.value.bill);
   const ordered = [primary, ...parts.filter(p => p !== primary)];
@@ -96,9 +114,13 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
   b.contract.option_type = field("option_type", x => x.contract.option_type);
   b.contract.power_kva = field("power_kva", x => x.contract.power_kva);
   b.contract.insured_persons = field("insured_persons", x => x.contract.insured_persons);
+  b.contract.technology = field("technology", x => x.contract.technology, false);
+  const tv = parts.map(p => p.value.bill.contract.tv_included);
+  b.contract.tv_included = tv.includes(true) ? true : tv.includes(false) ? false : null;
   const c = b.consumption;
   c.energy_kwh = field("energy_kwh", x => x.consumption.energy_kwh);
   c.unit_price_kwh = field("unit_price_kwh", x => x.consumption.unit_price_kwh, false);
+  c.annual_kwh = field("annual_kwh", x => x.consumption.annual_kwh, false);
   c.water_m3 = field("water_m3", x => x.consumption.water_m3);
   c.data_go = field("data_go", x => x.consumption.data_go);
   c.data_used_go = field("data_used_go", x => x.consumption.data_used_go, false);
@@ -131,9 +153,9 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
 
   const seen = new Set<string>();
   b.line_items = [];
-  for (const { value: { bill }, numbers } of parts) {
+  for (const { value: { bill, merged }, numbers } of parts) {
     const local: string[] = [];
-    for (const line of bill.line_items.slice(0, 12)) {
+    for (const line of merged ? bill.line_items : bill.line_items.slice(0, 12)) {
       const id = key(line.label) + ":" + line.amount;
       if (seen.has(id)) continue;
       b.line_items.push(line);
@@ -147,7 +169,7 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
   // Un récapitulatif net ne doit pas masquer une consommation peu lisible
   // ou le détail d'un autre contrat. Écarter les annexes sans données utiles.
   const important = ["amount_ttc", "period_start", "period_end", "subscription_monthly",
-    "power_kva", "energy_kwh", "energy_hp_kwh", "energy_hc_kwh", "option_type",
+    "power_kva", "energy_kwh", "energy_hp_kwh", "energy_hc_kwh", "option_type", "technology", "annual_kwh",
     "data_go", "plan_name", "engagement_end_date", "line_items"];
   const used = new Set(important.flatMap(k => sources[k] ?? []));
   const contributors = parts.filter(p => p.numbers.some(n => used.has(n)) || p.value.bill.consumption.data_unlimited);
@@ -155,7 +177,7 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
   if (new Set(contracts.map(key)).size > 1) conflicts.add("contract_number");
   else if (contracts.length) b.customer.contract_number = contracts[0];
   const providers = contributors.map(p => key(p.value.bill.provider.name)).filter(Boolean);
-  if (providers.some(name => !providers[0].includes(name) && !name.includes(providers[0]))) conflicts.add("provider");
+  if (providers.some(name => !alike(providers[0], name))) conflicts.add("provider");
   for (const { value: { bill } } of contributors) {
     b.confidence.overall = Math.min(b.confidence.overall, bill.confidence.overall);
   }
@@ -163,7 +185,93 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
     ...b,
     scan: {
       page_count: pageCount, page_numbers: parts.flatMap(p => p.numbers), batch_count: parts.length,
-      sources, conflicts: [...conflicts],
+      sources, conflicts: [...conflicts], ...(source ? { source } : {}),
     },
   };
+}
+
+// ───────────── Ajout de pages à une facture déjà lue ─────────────
+
+const MAX_ADDITIONS = 3;
+const refuse = (message: string) => new BillInputError(message, 422);
+
+/** Numéros des pages ajoutées, à la suite des précédentes. */
+export function nextPages(previous: ScannedBill, count: number): number[] {
+  const { page_count, page_numbers, additions = 0 } = previous.scan ?? { page_count: 1, page_numbers: [1] };
+  if (additions >= MAX_ADDITIONS) throw refuse("Tu as déjà ajouté 3 fois des pages à cette facture. Réponds à la question ou corrige ce qui a été lu.");
+  if (page_numbers.length + count > MAX_PAGES) throw refuse(`Une facture est limitée à ${MAX_PAGES} pages.`);
+  return Array.from({ length: count }, (_, i) => page_count + 1 + i);
+}
+
+function content(b: Bill) {
+  return JSON.stringify([b.billing, b.amounts, b.contract, { ...b.consumption, data_unlimited: b.consumption.data_unlimited === true }, b.line_items]);
+}
+
+/**
+ * Fusionne la lecture gardée avec les pages ajoutées. La première lecture reste prioritaire,
+ * une valeur différente devient un doute à vérifier, une page d'une autre facture est refusée.
+ */
+export function addPages(previous: ScannedBill, added: Batch<Reading>[]): Bill & { scan: Scan } {
+  const { scan: before, ...bill } = previous;
+  for (const { value: { bill: page } } of added) {
+    if (page.category !== "autre" && previous.category !== "autre" && page.category !== previous.category &&
+      !related(key(previous.provider.name), key(page.provider.name))) {
+      throw refuse(`Cette page vient d’une facture ${page.provider.name}, pas ${previous.provider.name}. Ajoute seulement une page de la même facture.`);
+    }
+  }
+  const pages = before?.page_numbers ?? [1];
+  const count = Math.max(before?.page_count ?? 1, ...added.flatMap((p) => p.numbers));
+  const source = before ? before.source ?? "pdf" : "photo";
+  const prior = { numbers: pages, value: { bill, invoiceNumber: null, merged: true } };
+  const { scan, ...merged } = mergeReadings([prior, ...added], count, true, source);
+  if (previous.provider.name) merged.provider = previous.provider;
+  const conflicts = [...new Set([...(before?.conflicts ?? []), ...scan!.conflicts])];
+  if (content(merged) === content(bill) && conflicts.length === (before?.conflicts.length ?? 0)) {
+    throw refuse("Je n’ai rien trouvé de nouveau sur cette page. Prends la page du détail en entier, bien à plat.");
+  }
+  // Une valeur déjà connue garde les pages où elle avait été lue.
+  for (const [name, own] of Object.entries(before?.sources ?? {})) {
+    const extra = (scan!.sources[name] ?? []).filter((n) => !pages.includes(n));
+    scan!.sources[name] = [...own, ...extra];
+  }
+  return {
+    ...merged,
+    scan: { ...scan!, conflicts, batch_count: (before?.batch_count ?? 1) + added.length, additions: (before?.additions ?? 0) + 1 },
+  };
+}
+
+// ───────────── Colonnes de `bills` ─────────────
+
+export function billColumns(bill: ScannedBill) {
+  return {
+    schema_version: bill.schema_version,
+    category: bill.category,
+    provider_raw_name: bill.provider.raw_name ?? bill.provider.name,
+    currency: bill.billing.currency,
+    total_amount_incl_tax: bill.billing.total_amount_incl_tax,
+    total_amount_excl_tax: bill.billing.total_amount_excl_tax,
+    vat_amount: bill.billing.vat_amount,
+    issue_date: bill.billing.issue_date,
+    due_date: bill.billing.due_date,
+    period_start: bill.billing.period_start,
+    period_end: bill.billing.period_end,
+    plan_name: bill.contract.plan_name,
+    subscription_monthly: bill.contract.subscription_monthly,
+    engagement_end_date: bill.contract.engagement_end_date,
+    option_type: bill.contract.option_type,
+    energy_kwh: bill.consumption.energy_kwh,
+    data_go: bill.consumption.data_go,
+    unit_price_kwh: bill.consumption.unit_price_kwh,
+    water_m3: bill.consumption.water_m3,
+    data_unlimited: bill.consumption.data_unlimited ?? false,
+  };
+}
+
+/** Colonnes à réécrire après un ajout. Une valeur que la personne a changée ou choisie reste la sienne. */
+export function updatedColumns(row: Record<string, unknown>, previous: ScannedBill, merged: ScannedBill): Record<string, unknown> {
+  const read = billColumns(previous) as Record<string, unknown>;
+  const same = (a: unknown, b: unknown) =>
+    typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 0.01 : (a ?? null) === (b ?? null);
+  return Object.fromEntries(Object.entries(billColumns(merged)).filter(([name]) =>
+    same(row[name], read[name]) && !(row.data_set_by_user === true && name.startsWith("data_"))));
 }

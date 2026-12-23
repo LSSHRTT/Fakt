@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mergeReadings, type Reading } from "./bill_merge.ts";
-import { type Batch, reconcileEnergy } from "./bill_pages.ts";
+import { addPages, billColumns, mergeReadings, nextPages, type Reading, updatedColumns } from "./bill_merge.ts";
+import { type Batch, BillInputError, reconcileEnergy } from "./bill_pages.ts";
 
 function fragment(first: number, amount: number | null = null): Batch<Reading> {
   const bill: Reading["bill"] = {
@@ -11,10 +11,10 @@ function fragment(first: number, amount: number | null = null): Batch<Reading> {
     billing: { currency: "EUR", total_amount_incl_tax: amount, total_amount_excl_tax: null, vat_amount: null,
       issue_date: null, due_date: null, period_start: null, period_end: null },
     contract: { subscription_monthly: null, power_kva: null, plan_name: null, option_type: null,
-      insured_persons: null, engagement_end_date: null },
+      insured_persons: null, engagement_end_date: null, technology: null, tv_included: null },
     amounts: { credit_due: null }, extraction_notes: null,
     consumption: { energy_hp_kwh: null, energy_hc_kwh: null, energy_kwh: null, data_go: null,
-      data_unlimited: false, data_used_go: null, unit_price_kwh: null, water_m3: null },
+      data_unlimited: false, data_used_go: null, unit_price_kwh: null, water_m3: null, annual_kwh: null },
     line_items: [], confidence: { overall: amount == null ? 0 : .95, total_amount: amount == null ? 0 : .96, provider: .8, period: .9 },
   };
   return { numbers: [first, first + 1], value: { bill, invoiceNumber: null } };
@@ -99,4 +99,142 @@ test("une consommation peu sûre limite la confiance, une annexe vide est neutre
   const result = mergeReadings([a, b, appendix], 6, true);
   assert.equal(result.confidence.overall, .1);
   assert.equal(result.confidence.total_amount, .96);
+});
+
+test("technologie, TV et consommation annuelle viennent de n'importe quelle page, sans créer de contradiction", () => {
+  const a = fragment(1, 43), b = fragment(3);
+  a.value.bill.contract.tv_included = false;
+  Object.assign(b.value.bill.contract, { technology: "fibre", tv_included: true });
+  b.value.bill.consumption.annual_kwh = 4200;
+  const result = mergeReadings([a, b], 4, true);
+  assert.deepEqual([result.contract.technology, result.contract.tv_included, result.consumption.annual_kwh], ["fibre", true, 4200]);
+  assert.deepEqual(result.scan?.sources.technology, [3, 4]);
+  b.value.bill.contract.technology = null;
+  a.value.bill.contract.technology = "adsl";
+  a.value.bill.consumption.annual_kwh = 4300;
+  assert.deepEqual(mergeReadings([a, b], 4, true).scan?.conflicts, []);
+});
+
+// ───────────── Ajout de pages ─────────────
+
+/** Première page déjà lue : total et kWh, sans la puissance. */
+function scanned() {
+  const { bill } = fragment(1, 158).value;
+  Object.assign(bill.provider, { name: "EDF", raw_name: "EDF" });
+  Object.assign(bill.billing, { period_start: "2026-10-01", period_end: "2026-12-01" });
+  bill.consumption.energy_kwh = 640;
+  bill.contract.option_type = "base";
+  return bill as Parameters<typeof addPages>[0];
+}
+/** Page ajoutée : le détail, sans total. */
+function page(n: number, provider: string | null = null) {
+  const added = { ...fragment(n), numbers: [n] };
+  added.value.bill.provider.name = provider;
+  return added;
+}
+
+test("la puissance trouvée sur la page ajoutée complète la lecture sans changer le total", () => {
+  const detail = page(2, "EDF");
+  detail.value.bill.contract.power_kva = 6;
+  const result = addPages(scanned(), [detail]);
+  assert.equal(result.contract.power_kva, 6);
+  assert.deepEqual([result.billing.total_amount_incl_tax, result.consumption.energy_kwh], [158, 640]);
+  assert.deepEqual([result.scan.page_count, result.scan.page_numbers, result.scan.additions, result.scan.source], [2, [1, 2], 1, "photo"]);
+  assert.deepEqual([result.scan.sources.power_kva, result.scan.sources.amount_ttc, result.scan.conflicts], [[2], [1], []]);
+});
+
+test("ajout à un PDF déjà lu : pages, preuves, contradictions et lignes d'origine sont gardées", () => {
+  const before = scanned();
+  before.line_items = Array.from({ length: 20 }, (_, i) => ({ label: `Ligne ${i}`, amount: i }));
+  before.scan = { page_count: 8, page_numbers: [2, 5], batch_count: 1, sources: { amount_ttc: [2], energy_kwh: [5] }, conflicts: ["period_end"], additions: 1 };
+  const [n] = nextPages(before, 1);
+  assert.equal(n, 9);
+  const detail = page(n);
+  detail.value.bill.contract.power_kva = 9;
+  detail.value.bill.line_items = [{ label: "LIGNE 3", amount: 3 }, { label: "Abonnement", amount: 15.5 }];
+  const { scan, line_items } = addPages(before, [detail]);
+  assert.equal(line_items.length, 21);
+  assert.deepEqual([scan.page_count, scan.page_numbers, scan.batch_count, scan.additions, scan.source], [9, [2, 5, 9], 2, 2, "pdf"]);
+  assert.deepEqual([scan.sources.amount_ttc, scan.sources.energy_kwh, scan.sources.power_kva], [[2], [5], [9]]);
+  assert.deepEqual(scan.conflicts, ["period_end"]);
+});
+
+test("une valeur différente sur la page ajoutée se vérifie, la première lecture reste affichée", () => {
+  const other = page(2, "EDF");
+  other.value.bill.consumption.energy_kwh = 700;
+  const result = addPages(scanned(), [other]);
+  assert.equal(result.consumption.energy_kwh, 640);
+  assert.deepEqual(result.scan.conflicts, ["energy_kwh"]);
+});
+
+test("une page d'une autre facture est refusée", () => {
+  const phone = page(2, "Orange");
+  phone.value.bill.category = "telecom_mobile";
+  phone.value.bill.contract.plan_name = "Forfait 130 Go";
+  assert.throws(() => addPages(scanned(), [phone]), (e) => e instanceof BillInputError && e.status === 422 && e.photo.includes("Orange"));
+  // Son propre total et un autre contrat : une autre facture, même marque.
+  const before = scanned(), second = page(2, "EDF");
+  before.customer.contract_number = "A123";
+  second.value.bill.customer.contract_number = "B456";
+  second.value.bill.billing.total_amount_incl_tax = 90;
+  assert.throws(() => addPages(before, [second]), { status: 422 });
+});
+
+test("le nom légal ou le gestionnaire de réseau au bas d'une page n'est pas une autre facture", () => {
+  for (const name of ["Électricité de France", "Enedis", "edf particuliers", null]) {
+    const detail = page(2, name);
+    detail.value.bill.category = name === "Enedis" ? "autre" : "electricite";
+    detail.value.bill.contract.power_kva = 6;
+    const result = addPages(scanned(), [detail]);
+    assert.deepEqual([result.contract.power_kva, result.provider.name, result.scan.conflicts], [6, "EDF", []], String(name));
+  }
+});
+
+test("une page qui n'apporte rien est refusée, sans compter d'ajout", () => {
+  for (const n of [2, 3]) {
+    const same = page(n, "EDF");
+    if (n === 3) same.value.bill.consumption.energy_kwh = 640;
+    assert.throws(() => addPages(scanned(), [same]), (e) => e instanceof BillInputError && e.status === 422 && /rien trouvé de nouveau/.test(e.photo));
+  }
+});
+
+test("au plus 3 ajouts et 12 pages par facture", () => {
+  const before = scanned();
+  assert.deepEqual(nextPages(before, 3), [2, 3, 4]);
+  assert.deepEqual(nextPages(before, 11).length, 11);
+  assert.throws(() => nextPages(before, 12), { status: 422 });
+  before.scan = { page_count: 4, page_numbers: [1, 2, 3, 4], batch_count: 2, sources: {}, conflicts: [], additions: 2 };
+  assert.deepEqual(nextPages(before, 8), [5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.throws(() => nextPages(before, 9), { status: 422 });
+  before.scan.additions = 3;
+  assert.throws(() => nextPages(before, 1), { status: 422 });
+});
+
+test("la vraie facture ajoutée à un échéancier devient la facture", () => {
+  const plan = fragment(1).value.bill as Parameters<typeof addPages>[0];
+  Object.assign(plan, { document_type: "echeancier" });
+  plan.contract.subscription_monthly = 86;
+  const real = { ...fragment(2, 1032), numbers: [2] };
+  real.value.bill.consumption.energy_kwh = 4200;
+  const result = addPages(plan, [real]);
+  assert.deepEqual([result.document_type, result.billing.total_amount_incl_tax, result.consumption.energy_kwh], ["facture", 1032, 4200]);
+});
+
+test("une valeur choisie par la personne reste la sienne après un ajout", () => {
+  const before = scanned(), detail = page(2, "EDF");
+  before.billing.period_end = null;
+  Object.assign(detail.value.bill.contract, { power_kva: 6, plan_name: "Tarif Bleu", subscription_monthly: 15.65 });
+  detail.value.bill.billing.period_end = "2026-11-30";
+  const after = addPages(before, [detail]);
+  const row = { ...billColumns(before), total_amount_incl_tax: 160, category: "energie_duale", subscription_monthly: 14 };
+  const changed = updatedColumns(row, before, after);
+  assert.deepEqual([changed.plan_name, changed.period_end, changed.energy_kwh], ["Tarif Bleu", "2026-11-30", 640]);
+  for (const name of ["total_amount_incl_tax", "category", "subscription_monthly"]) assert.equal(name in changed, false, name);
+  // Arrondi de la base : ce n'est pas une correction.
+  before.consumption.energy_kwh = 640.1234;
+  assert.equal("energy_kwh" in updatedColumns({ ...billColumns(before), energy_kwh: 640.12 }, before, after), true);
+  // Volume de données choisi dans l'app : jamais relu.
+  const chosen = { ...billColumns(before), data_set_by_user: true };
+  assert.equal("data_go" in updatedColumns(chosen, before, after), false);
+  assert.equal("data_unlimited" in updatedColumns(chosen, before, after), false);
 });
