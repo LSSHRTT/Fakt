@@ -35,13 +35,13 @@ Groupe d'abonnements : `MyFakt Premium` (nom affiché : `MyFakt Premium`).
 | Durée | 1 mois | 1 an |
 | Prix (France), réglés dans App Store Connect | 2,99 € | 24,99 € |
 | Nom affiché (localisation FR) | `Premium mensuel` | `Premium annuel` |
-| Description (localisation FR, ≤ 55) | `Surveillance des prix, alertes et scans illimités` | `Surveillance et alertes, 2 mois offerts` |
+| Description (localisation FR, ≤ 55) | `Surveillance des prix, alertes, 100 analyses/mois` | `Surveillance et alertes, 2 mois offerts` |
 
 Pour **chacun des deux** :
 - [ ] **Offre d'introduction : supprimée** (décision du 9 déc. : pas d'essai gratuit). Sinon la feuille de paiement d'Apple propose encore la semaine gratuite.
 - [ ] Disponibilité : tous les pays où l'app est vendue (au moins la France).
 - [ ] **Capture pour la review** : une capture du paywall (`store/screenshots/` → la 5ᵉ, « Commence gratuitement », convient, ou une vraie capture du paywall).
-- [ ] Note pour la review : `Débloque la surveillance quotidienne des prix (alertes offre moins chère, hausse de prix, fin d'engagement) et les analyses illimitées (3 par mois en gratuit).`
+- [ ] Note pour la review : `Débloque la surveillance quotidienne des prix (alertes offre moins chère, hausse de prix, fin d'engagement) et 100 analyses par mois (3 en gratuit).`
 - [ ] Statut **« Prêt à soumettre »**.
 
 Lors de la soumission de la version (étape 8), **cocher les deux abonnements** dans la section « Achats intégrés et abonnements » de la page de version. Un premier abonnement ne peut être soumis qu'avec une version de l'app.
@@ -131,7 +131,7 @@ Tes factures sont chiffrées et cloisonnées sur ton compte. La photo est suppri
 
 GRATUIT OU PREMIUM
 • Gratuit : 3 analyses par mois, sans limite de durée et sans carte bancaire.
-• MyFakt Premium, le gardien de tes factures : surveillance des prix chaque jour, alerte dès qu'une offre moins chère sort, hausses de prix repérées, rappel avant chaque fin d'engagement et analyses illimitées. 2,99 € par mois ou 24,99 € par an.
+• MyFakt Premium, le gardien de tes factures : surveillance des prix chaque jour, alerte dès qu'une offre moins chère sort, hausses de prix repérées, rappel avant chaque fin d'engagement et 100 analyses par mois. 2,99 € par mois ou 24,99 € par an.
 L'abonnement est débité sur ton compte Apple et se renouvelle automatiquement au même prix, sauf annulation au moins 24 heures avant la fin de la période. Tu le gères ou l'annules dans les réglages de ton compte Apple.
 
 Conditions d'utilisation : https://www.myfakt.fr/cgu

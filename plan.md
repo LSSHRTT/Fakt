@@ -2209,3 +2209,7 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Retiré : cercle et barres par catégorie, bouton « Par mois / Par an » de l'accueil, raccourcis par catégorie, factures en double.
 - Contrôles : 268 tests app (18 nouveaux, dont un parcours complet de la vraie app), analyse sans erreur, captures sur iPhone 15 et SE, texte doublé. Pas encore vu sur un vrai iPhone.
 - **Avant la sortie** : accord de Valentin, essai TestFlight, remplacer « Radar » dans `landing/support.html`, refaire les captures App Store de l'accueil. Ne pas copier la branche sur `main` avant : le build iPhone part de `main`.
+
+## 106. Journal des changements importants (23 déc.)
+- Demande de Valentin : garder tous les changements importants dans un fichier. `CHANGEMENTS.md`, à la racine : langage simple, le plus récent en haut, état de chaque version et liste « À faire ». À compléter à chaque changement important, en plus de `plan.md`. Dépôt public : rien de sensible dedans.
+- `docs/15` : « analyses illimitées » remplacé par « 100 analyses par mois » (la vraie limite, déjà dans l'app et les CGU). À recopier dans App Store Connect.
