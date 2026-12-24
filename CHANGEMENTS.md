@@ -24,11 +24,11 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 24 décembre 2026
 
-### Vidéo « Le cadenas déjà ouvert » (§ 110) — prête, pas encore programmée
+### Vidéo « Le cadenas déjà ouvert » (§ 110) — programmée, pas encore publiée
 - **Quoi :** une voiture et une maison sont enchaînées à leur assurance. Un oiseau tape sur le cadenas : il était déjà ouvert. 23 secondes.
 - **Pourquoi :** beaucoup de gens ignorent qu'après un an, ils peuvent quitter leur assurance auto ou habitation quand ils veulent.
 - **Attention :** la vidéo ne promet pas d'économie. Pour une assurance, l'app donne seulement un repère.
-- **Quand :** prévue le mardi 29 décembre à 18 h 30, sur Instagram, TikTok et Facebook, après l'accord de Valentin.
+- **Quand :** mardi 29 décembre à 18 h 30, sur Instagram, TikTok et Facebook.
 
 ### Image « 3 lignes à regarder » sur la facture de box (§ 110) — programmée, pas encore publiée
 - **Quoi :** le petit personnage de la box montre, loupe à la main, la fin de la promo, la fin d'engagement et les options payantes.
