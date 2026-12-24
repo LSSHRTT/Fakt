@@ -4,8 +4,9 @@ D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'objets'); UA={'User-A
 MODELES=['brass_candleholders','brass_goblets','dining_chair_02','fir_sapling_medium','wine_bottles_01','croissant','tea_set_01','wooden_candlestick',
          'modern_wooden_cabinet','potted_plant_02','potted_plant_04','ceramic_vase_01','book_encyclopedia_set_01','standing_picture_frame_02','wicker_basket_01',
          'vintage_wooden_drawer_01','desk_lamp_arm_01','alarm_clock_01','mantel_clock_01','round_spectacles','stationery_supplies','fancy_picture_frame_01',
-         'street_lamp_01','painted_wooden_bench','fire_hydrant','planter_box_01']
-TEXTURES={'wood_table_001':'2k','rough_linen':'1k','dark_wood':'2k','cobblestone_floor_08':'2k','clay_roof_tiles_02':'1k'}
+         'street_lamp_01','painted_wooden_bench','fire_hydrant','planter_box_01',
+         'drawer_cabinet','rubber_duck_toy','medical_tape','painted_wooden_chair_01']
+TEXTURES={'wood_table_001':'2k','rough_linen':'1k','dark_wood':'2k','cobblestone_floor_08':'2k','clay_roof_tiles_02':'1k','laminate_floor_02':'2k'}
 HDRIS={'christmas_photo_studio_01':'4k','christmas_photo_studio_05':'4k','christmas_photo_studio_07':'4k','photo_studio_loft_hall':'4k','reading_room':'4k','venice_sunrise':'4k'}
 def lit(u): return urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=60).read()
 def prend(u,p):

@@ -2253,6 +2253,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - `monte.sh` limite maintenant les pointes du son (le « clac » saturait).
   - Règle dite dans la vidéo : après un an, on quitte son assurance auto ou habitation quand on veut (loi Hamon ; sources MAIF et La Banque Postale). L'arrêt prend effet un mois après la demande : à mettre dans la légende.
   - Pas de promesse d'économie : pour une assurance, l'app donne une moyenne comme repère. L'écran montré est le vrai (« Au-dessus de la moyenne », « C'est un repère, pas une économie promise »), avec la mention « Exemple de résultat ».
+- **Vidéo du 30 déc., « Même pas mal ! »** (histoire validée par Valentin le 24 déc.) : dans un cabinet de docteur en jouet, un ours en peluche a une mutuelle collée sur le ventre comme un pansement. Il a très peur de l'enlever : trois, deux, un… même pas mal ! Le pansement finit sur la tête du canard. On scanne l'échéancier. Film : `films/pansement.js`, ours (fourrure en couches), pansement, thermomètre et pièce : `src/objets_cabinet.js`, musique « Sur le pont d'Avignon » (air traditionnel) : `musique/compose_pansement.py`. Rendu en cours.
+  - Règle dite : depuis le 1er décembre 2020, après un an, on quitte sa mutuelle quand on veut et sans frais (sources Aésio et Selectra). **Exception** : la mutuelle obligatoire de l'entreprise. La vidéo dit donc « ta mutuelle perso » ; la légende doit rappeler l'exception et le délai d'un mois.
+  - Écran montré : le vrai, 62 €/mois pour une personne contre 51 € en moyenne (exemple), « C'est un repère, pas une économie promise ».
 - Ce qui revient dans chaque film (écran de scan, laser, feuille, carte de fin) est maintenant dans `src/commun.js`.
 - Les instruments communs aux musiques sont dans `musique/instruments.py` (la musique du 26 déc., régénérée avec, est identique).
 
