@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../theme.dart';
 import 'app_icons.dart';
+import 'fete.dart';
 
 /// Boîte à outils d'animation MyFakt : fond « aurore », boutons qui
 /// s'enfoncent, transitions de pages, compteurs, squelettes, confettis.
@@ -44,6 +45,7 @@ class _AuroraBackgroundState extends State<AuroraBackground> with TickerProvider
 
   Size _size = Size.zero;
   double _clock = 12; // secondes de ciel écoulées
+  final _neige = ValueNotifier<double>(12); // la même horloge, pour la neige des fêtes
   Duration _prev = Duration.zero;
   Duration _sinceFrame = Duration.zero;
   Duration _scrollAt = const Duration(days: -1);
@@ -128,6 +130,7 @@ class _AuroraBackgroundState extends State<AuroraBackground> with TickerProvider
     Canvas(recorder).drawRect(Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()), Paint()..shader = shader);
     final picture = recorder.endRecording();
     _frames.show(picture.toImageSync(w, h));
+    _neige.value = _clock;
     picture.dispose();
   }
 
@@ -137,6 +140,7 @@ class _AuroraBackgroundState extends State<AuroraBackground> with TickerProvider
     _controller.dispose();
     _shader?.dispose();
     _frames.dispose();
+    _neige.dispose();
     super.dispose();
   }
 
@@ -148,8 +152,11 @@ class _AuroraBackgroundState extends State<AuroraBackground> with TickerProvider
         const Positioned.fill(child: ColoredBox(color: AppColors.background)),
         Positioned.fill(
           child: RepaintBoundary(
-            child: shader != null
-                ? LayoutBuilder(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (shader != null)
+                  LayoutBuilder(
                     builder: (context, box) {
                       if (box.biggest != _size) {
                         _size = box.biggest;
@@ -158,7 +165,11 @@ class _AuroraBackgroundState extends State<AuroraBackground> with TickerProvider
                       return CustomPaint(painter: _AuroraImagePainter(_frames));
                     },
                   )
-                : CustomPaint(painter: _AuroraPainter(_controller, widget.intensity)),
+                else
+                  CustomPaint(painter: _AuroraPainter(_controller, widget.intensity)),
+                if (Fete.actuelle != null) Neige(temps: _neige),
+              ],
+            ),
           ),
         ),
         // Les verres de l'écran partagent une seule lecture du fond.

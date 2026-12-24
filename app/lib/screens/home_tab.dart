@@ -8,6 +8,7 @@ import '../services/auth_service.dart';
 import '../services/bill_service.dart' show ScanUsage;
 import '../theme.dart';
 import '../ui/app_icons.dart';
+import '../ui/fete.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/mascot.dart';
 import '../ui/motion.dart';
@@ -176,6 +177,8 @@ class _Greeting extends StatelessWidget {
   final VoidCallback onOpenAccount;
 
   String get _hello {
+    final fete = Fete.bonjour;
+    if (fete != null) return fete;
     final h = DateTime.now().hour;
     if (h < 5 || h >= 18) return 'Bonsoir';
     return 'Bonjour';
@@ -196,12 +199,21 @@ class _Greeting extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    name != null && name.isNotEmpty ? '$_hello $name' : _hello,
+                  Text.rich(
+                    TextSpan(
+                      text: name != null && name.isNotEmpty ? '$_hello $name' : _hello,
+                      children: [
+                        if (Fete.actuelle == Fete.noel)
+                          const WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Padding(padding: EdgeInsets.only(left: 8), child: Sapin()),
+                          ),
+                      ],
+                    ),
                     style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.8),
                   ),
                   Text(
-                    goal == null ? 'Prêt à faire baisser tes factures ?' : 'Objectif : ${goal.reminder} ${goal.emoji}',
+                    goal == null ? Fete.phrase ?? 'Prêt à faire baisser tes factures ?' : 'Objectif : ${goal.reminder} ${goal.emoji}',
                     style: const TextStyle(color: AppColors.muted, fontSize: 14.5),
                   ),
                 ],
@@ -331,7 +343,9 @@ class _HeroCard extends StatelessWidget {
         ),
       ),
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
+          if (Fete.actuelle != null) const Positioned(top: 0, left: 0, right: 0, height: 40, child: NeigePosee()),
           Padding(
             padding: const EdgeInsets.all(20),
             child: LayoutBuilder(

@@ -24,17 +24,17 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 24 décembre 2026
 
-### Pub de Noël et image du 25 décembre refaites (§ 110) — rien n'est programmé
+### Mode fêtes dans l'app (§ 111) — codé dans la 1.4.0, pas en ligne
+**Pourquoi :** Valentin veut une app aux couleurs des fêtes.
+- Neige légère, Fakto en bonnet, « Joyeux Noël » du 24 au 26 décembre, puis « Bonne année » du 1er au 6 janvier.
+- Tout s'allume et s'éteint tout seul, du 1er décembre au 6 janvier, chaque année.
+- Les utilisateurs ne le verront qu'après une mise à jour validée par Apple, donc pas pour ce Noël.
+
+### Pub de Noël et image du 25 décembre refaites (§ 110) — programmées
 **Pourquoi :** Valentin a refusé la première version : le téléphone ne ressemblait pas à un iPhone et le décor était pauvre.
 - Nouveau décor : un salon de Noël avec une table en bois, du sapin, des bougeoirs et des cadeaux.
 - De vrais iPhone en 3D, avec les vrais écrans de l'app.
-- La vidéo du 24 décembre et l'image du 25 sont prêtes. Valentin les valide avant qu'elles soient programmées.
-
-### Décoration de Noël dans l'app (§ 111) — maquette, pas en ligne
-**Pourquoi :** Valentin veut une app aux couleurs des fêtes.
-- Neige légère, Fakto en bonnet, « Joyeux Noël » puis « Bonne année ».
-- Elle s'allumerait et s'éteindrait toute seule, du 1er décembre au 6 janvier, chaque année.
-- Elle ne peut pas arriver chez les utilisateurs pour ce Noël : il faut une mise à jour validée par Apple.
+- Vidéo le 24 décembre à 17 h 30 sur Instagram, Facebook et TikTok. Image le 25 à 10 h sur Instagram et Facebook.
 
 ## 23 décembre 2026
 

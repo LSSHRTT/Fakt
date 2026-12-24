@@ -2244,12 +2244,14 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Rendu : `node render.mjs noel --n 7 --procs 4 --tmp <dossier>` (environ 40 min pour 20 s). Pour les mouvements rapides, effacer leurs images et relancer avec `--n 15 --reprise`, sinon l'image se dédouble. Ensuite, `bash monte.sh noel <dossier>/f <sortie.mp4>` (son à -14 LUFS). Essai rapide : `node render.mjs noel --images 1.5,8.8 --n 4 --tmp <dossier>`.
 - Images : `images/` = personnages inventés, dessinés par GPT Image ; `ecrans/` = vrais écrans de l'app avec des données d'exemple.
 - Son : voix « Puck » (Gemini 3.8 Flash TTS par Treg, 0,004 $ la vidéo), bruitages Earshot, musique « Jingle Bells » de la fanfare des Marines américains (domaine public, archive.org/details/JingleBells_903).
-- Publication du 25 déc. refaite dans le nouveau décor. Vidéo du 24 déc. refaite aussi (20 s, son à -14 LUFS, voix vérifiée par transcription). Les deux sont dans `marketing/social/serie_3d/`. **À valider par Valentin avant de faire les 6 autres vidéos et de programmer dans Buffer.**
+- Publication du 25 déc. refaite dans le nouveau décor. Vidéo du 24 déc. refaite aussi (20 s, son à -14 LUFS, voix vérifiée par transcription). Les deux sont dans `marketing/social/serie_3d/`. **Validées et programmées dans Buffer (24 déc.)** : vidéo le 24 à 17 h 30 sur Instagram, Facebook et TikTok ; image le 25 à 10 h sur Instagram et Facebook. Suite : les 6 autres vidéos et les 2 images, à montrer avant de programmer.
 - LinkedIn : pas relié à Buffer (3 comptes maximum en gratuit). Les textes sont donnés dans la discussion, à publier à la main.
 
-## 111. Mode fêtes dans l'app (maquette, 24 déc.)
-- Demande de Valentin : décorer l'app pour Noël. **Maquette seulement, rien n'est codé dans `app/`.** Fichiers : `docs/maquettes/noel_app/` (aperçu, `mode_fetes.patch` à appliquer sur `app/lib`, deux images de Fakto en bonnet à mettre dans `app/assets/mascot/`).
-- Contenu : neige légère derrière les cartes (figée si « Réduire les animations » est activé), neige posée sur la carte du haut, Fakto avec bonnet et écharpe, petit sapin, « Joyeux Noël » du 24 au 26 déc. et « Bonne année » du 1er au 6 janv.
-- S'allume et s'éteint tout seul selon la date : du 1er déc. au 6 janv., chaque année.
-- Limite : une décoration ne peut arriver chez les utilisateurs que par une mise à jour validée par Apple. Impossible pour le 25 déc. ; possible dans la 1.4.0 pour le Nouvel An si Apple valide à temps.
-- Reste si Valentin dit oui : placer la neige dans l'accueil et le résultat, écrire les tests (dates, petit écran, grande police), lancer un build TestFlight.
+## 111. Mode fêtes dans l'app (1.4.0, 24 déc.) — codé sur la branche, pas en ligne
+- Demande de Valentin : décorer l'app pour Noël. Maquette montrée (`docs/maquettes/noel_app/maquette.jpg`), puis « code le mode fêtes ».
+- **`app/lib/ui/fete.dart`** : dates (`Fete`), neige (`Neige`), neige posée sur une carte (`NeigePosee`), sapin (`Sapin`). S'allume et s'éteint tout seul selon la date du téléphone, du 1er déc. au 6 janv., chaque année.
+- Neige légère sur tous les écrans, dessinée avec le fond animé (`AuroraBackground`) : même horloge, donc figée pendant le défilement et si « Réduire les animations » est activé.
+- Accueil : carte du haut enneigée, sapin jusqu'au 26 déc., « Joyeux Noël » du 24 au 26 déc., « Bonne année » du 1er au 6 janv. L'objectif choisi reste affiché.
+- Fakto : bonnet et écharpe quand il est content ou fait la fête (`assets/mascot/noel_happy.png`, `noel_celebrate.png`).
+- Tests : `test/fete_test.dart` et 5 tests d'accueil (dates, petit iPhone, texte doublé, prénom long). `test/flutter_test_config.dart` fixe la date des autres tests en juin, sinon ils changeraient en décembre.
+- Limite : visible par les utilisateurs seulement après une mise à jour validée par Apple. Pas possible pour le 25 déc. ; au Nouvel An si Apple valide à temps.

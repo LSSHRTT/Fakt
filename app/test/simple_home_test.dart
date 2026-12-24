@@ -9,7 +9,9 @@ import 'package:fakt/screens/home_tab.dart';
 import 'package:fakt/services/bill_service.dart';
 import 'package:fakt/theme.dart';
 import 'package:fakt/ui/app_icons.dart';
+import 'package:fakt/ui/fete.dart';
 import 'package:fakt/ui/liquid_glass.dart';
+import 'package:fakt/ui/mascot.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -140,9 +142,9 @@ void main() {
     expect(t.takeException(), isNull);
   }
 
-  Widget home(Dashboard d) => HomeTab(
+  Widget home(Dashboard d, {Map<String, dynamic> profile = const {'full_name': 'Léa'}}) => HomeTab(
     data: Future.value(d),
-    profile: Future.value(const {'full_name': 'Léa'}),
+    profile: Future.value(profile),
     hidden: hidden,
     onRefresh: () async {},
     onScan: () => taps.add('scan'),
@@ -258,6 +260,53 @@ void main() {
         Dashboard(bills: [car], savings: const {}),
       ]) {
         await show(t, home(d), size: const Size(320, 568), scale: 2);
+      }
+    });
+
+    void le(DateTime date) {
+      final avant = Fete.horloge;
+      Fete.horloge = () => date;
+      addTearDown(() => Fete.horloge = avant);
+    }
+
+    String costume(WidgetTester t) =>
+        (t.widget<Image>(find.descendant(of: find.byType(Mascot), matching: find.byType(Image))).image as AssetImage).assetName;
+
+    testWidgets('à Noël : bonjour de fête, neige sur la carte et Fakto en bonnet', (t) async {
+      le(DateTime(2026, 12, 25, 9));
+      await show(t, home(five));
+      expect(find.textContaining('Joyeux Noël Léa'), findsOneWidget);
+      expect(find.byType(NeigePosee), findsOneWidget);
+      expect(costume(t), 'assets/mascot/noel_happy.png');
+      expect(find.text(euros(324, decimals: 0)), findsOneWidget, reason: 'la décoration ne cache pas le montant');
+    });
+
+    testWidgets('au Nouvel An : bonne année', (t) async {
+      le(DateTime(2027, 1, 1, 9));
+      await show(t, home(five));
+      expect(find.textContaining('Bonne année Léa'), findsOneWidget);
+    });
+
+    testWidgets('le reste de l’année : aucune décoration', (t) async {
+      le(DateTime(2027, 1, 7, 9));
+      await show(t, home(five));
+      expect(find.textContaining('Bonne année'), findsNothing);
+      expect(find.text('Prêt à faire baisser tes factures ?'), findsOneWidget);
+      expect(find.byType(NeigePosee), findsNothing);
+      expect(find.byType(Sapin), findsNothing);
+    });
+
+    testWidgets('l’objectif choisi reste affiché pendant les fêtes', (t) async {
+      le(DateTime(2026, 12, 25, 9));
+      await show(t, home(five, profile: const {'full_name': 'Léa', 'savings_goal': 'vacances'}));
+      expect(find.textContaining('Objectif'), findsOneWidget);
+    });
+
+    testWidgets('fêtes, petit iPhone, texte doublé et prénom long : rien ne déborde', (t) async {
+      le(DateTime(2026, 12, 25, 9));
+      for (final d in [five, const Dashboard(bills: [], savings: {}, usage: ScanUsage.free(0))]) {
+        await show(t, home(d, profile: const {'full_name': 'Marie-Alexandrine'}), size: const Size(320, 568), scale: 2);
+        expect(find.textContaining('Marie-Alexandrine'), findsOneWidget);
       }
     });
 

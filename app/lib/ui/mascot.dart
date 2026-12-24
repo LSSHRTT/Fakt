@@ -9,6 +9,7 @@ import '../services/store_platform.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'app_icons.dart';
+import 'fete.dart';
 import 'liquid_glass.dart';
 import 'motion.dart';
 
@@ -153,7 +154,7 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
                       child: Transform(
                         alignment: Alignment.bottomCenter,
                         transform: Matrix4.diagonal3Values(scaleX, scaleY, 1),
-                        child: _shader == null
+                        child: _shader == null || _habit != null
                             ? _face(s)
                             : CustomPaint(
                                 size: Size.square(s * 1.14),
@@ -172,13 +173,23 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
     );
   }
 
+  /// Pendant les fêtes, Fakto met son bonnet et son écharpe.
+  String? get _habit => Fete.actuelle == null
+      ? null
+      : switch (widget.mood) {
+          MascotMood.happy || MascotMood.ok => 'assets/mascot/noel_happy.png',
+          MascotMood.celebrate => 'assets/mascot/noel_celebrate.png',
+          _ => null,
+        };
+
   Widget _face(double s) {
     // Fakto, la mascotte en verre aurore : une pose par humeur
     // (fond transparent, sa lueur incluse).
+    final habit = _habit;
     return Image.asset(
-      'assets/mascot/fakto_${widget.mood.name}.png',
-      width: s,
-      height: s,
+      habit ?? 'assets/mascot/fakto_${widget.mood.name}.png',
+      width: habit == null ? s : s * 1.12,
+      height: habit == null ? s : s * 1.12,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       gaplessPlayback: true,
