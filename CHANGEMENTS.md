@@ -24,6 +24,11 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 24 décembre 2026
 
+### Vidéo « Le tiroir aux vieux contrats » (§ 110) — programmée, pas encore publiée
+- **Quoi :** une vidéo de 20 secondes. La nuit, de vieux contrats dorment dans un tiroir et se servent dans le portefeuille, jusqu'à ce que la lumière s'allume.
+- **Pourquoi :** donner envie de ressortir ses vieilles factures et de les scanner. Aucun fournisseur n'est nommé, et le résultat montré est un exemple.
+- **Quand :** dimanche 27 décembre à 18 h 30, sur Instagram, TikTok et Facebook.
+
 ### Fiche App Store de la 1.4.0 (§ 113) — prête, pas en ligne
 - **Quoi :** 7 captures avec les vrais écrans de la 1.4.0 (dont le nouvel accueil et la page Factures), texte des nouveautés, description et notes pour Apple.
 - **Pourquoi :** la 1.3.0 a été validée plus vite que prévu. La 1.4.0 part donc comme une simple mise à jour.
