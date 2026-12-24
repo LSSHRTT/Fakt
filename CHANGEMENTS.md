@@ -10,7 +10,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 | Quoi | État |
 |---|---|
 | Version en vente sur l'App Store | **1.3.0** (résultats plus clairs), depuis le 24 décembre, en français, avec le nouveau nom et les 6 nouvelles captures |
-| Version 1.4.0 (app simplifiée + mode fêtes) | Build iPhone **168** envoyé sur TestFlight le 24 décembre, pour essai ; il remplace le 167. **Pas en ligne** |
+| Version 1.4.0 (app simplifiée, mode fêtes, « Mes fichiers ») | Build iPhone **169** envoyé sur TestFlight le 24 décembre ; il remplace le 168. À tester, puis à envoyer à Apple. **Pas en ligne** |
 | Version 1.2.2 | Sautée : la 1.3.0 contient tout |
 
 ## À faire
@@ -29,16 +29,21 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - **Pourquoi :** la 1.3.0 a été validée plus vite que prévu. La 1.4.0 part donc comme une simple mise à jour.
 - **Erreur corrigée :** les notes pour Apple parlaient encore d'analyses illimitées et d'onglets supprimés.
 
-### Page « Mes fichiers » refaite (§ 112) — sur la branche, pas en ligne
+### Page « Mes fichiers » refaite (§ 112) — sur TestFlight (1.4.0, build 169), pas en ligne
 - **Quoi :** quand tu importes une facture, tu la vois en grand avec son nombre de pages. Les options ne s'affichent que si elles servent, et on choisit les pages sur des images.
 - **Pourquoi :** la page était presque vide et ses explications étaient trop longues.
-- **Reste à faire :** un build TestFlight pour l'essayer avec de vrais PDF.
+- **Reste à faire :** l'essayer sur un iPhone avec de vrais PDF.
 
 ### Mode fêtes dans l'app (§ 111) — sur TestFlight (1.4.0, build 168), pas en ligne
 **Pourquoi :** Valentin veut une app aux couleurs des fêtes.
 - Neige légère, Fakto en bonnet, « Joyeux Noël » du 24 au 26 décembre, puis « Bonne année » du 1er au 6 janvier.
 - Tout s'allume et s'éteint tout seul, du 1er décembre au 6 janvier, chaque année.
 - Les utilisateurs ne le verront qu'après une mise à jour validée par Apple, donc pas pour ce Noël.
+
+### Vidéo du 26 décembre « La promo de la box » (§ 110) — prête, pas programmée
+- **Quoi :** une box fait la fête avec son ballon « PROMO ». Douze mois passent, le ballon éclate et le prix grimpe. On scanne alors la facture avec MyFakt.
+- **Pourquoi :** suite de la série en 3D, avec un nouveau décor. Musique composée pour la vidéo, aucun opérateur nommé.
+- **Reste à faire :** accord de Valentin avant de la programmer.
 
 ### Pub de Noël et image du 25 décembre refaites (§ 110) — programmées
 **Pourquoi :** Valentin a refusé la première version : le téléphone ne ressemblait pas à un iPhone et le décor était pauvre.

@@ -2246,7 +2246,7 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Son : voix « Puck » (Gemini 3.8 Flash TTS par Treg, 0,004 $ la vidéo), bruitages Earshot, musique « Jingle Bells » de la fanfare des Marines américains (domaine public, archive.org/details/JingleBells_903).
 - Publication du 25 déc. refaite dans le nouveau décor. Vidéo du 24 déc. refaite aussi (20 s, son à -14 LUFS, voix vérifiée par transcription). Les deux sont dans `marketing/social/serie_3d/`. **Validées et programmées dans Buffer (24 déc.)** : vidéo le 24 à 17 h 30 sur Instagram, Facebook et TikTok ; image le 25 à 10 h sur Instagram et Facebook. Suite : les 6 autres vidéos et les 2 images, à montrer avant de programmer.
 - LinkedIn : pas relié à Buffer (3 comptes maximum en gratuit). Les textes sont donnés dans la discussion, à publier à la main.
-- Vidéo du 26 déc. : contrôle avant envoi, le mot « PROMO » était décalé et coupé sur le ballon. Il fait maintenant toujours face à la caméra (`films/box.js`) ; images 0 à 9,6 s recalculées.
+- Vidéo du 26 déc. : contrôle avant envoi, le mot « PROMO » était décalé et coupé sur le ballon. Il fait maintenant toujours face à la caméra (`films/box.js`) ; images 0 à 9,6 s recalculées. Fichier final : `marketing/social/serie_3d/VIDEO_26dec_la_promo_de_la_box.mp4` (20,4 s, 1080×1920, −14 LUFS). Pas encore programmée : accord de Valentin attendu (proposé : 26 déc. à 18 h 30 sur Instagram, TikTok et Facebook).
 
 ## 111. Mode fêtes dans l'app (1.4.0, 24 déc.) — codé sur la branche, pas en ligne
 - Demande de Valentin : décorer l'app pour Noël. Maquette montrée (`docs/maquettes/noel_app/maquette.jpg`), puis « code le mode fêtes ».
@@ -2269,6 +2269,7 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Analyse d'un seul fichier : même écran que pour une photo (`ScanProgress`). En cas d'échec, « Réessayer ».
 - Tests : `app/test/import_screen_test.dart` (9), 286 au total. Vérifié aussi en petit iPhone et grand texte. L'ouverture de vrais PDF ne se teste que sur iPhone.
 - Reste : build TestFlight, avec l'accord de Valentin.
+- Build iPhone 1.4.0 n° **169** envoyé à TestFlight le 24 déc. (run 51591978554, Mac Intel, accord de Valentin). À tester avec de vrais PDF.
 
 ## 113. Fiche App Store de la 1.4.0 (24 déc.)
 - Demande de Valentin : « prépare la fiche app store pour la 1.4.0 ».

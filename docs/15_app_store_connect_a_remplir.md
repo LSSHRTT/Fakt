@@ -18,7 +18,7 @@
 6. [ ] **Captures 6,3 pouces** : supprimer les 6 en place, ajouter les 7 de `store/screenshots/6.3/`, dans l'ordre.
 7. [ ] **Notes pour la review** : coller celles de la partie 7 (les anciennes citent des onglets qui n'existent plus et des analyses illimitées).
 8. [ ] **Abonnement mensuel** : description `Surveillance des prix, alertes, 100 analyses/mois`.
-9. [ ] **Build** : choisir le dernier build **1.4.0**, pas le 166.
+9. [ ] **Build** : choisir le **169** (ou un build 1.4.0 plus récent), pas le 166.
 10. [ ] **Diffusion** : automatique, pour que « Bonne année » arrive le plus tôt possible. Puis **Ajouter pour vérification** → **Soumettre**.
 
 Ordre conseillé pour une première mise en place : **1 → 2 → 3** d'abord (sinon les abonnements ne marchent pas chez le testeur d'Apple, ce qui donne un refus 2.1), puis le reste.
