@@ -137,3 +137,8 @@ export function etiquette(txt, k = 1, l = txt.length > 3 ? 2.35 : txt.length > 1
   const fil = new THREE.CatmullRomCurve3([[-a + .24, 0, .09], [-a + .02, .12, .2], [-a - .22, -.05, .16], [-a - .42, -.34, .1], [-a - .62, -.47, .2], [-a - .9, -.49, .05]].map(q => new THREE.Vector3(...q))); G.add(new THREE.Mesh(new THREE.TubeGeometry(fil, 50, .017, 8), mat('#a3142a', .7)));
   G.scale.setScalar(k); G.userData = { b: b * k }; return ombre(G);
 }
+/** Modèle entier (plusieurs morceaux qui restent à leur place), remis à la hauteur voulue, posé à y = 0. */
+export async function entier(n, hauteur) {
+  const g = await new GLTFLoader().loadAsync(`${B}${n}/${n}.gltf`), o = g.scene; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), G = new THREE.Group();
+  o.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); G.add(o); G.scale.setScalar(hauteur / (b.max.y - b.min.y)); return ombre(G);
+}
