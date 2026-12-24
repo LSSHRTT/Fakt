@@ -2268,3 +2268,12 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Analyse d'un seul fichier : même écran que pour une photo (`ScanProgress`). En cas d'échec, « Réessayer ».
 - Tests : `app/test/import_screen_test.dart` (9), 286 au total. Vérifié aussi en petit iPhone et grand texte. L'ouverture de vrais PDF ne se teste que sur iPhone.
 - Reste : build TestFlight, avec l'accord de Valentin.
+
+## 113. Fiche App Store de la 1.4.0 (24 déc.)
+- Demande de Valentin : « prépare la fiche app store pour la 1.4.0 ».
+- **Constat du 24 déc. (workflow « État App Store » + iTunes) : la 1.3.0 est en vente** depuis le 24 déc. à 5 h 40 UTC, langue FR, nouveau nom, nouveau sous-titre, 6 captures. La description et les nouveautés en ligne sont restées les anciennes (« analyses illimitées » : faux, 100 par mois).
+- Donc nouveautés écrites par rapport à la 1.3.0 (accueil, Factures, import de fichiers, œil, fêtes), pas par rapport à la 1.2.1.
+- Textes et liste d'étapes dans `docs/15` (« Mettre la 1.4.0 en ligne », § 6 et 7). Longueurs vérifiées.
+- Captures : `store/screenshots/` (7, 6,9 pouces) et `store/screenshots/6.3/` (7, 1206×2622). Vrais écrans 1.4.0, sans décor de fêtes, contrats d'exemple sans marque. Sources : `store/captures/`.
+- `landing/support.html` : « Radar » → « Abonnements et échéances ». Sur la branche ; à publier quand la 1.4.0 sera en vente.
+- Rien n'a été envoyé à Apple.

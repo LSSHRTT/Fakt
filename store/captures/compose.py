@@ -1,12 +1,13 @@
 import base64
-d='/tmp/claude-0/s/863262074015/scratchpad/cap/'; A='/home/user/Fakt/app/assets/'
+d='/tmp/claude-0/s/863262074015/scratchpad/cap14/'; A='/home/user/Fakt/app/assets/'
 u=lambda p:'file://'+p
 P=[
 ('1','📸 Une photo suffit','Tu paies<br><b>trop cher ?</b>','Réponse claire en une phrase.','c_mobile','fakto_happy'),
-('2','⚡ Forfait · box · électricité · gaz','Compare et<br><b>trouve moins cher.</b>','Une seule offre : la moins chère qu’on relève.','c_gaz',''),
-('3','🔎 PDF, photo, plusieurs pages','Scanne.<br><b>Fakto lit pour toi.</b>','Une erreur ? Tu corriges.','r_lecture','fakto_searching'),
-('4','📅 Abonnements et échéances','Tes abonnements<br><b>au même endroit.</b>','Et les dates à ne pas rater.','c_cal',''),
-('5','🤝 Sans fausse économie','Bien placé ?<br><b>On te le dit aussi.</b>','Quand ton prix est bon.','c_ok','fakto_ok'),
+('2','💸 En un coup d’œil','Vois ce que tu<br><b>peux récupérer.</b>','Et par quelle facture commencer.','c_home',''),
+('3','⚡ Forfait · box · électricité · gaz','Toutes tes factures.<br><b>Triées pour toi.</b>','Celles qui peuvent baisser en premier.','c_bills',''),
+('4','🔎 PDF, photo, plusieurs pages','Scanne.<br><b>Fakto lit pour toi.</b>','Une erreur ? Tu corriges.','r_lecture','fakto_searching'),
+('5','📅 Abonnements et échéances','Tes abonnements<br><b>au même endroit.</b>','Et les dates à ne pas rater.','c_cal',''),
+('6','🤝 Sans fausse économie','Bien placé ?<br><b>On te le dit aussi.</b>','Quand ton prix est bon.','c_ok','fakto_ok'),
 ]
 css='''@font-face{font-family:Sora;src:url(%s);font-weight:100 800}*{box-sizing:border-box;margin:0}
 body{width:1320px;height:2868px;overflow:hidden;font-family:Sora;color:#F4FFF9;position:relative;background:radial-gradient(1100px 760px at 18%% -4%%,#0E6B45 0,transparent 70%%),radial-gradient(900px 1100px at 108%% 62%%,#083a3a 0,transparent 70%%),#010604}

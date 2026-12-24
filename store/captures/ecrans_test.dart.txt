@@ -1,19 +1,31 @@
+// Captures des VRAIS écrans de la 1.4.0 (copié dans app/test le temps du contrôle, jamais laissé là). Montants et contrats d'exemple, sans marque.
+import 'package:fakt/screens/analysis_screen.dart';
 // Captures des VRAIS écrans (copié dans app/test le temps du contrôle, jamais enregistré).
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:fakt/models.dart';
-import 'package:fakt/screens/analysis_screen.dart';
-import 'package:fakt/screens/home_shell.dart' show ScanSheet;
+import 'package:fakt/screens/home_shell.dart';
+import 'package:fakt/screens/home_tab.dart';
+import 'package:fakt/screens/history_tab.dart';
+import 'package:fakt/screens/account_screen.dart';
+import 'package:fakt/screens/radar_screen.dart';
+import 'package:fakt/screens/search_screen.dart';
+import 'package:fakt/screens/onboarding_screen.dart';
+import 'package:fakt/screens/login_screen.dart';
+import 'package:fakt/screens/paywall_screen.dart';
+import 'package:fakt/services/billing_service.dart';
+import 'package:fakt/radar.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 import 'package:fakt/screens/result_screen.dart';
 import 'package:fakt/ui/app_icons.dart';
 import 'package:fakt/ui/liquid_glass.dart';
 import 'package:fakt/ui/motion.dart';
-import 'package:fakt/screens/correct_sheet.dart';
-import 'package:fakt/questions.dart';
-import 'package:fakt/radar.dart';
-import 'package:fakt/screens/radar_screen.dart';
+import 'package:fakt/ui/mascot.dart';
 import 'package:fakt/services/bill_service.dart';
 import 'package:fakt/theme.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +33,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const out = '/tmp/claude-0/s/863262074015/scratchpad/cap';
+const out = '/tmp/claude-0/s/863262074015/scratchpad/cap14';
 final _all = (jsonDecode(File('test/fixtures/verdicts.json').readAsStringSync()) as List).cast<Map<String, dynamic>>();
 (Bill, Comparison) real(String label) {
   final f = _all.firstWhere((f) => f['label'] == label, orElse: () => throw 'absent: $label');
@@ -49,7 +61,15 @@ Future<void> shot(WidgetTester t, String name, Widget w, {Size size = const Size
       await precacheImage((e.widget as Image).image, e);
     }
   });
-  for (var i = 0; i < 16; i++) {
+  for (var i = 0; i < 4; i++) {
+    await t.pump(const Duration(milliseconds: 200));
+  }
+  await t.runAsync(() async {
+    for (final e in find.byType(Image).evaluate()) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
+  for (var i = 0; i < 12; i++) {
     await t.pump(const Duration(milliseconds: 200));
   }
   if (act != null) {
@@ -65,13 +85,43 @@ Future<void> shot(WidgetTester t, String name, Widget w, {Size size = const Size
     File('$out/$name.png').writeAsBytesSync(d!.buffer.asUint8List());
   });
   expect(t.takeException(), isNull);
+  await t.pumpWidget(const SizedBox());
+  await t.pump(const Duration(seconds: 4));
 }
 
-Widget screen(String label) {
-  final (b, c) = real(label);
-  return ResultScreen(key: UniqueKey(), billId: b.id, bill: b, comparison: c, onScanAnother: () {}, onDelete: (_) {});
-}
 
+final now = DateTime.now();
+DateTime ago(int d) => now.subtract(Duration(days: d));
+final bills = [
+  Bill(id: 'a', category: 'telecom_mobile', provider: 'Orange', total: 24.99, monthly: 24.99, planName: 'Forfait 130 Go', dataGo: 130, issueDate: '2026-12-05', createdAt: ago(2), engagementEnd: '2027-06-14'),
+  Bill(id: 'b', category: 'electricite', provider: 'EDF', total: 158, planName: 'Tarif Bleu', kwh: 640, periodStart: '2026-09-01', periodEnd: '2026-10-31', issueDate: '2026-11-03', createdAt: ago(18)),
+  Bill(id: 'c', category: 'telecom_internet', provider: 'Free', total: 39.99, monthly: 39.99, planName: 'Freebox Pop', issueDate: '2026-11-20', createdAt: ago(32)),
+  Bill(id: 'd', category: 'assurance_auto', provider: 'MAAF', total: 62.4, monthly: 62.4, planName: 'Tous risques', issueDate: '2026-10-12', createdAt: ago(63)),
+  Bill(id: 'e', category: 'gaz', provider: 'Engie', total: 212, planName: 'Référence 3 ans', issueDate: '2026-10-02', createdAt: ago(70)),
+];
+const gains = {'a': 180.0, 'b': 74.0, 'c': 144.0, 'e': 93.0};
+final full = Dashboard(bills: bills, savings: gains, usage: const ScanUsage.free(1));
+const empty = Dashboard(bills: [], savings: {}, usage: ScanUsage.free(0));
+
+
+final hid = ValueNotifier(false);
+Widget shell(int tab, Dashboard d) {
+  final data = Future.value(d);
+  final pages = [
+    HomeTab(data: data, profile: Future.value(const {'full_name': 'Léa'}), hidden: hid, onRefresh: () async {}, onScan: () {}, onSearch: () {}, onOpenBill: (_) {}, onOpenPlans: () {}, onOpenAccount: () {}, onGoPremium: () {}),
+    HistoryTab(data: data, hidden: hid, onRefresh: () async {}, onOpenBill: (_) {}, onOpenPlans: () {}, onScan: () {}, onDeleteBill: (_) {}),
+  ];
+  return Scaffold(extendBody: true, body: AuroraBackground(intensity: .4, child: Stack(children: [
+    Positioned.fill(child: pages[tab]),
+    Align(alignment: Alignment.bottomCenter, child: GlassTabBar(index: tab, onChanged: (_) {}, onScan: () {}, tabs: const [GlassTab(icon: AppIcons.home, label: 'Accueil'), GlassTab(icon: AppIcons.bills, label: 'Factures')])),
+  ])));
+}
+Widget sheet(Widget s) => Scaffold(body: AuroraBackground(child: Align(alignment: Alignment.bottomCenter, child: s)));
+Bill edf(String id, double m, int age, String d) => Bill(id: id, category: 'electricite', provider: 'EDF', total: 158, monthly: m, planName: 'Tarif Bleu', issueDate: d, createdAt: ago(age));
+final rich = Dashboard(bills: [edf('b', 19.96, 1, '2026-12-04'), ...bills.where((b) => b.id != 'b'), edf('b0', 15.96, 62, '2026-10-04'),
+  Bill(id: 'z', category: 'telecom_mobile', provider: 'SFR', total: 32.49, monthly: 32.49, issueDate: '2026-08-05', createdAt: ago(120))], savings: gains, usage: const ScanUsage.free(2));
+final none = Dashboard(bills: [bills[3], bills[2]], savings: const {}, usage: const ScanUsage.free(3));
+final many = Dashboard(bills: [...rich.bills, for (var i = 0; i < 5; i++) Bill(id: 'y$i', category: i.isEven ? 'eau' : 'banque', provider: i.isEven ? 'Veolia' : 'BNP Paribas', total: 40.0 + i, createdAt: ago(20 + i * 25))], savings: gains, usage: const ScanUsage.premium(12));
 Widget neutral(String label) {
   final f = jsonDecode(jsonEncode(_all.firstWhere((f) => f['label'] == label))) as Map<String, dynamic>;
   final row = f['row'] as Map<String, dynamic>;
@@ -85,47 +135,25 @@ Widget neutral(String label) {
   return ResultScreen(key: UniqueKey(), billId: b.id, bill: b, comparison: Comparison.fromJson(f['response'] as Map<String, dynamic>), onScanAnother: () {}, onDelete: (_) {});
 }
 
+
+Bill demo(String id, String cat, double m, int age, {String? plan}) => Bill(id: id, category: cat, total: m, monthly: m, planName: plan, issueDate: '2026-12-05', createdAt: ago(age));
+final maison = Dashboard(bills: [demo('a', 'telecom_mobile', 24.99, 1), demo('c', 'telecom_internet', 42.99, 3), demo('g', 'gaz', 96, 6), demo('d', 'assurance_auto', 62.4, 9)], savings: const {'a': 180.0, 'c': 144.0, 'g': 93.0}, usage: const ScanUsage.free(1));
+
 void main() {
   setUpAll(() async {
-    final font = FontLoader('Sora')..addFont(File('assets/fonts/Sora.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
-    await font.load();
+    await (FontLoader('Sora')..addFont(File('assets/fonts/Sora.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)))).load();
     await (FontLoader('MaterialIcons')..addFont(File('/tmp/claude-0/s/863262074015/scratchpad/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').readAsBytes().then((b) => ByteData.view(b.buffer)))).load();
+    SharedPreferences.setMockInitialValues({});
+    final user = {'id': '00000000-0000-0000-0000-000000000001', 'aud': 'authenticated', 'email': 'lea@exemple.fr', 'app_metadata': <String, dynamic>{}, 'user_metadata': <String, dynamic>{}, 'created_at': '2026-10-01T00:00:00Z'};
+    await Supabase.initialize(url: 'http://localhost:9', anonKey: 'x', debug: false,
+      httpClient: MockClient((r) async => http.Response(jsonEncode([{'id': user['id'], 'full_name': 'Léa', 'postal_code': '33000', 'savings_goal': null}]), 200, headers: {'content-type': 'application/json; charset=utf-8'}, request: r)),
+      authOptions: const FlutterAuthClientOptions(localStorage: EmptyLocalStorage(), autoRefreshToken: false, detectSessionInUri: false));
+    String b64(Object o) => base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
+    final exp = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 86400;
+    final jwt = '${b64({'alg': 'HS256', 'typ': 'JWT'})}.${b64({'sub': user['id'], 'exp': exp})}.${b64('x')}';
+    await Supabase.instance.client.auth.recoverSession(jsonEncode({'access_token': jwt, 'refresh_token': 'r', 'token_type': 'bearer', 'expires_in': 86400, 'expires_at': exp, 'user': user}));
   });
-  final tall = const Size(393, 1500);
-  final cases = <String, String>{
-    'gaz': 'Gaz · chauffage, 11 000 kWh/an',
-    'box_q': 'Box · « Freebox Pop » (fibre non écrit)',
-    'box_r': 'Box · « Freebox Pop » (fibre non écrit) · réponse 1',
-    'elec_q': 'Élec · 1re page seule (pas de kVA)',
-    'elec_r': 'Élec · 1re page seule (pas de kVA) · réponse 1',
-    'auto': _all.map((f) => f['label'] as String).firstWhere((l) => l.toLowerCase().contains('auto')),
-    'sosh': 'Mobile · Sosh 40 Go, 9,99 €',
-    'engage': 'Mobile · engagé jusqu\'en juin 2027',
-    'mix': 'Box + mobile sur la même facture',
-    'dual': 'Élec + gaz sur une facture',
-    'eche': 'Élec · échéancier (mensualités)',
-    'banque': _all.map((f) => f['label'] as String).firstWhere((l) => l.toLowerCase().contains('banque')),
-  };
-  for (final e in cases.entries) {
-    testWidgets(e.key, (t) => shot(t, 'r_${e.key}', screen(e.value), size: tall));
-  }
-  Widget made(Map<String, dynamic> row, Map<String, Object?> v) {
-    final b = Bill.fromRow({'id': 'x', 'currency': 'EUR', ...row});
-    return ResultScreen(key: UniqueKey(), billId: 'x', bill: b, comparison: Comparison.fromJson({'verdict': {'notes': <String>[], 'known': <String, Object?>{}, ...v}}), onScanAnother: () {}, onDelete: (_) {});
-  }
-  testWidgets('ete', (t) => shot(t, 'r_ete', made({'category': 'gaz', 'provider_raw_name': 'Engie', 'total_amount_incl_tax': 70.0, 'energy_kwh': 120, 'period_start': '2026-07-01', 'period_end': '2026-08-31', 'raw_extraction': {'consumption': {'annual_kwh': 11000}}},
-    {'status': 'blocked', 'reason': 'small_bill', 'known': {'annual_kwh': 11000}}), size: const Size(393, 1100)));
-  testWidgets('remise', (t) => shot(t, 'r_remise', made({'category': 'telecom_internet', 'provider_raw_name': 'Orange', 'total_amount_incl_tax': 47.98, 'subscription_monthly': 57.98, 'raw_extraction': {'line_items': [{'label': 'Livebox Fibre', 'amount': 42.99}, {'label': 'Forfait mobile', 'amount': 14.99}, {'label': 'Remise Open', 'amount': -10}]}},
-    {'status': 'question', 'questions': ['box_price', 'box_tv'], 'known': {'tech': 'fibre'}}), size: const Size(393, 1100)));
-  testWidgets('petit', (t) => shot(t, 'r_petit', screen('Gaz · chauffage, 11 000 kWh/an'), size: const Size(375, 667), text: 1.3));
-  testWidgets('corriger', (t) => shot(t, 'r_corriger', screen('Mobile · Orange 130 Go, 24,99 €'), act: () async {
-    await t.scrollUntilVisible(find.text('Corriger'), 200, scrollable: find.byType(Scrollable).first);
-    await t.tap(find.text('Corriger'));
-  }));
-  testWidgets('puissance', (t) => shot(t, 'r_puissance', screen('Élec · 1re page seule (pas de kVA)'), size: const Size(393, 1100), act: () async {
-    await t.tap(find.text('Je la connais'));
-  }));
-
+  const tall = Size(393, 1500);
   // Même habillage qu'AnalysisScreen, avec une facture dessinée.
   Widget analysis(Widget child) => Scaffold(body: AuroraBackground(intensity: 1.3, child: SafeArea(child: Padding(
     padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -139,21 +167,12 @@ void main() {
       Expanded(child: child),
     ]),
   ))));
-  testWidgets('v_mobile', (t) => shot(t, 'v_mobile', screen('Mobile · Orange 130 Go, 24,99 €'), size: const Size(393, 1500)));
+
+  testWidgets('c_home', (t) => shot(t, 'c_home', shell(0, maison)));
+  testWidgets('c_bills', (t) => shot(t, 'c_bills', shell(1, maison)));
   testWidgets('c_mobile', (t) => shot(t, 'c_mobile', neutral('Mobile · Orange 130 Go, 24,99 €')));
   testWidgets('c_gaz', (t) => shot(t, 'c_gaz', neutral('Gaz · chauffage, 11 000 kWh/an')));
   testWidgets('c_ok', (t) => shot(t, 'c_ok', neutral('Mobile · Sosh 40 Go, 9,99 €')));
-  testWidgets('c_radar', (t) => shot(t, 'c_radar', RadarScreen(
-    radar: Radar(const [
-      Bill(id: '1', category: 'telecom_mobile', issueDate: '2026-12-10', monthly: 24.99, total: 24.99, planName: 'Forfait 130 Go', dueDate: '2027-01-05'),
-      Bill(id: '2', category: 'telecom_internet', issueDate: '2026-12-08', monthly: 39.99, total: 39.99, planName: 'Box fibre', engagementEnd: '2027-02-14'),
-      Bill(id: '3', category: 'electricite', issueDate: '2026-12-02', monthly: 79, total: 158, kwh: 640, dueDate: '2027-01-12'),
-      Bill(id: '4', category: 'assurance_auto', issueDate: '2026-11-20', monthly: 62.4, total: 62.4, engagementEnd: '2027-03-31'),
-    ], now: DateTime(2026, 12, 23)),
-    savings: const {'1': 180, '2': 144},
-    hidden: false,
-    onOpenBill: (_) {},
-  )));
   testWidgets('c_cal', (t) => shot(t, 'c_cal', RadarScreen(
     radar: Radar(const [
       Bill(id: '1', category: 'telecom_mobile', issueDate: '2026-12-10', monthly: 24.99, total: 24.99, planName: 'Forfait 130 Go', dueDate: '2027-01-05'),
@@ -165,12 +184,10 @@ void main() {
     hidden: false,
     onOpenBill: (_) {},
   ), act: () async {
-    await t.tap(find.text('Calendrier'));
+    await t.tap(find.text('Échéances'));
   }));
   final photo = File('$out/../facture_test.jpg').readAsBytesSync();
   const bill = Bill(id: 'e', category: 'electricite', provider: 'Exemple', powerKva: 6, tariffOption: 'base', total: 158, kwh: 640, periodStart: '2026-09-01', periodEnd: '2026-11-01');
-  testWidgets('pages', (t) => shot(t, 'r_pages', analysis(ScanProgress(pages: [photo, photo, photo], step: 1))));
+
   testWidgets('lecture', (t) => shot(t, 'r_lecture', analysis(ScanProgress(pages: [photo], step: 2, bill: bill))));
-  testWidgets('lecture_petit', (t) => shot(t, 'r_lecture_petit', analysis(ScanProgress(pages: [photo, photo], step: 2, bill: bill)), size: const Size(375, 667), text: 1.3));
-  testWidgets('feuille', (t) => shot(t, 'r_feuille', const Scaffold(body: Align(alignment: Alignment.bottomCenter, child: ScanSheet()))));
 }

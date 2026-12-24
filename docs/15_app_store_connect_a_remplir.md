@@ -6,7 +6,22 @@
 >
 > App : `https://appstoreconnect.apple.com/apps/6785421193` · Bundle ID `com.valentindelaunay.fakt` · iPhone uniquement.
 
-Ordre conseillé : **1 → 2 → 3** d'abord (sinon les abonnements ne marchent pas chez le testeur d'Apple, ce qui donne un refus 2.1), puis le reste.
+> **État au 24 déc. 2026 : la 1.3.0 est en vente.** Les parties 1 à 5 servent de référence. Pour la mise à jour 1.4.0, il suffit de la liste ci-dessous.
+
+## Mettre la 1.4.0 en ligne
+
+1. [ ] **Tester le dernier build 1.4.0 sur TestFlight** : connexion, scan, import d'un PDF, résultat, écran Premium avec les 2 prix.
+2. [ ] App Store Connect → MyFakt → **Distribution** → **+** à côté de « iOS App » → `1.4.0`.
+3. [ ] **Nouveautés** : coller le texte de la partie 6.
+4. [ ] **Description** : tout remplacer par celle de la partie 6. Celle en ligne est restée l'ancienne et promet des « analyses illimitées », ce qui est faux (100 par mois).
+5. [ ] **Texte promotionnel** et **mots-clés** : vérifier qu'ils correspondent à la partie 6.
+6. [ ] **Captures 6,3 pouces** : supprimer les 6 en place, ajouter les 7 de `store/screenshots/6.3/`, dans l'ordre.
+7. [ ] **Notes pour la review** : coller celles de la partie 7 (les anciennes citent des onglets qui n'existent plus et des analyses illimitées).
+8. [ ] **Abonnement mensuel** : description `Surveillance des prix, alertes, 100 analyses/mois`.
+9. [ ] **Build** : choisir le dernier build **1.4.0**, pas le 166.
+10. [ ] **Diffusion** : automatique, pour que « Bonne année » arrive le plus tôt possible. Puis **Ajouter pour vérification** → **Soumettre**.
+
+Ordre conseillé pour une première mise en place : **1 → 2 → 3** d'abord (sinon les abonnements ne marchent pas chez le testeur d'Apple, ce qui donne un refus 2.1), puis le reste.
 
 ---
 
@@ -40,7 +55,7 @@ Groupe d'abonnements : `MyFakt Premium` (nom affiché : `MyFakt Premium`).
 Pour **chacun des deux** :
 - [ ] **Offre d'introduction : supprimée** (décision du 9 déc. : pas d'essai gratuit). Sinon la feuille de paiement d'Apple propose encore la semaine gratuite.
 - [ ] Disponibilité : tous les pays où l'app est vendue (au moins la France).
-- [ ] **Capture pour la review** : une capture du paywall (`store/screenshots/` → la 5ᵉ, « Commence gratuitement », convient, ou une vraie capture du paywall).
+- [ ] **Capture pour la review** : une capture du paywall (une vraie capture de l'écran Premium).
 - [ ] Note pour la review : `Débloque la surveillance quotidienne des prix (alertes offre moins chère, hausse de prix, fin d'engagement) et 100 analyses par mois (3 en gratuit).`
 - [ ] Statut **« Prêt à soumettre »**.
 
@@ -97,9 +112,9 @@ Déjà déclaré dans le binaire (`ITSAppUsesNonExemptEncryption = false`, posé
 
 ---
 
-## 6. Page de la version 1.3.0 (textes)
+## 6. Page de la version 1.4.0 (textes)
 
-> Refaits le 23 déc. 2026 après étude des recherches de l'App Store français (`plan.md`, § 107). Nom, sous-titre, mots-clés, description et captures ne se changent qu'avec une nouvelle version. Le texte promotionnel se change à tout moment.
+> Refaits le 23 déc. 2026 après étude des recherches de l'App Store français (`plan.md`, § 107), adaptés à la 1.4.0 le 24 déc. (§ 113). Nom, sous-titre, mots-clés, description et captures ne se changent qu'avec une nouvelle version. Le texte promotionnel se change à tout moment.
 
 ### Texte promotionnel (≤ 170)
 ```
@@ -130,8 +145,9 @@ DES PRIX VÉRIFIÉS
 • Assurances, mutuelle, banque et eau : ta facture face à une moyenne, comme repère.
 • Ton prix est déjà bon ? On te le dit aussi.
 
-TES ABONNEMENTS AU MÊME ENDROIT
-• Tes contrats, ce qu'ils te coûtent et leurs dates à ne pas rater.
+TOUT AU MÊME ENDROIT
+• Dès l'ouverture : ce que tu peux récupérer, et la facture par laquelle commencer.
+• Tes abonnements, ce qu'ils te coûtent et leurs dates à ne pas rater.
 • Les factures qui augmentent.
 • Pas de facture sous la main ? Réponds à quelques questions et trouve une offre.
 
@@ -149,16 +165,18 @@ Conditions d'utilisation : https://www.myfakt.fr/cgu
 Confidentialité : https://www.myfakt.fr/confidentialite
 ```
 
-### Nouveautés de cette version (1.3.0)
+### Nouveautés de cette version (1.4.0)
 ```
-Un verdict clair après chaque scan.
+MyFakt devient plus simple.
 
-• En une phrase : tu paies trop, ou tu es bien placé. Avec le montant par an et une seule offre, la moins chère à service égal.
-• Il manque une info ? Une question, tu réponds au doigt, et le résultat se recalcule.
-• Scanne une facture de plusieurs pages en une seule fois. Une page oubliée s'ajoute sans compter un scan de plus.
-• Une erreur de lecture ? Touche « Corriger ».
-• Le gaz est comparé aux prix relevés chaque jour.
-• Assurances, banque et eau : ta facture face à la moyenne.
+• Un accueil allégé : ce que tu peux récupérer, et la facture par laquelle commencer.
+• Toutes tes factures au même endroit, avec celles qui peuvent baisser en premier. Tes abonnements et tes échéances sont juste à côté.
+• Tu importes un PDF ? Tu vois ta facture avant de lancer l'analyse, et tu choisis les pages en images.
+• Plusieurs factures dans un même PDF ? Sépare-les en quelques touches.
+• Un fichier trop long ou protégé est signalé tout de suite.
+• Masque tes montants dans toute l'app avec l'œil.
+
+Et pour les fêtes, Fakto a sorti son bonnet. Bonne année !
 ```
 
 ### URLs de la version
@@ -168,13 +186,13 @@ Un verdict clair après chaque scan.
 | URL marketing | `https://www.myfakt.fr/` |
 
 ### Captures d'écran
-- **Emplacement utilisé par la fiche : iPhone 6,3 pouces (1206×2622)** : les 6 de `store/screenshots/6.3/` (`MyFakt_AppStore_6.3_1.png` à `_6.png`), dans l'ordre. **Supprimer d'abord les 5 anciennes** : deux affichent « Illimité avec Premium », ce qui est faux.
-- **iPhone 6,9 pouces** (facultatif, 1320×2868) : `store/screenshots/`, mêmes 6 images. Dans l'emplacement 6,3 pouces, Apple les refuse : « les dimensions du fichier ne sont pas valides ».
+- **Emplacement utilisé par la fiche : iPhone 6,3 pouces (1206×2622)** : les 7 de `store/screenshots/6.3/` (`MyFakt_AppStore_6.3_1.png` à `_7.png`), dans l'ordre. **Supprimer d'abord les 6 en place** : la 4 montre « Mon radar », qui a changé de nom.
+- **iPhone 6,9 pouces** (facultatif, 1320×2868) : `store/screenshots/`, mêmes 7 images. Dans l'emplacement 6,3 pouces, Apple les refuse : « les dimensions du fichier ne sont pas valides ».
 - Pas d'iPad (app iPhone uniquement).
 - Les captures ne doivent montrer que ce que l'app fait vraiment : c'est le cas (vrais écrans, données de démo).
 
 ### Build
-- [ ] Choisir le **dernier build** envoyé par Codemagic (onglet TestFlight → il doit être « Prêt à soumettre »).
+- [ ] Choisir le **dernier build 1.4.0** (onglet TestFlight → il doit être « Prêt à soumettre »).
 
 ---
 
@@ -196,20 +214,18 @@ Sign-in is passwordless (6-digit code sent by e-mail).
 For review, use the demo account:
 1. Enter demo@myfakt.fr and tap Continue.
 2. Enter the code 246810 (fixed code for this account only, no e-mail needed).
-The account already contains 2 analysed bills (Home, Bills and Savings tabs).
-To test a scan, any photo of a bill or document works (camera or photo library).
-Free plan: 3 analyses per month. Premium (auto-renewable subscription, monthly or yearly) unlocks unlimited analyses; the paywall opens from the counter on Home or from Account. Restore Purchases is on the paywall.
-Account deletion: Account tab > Delete my account.
+The account already contains 2 analysed bills (Accueil and Factures tabs).
+To test a scan, tap Scanner: any photo of a bill or document works (camera, photo library or a PDF from Files). For an imported file, nothing is uploaded until the user taps "Analyser ma facture".
+Free plan: 3 analyses per month. Premium (auto-renewable subscription, monthly or yearly) gives up to 100 analyses per month plus price alerts. The paywall opens from Account (round button, top right of Accueil). Restore Purchases is on the paywall.
+Account deletion: Account > Supprimer mon compte.
+From December 1 to January 6 the app shows a light seasonal decoration (snow, greeting). It is visual only.
 The app is in French and available on iPhone only.
 ```
 
 ---
 
-## 8. Avant « Soumettre pour vérification »
+## 8. Après la validation
 
-- [ ] Étapes 1 et 2 terminées (accord actif, deux abonnements « Prêts à soumettre », sans essai).
-- [ ] Les deux abonnements cochés sur la page de version.
-- [ ] Build choisi, testé dans TestFlight : connexion avec le compte démo, scan, résultat, paywall qui affiche bien les 2 prix.
-- [ ] **Compléter `[adresse]` et `[SIREN/SIRET]`** dans `landing/confidentialite.html` et `landing/cgu.html` : ils sont encore vides sur le site en ligne.
-- [ ] Récupérer le message exact du refus 2.1 de la 1.0 (Centre de résolution / « App Review ») pour vérifier qu'il vise bien les abonnements ou le compte démo.
-- [ ] Répondre dans le Centre de résolution en expliquant ce qui a été corrigé, puis soumettre.
+- [ ] Vérifier sur l'App Store : version 1.4.0, nouvelle description (plus de « illimité »), 7 captures.
+- [ ] Publier la page d'assistance du site, qui parle de « Abonnements et échéances » au lieu du Radar.
+- [ ] Deux à trois semaines plus tard, comparer les positions de recherche avec celles notées dans `plan.md`, § 107.

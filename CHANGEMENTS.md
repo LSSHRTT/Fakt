@@ -9,20 +9,25 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 | Quoi | État |
 |---|---|
-| Version en vente sur l'App Store | 1.2.1 |
-| Version 1.3.0 (résultats plus clairs) | Serveur et site en ligne. Build iPhone **166** (app déclarée en français) envoyé sur TestFlight le 23 décembre ; il remplace le 165. **Pas encore soumise à Apple** |
+| Version en vente sur l'App Store | **1.3.0** (résultats plus clairs), depuis le 24 décembre, en français, avec le nouveau nom et les 6 nouvelles captures |
 | Version 1.4.0 (app simplifiée + mode fêtes) | Build iPhone **168** envoyé sur TestFlight le 24 décembre, pour essai ; il remplace le 167. **Pas en ligne** |
 | Version 1.2.2 | Sautée : la 1.3.0 contient tout |
 
 ## À faire
 
-- [ ] Dans App Store Connect, remplir « Confidentialité de l'app » avant d'envoyer la 1.3.0 : Données d'utilisation → Interaction avec le produit, usage Analyses, **non** liées à l'identité, **non** utilisées pour le suivi.
-- [ ] Tester la 1.3.0 sur TestFlight, puis la soumettre à Apple. Le texte « Nouveautés » est prêt dans `docs/15_app_store_connect_a_remplir.md`.
-- [ ] Avec la 1.3.0, recopier la nouvelle fiche App Store (nom, sous-titre, mots-clés, description, 6 captures) depuis `docs/15_app_store_connect_a_remplir.md`, et corriger l'abonnement mensuel : « 100 analyses/mois », pas « illimité ».
+- [ ] Vérifier dans App Store Connect que « Confidentialité de l'app » est bien rempli : Données d'utilisation → Interaction avec le produit, usage Analyses, **non** liées à l'identité, **non** utilisées pour le suivi.
+- [ ] Tester la 1.4.0 sur TestFlight, puis l'envoyer à Apple en suivant la liste « Mettre la 1.4.0 en ligne » de `docs/15_app_store_connect_a_remplir.md`.
+- [ ] **Important :** remplacer la description en ligne. C'est encore l'ancienne, avec « analyses illimitées » alors que la limite est de 100 par mois. Même correction pour l'abonnement mensuel.
+- [ ] Après la mise en ligne de la 1.4.0 : publier la page d'assistance du site (le Radar s'appelle « Abonnements et échéances »).
 - [ ] Avant avril 2027 (à faire par Claude) : passer à Xcode 27 pour fabriquer l'app, sinon Apple refusera les nouvelles versions.
 - [ ] Donner les numéros des marques Awin qui acceptent MyFakt, pour activer leurs liens partenaires.
 
 ## 24 décembre 2026
+
+### Fiche App Store de la 1.4.0 (§ 113) — prête, pas en ligne
+- **Quoi :** 7 captures avec les vrais écrans de la 1.4.0 (dont le nouvel accueil et la page Factures), texte des nouveautés, description et notes pour Apple.
+- **Pourquoi :** la 1.3.0 a été validée plus vite que prévu. La 1.4.0 part donc comme une simple mise à jour.
+- **Erreur corrigée :** les notes pour Apple parlaient encore d'analyses illimitées et d'onglets supprimés.
 
 ### Page « Mes fichiers » refaite (§ 112) — sur la branche, pas en ligne
 - **Quoi :** quand tu importes une facture, tu la vois en grand avec son nombre de pages. Les options ne s'affichent que si elles servent, et on choisit les pages sur des images.
