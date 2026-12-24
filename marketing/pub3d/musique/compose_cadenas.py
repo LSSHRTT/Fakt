@@ -1,6 +1,6 @@
 """python3 musique/compose_cadenas.py : musique originale de « Le cadenas déjà ouvert » → musique/cadenas_originale.flac
 Le matin (0,3 → 3,3 s) : « Frère Jacques » (air traditionnel, domaine public) sur la pointe des pieds. Le boulet (3,3), l'effort (5,2 → 7,3), l'oiseau (7,4 → 8,4), clac ! (8,5), puis le même air, en fête (9,55 → fin)."""
-import os; os.environ['DUREE']='22.4'
+import os; os.environ['DUREE']='23.2'
 from instruments import *
 # l'air entier : (temps en noires, note)
 AIR=[(0,72),(1,74),(2,76),(3,72),(4,72),(5,74),(6,76),(7,72),(8,76),(9,77),(10,79),(12,76),(13,77),(14,79)]
@@ -38,7 +38,8 @@ def fete(t0,t1,vol=1.,debut=0):
 fete(9.6,17.1)
 for i,m in enumerate([60,64,67,72,76,79,84]): pose(corde(m,2.2,.4,.2),18.0+i*.028,-.3+.1*i); pose(xylo(m+12,.9,.12),18.0+i*.028,.3)
 pose(basse(36,1.2,.8),18.0); pose(pied(.9),18.0)
-fete(19.0,21.7,.5,8)
-for i,m in enumerate([72,76,79,84]): pose(corde(m,.7,.34,.2),21.72+i*.03); pose(boite(m+12,.7,.18),21.72+i*.03,.2)
-pose(basse(36,.6,.7),21.72)
-x,p=fini('cadenas_originale.flac'); r=lambda a,b:round(20*np.log10(np.sqrt((x[int(a*SR):int(b*SR)]**2).mean())+1e-9),1); print(p,'matin',r(.3,3.3),'boulet',r(3.4,5.1),'effort',r(5.2,7.3),'oiseau',r(7.4,8.4),'clac',r(8.5,9.5),'fête',r(9.6,17),'fin',r(19,22))
+fete(18.91,19.75,.35,8)
+fete(19.8,22.5,.5,8)
+for i,m in enumerate([72,76,79,84]): pose(corde(m,.7,.34,.2),22.52+i*.03); pose(boite(m+12,.7,.18),22.52+i*.03,.2)
+pose(basse(36,.6,.7),22.52)
+x,p=fini('cadenas_originale.flac'); r=lambda a,b:round(20*np.log10(np.sqrt((x[int(a*SR):int(b*SR)]**2).mean())+1e-9),1); print(p,'matin',r(.3,3.3),'boulet',r(3.4,5.1),'effort',r(5.2,7.3),'oiseau',r(7.4,8.4),'clac',r(8.5,9.5),'fête',r(9.6,17),'fin',r(19.8,22.8))

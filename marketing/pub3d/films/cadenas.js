@@ -7,7 +7,7 @@ import { lumieres } from '../src/decor_salon.js';
 const { THREE, W, H, seg, out3, back, inOut, inOutQ, lerp, amorti, rnd, clamp } = S, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // repères (secondes), calés sur la voix : voir cadenas.son.json
-const T = { maison: 1.95, boulet: 3.25, effort: 5.15, vol: 7.35, toc: 8.02, clac: 8.5, ouvert: 9.5, part: 10.85, quand: 13.8, arrive: 15.55, scan: 15.7, laser: 16.15, clic: 17.1, ok: 18.0, logo: 19.0, titre: 19.35, fin: 22.4 };
+const T = { maison: 1.95, boulet: 3.25, effort: 5.15, vol: 7.35, toc: 8.02, clac: 8.5, ouvert: 9.5, part: 10.85, quand: 13.8, arrive: 15.55, scan: 15.7, laser: 16.15, clic: 17.1, ok: 18.0, logo: 19.8, titre: 20.15, fin: 23.2 };
 const LOIN = 16, ZB = LOIN + 1.7;
 
 await S.prepare();
@@ -50,13 +50,13 @@ cam = S.camera([
   { t: 9.3, d: .5, p: [0, 2.7, 14.6], l: [0, 3.0, -.8], fov: 43, ap: .07, e: inOut }, { t: 10.8, d: 1.5, p: [0, 2.6, 13.9], l: [0, 3.0, -.8], fov: 43, ap: .07, e: u => u },
   { t: 12.2, d: 1.4, p: [1.5, 2.3, LOIN * .32 + 14.2], l: [0, 3.0, LOIN * .32], fov: 43, ap: .07, e: u => u * u }, { t: 15.1, d: 2.9, p: [-1.1, 2.2, LOIN * .93 + 14], l: [0, 3.0, LOIN * .93], fov: 43, ap: .07, e: u => u },
   { t: 15.98, d: .88, p: [.2, 2.5, ZB + 13.6], l: [.05, 1.75, ZB], fov: 37, ap: .055, e: out3 }, { t: 17.15, d: 1.1, p: [.1, 2.4, ZB + 13], l: [.05, 1.7, ZB], fov: 37, ap: .055, e: u => u },
-  { t: 17.8, d: .6, p: [0, 2.5, ZB + 11.3], l: [0, 2.15, ZB + 2.6], fov: 40, ap: .05, e: inOut }, { t: 18.6, d: .8, p: [0, 2.35, ZB + 10.7], l: [0, 2.15, ZB + 2.6], fov: 40, ap: .05, e: inOut }, { t: 19.15, d: .55, p: [0, 1.85, ZB + 3.75], l: [0, 1.85, ZB + 2.6], fov: 40, ap: .006, e: u => u * u * u },
+  { t: 17.8, d: .6, p: [0, 2.5, ZB + 11.3], l: [0, 2.15, ZB + 2.6], fov: 40, ap: .05, e: inOut }, { t: 19.4, d: 1.6, p: [0, 2.35, ZB + 10.7], l: [0, 2.15, ZB + 2.6], fov: 40, ap: .05, e: inOut }, { t: 19.95, d: .55, p: [0, 1.85, ZB + 3.75], l: [0, 1.85, ZB + 2.6], fov: 40, ap: .006, e: u => u * u * u },
 ], [[T.clac, .12], [8.95, .06], [4.0, .05]]);
 
 const sous = [
   [['Cette', .3], ['voiture', .62], ['veut', 1.06], ['partir.', 1.38], 1.9], [['Cette', 2.06], ['maison', 2.36], ['aussi !', 2.82], 3.25], [['Mais', 3.38], ['leur', 3.64], ['assurance', 3.95], 4.42], [['les', 4.46], ['retient…', 4.66], 5.2], [['Allez,', 5.3], 5.9], [['pousse…', 6.0], 6.75], [['pousse !', 6.86], 7.5],
   [['Oh ?', 8.85], 9.15], [['Mais…', 9.2], 9.48], [['il', 9.52], ['était', 9.65], ['déjà', 9.92], ['ouvert !', 10.2], 10.9], [['Après', 11.12], ['un', 11.55], ['an,', 11.75], 12.08], [['ton', 12.14], ['assurance', 12.24], ['auto', 12.76], 13.08], [['ou', 13.1], ['habitation,', 13.2], 13.78],
-  [['tu', 13.83], ['la', 13.92], ['quittes', 14.05], 14.62], [['quand', 14.68], ['tu', 14.86], ['veux !', 15.1], 15.7], [['Scanne', 15.77], ['ton', 16.18], ['avis', 16.52], 16.88], [['avec', 16.9], ['MyFakt,', 17.2], 17.62], [['et', 17.66], ['regarde', 17.76], ['où', 18.13], 18.17], [['tu', 18.18], ['te', 18.38], ['situes.', 18.52], 19.0],
+  [['tu', 13.83], ['la', 13.92], ['quittes', 14.05], 14.62], [['quand', 14.68], ['tu', 14.86], ['veux !', 15.1], 15.7], [['Scanne', 15.77], ['ton', 16.18], ['avis', 16.52], 16.88], [['avec', 16.9], ['MyFakt,', 17.2], 17.62], [['et', 17.66], ['regarde', 17.76], ['où', 18.13], 18.17], [['tu', 18.18], ['te', 18.38], ['situes.', 18.52], 19.25],
 ];
 
 const fini = V(0, 0, 0);
@@ -103,7 +103,7 @@ function update(t) {
   for (let i = 0; i < 18; i++) { const v = t - T.clac, a = i / 18 * 6.283 + rnd(i) * .5, r = .5 + out3(clamp(v / .55)) * (1 + rnd(i + 7) * 1.3); poseBouffee(eclat, i, Math.cos(a) * r, CY + 1.5 + Math.sin(a) * r, CZ + .6, (.25 + rnd(i + 2) * .5) * (1 - .5 * clamp(v / .6)), v > 0 && v < .6 ? 1 - (v / .6) ** 2 : 0); }
 
   // ---- textes, avis, iPhone ----
-  S.animeMot(mOuv, t, 9.6, 10.9, 5, .025); mOuv.position.set(0, 5.95, -.4); S.animeMot(mAn, t, 11.12, 13.7, 5, .022); mAn.position.set(0, 5.95, av - .2); S.animeMot(mQ, t, 13.95, 15.3, 5, .018); mQ.position.set(0, 5.95, av - .2); S.animeMot(mToi, t, 17.72, 18.85, 5, .03); mToi.position.set(0, 4.05, ZB + 2.5);
+  S.animeMot(mOuv, t, 9.6, 10.9, 5, .025); mOuv.position.set(0, 5.95, -.4); S.animeMot(mAn, t, 11.12, 13.7, 5, .022); mAn.position.set(0, 5.95, av - .2); S.animeMot(mQ, t, 13.95, 15.3, 5, .018); mQ.position.set(0, 5.95, av - .2); S.animeMot(mToi, t, 17.72, 19.5, 5, .03); mToi.position.set(0, 4.05, ZB + 2.5);
   const fa = back(seg(t, T.scan - .05, .5), 1.2), range = inOut(seg(t, 17.2, .5)); facture.visible = t > T.scan - .1; facture.position.set(lerp(-1.6, -.9, fa), lerp(-1.9, HF / 2 + .12, fa) + Math.sin(t * 2.2) * .03 - range * .25, ZB); facture.rotation.set(-.05, .1, .03 + (1 - fa) * .3);
   tel.visible = t > T.scan + .1; if (tel.visible) ecran.userData.dessine(t); const ar = back(seg(t, T.scan + .15, .45), 1.1), r = inOutQ(seg(t, 17.22, .58)); tel.position.set(lerp(lerp(5, 1.06, ar), 0, r), lerp(1.42, 1.85, r) + Math.sin(t * 2) * .03, lerp(ZB + 1.34, ZB + 2.6, r)); tel.rotation.set(lerp(-.06, 0, r), lerp(lerp(-1.6, -.26, ar), 0, r), lerp((1 - ar) * -.5 - .05, 0, r) + amorti(t, T.ok + .05, 2, 5) * .05); laser(t, T.laser, facture, .9);
 }
