@@ -21,7 +21,7 @@ def disque(x,r):
 def apercu(x,p,ex=1.):
     from PIL import Image
     y=np.clip(x*ex,0,None); y=(y*(2.51*y+.03))/(y*(2.43*y+.59)+.14); Image.fromarray((np.clip(y,0,1)**(1/2.2)*255).astype(np.uint8)).save(p,quality=88)
-RAYON={'christmas_photo_studio_01':11,'christmas_photo_studio_05':12}
+RAYON={'photo_studio_loft_hall':13,'christmas_photo_studio_01':11,'christmas_photo_studio_05':12}
 if __name__=='__main__':
-    for n in sys.argv[1:] or ['christmas_photo_studio_01','christmas_photo_studio_05','christmas_photo_studio_07']:
+    for n in sys.argv[1:] or ['christmas_photo_studio_01','christmas_photo_studio_05','photo_studio_loft_hall']:
         x=lit_hdr(f'{D}/{n}/4k.hdr'); apercu(reduit(x,2),f'{D}/{n}/net.jpg'); f=disque(np.minimum(x,40),RAYON.get(n,12)); ecrit_hdr(f'{D}/{n}/fond.hdr',f.astype(np.float64)); apercu(reduit(f,2),f'{D}/{n}/apercu.jpg'); print(n,x.shape,'moyenne',x.mean().round(2),'max',x.max().round(1))

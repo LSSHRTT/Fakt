@@ -2254,4 +2254,5 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Accueil : carte du haut enneigée, sapin jusqu'au 26 déc., « Joyeux Noël » du 24 au 26 déc., « Bonne année » du 1er au 6 janv. L'objectif choisi reste affiché.
 - Fakto : bonnet et écharpe quand il est content ou fait la fête (`assets/mascot/noel_happy.png`, `noel_celebrate.png`).
 - Tests : `test/fete_test.dart` et 5 tests d'accueil (dates, petit iPhone, texte doublé, prénom long). `test/flutter_test_config.dart` fixe la date des autres tests en juin, sinon ils changeraient en décembre.
+- Build **168** (1.4.0) envoyé à TestFlight le 24 déc., fabriqué sur un Mac Intel : aucun Mac Apple n'était libre chez GitHub (3 essais). À vérifier par Valentin sur son iPhone : fluidité, lisibilité avec la neige.
 - Limite : visible par les utilisateurs seulement après une mise à jour validée par Apple. Pas possible pour le 25 déc. ; au Nouvel An si Apple valide à temps.

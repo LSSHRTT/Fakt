@@ -11,7 +11,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 |---|---|
 | Version en vente sur l'App Store | 1.2.1 |
 | Version 1.3.0 (résultats plus clairs) | Serveur et site en ligne. Build iPhone **166** (app déclarée en français) envoyé sur TestFlight le 23 décembre ; il remplace le 165. **Pas encore soumise à Apple** |
-| Version 1.4.0 (app simplifiée) | Build iPhone **167** envoyé sur TestFlight le 23 décembre, pour essai. **Pas en ligne**, à ne pas soumettre avant la 1.3.0 |
+| Version 1.4.0 (app simplifiée + mode fêtes) | Build iPhone **168** envoyé sur TestFlight le 24 décembre, pour essai ; il remplace le 167. **Pas en ligne** |
 | Version 1.2.2 | Sautée : la 1.3.0 contient tout |
 
 ## À faire
@@ -24,7 +24,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 24 décembre 2026
 
-### Mode fêtes dans l'app (§ 111) — codé dans la 1.4.0, pas en ligne
+### Mode fêtes dans l'app (§ 111) — sur TestFlight (1.4.0, build 168), pas en ligne
 **Pourquoi :** Valentin veut une app aux couleurs des fêtes.
 - Neige légère, Fakto en bonnet, « Joyeux Noël » du 24 au 26 décembre, puis « Bonne année » du 1er au 6 janvier.
 - Tout s'allume et s'éteint tout seul, du 1er décembre au 6 janvier, chaque année.
