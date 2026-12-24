@@ -23,15 +23,35 @@ class InvoiceFile {
 
   bool get isPdf => file.extension?.toLowerCase() == 'pdf';
   bool get canSplit => range == null && isPdf;
-  String get label {
-    final chosen = selectedPages;
-    if (chosen != null) return 'P. ${chosen.join(', ')} · ${file.name}';
-    final pages = range;
-    if (pages == null) return file.name;
-    return pages.first == pages.last
-        ? 'P. ${pages.first} · ${file.name}'
-        : 'P. ${pages.first}–${pages.last} · ${file.name}';
+
+  /// Nom affiché, sans l’extension.
+  String get title {
+    final dot = file.name.lastIndexOf('.');
+    return dot > 0 ? file.name.substring(0, dot) : file.name;
   }
+
+  int get firstPage => selectedPages?.first ?? range?.first ?? 1;
+
+  /// Pages réellement lues, sur les [total] du fichier.
+  int pagesRead(int total) {
+    final pages = range;
+    return selectedPages?.length ?? (pages == null ? total : pages.last - pages.first + 1);
+  }
+
+  /// « PDF · 3 pages », « Pages 1 et 3 », « Photo ».
+  String detail(int? total) {
+    if (!isPdf) return 'Photo';
+    final pages = range;
+    final chosen = selectedPages ?? (pages == null ? null : [for (var p = pages.first; p <= pages.last; p++) p]);
+    if (chosen == null) return total == null ? 'PDF' : 'PDF · $total page${total > 1 ? 's' : ''}';
+    if (chosen.length == 1) return 'Page ${chosen.single}';
+    if (chosen.length > 2 && chosen.last - chosen.first + 1 == chosen.length) return 'Pages ${chosen.first} à ${chosen.last}';
+    return 'Pages ${chosen.take(chosen.length - 1).join(', ')} et ${chosen.last}';
+  }
+
+  /// Le même fichier, limité à d’autres pages.
+  InvoiceFile only({({int first, int last})? range, List<int>? selectedPages}) =>
+      InvoiceFile(file, range: range, selectedPages: selectedPages);
 
   Future<Uint8List> _bytes() async {
     // Une seule source en mémoire. Le moteur PDF et le rendu natif en font
@@ -53,8 +73,20 @@ class InvoiceFile {
 
   Future<int> pageCount() async => pdfPageCount(await _bytes());
 
+  /// Coup d’œil local avant l’analyse : nombre de pages et petite image.
+  Future<({int pages, Uint8List? image})> peek() async {
+    final data = await _bytes();
+    if (isPdf) return pdfPeek(data, firstPage);
+    return (pages: 1, image: await ScanService._thumb(data));
+  }
+
+  Stream<({int page, Uint8List image})> thumbnails(int first, int last) async* {
+    yield* pdfThumbnails(await _bytes(), first, last);
+  }
+
   /// Aperçu local à la demande, sans envoi et sans consommation du quota.
   Future<Uint8List> previewPage(int page) async {
+    if (!isPdf) return _bytes();
     final pdf = await readPdf(await _bytes(), firstPage: range?.first, lastPage: range?.last, selectedPages: [page]);
     return pdf.preview;
   }
@@ -184,6 +216,20 @@ class ScanService {
       return [for (final file in files) InvoiceFile(file)];
     } catch (_) {
       throw const UserFacingError('Impossible d’ouvrir tes fichiers. Réessaie depuis ton téléphone.');
+    }
+  }
+
+  /// Petite image pour l’écran : la photo d’origine n’est pas gardée en mémoire.
+  static Future<Uint8List?> _thumb(Uint8List bytes) async {
+    try {
+      final codec = await ui.instantiateImageCodec(bytes, targetWidth: 800);
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+      frame.image.dispose();
+      return png?.buffer.asUint8List();
+    } catch (_) {
+      return null;
     }
   }
 

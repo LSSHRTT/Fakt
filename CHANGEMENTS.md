@@ -24,6 +24,11 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 24 décembre 2026
 
+### Page « Mes fichiers » refaite (§ 112) — sur la branche, pas en ligne
+- **Quoi :** quand tu importes une facture, tu la vois en grand avec son nombre de pages. Les options ne s'affichent que si elles servent, et on choisit les pages sur des images.
+- **Pourquoi :** la page était presque vide et ses explications étaient trop longues.
+- **Reste à faire :** un build TestFlight pour l'essayer avec de vrais PDF.
+
 ### Mode fêtes dans l'app (§ 111) — sur TestFlight (1.4.0, build 168), pas en ligne
 **Pourquoi :** Valentin veut une app aux couleurs des fêtes.
 - Neige légère, Fakto en bonnet, « Joyeux Noël » du 24 au 26 décembre, puis « Bonne année » du 1er au 6 janvier.

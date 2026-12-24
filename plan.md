@@ -2256,3 +2256,15 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Tests : `test/fete_test.dart` et 5 tests d'accueil (dates, petit iPhone, texte doublé, prénom long). `test/flutter_test_config.dart` fixe la date des autres tests en juin, sinon ils changeraient en décembre.
 - Build **168** (1.4.0) envoyé à TestFlight le 24 déc., fabriqué sur un Mac Intel : aucun Mac Apple n'était libre chez GitHub (3 essais). À vérifier par Valentin sur son iPhone : fluidité, lisibilité avec la neige.
 - Limite : visible par les utilisateurs seulement après une mise à jour validée par Apple. Pas possible pour le 25 déc. ; au Nouvel An si Apple valide à temps.
+
+## 112. Écran « Mes fichiers » refait (24 déc.)
+- Demande de Valentin, capture à l'appui : la page était vide, avec trois phrases d'explication pour un seul fichier.
+- L'app regarde maintenant le fichier avant l'analyse, sur le téléphone et sans rien envoyer (`InvoiceFile.peek`, `pdfPeek`, `pdfThumbnails`).
+- Un fichier : grand aperçu (toucher pour agrandir), nom, nombre de pages. « Choisir les pages » et « Séparer les factures » n'apparaissent que si le PDF a plusieurs pages.
+- Plus de 12 pages : l'app le dit tout de suite et le bouton du bas devient « Choisir les pages » (avant : erreur après avoir lancé l'analyse).
+- PDF illisible ou protégé : signalé tout de suite, bouton « Choisir un autre fichier ».
+- Choix des pages et séparation : une grille d'images au lieu d'une liste « Page 1, Page 2 ».
+- Plusieurs fichiers : une carte chacun, avec son image ; les fichiers illisibles ou trop longs ne sont pas cochés.
+- Analyse d'un seul fichier : même écran que pour une photo (`ScanProgress`). En cas d'échec, « Réessayer ».
+- Tests : `app/test/import_screen_test.dart` (9), 286 au total. Vérifié aussi en petit iPhone et grand texte. L'ouverture de vrais PDF ne se teste que sur iPhone.
+- Reste : build TestFlight, avec l'accord de Valentin.

@@ -57,6 +57,53 @@ void ensureCompletePdf(PdfImport pdf) {
 Future<int> pdfPageCount(Uint8List data) =>
     _withPdf(data, (doc) => doc.pagesCount);
 
+/// Nombre de pages et petite image de l’une d’elles, en une seule ouverture.
+Future<({int pages, Uint8List? image})> pdfPeek(Uint8List data, int page) => _withPdf(data, (doc) async {
+  Uint8List? image;
+  try {
+    image = await _renderThumb(doc, page.clamp(1, doc.pagesCount), 1100);
+  } on Exception {
+    // L’aperçu est un confort : l’analyse reste possible sans lui.
+  }
+  return (pages: doc.pagesCount, image: image);
+});
+
+/// Vignettes l’une après l’autre. Le PDF est refermé dès que la feuille se ferme.
+Stream<({int page, Uint8List image})> pdfThumbnails(Uint8List data, int first, int last) async* {
+  final doc = await PdfDocument.openData(data);
+  try {
+    for (var page = first; page <= last && page <= doc.pagesCount; page++) {
+      Uint8List? image;
+      try {
+        image = await _renderThumb(doc, page, 420);
+      } on Exception {
+        // Une page endommagée garde son numéro et reste sélectionnable.
+      }
+      if (image != null) yield (page: page, image: image);
+    }
+  } finally {
+    await doc.close();
+  }
+}
+
+Future<Uint8List?> _renderThumb(PdfDocument doc, int number, double pixels) async {
+  final page = await doc.getPage(number);
+  try {
+    final side = math.max(page.width, page.height);
+    if (!side.isFinite || side <= 0) return null;
+    final image = await page.render(
+      width: page.width * pixels / side,
+      height: page.height * pixels / side,
+      format: PdfPageImageFormat.jpeg,
+      quality: 82,
+      backgroundColor: '#FFFFFF',
+    );
+    return image?.bytes;
+  } finally {
+    await page.close();
+  }
+}
+
 /// Numéros de pages à partir de 1, bornes incluses. Une plage ne doit jamais
 /// inclure de page de la facture suivante, même si la lecture échoue.
 Future<PdfImport> readPdf(
