@@ -40,10 +40,10 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - Tout s'allume et s'éteint tout seul, du 1er décembre au 6 janvier, chaque année.
 - Les utilisateurs ne le verront qu'après une mise à jour validée par Apple, donc pas pour ce Noël.
 
-### Vidéo du 26 décembre « La promo de la box » (§ 110) — prête, pas programmée
+### Vidéo du 26 décembre « La promo de la box » (§ 110) — programmée
 - **Quoi :** une box fait la fête avec son ballon « PROMO ». Douze mois passent, le ballon éclate et le prix grimpe. On scanne alors la facture avec MyFakt.
 - **Pourquoi :** suite de la série en 3D, avec un nouveau décor. Musique composée pour la vidéo, aucun opérateur nommé.
-- **Reste à faire :** accord de Valentin avant de la programmer.
+- **Quand :** le 26 décembre à 18 h 30 sur Instagram, TikTok et Facebook.
 
 ### Pub de Noël et image du 25 décembre refaites (§ 110) — programmées
 **Pourquoi :** Valentin a refusé la première version : le téléphone ne ressemblait pas à un iPhone et le décor était pauvre.
