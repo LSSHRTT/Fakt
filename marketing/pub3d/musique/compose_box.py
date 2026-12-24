@@ -1,28 +1,6 @@
 """python3 musique/compose_box.py : musique originale de « La promo de la box » (cordes pincées, xylophone, claquements de doigts) → musique/box_originale.flac
 Fête (0 → 3,9 s), les mois qui passent (3,9 → 8,8), silence avant le « pouf » (9,32), pointe des pieds (10,8 → 12,8), retour de la fête (12,85 → fin)."""
-import numpy as np,subprocess,os
-SR=48000; D=20.4; N=int(D*SR); out=np.zeros((N+SR*3,2)); rg=np.random.default_rng(7)
-hz=lambda m:440*2**((m-69)/12)
-def corde(m,d=.9,force=1.,mou=.5): # Karplus-Strong : une corde pincée
-    f=hz(m); p=int(SR/f)+1; vit=f*(p+.5)/SR; nf=int(d*SR); n=int(nf*vit)+2; b=rg.uniform(-1,1,p); k=max(1,int(2+mou*10)); b=np.convolve(np.r_[b,b,b],np.ones(k)/k,'same')[p:2*p]; b-=b.mean(); y=np.empty(n); amort=.996-.0022*max(0,(m-52)/12)
-    y[:p]=b[:min(p,n)] if n>=p else b[:n]
-    for i in range(p,n,p): seg=y[i-p:i]; prev=np.r_[y[i-p-1] if i-p-1>=0 else 0,seg[:-1]]; z=amort*.5*(seg+prev); y[i:i+p]=z[:max(0,min(p,n-i))]
-    y=np.interp(np.arange(nf)*vit,np.arange(n),y); n=nf  # accordée juste
-    y*=np.exp(-np.arange(n)/SR*2.2)*np.minimum(1,(n-np.arange(n))/(.02*SR)); return force*y/np.abs(y).max()
-def xylo(m,d=.5,force=1.):
-    t=np.arange(int(d*SR))/SR; f=hz(m); return force*(np.sin(2*np.pi*f*t)*np.exp(-t*9)+.35*np.sin(2*np.pi*f*3.93*t)*np.exp(-t*22)+.12*np.sin(2*np.pi*f*9.2*t)*np.exp(-t*60))
-def basse(m,d=.42,force=1.):
-    t=np.arange(int(d*SR))/SR; f=hz(m); return force*np.tanh(1.4*(np.sin(2*np.pi*f*t)+.35*np.sin(4*np.pi*f*t)))*np.exp(-t*5.2)*np.minimum(1,t/.006)*np.minimum(1,(d-t)/.03)
-def clap(force=1.):
-    t=np.arange(int(.16*SR))/SR; b=rg.normal(size=len(t)); b=np.convolve(b,[1,-.92],'same'); e=sum(np.where(t>=a,np.exp(-(t-a)*k),0) for a,k in [(0,220),(.011,220),(.022,38)]); y=b*e; return force*y/np.abs(y).max()
-def shaker(force=1.):
-    t=np.arange(int(.07*SR))/SR; b=np.diff(rg.normal(size=len(t)+1)); return force*b/np.abs(b).max()*np.minimum(1,t/.012)*np.exp(-t*55)
-def pied(force=1.):
-    t=np.arange(int(.22*SR))/SR; return force*np.sin(2*np.pi*(52*t+38*(1-np.exp(-t*28))/28*1.6))*np.exp(-t*15)
-def pose(x,t,pan=0.):
-    i=int(t*SR)
-    if i<0 or i>=N: return
-    j=min(len(out),i+len(x)); a=(pan+1)*np.pi/4; out[i:j,0]+=x[:j-i]*np.cos(a)*1.2; out[i:j,1]+=x[:j-i]*np.sin(a)*1.2
+from instruments import *
 B=60/126  # une noire
 AC=[[60,64,67],[57,60,64],[65,69,72],[67,71,74]]; BA=[36,33,41,43]
 AIR=[(0,76),(.5,79),(1,84),(1.5,79),(2,81),(3,79),(4,76),(4.5,72),(5,76),(6,74),(6.5,76),(7,72),(8,77),(8.5,81),(9,84),(10,81),(10.5,77),(11,79),(12,83),(12.5,79),(13,86),(14,83),(14.5,79),(15,74)]
