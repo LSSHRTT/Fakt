@@ -1,6 +1,6 @@
 """Petits instruments faits maison (cordes pincées, xylophone, basse, claquements, pas) : chaque musique les importe et écrit dans `out`."""
 import numpy as np,subprocess,os
-SR=48000; D=20.4; N=int(D*SR); out=np.zeros((N+SR*3,2)); rg=np.random.default_rng(7)
+SR=48000; D=float(os.environ.get('DUREE',20.4)); N=int(D*SR); out=np.zeros((N+SR*3,2)); rg=np.random.default_rng(7)
 hz=lambda m:440*2**((m-69)/12)
 def corde(m,d=.9,force=1.,mou=.5): # Karplus-Strong : une corde pincée
     f=hz(m); p=int(SR/f)+1; vit=f*(p+.5)/SR; nf=int(d*SR); n=int(nf*vit)+2; b=rg.uniform(-1,1,p); k=max(1,int(2+mou*10)); b=np.convolve(np.r_[b,b,b],np.ones(k)/k,'same')[p:2*p]; b-=b.mean(); y=np.empty(n); amort=.996-.0022*max(0,(m-52)/12)
