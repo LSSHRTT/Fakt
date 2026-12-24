@@ -24,6 +24,10 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 24 décembre 2026
 
+### Image « 3 lignes à regarder » sur la facture de box (§ 110) — prête, pas programmée
+- **Quoi :** le petit personnage de la box montre, loupe à la main, la fin de la promo, la fin d'engagement et les options payantes.
+- **Pourquoi :** une publication utile, à garder, pour le 28 décembre sur Instagram et Facebook.
+
 ### Vidéo « Le tiroir aux vieux contrats » (§ 110) — programmée, pas encore publiée
 - **Quoi :** une vidéo de 20 secondes. La nuit, de vieux contrats dorment dans un tiroir et se servent dans le portefeuille, jusqu'à ce que la lumière s'allume.
 - **Pourquoi :** donner envie de ressortir ses vieilles factures et de les scanner. Aucun fournisseur n'est nommé, et le résultat montré est un exemple.
