@@ -28,7 +28,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 **Pourquoi :** Valentin a refusé la première version : le téléphone ne ressemblait pas à un iPhone et le décor était pauvre.
 - Nouveau décor : un salon de Noël avec une table en bois, du sapin, des bougeoirs et des cadeaux.
 - De vrais iPhone en 3D, avec les vrais écrans de l'app.
-- L'image du 25 décembre est prête. La vidéo est en cours de fabrication.
+- La vidéo du 24 décembre et l'image du 25 sont prêtes. Valentin les valide avant qu'elles soient programmées.
 
 ### Décoration de Noël dans l'app (§ 111) — maquette, pas en ligne
 **Pourquoi :** Valentin veut une app aux couleurs des fêtes.
