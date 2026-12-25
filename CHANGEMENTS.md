@@ -42,7 +42,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - **Pourquoi :** Valentin pense qu'elle freine les publications. Mais Instagram et TikTok l'exigent pour une voix réaliste, et peuvent limiter une vidéo non signalée.
 - **Pour les prochaines vidéos :** avec la vraie voix de Valentin, plus besoin de cette mention.
 
-### LinkedIn : 6 publications programmées avec Typefully (§ 110) — programmées, pas encore publiées
+### LinkedIn : 6 publications avec Typefully (§ 110) — la première est publiée (25 déc., 17 h 30), les 5 autres sont programmées
 - **Quoi :** 2 images et 4 vidéos de la série, avec un texte écrit pour LinkedIn et le lien de l'App Store en premier commentaire.
 - **Pourquoi :** la version gratuite de Buffer s'arrête à 3 comptes, déjà pris par Instagram, TikTok et Facebook. Typefully fait la même chose pour LinkedIn, gratuitement (10 publications par mois).
 - **Quand :** à 17 h 30, les 25 et 31 décembre, puis les 7, 14, 21 et 28 janvier.
