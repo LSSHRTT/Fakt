@@ -2273,7 +2273,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Couleurs : la vue « AgX » de Blender ternit tout (vert et tableau gris). Garder « Khronos PBR Neutral ».
   - Temps mesuré : 48 s par image en 1080×1920 (12 échantillons, éclairage indirect rapide, 4 cœurs). La vidéo du 1er janvier a 674 images à calculer (la carte de fin est en 2D) : environ 9 h, à 30 images par seconde.
   - Défaut trouvé et corrigé au passage : les pommes tombées étaient à moitié enfoncées dans le tapis, et deux se traversaient.
-  - Calcul lancé le 25 déc. vers 15 h 45, en commençant par l'extrait à montrer (images 159 à 206, l'haltère). Ensuite : remettre les sous-titres et la carte de fin (`film.calque(i)` dans `src/studio.js` les donne en PNG transparent), caler la voix, remonter.
+  - Calcul lancé le 25 déc. vers 15 h 30. Extrait (images 159 à 206, l'haltère) fini à 16 h 13, contrôlé et montré à Valentin, avec la comparaison avant / maintenant. Le reste (images 0 à 673) tourne : fin prévue dans la nuit, à relancer toutes les 2 h avec la même commande (elle reprend où elle s'est arrêtée).
+  - `calques.mjs` sort les sous-titres, la pastille « Exemple » et la carte de fin en PNG transparents, à poser sur les images de Blender. Ils se recalent sur la voix sans refaire le calcul 3D.
+- **2 janvier, « Le défi des 10 minutes » (histoire proposée le 25 déc., en attente de l'accord de Valentin)** : jeu télé miniature animé par un minuteur de cuisine, une candidate « la Flemme » dans son fauteuil, trois factures scannées (forfait, box, électricité), il reste neuf minutes, la Flemme gagne. Rappelle les 3 analyses gratuites par mois. Même voix : la sienne.
 - **Voix de Valentin (accord du 25 déc.)** : les prochaines vidéos prennent sa vraie voix, enregistrée à l'iPhone, donc plus de mention IA à cocher pour la voix. Texte du 1er janvier donné dans la discussion (12 phrases). L'enregistrement brut ne va pas dans le dépôt public ; seule la vidéo finie y va.
 
 ## 111. Mode fêtes dans l'app (1.4.0, 24 déc.) — codé sur la branche, pas en ligne
