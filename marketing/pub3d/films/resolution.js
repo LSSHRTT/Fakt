@@ -25,7 +25,7 @@ const guirlande = fanions(13), Gu = guirlande.userData; scene.add(guirlande); gu
 const gouttes = Array.from({ length: 9 }, () => K.goutte(1.25)), sous3 = Array.from({ length: 7 }, () => K.pieceOr(.27, .07)), fete = confettis(150, () => [0, -9, 0], .1); scene.add(...gouttes, ...sous3, fete);
 
 // textes 3D, facture, iPhone
-const o = { verni: true, lueur: .34, prof: .3, tranche: '#b4530a' }, or = { ...o, face: '#ff4a3d', tranche: '#7a120c', lueur: .3 }, mots = { jan: S.mot('1ER JANVIER', 1.5, { large: 4.7, ...o }), r1: S.mot('RATÉ !', 1.35, { large: 3.5, ...or }), r2: S.mot('RATÉ !', 1.35, { large: 3.1, ...or }), r3: S.mot('RATÉ !', 1.35, { large: 3.5, ...or }), ok: S.mot('TENUE !', 1.4, { large: 4.4, ...o, face: '#2bff97', tranche: '#0b6b3d' }) }; scene.add(...Object.values(mots));
+const o = { verni: true, lueur: .34, prof: .3, tranche: '#b4530a' }, or = { ...o, face: '#ff4a3d', tranche: '#7a120c', lueur: .3 }, mots = { jan: S.mot('1ER JANVIER', 1.5, { large: 4.7, ...o }), r1: S.mot('RATÉ !', 1.35, { large: 3.5, ...or }), r2: S.mot('RATÉ !', 1.35, { large: 3.1, ...or }), r3: S.mot('RATÉ !', 1.35, { large: 3.5, ...or }), ok: S.mot('TENUE !', 1.4, { large: 4.4, ...o, face: '#2bff97', tranche: '#0b6b3d' }) }; scene.add(...Object.values(mots)); Object.values(mots).forEach(m => { m.name = 'mot'; });
 const facture = X.feuille(ech, 2.2), { papier, HF } = facture.userData; scene.add(facture); const laser = X.laserVert(scene, 2.2);
 const ecran = X.ecranApp({ papier, fond: '#c96f5f', heure: '08:01', titre: 'Cadre ta facture', laser: T.laser, clic: T.clic, duree: .9, etapes: [[0, sc0], [18.98, sc1], [19.28, sc2], [T.ok, res]] }), tel = O.iphone(ecran, 1.78, { teinte: '#b8aea2', dos: '#968c80' }); tel.userData.ecran.material.specularIntensity = .22; scene.add(tel);
 
@@ -101,6 +101,7 @@ function update(t) {
   tel.visible = t > T.scan - .1; if (tel.visible) ecran.userData.dessine(t); const ap = back(seg(t, T.scan - .1, .45), 1.1), r = inOutQ(seg(t, T.clic + .07, .58)), v = inOut(seg(t, 20.78, .3)); tel.position.set(lerp(lerp(5, 1.06, ap), 0, r), lerp(1.6, 2.0, r) + Math.sin(t * 2) * .03, lerp(ZB + 1.34, ZB + 2.6, r)); tel.rotation.set(lerp(-.06, 0, r), lerp(lerp(-1.6, -.26, ap), 0, r), lerp((1 - ap) * -.5 - .05, 0, r) + amorti(t, T.ok + .05, 2, 5) * .05); tel.scale.setScalar(1); if (v > 0) { cochon.updateMatrixWorld(true); q3.copy(main[1]).add(V(.05, .95, .3)).applyMatrix4(C.matrixWorld); tel.position.lerp(q3, v); tel.scale.setScalar(lerp(1, .5, v)); tel.rotation.z = lerp(tel.rotation.z, -.14 + cz, v); tel.rotation.y = lerp(tel.rotation.y, -.12, v); } laser(t, T.laser, facture, .9);
 }
 
+globalThis.studio3d.maj = update;
 const fin = X.carteFin('LAQUELLE EN PREMIER ?', T.logo, T.titreF);
 S.lance({ duree: T.fin, monde: { R: monde.R, frame: (t, f, N) => monde.frame(t, f, N, update) }, dessus: { couvre: t => t > T.logo + .16, dessine(g, t) { S.sousTitres(g, t, sous); X.pastille(g, t, T.ok + .05, 21.15); fin(g, t); } } });
 window.pret = true;

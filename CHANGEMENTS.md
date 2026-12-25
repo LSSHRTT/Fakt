@@ -24,10 +24,11 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 25 décembre 2026
 
-### Vidéos : essai d'un rendu beaucoup plus réaliste (§ 110) — essai seulement
+### Vidéos : un rendu beaucoup plus réaliste, et la vraie voix de Valentin (§ 110) — en préparation
 - **Quoi :** les mêmes scènes, calculées avec Blender, un logiciel gratuit de film d'animation. Vraie lumière de fenêtre, porcelaine, bois, tissu.
 - **Pourquoi :** Valentin veut une grosse amélioration visuelle, pour la vidéo du 1er janvier et les suivantes.
-- **À savoir :** c'est gratuit, mais il faut 9 à 18 heures de calcul par vidéo.
+- **À savoir :** c'est gratuit, mais il faut environ 9 heures de calcul par vidéo.
+- **Validé par Valentin le 25 décembre**, avec sa vraie voix à la place de la voix IA.
 
 ### Vidéo « La bonne résolution » pour le 1er janvier (§ 110) — première version prête, pas programmée
 - **Quoi :** une tirelire cochon rate le sport, le footing et la salade. Il lui reste une résolution facile : scanner une facture.

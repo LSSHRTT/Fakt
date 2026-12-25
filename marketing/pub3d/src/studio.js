@@ -204,5 +204,5 @@ export function lance({ duree, fps = 30, monde, dessus }) {
   window.film = { duree, fps, monde, image(i, N = 8, q = .95) {
     const t = i / fps; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); const plein = dessus.couvre?.(t); if (!plein) { monde.frame(t, fps, N); g.drawImage(monde.R.domElement, 0, 0); }
     dessus.dessine(g, t); return c2.toDataURL('image/jpeg', q).split(',')[1];
-  } };
+  }, calque(i) { const t = i / fps; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); dessus.dessine(g, t); return { plein: !!dessus.couvre?.(t), png: c2.toDataURL('image/png').split(',')[1] }; } };
 }
