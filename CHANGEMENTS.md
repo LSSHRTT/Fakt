@@ -24,6 +24,12 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 25 décembre 2026
 
+### Vidéo « La bonne résolution » pour le 1er janvier (§ 110) — prête, pas encore programmée
+- **Quoi :** une tirelire cochon rate le sport, le footing et la salade. Il lui reste une résolution facile : scanner une facture.
+- **Pourquoi :** commencer l'année avec une histoire drôle, et montrer que scanner une facture prend 20 secondes.
+- **Musique :** l'air du French Cancan (1858, libre de droits), rejoué pour la vidéo.
+- **Quand :** prévue le vendredi 1er janvier à 18 h 30 sur Instagram, TikTok et Facebook, après l'accord de Valentin.
+
 ### LinkedIn : 6 publications programmées avec Typefully (§ 110) — programmées, pas encore publiées
 - **Quoi :** 2 images et 4 vidéos de la série, avec un texte écrit pour LinkedIn et le lien de l'App Store en premier commentaire.
 - **Pourquoi :** la version gratuite de Buffer s'arrête à 3 comptes, déjà pris par Instagram, TikTok et Facebook. Typefully fait la même chose pour LinkedIn, gratuitement (10 publications par mois).
