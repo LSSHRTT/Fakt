@@ -6,7 +6,7 @@ Publier → coller le texte → ajouter l'image ou la vidéo → icône horloge 
 Le premier commentaire ne se programme pas : le mettre à la main dès que le post est parti, donc choisir une heure où Valentin est disponible.
 **Outil proposé, du même genre que Buffer : Typefully** (vérifié sur leur page de tarifs le 25 déc. 2026). Version gratuite : 10 posts par mois, LinkedIn, vidéos (**10 Mo au plus en gratuit**, constaté à l'envoi ; leur page d'aide annonce 100 Mo pour LinkedIn), images (5 Mo au plus), premier commentaire programmé, connexion à Claude incluse (`https://mcp.typefully.com/mcp`). Pour passer sous 10 Mo : copie H.264 en deux passes, 1080 × 1920, son AAC 128 kbit/s, débit vidéo calculé pour 9,4 Mo (environ 3,3 à 3,7 Mbit/s). Contrôle du 25 déc. : pas de différence visible avec l'original.
 Connexion choisie : le connecteur MCP (autorisation en ligne, aucune clé à garder), pas l'« Agent Skill », qui demande une clé API et vise surtout les agents installés sur un ordinateur. Règle : rien n'est programmé ni publié sans l'accord de Valentin.
-**État le 25 déc. 2026 :** Typefully est branché à Claude et relié au profil LinkedIn de Valentin. Quota : 10 posts, remis à zéro le 1er de chaque mois. Les 6 posts sont **programmés à 17 h 30** (28 et 31 déc., 7, 14, 21 et 28 janv.), avec l'accord de Valentin, avec leur image ou vidéo et le premier commentaire. À vérifier le 28 déc. : que le premier commentaire automatique est bien parti.
+**État le 25 déc. 2026 :** Typefully est branché à Claude et relié au profil LinkedIn de Valentin. Quota : 10 posts, remis à zéro le 1er de chaque mois. Les 6 posts sont **programmés à 17 h 30** (28 et 31 déc., 7, 14, 21 et 28 janv.), avec l'accord de Valentin, avec leur image ou vidéo et le premier commentaire. Le même jour, à la demande de Valentin : le premier post est avancé au 25 déc. à 17 h 30, et la mention « avec l'aide de l'IA » est retirée des 6 textes. À vérifier après 17 h 30 : que le post et son premier commentaire sont bien partis.
 Écartés : Metricool (LinkedIn payant), Pallyy (images seulement en gratuit), Postiz (29 $/mois), Later et Vista Social (essai seulement). Possibles sans connexion à Claude vérifiée : Publer (3 comptes, 10 posts programmés par compte), Fedica (1 compte par réseau, 10 posts programmés).
 Fichiers dans `serie_3d/`. Vouvoiement, lien de l'App Store en premier commentaire (jamais dans le post), une question à la fin.
 
@@ -16,7 +16,7 @@ Fichiers dans `serie_3d/`. Vouvoiement, lien de l'App Store en premier commentai
 MyFakt est gratuit sur l'App Store (iPhone), avec 3 analyses offertes chaque mois : https://apps.apple.com/fr/app/myfakt-analyse-tes-factures/id6785421193
 ```
 
-## 1. Lundi 28 décembre : `POST_28dec_3_lignes_facture_box.jpg`
+## 1. Vendredi 25 décembre (avancé, prévu au départ le 28) : `POST_28dec_3_lignes_facture_box.jpg`
 
 ```
 Quand avez-vous lu votre facture de box pour la dernière fois ? Pas le montant : les lignes.
@@ -34,8 +34,6 @@ Avant de changer, regardez aussi les frais de résiliation.
 J'ai créé MyFakt pour ça : une application iPhone qui lit vos factures et vous dit si vous pouvez payer moins. Le lien est en commentaire.
 
 Laquelle de ces trois lignes vous a déjà surpris ?
-
-(Image créée avec l'aide de l'IA.)
 
 #box #factures #budget #pouvoirdachat
 ```
@@ -57,8 +55,6 @@ Et vous, qu'est-ce que vous laissez en 2026 ?
 
 Bon réveillon !
 
-(Image créée avec l'aide de l'IA.)
-
 #nouvelan #budget #factures #pouvoirdachat
 ```
 
@@ -76,8 +72,6 @@ Cela ne veut pas dire qu'il faut changer. Mais savoir qu'on peut partir change l
 Sur une assurance, MyFakt ne promet pas d'économie : l'application donne un prix de repère, pour voir où vous vous situez (lien en commentaire).
 
 Depuis combien de temps avez-vous la même assurance auto ?
-
-(Vidéo et voix créées avec l'aide de l'IA.)
 
 #assurance #assuranceauto #budget #pouvoirdachat
 ```
@@ -97,8 +91,6 @@ Avant de partir, comparez les garanties, pas seulement le prix. Pour situer le v
 
 Si vous payez votre mutuelle vous-même : quand avez-vous comparé pour la dernière fois ?
 
-(Vidéo et voix créées avec l'aide de l'IA.)
-
 #mutuelle #independants #budget #pouvoirdachat
 ```
 
@@ -114,8 +106,6 @@ J'ai mis cette histoire en vidéo, avec une box qui fait la fête et un ballon q
 Le bon réflexe : notez la date de fin de promo dans votre agenda, un mois avant. C'est le moment d'appeler, de négocier ou de comparer. Pour comparer, j'ai créé l'application MyFakt : une photo de la facture suffit (lien en commentaire).
 
 Vous connaissez la date de fin de la vôtre ?
-
-(Vidéo et voix créées avec l'aide de l'IA.)
 
 #box #internet #budget #pouvoirdachat
 ```
@@ -134,8 +124,6 @@ Un exercice simple pour ce week-end : ouvrez le tiroir et sortez un seul papier,
 C'est ce que fait MyFakt à partir d'une photo. Le lien est en commentaire.
 
 Quel est le plus vieux contrat que vous payez encore ?
-
-(Vidéo et voix créées avec l'aide de l'IA.)
 
 #budget #factures #pouvoirdachat #application
 ```

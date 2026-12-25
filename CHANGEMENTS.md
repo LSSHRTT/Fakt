@@ -35,12 +35,17 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - **Musique :** l'air du French Cancan (1858, libre de droits), rejoué pour la vidéo.
 - **Quand :** prévue le vendredi 1er janvier à 18 h 30 sur Instagram, TikTok et Facebook, après l'accord de Valentin.
 
+### Mention « fait par une IA » retirée là où elle n'est pas obligatoire (§ 110) — fait
+- **Quoi :** enlevée des 6 posts LinkedIn et des 2 images Instagram à venir. Gardée sur les vidéos dont la voix est fabriquée par une IA.
+- **Pourquoi :** Valentin pense qu'elle freine les publications. Mais Instagram et TikTok l'exigent pour une voix réaliste, et peuvent limiter une vidéo non signalée.
+- **Pour les prochaines vidéos :** avec la vraie voix de Valentin, plus besoin de cette mention.
+
 ### LinkedIn : 6 publications programmées avec Typefully (§ 110) — programmées, pas encore publiées
 - **Quoi :** 2 images et 4 vidéos de la série, avec un texte écrit pour LinkedIn et le lien de l'App Store en premier commentaire.
 - **Pourquoi :** la version gratuite de Buffer s'arrête à 3 comptes, déjà pris par Instagram, TikTok et Facebook. Typefully fait la même chose pour LinkedIn, gratuitement (10 publications par mois).
-- **Quand :** à 17 h 30, les 28 et 31 décembre, puis les 7, 14, 21 et 28 janvier.
+- **Quand :** à 17 h 30, les 25 et 31 décembre, puis les 7, 14, 21 et 28 janvier.
 - **À savoir :** la version gratuite refuse les vidéos de plus de 10 Mo. Elles partent donc en copies plus légères, sans différence visible.
-- **À vérifier le 28 décembre :** que le premier commentaire automatique est bien parti.
+- **À vérifier le 25 décembre au soir :** que le premier commentaire automatique est bien parti.
 
 ### Image « À laisser en 2026 » pour le 31 décembre (§ 110) — programmée, pas encore publiée
 - **Quoi :** à minuit moins une, trois papiers vexés restent dans le carton « 2026 » : la promo terminée, l'option oubliée et le contrat jamais relu.

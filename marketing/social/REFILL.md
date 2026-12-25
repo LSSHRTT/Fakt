@@ -68,6 +68,9 @@ cartes, téléphone en 3D, Fakto, fin avec logo et « Lien en bio ».
 ## Règles de marque (obligatoires)
 - Aucun chiffre inventé : seulement captures App Store, vrais scans filmés ou sources officielles.
 - Toujours « 20 secondes ». Jamais de lettre de résiliation (fonction absente).
+- **Case « contenu IA »** (demande de Valentin, 25 déc. 2026 : ne plus la cocher). Règle retenue après lecture des textes officiels :
+  - images et animations de style dessin animé 3D : ne pas cocher, ce n'est pas exigé ; LinkedIn : aucune mention dans le texte ;
+  - vidéo avec une **voix fabriquée par IA** : Meta et TikTok exigent la mention pour un son réaliste, et peuvent limiter ou retirer un post non signalé. La garder pour celles-là. Pour s'en passer : voix enregistrée par Valentin, ou vidéo sans voix (musique et sous-titres).
 - Confidentialité : « jamais vendues, jamais utilisées pour entraîner une IA, supprimables en un geste ».
 - Pas de dénigrement nommé d'un fournisseur. Données personnelles floutées dans les rushes.
 - **Sortie App Store (15 déc. 2026)** : MyFakt est disponible. Écrire « Gratuit sur l'App Store · lien en bio ».
