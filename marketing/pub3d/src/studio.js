@@ -155,6 +155,7 @@ export function rendu(scene, cam, { grade = [1.04, 1, .93], expo = 1, vignette =
   const R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); R.setPixelRatio(1); R.setSize(W, H, false);
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NoToneMapping;
   if (!photo) scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture;
+  globalThis.studio3d = { THREE, scene, cam, R }; // pour vers_blender.mjs
   const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
   const w1 = Math.round(W * ech), h1 = Math.round(H * ech), A = new THREE.WebGLRenderTarget(w1, h1, o), S = new THREE.WebGLRenderTarget(W, H, { ...o, depthBuffer: false }), B1 = new THREE.WebGLRenderTarget(W / 6, H / 6, { ...o, depthBuffer: false }), B2 = B1.clone();
   const oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(); qs.add(q); q.frustumCulled = false;

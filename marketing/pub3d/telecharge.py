@@ -8,6 +8,7 @@ MODELES=['brass_candleholders','brass_goblets','dining_chair_02','fir_sapling_me
          'drawer_cabinet','rubber_duck_toy','medical_tape','painted_wooden_chair_01',
          'food_apple_01','wooden_bowl_01','wooden_crate_01','wooden_stool_01']
 TEXTURES={'wood_table_001':'2k','rough_linen':'1k','dark_wood':'2k','cobblestone_floor_08':'2k','clay_roof_tiles_02':'1k','laminate_floor_02':'2k','rubber_tiles':'1k','herringbone_parquet':'2k'}
+BLENDER=['painted_plaster_wall','plywood','terry_cloth','rubberized_track'] # matières de blender_rendu.py (1k)
 HDRIS={'christmas_photo_studio_01':'4k','christmas_photo_studio_05':'4k','christmas_photo_studio_07':'4k','photo_studio_loft_hall':'4k','reading_room':'4k','venice_sunrise':'4k'}
 def lit(u): return urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=60).read()
 def prend(u,p):
@@ -23,4 +24,6 @@ with cf.ThreadPoolExecutor(8) as ex:
         for c,n in (('Diffuse','couleur'),('nor_gl','normale'),('Rough','rugosite')): T.append((I[t][c][r]['jpg']['url'],f'{D}/{t}/{n}.jpg'))
     for h,r in HDRIS.items():
         T.append((I[h]['hdri'][r]['hdr']['url'],f'{D}/{h}/{r}.hdr')); T.append((I[h]['hdri']['1k']['hdr']['url'],f'{D}/{h}/1k.hdr'))
+    for t,f in zip(BLENDER,ex.map(info,BLENDER)):
+        for c,n in (('Diffuse','diff'),('nor_gl','nor'),('Rough','rough'),('Displacement','disp')): T.append((f[c]['1k']['jpg']['url'],f'{D}/{t}/{n}.jpg'))
     s=sum(ex.map(lambda a:prend(*a),T)); print(len(T),'fichiers',round(s/1e6),'Mo')

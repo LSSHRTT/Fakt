@@ -2265,7 +2265,13 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Musique : « Galop infernal » d'Offenbach (1858, domaine public), rejouée avec nos instruments : `musique/compose_resolution.py`. Bruitages faits maison (sifflet, flûte à coulisse, ressort, moteur, salade croquée) : `sons/compose_bruits.py`.
   - « TENUE ! » placé sous la zone des boutons de TikTok ; le choc de l'haltère baissé, car il couvrait le mot « sport ».
   - Fichier : `marketing/social/serie_3d/VIDEO_1erjanv_la_bonne_resolution.mp4` (24,9 s, 1080×1920, −14 LUFS, 26 Mo). Contrôlé : planches des 747 images, images isolées, voix de la vidéo finale relue par transcription.
-  - État : montrée à Valentin le 25 déc., **pas encore programmée** (prévue le vendredi 1er janvier à 18 h 30 sur Instagram, TikTok et Facebook, s'il est d'accord).
+  - État : montrée à Valentin le 25 déc. Il demande une grosse amélioration visuelle, pour celle-ci et les suivantes : **rien n'est programmé**. Date visée : vendredi 1er janvier à 18 h 30 sur Instagram, TikTok et Facebook.
+- **Nouveau rendu réaliste (essai du 25 déc., en attente de l'accord de Valentin)** : même scène, calculée par Blender (Cycles) au lieu de three.js. Vraie lumière de fenêtre, porcelaine, poils du bandeau, bois, reflets.
+  - `vers_blender.mjs` : exporte la scène du film à un instant donné (GLB + caméra). `blender_rendu.py` : lumière, matières, rendu, étalonnage. Blender s'installe sans rien payer : `uv venv -p 3.13 v && uv pip install -p v/bin/python bpy==5.3.1 pillow numpy`. Matières en plus (Poly Haven, CC0) : painted_plaster_wall, plywood, terry_cloth, rubberized_track.
+  - Couleurs : la vue « AgX » de Blender ternit tout (vert et tableau gris). Garder « Khronos PBR Neutral ».
+  - Temps mesuré : 90 à 100 s par image en 1080×1920 (20 échantillons, 4 cœurs), 13 s à 40 %. Une vidéo de 25 s demande donc une nuit de calcul.
+  - Défaut trouvé et corrigé au passage : les pommes tombées étaient à moitié enfoncées dans le tapis, et deux se traversaient.
+  - Reste à faire si c'est validé : exporter tous les mouvements (positions, bouches, écrans) sans réexporter la scène à chaque image, sauvegarder les passages finis au fur et à mesure.
 
 ## 111. Mode fêtes dans l'app (1.4.0, 24 déc.) — codé sur la branche, pas en ligne
 - Demande de Valentin : décorer l'app pour Noël. Maquette montrée (`docs/maquettes/noel_app/maquette.jpg`), puis « code le mode fêtes ».

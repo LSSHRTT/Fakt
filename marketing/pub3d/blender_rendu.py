@@ -1,0 +1,78 @@
+"""python blender_rendu.py <scene.glb> <scene.json> <sortie.png> [--ech .5] [--n 48] : rendu réaliste (Blender Cycles, processeur seul)."""
+import bpy,sys,json,math,time,os
+from mathutils import Vector,Matrix,Euler
+A=sys.argv[1:]; opt=lambda k,d:type(d)(A[A.index('--'+k)+1]) if '--'+k in A else d
+glb,js,out=A[:3]; J=json.load(open(js)); ici=os.path.dirname(os.path.abspath(__file__)); t0=time.time(); B=lambda p:Vector((p[0],-p[2],p[1]))
+bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; bpy.ops.import_scene.gltf(filepath=glb)
+for o in list(bpy.data.objects):
+    if o.type in('LIGHT','CAMERA'): bpy.data.objects.remove(o)
+print('import',round(time.time()-t0,1),'s',len(bpy.data.objects),'objets',sum(len(m.polygons) for m in bpy.data.meshes),'faces')
+# --- caméra : même place, vraie mise au point ---
+c=bpy.data.cameras.new('c'); C=bpy.data.objects.new('c',c); S.collection.objects.link(C); S.camera=C; P,L=B(J['p']),B(J['l']); C.location=P; C.rotation_euler=(L-P).to_track_quat('-Z','Y').to_euler()
+c.sensor_fit='VERTICAL'; c.angle=math.radians(J['fov']); c.dof.use_dof=True; c.dof.focus_distance=opt('net',(L-P).length); c.dof.aperture_fstop=(c.lens/1000)/(2*J['ap']*opt('flou',1.0)); c.dof.aperture_blades=7
+# --- lumière : photo de studio + soleil à travers une vraie fenêtre + grande lampe douce ---
+W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; N,K=W.node_tree.nodes,W.node_tree.links; N.clear(); co,mp,im,bg,ou=[N.new(x) for x in('ShaderNodeTexCoord','ShaderNodeMapping','ShaderNodeTexEnvironment','ShaderNodeBackground','ShaderNodeOutputWorld')]
+im.image=bpy.data.images.load(f'{ici}/objets/{opt("ciel","photo_studio_loft_hall")}/1k.hdr'); mp.inputs['Rotation'].default_value[2]=J['angle']+opt('tour',0.0); bg.inputs[1].default_value=opt('env',.5); K.new(co.outputs['Generated'],mp.inputs[0]); K.new(mp.outputs[0],im.inputs[0]); K.new(im.outputs[0],bg.inputs[0]); K.new(bg.outputs[0],ou.inputs[0])
+def lampe(t,p,v,e,coul,**k):
+    l=bpy.data.lights.new('l',t); o=bpy.data.objects.new('l',l); S.collection.objects.link(o); o.location=B(p); o.rotation_euler=(B(v)-B(p)).to_track_quat('-Z','Y').to_euler(); l.energy=e; l.color=coul; [setattr(l,a,b) for a,b in k.items()]; return o
+sol=Vector((-15,13,17)); vise=Vector((opt('vx',.6),opt('vy',2.7),-1.2)); d=(vise-sol).normalized(); lampe('SUN',sol,vise,opt('soleil',7.0),(1,.80,.55),angle=math.radians(1.1))
+lampe('AREA',(-7,9,11),(0,2,0),opt('cle',700.0),(1,.88,.74),shape='DISK',size=5.5); lampe('AREA',(8,5,7),(0,2,0),opt('deb',150.0),(.72,.86,1),shape='DISK',size=6); lampe('AREA',(4.5,8.5,-3.2),(0,2.6,0),opt('contre',420.0),(1,.78,.5),shape='DISK',size=2.2)
+if opt('fenetre',1): # un cadre percé de carreaux entre le soleil et la pièce : le soleil dessine la fenêtre sur le mur
+    def mat(n,coul): m=bpy.data.materials.new(n); m.use_nodes=True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(*coul,1); return m
+    q=(B(vise)-B(sol)).to_track_quat('-Z','Y'); o0=B(sol)+(B(vise)-B(sol))*.42; M=q.to_matrix().to_4x4(); M.translation=o0; vs,fs=[],[]
+    def r(x0,x1,y0,y1): i=len(vs); vs.extend([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)]); fs.append((i,i+1,i+2,i+3))
+    lx,ly,b=3.1,5.0,.13; r(-40,-lx,-40,40); r(lx,40,-40,40); r(-lx,lx,ly,40); r(-lx,lx,-40,-ly)
+    for x in(-lx/3,lx/3): r(x-b,x+b,-ly,ly)
+    for y in(-ly*.5,0,ly*.5): r(-lx,lx,y-b,y+b)
+    me=bpy.data.meshes.new('f'); me.from_pydata(vs,[],fs); fo=bpy.data.objects.new('f',me); fo.matrix_world=M; S.collection.objects.link(fo); me.materials.append(mat('noir',(0,0,0)))
+    for a in('visible_camera','visible_glossy','visible_diffuse','visible_transmission','visible_volume_scatter'): setattr(fo,a,False)
+# --- matières ---
+def pr(m): return next((n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None) if m and m.node_tree else None
+hx=lambda h:tuple((lambda v:v/12.92 if v<=.04045 else((v+.055)/1.055)**2.4)(int(h[i:i+2],16)/255) for i in(1,3,5))
+proche=lambda a,h,s=.03:sum((x-y)**2 for x,y in zip(a[:3],hx(h)))<s*s
+MAT={} # nom d'objet (ou de groupe) → matières qu'il porte
+for o in bpy.data.objects:
+    if o.type!='MESH': continue
+    q=o; noms=set()
+    while q: noms.add(q.name.split('.')[0]); q=q.parent
+    for sl in o.material_slots: MAT.setdefault(sl.material,set()).update(noms)
+def photo(m,n,ech,relief=.3,couleur=0.0,rugo=None): # vraie matière (Poly Haven, CC0) projetée sur l'objet
+    p=pr(m); T=m.node_tree; N,K=T.nodes,T.links; tc=N.new('ShaderNodeTexCoord'); mp=N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(ech,)*3; K.new(tc.outputs['Object'],mp.inputs[0])
+    def im(f,cs): t=N.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(f'{ici}/objets/{n}/{f}.jpg',check_existing=True); t.image.colorspace_settings.name=cs; t.projection='BOX'; t.projection_blend=.25; K.new(mp.outputs[0],t.inputs[0]); return t
+    b=N.new('ShaderNodeBump'); b.inputs['Strength'].default_value=relief; b.inputs['Distance'].default_value=.03; K.new(im('disp','Non-Color').outputs[0],b.inputs['Height']); K.new(b.outputs[0],p.inputs['Normal'])
+    if rugo is not None: r=N.new('ShaderNodeMapRange'); r.inputs[3].default_value,r.inputs[4].default_value=rugo; K.new(im('rough','Non-Color').outputs[0],r.inputs[0]); K.new(r.outputs[0],p.inputs['Roughness'])
+    if couleur: # garde la teinte de l'objet, prend les veines de la photo
+        x=N.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=couleur; g=N.new('ShaderNodeBrightContrast'); g.inputs[1].default_value=.35; g.inputs[2].default_value=.5; K.new(im('diff','sRGB').outputs[0],g.inputs[0]); e=p.inputs['Base Color']
+        if e.is_linked: K.new(e.links[0].from_socket,x.inputs[6])
+        else: x.inputs[6].default_value=e.default_value
+        K.new(g.outputs[0],x.inputs[7]); K.new(x.outputs[2],e)
+for m,noms in MAT.items():
+    p=pr(m)
+    if not p: continue
+    I=p.inputs
+    if noms&{'cochon','coach','salade','ballon'} and not I['Base Color'].is_linked: import colorsys; h_,s_,v_=colorsys.rgb_to_hsv(*I['Base Color'].default_value[:3]); I['Base Color'].default_value=(*colorsys.hsv_to_rgb(h_,min(1,s_*(1.0 if 'cochon' in noms else 1.12)),v_),1)
+    ro,co,me=I['Roughness'].default_value,I['Coat Weight'].default_value,I['Metallic'].default_value; lie=I['Base Color'].is_linked
+    if 'mur' in noms: photo(m,'painted_plaster_wall',.22,.55,0,(.55,.95))
+    elif 'tapis' in noms: photo(m,'rubberized_track',.55,.6,0,(.6,.95))
+    elif 'caisse' in noms and not lie: photo(m,'plywood',.5,.25,.85,(.45,.8))
+    elif 'tableau' in noms and lie: I['Roughness'].default_value=.42; I['Coat Weight'].default_value=.12; K_=m.node_tree.links; K_.new(I['Base Color'].links[0].from_socket,I['Emission Color']); I['Emission Strength'].default_value=opt('tab',.45)
+    elif noms&{'cochon','coach'} and co>.4 and me<.3 and not lie: I['Subsurface Weight'].default_value=.3; I['Subsurface Radius'].default_value=(1,.42,.32); I['Subsurface Scale'].default_value=.16; I['Coat Roughness'].default_value=.04; I['Roughness'].default_value=max(ro,.32)
+    elif 'ballon' in noms: I['Subsurface Weight'].default_value=.15; I['Subsurface Radius'].default_value=(1,.4,.2); I['Subsurface Scale'].default_value=.2
+    elif 'salade' in noms and lie is False and co<.6: I['Transmission Weight'].default_value=0; I['Subsurface Weight'].default_value=.35; I['Subsurface Radius'].default_value=(.4,1,.2); I['Subsurface Scale'].default_value=.08
+# --- vrais poils sur le tissu éponge ---
+if opt('poils',1):
+    for o in [o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith('pelage')]:
+        aire=sum(f.area for f in o.data.polygons)*o.matrix_world.median_scale**2; md=o.modifiers.new('p','PARTICLE_SYSTEM'); st=md.particle_system.settings; st.type='HAIR'; st.count=int(min(70000,max(1500,aire*9000))); st.hair_length=.034; st.hair_step=2; st.render_step=1; st.display_step=1; st.root_radius=.016; st.tip_radius=.011; st.radius_scale=1; st.use_advanced_hair=True; st.length_random=.35; st.factor_random=.006; st.brownian_factor=.012
+if opt('brume',0.0): # poussière dans la lumière : les rayons du soleil se voient
+    bpy.ops.mesh.primitive_cube_add(size=1); o=bpy.context.object; o.scale=(26,20,15); o.location=B((0,7,4)); m=bpy.data.materials.new('brume'); m.use_nodes=True; T=m.node_tree; T.nodes.clear(); v=T.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Density'].default_value=opt('brume',0.0); v.inputs['Anisotropy'].default_value=.45; v.inputs['Color'].default_value=(1,.93,.82,1); T.links.new(v.outputs[0],T.nodes.new('ShaderNodeOutputMaterial').inputs['Volume']); o.data.materials.append(m)
+S.render.engine='CYCLES'; Y=S.cycles; Y.device='CPU'; Y.samples=opt('n',48); Y.use_adaptive_sampling=True; Y.adaptive_threshold=.03; Y.use_denoising=True; Y.denoiser='OPENIMAGEDENOISE'; Y.max_bounces=6; Y.diffuse_bounces=3; Y.glossy_bounces=3; Y.transmission_bounces=4; Y.caustics_reflective=Y.caustics_refractive=False; Y.sample_clamp_indirect=4
+S.render.threads_mode='FIXED'; S.render.threads=4; S.render.resolution_x,S.render.resolution_y=1080,1920; S.render.resolution_percentage=int(opt('ech',.5)*100); S.render.use_persistent_data=True
+S.view_settings.view_transform=opt('vue','Khronos PBR Neutral'); S.view_settings.look=opt('look','None'); S.view_settings.exposure=opt('expo',0.0); S.render.image_settings.file_format='PNG'; S.render.filepath=out
+t1=time.time(); bpy.ops.render.render(write_still=True); print('rendu',round(time.time()-t1,1),'s')
+
+# --- étalonnage : couleurs, halo doux des hautes lumières, bords assombris ---
+import numpy as np
+from PIL import Image,ImageFilter
+im=Image.open(out).convert('RGB'); a=np.asarray(im,np.float32)/255; l=(a@np.array([.2126,.7152,.0722],np.float32))[...,None]; a=l+(a-l)*opt('sat',1.05); h,w=a.shape[:2]
+hl=np.clip((np.asarray(im,np.float32)/255-.80)/.2,0,1); g=np.asarray(Image.fromarray((hl*255).astype('uint8')).filter(ImageFilter.GaussianBlur(w/42)),np.float32)/255; a=1-(1-np.clip(a,0,1))*(1-g*.22)
+y,x=np.mgrid[0:h,0:w]; v=((x/w-.5)**2*.9+(y/h-.5)**2); a*=(1-.42*v)[...,None]; a=np.clip(a,0,1); a=a+(a*a*(3-2*a)-a)*opt('ctr',.22); Image.fromarray((np.clip(a,0,1)*255+.5).astype('uint8')).save(out)
