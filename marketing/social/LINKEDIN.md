@@ -1,6 +1,10 @@
 # LinkedIn : les pubs et leurs textes
 
-LinkedIn n'est pas relié à Buffer : publier à la main, depuis le profil personnel de Valentin.
+LinkedIn n'est pas relié à Buffer (3 comptes maximum en gratuit).
+**Solution gratuite retenue : la programmation intégrée de LinkedIn** (profil personnel, iPhone ou ordinateur, jusqu'à 3 mois à l'avance) :
+Publier → coller le texte → ajouter l'image ou la vidéo → icône horloge → date et heure → Suivant → Programmer.
+Le premier commentaire ne se programme pas : le mettre à la main dès que le post est parti, donc choisir une heure où Valentin est disponible.
+Autre piste gratuite, plus longue à installer : l'API officielle « Share on LinkedIn » (droit `w_member_social`, images et vidéos, autorisation à renouveler tous les 60 jours).
 Fichiers dans `serie_3d/`. Vouvoiement, lien de l'App Store en premier commentaire (jamais dans le post), une question à la fin.
 
 **Premier commentaire, le même à chaque fois :**

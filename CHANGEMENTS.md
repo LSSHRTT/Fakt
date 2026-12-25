@@ -24,10 +24,10 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 25 décembre 2026
 
-### Image « À laisser en 2026 » pour le 31 décembre (§ 110) — prête, pas encore programmée
+### Image « À laisser en 2026 » pour le 31 décembre (§ 110) — programmée, pas encore publiée
 - **Quoi :** à minuit moins une, trois papiers vexés restent dans le carton « 2026 » : la promo terminée, l'option oubliée et le contrat jamais relu.
 - **Pourquoi :** finir l'année avec une idée simple, et une question pour faire réagir : « Et toi, tu laisses quoi en 2026 ? »
-- **Quand :** prévue le jeudi 31 décembre à 18 h 30, sur Instagram et Facebook, après l'accord de Valentin.
+- **Quand :** jeudi 31 décembre à 18 h 30, sur Instagram et Facebook.
 
 ### Factures d'électricité à plusieurs périodes : fausse économie corrigée (§ 114) — en ligne
 - **Le problème :** sur une facture d'un an avec plusieurs lignes de consommation, l'app se trompait dans les kWh et annonçait une économie qui n'existait pas.
