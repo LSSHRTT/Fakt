@@ -1,0 +1,16 @@
+"""python3 sons/compose_bruits.py : bruitages faits maison (sifflet, flûte à coulisse, ressort, moteur du tapis, croquer) → sons/*.wav"""
+import numpy as np,subprocess,os
+SR=48000; rg=np.random.default_rng(11); D=os.path.dirname(os.path.abspath(__file__)); ph=lambda f:2*np.pi*np.cumsum(f)/SR
+def ecrit(n,x):
+    x=x/np.abs(x).max()*.9; subprocess.run(['ffmpeg','-v','error','-y','-f','f64le','-ac','1','-ar',str(SR),'-i','-','-c:a','pcm_s16le',f'{D}/{n}.wav'],input=x.astype(np.float64).tobytes(),check=True)
+def env(t,a,r): return np.minimum(1,t/a)*np.minimum(1,np.maximum(0,(t[-1]-t))/r)
+t=np.arange(int(.46*SR))/SR; bille=.5+.5*np.sin(2*np.pi*31*t); f=2280+150*bille; souffle=np.convolve(rg.normal(size=len(t)),[1,-1.6,.8],'same')
+ecrit('sifflet',(np.sin(ph(f))+.45*np.sin(ph(f*1.19))+.15*np.sin(ph(f*2.02))+.1*souffle)*(.35+.65*bille)*env(t,.012,.06))
+def coulisse(a,b,d,courbe=1.): t=np.arange(int(d*SR))/SR; u=(t/d)**courbe; f=a*(b/a)**u*(1+.012*np.sin(2*np.pi*6.5*t)); return (np.sin(ph(f))+.18*np.sin(ph(2*f))+.05*np.convolve(rg.normal(size=len(t)),np.ones(6)/6,'same'))*env(t,.02,.07)
+ecrit('coulisse_haut',coulisse(420,1650,.42)); ecrit('coulisse_bas',coulisse(1500,260,.5,1.3))
+t=np.arange(int(.55*SR))/SR; f=150+95*np.exp(-t*5)*np.sin(2*np.pi*15*t)+60*np.exp(-t*9); ecrit('ressort',(np.sin(ph(f))+.5*np.sin(ph(2.01*f))+.25*np.sin(ph(3.02*f)))*np.exp(-t*6)*np.minimum(1,t/.003))
+t=np.arange(int(2.5*SR))/SR; f=58+230*(t/2.5)**2.2; b=np.convolve(rg.normal(size=len(t)),np.ones(24)/24,'same'); ecrit('moteur',(np.tanh(2*np.sin(ph(f)))*.5+.3*np.sin(ph(f*3.01))+1.3*b*(.5+.5*np.sin(ph(f/2))))*(.45+.55*t/2.5)*env(t,.1,.12))
+x=np.zeros(int(.2*SR)); 
+for k in range(26):
+    i=int(rg.uniform(0,.13)*SR); n=int(rg.uniform(.004,.018)*SR); q=rg.normal(size=n)*np.exp(-np.arange(n)/n*4)*rg.uniform(.3,1); x[i:i+n]+=q
+ecrit('croque',np.convolve(x,[.6,.5,-.3,-.2],'same'))

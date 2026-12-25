@@ -2261,6 +2261,10 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Écran montré : le vrai, 62 €/mois pour une personne contre 51 € en moyenne (exemple), « C'est un repère, pas une économie promise ».
 - Ce qui revient dans chaque film (écran de scan, laser, feuille, carte de fin) est maintenant dans `src/commun.js`.
 - Les instruments communs aux musiques sont dans `musique/instruments.py` (la musique du 26 déc., régénérée avec, est identique).
+- **Vidéo du 1er janv., « La bonne résolution »** (histoire validée par Valentin le 25 déc.) : une tirelire cochon rate le sport, le footing et la salade dans une mini salle de sport. Il reste une ligne sur son tableau : « Scanner une facture ». Exemple montré : forfait à 21,99 €, 156 € de trop par an (vrai écran de l'app, mention « Exemple de résultat »). Film : `films/resolution.js` (24,9 s), personnages et salle : `src/objets_sport.js`.
+  - Musique : « Galop infernal » d'Offenbach (1858, domaine public), rejouée avec nos instruments : `musique/compose_resolution.py`. Bruitages faits maison (sifflet, flûte à coulisse, ressort, moteur, salade croquée) : `sons/compose_bruits.py`.
+  - « TENUE ! » placé sous la zone des boutons de TikTok ; le choc de l'haltère baissé, car il couvrait le mot « sport ».
+  - État : images en cours de calcul (25 déc.). À montrer à Valentin avant toute programmation.
 
 ## 111. Mode fêtes dans l'app (1.4.0, 24 déc.) — codé sur la branche, pas en ligne
 - Demande de Valentin : décorer l'app pour Noël. Maquette montrée (`docs/maquettes/noel_app/maquette.jpg`), puis « code le mode fêtes ».

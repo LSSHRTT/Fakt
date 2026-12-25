@@ -7,14 +7,14 @@ const { THREE, rnd, ombre, toile, rr, lerp, clamp } = S, V = (x, y, z) => new TH
 
 // ---------- fourrure : des couches de plus en plus clairsemées ----------
 const N = 11, FIN = [48, 32]; // couches de poils, finesse des formes
-function poils(coul, long, dens) {
+export function poils(coul, long, dens) {
   const base = new THREE.MeshStandardMaterial({ color: new THREE.Color(coul).multiplyScalar(.62), roughness: 1 }), m = new THREE.MeshStandardMaterial({ color: coul, roughness: .92 });
   m.onBeforeCompile = s => {
     s.vertexShader = 'varying vec3 vB; varying float vC;\n' + s.vertexShader.replace('#include <begin_vertex>', `vC = 1. - float(gl_InstanceID) / ${N}.; vB = position; vec3 transformed = position + normal * ${long.toFixed(4)} * vC + vec3(.12 * sin(position.y * 3. + position.x * 5.), -.45, .1 * sin(position.x * 4.)) * ${long.toFixed(4)} * vC * vC;`);
     s.fragmentShader = 'varying vec3 vB; varying float vC;\nfloat h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }\n' + s.fragmentShader.replace('void main() {', `void main() { vec3 qF = vB * ${dens.toFixed(1)}, cF = floor(qF); float aF = h3(cF), touffe = .82 + .18 * sin(vB.x * 9. + sin(vB.y * 7.) * 2.) * sin(vB.y * 8. + vB.z * 6.); if (length(fract(qF) - .5 - (vec3(h3(cF + 7.), h3(cF + 13.), h3(cF + 29.)) - .5) * .4) > .66 * (1. - vC / ((.5 + .5 * aF) * touffe))) discard;`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(.58, 1.2, vC) * (.88 + .24 * aF);');
   }; m.customProgramCacheKey = () => `poils${long}_${dens}`; return { base, m };
 }
-function pelage(geo, p) { const G = new THREE.Group(), I = new THREE.InstancedMesh(geo, p.m, N), un = new THREE.Matrix4(); for (let i = 0; i < N; i++) I.setMatrixAt(i, un); I.frustumCulled = false; I.receiveShadow = true; const b = new THREE.Mesh(geo, p.base); b.castShadow = b.receiveShadow = true; G.add(b, I); return G; }
+export function pelage(geo, p) { const G = new THREE.Group(), I = new THREE.InstancedMesh(geo, p.m, N), un = new THREE.Matrix4(); for (let i = 0; i < N; i++) I.setMatrixAt(i, un); I.frustumCulled = false; I.receiveShadow = true; const b = new THREE.Mesh(geo, p.base); b.castShadow = b.receiveShadow = true; G.add(b, I); return G; }
 
 export function ours() {
   const G = new THREE.Group(), C = new THREE.Group(), T = new THREE.Group(); G.add(C); C.add(T); const miel = poils('#c98443', .105, 21), creme = poils('#f3d9ac', .075, 25), pose = (g, p, x, y, z, par = C) => { const o = pelage(g, p); o.position.set(x, y, z); par.add(o); return o; }, patte = phys({ color: '#f1a993', roughness: .85, sheen: .6 });
