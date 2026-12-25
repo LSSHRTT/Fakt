@@ -2269,7 +2269,7 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **Nouveau rendu réaliste (essai du 25 déc., en attente de l'accord de Valentin)** : même scène, calculée par Blender (Cycles) au lieu de three.js. Vraie lumière de fenêtre, porcelaine, poils du bandeau, bois, reflets.
   - `vers_blender.mjs` : exporte la scène du film à un instant donné (GLB + caméra). `blender_rendu.py` : lumière, matières, rendu, étalonnage. Blender s'installe sans rien payer : `uv venv -p 3.13 v && uv pip install -p v/bin/python bpy==5.3.1 pillow numpy`. Matières en plus (Poly Haven, CC0) : painted_plaster_wall, plywood, terry_cloth, rubberized_track.
   - Couleurs : la vue « AgX » de Blender ternit tout (vert et tableau gris). Garder « Khronos PBR Neutral ».
-  - Temps mesuré : 90 à 100 s par image en 1080×1920 (20 échantillons, 4 cœurs), 13 s à 40 %. Une vidéo de 25 s demande donc une nuit de calcul.
+  - Temps mesuré : 90 à 100 s par image en 1080×1920 (20 échantillons, 4 cœurs), 13 s à 40 %. La vidéo du 1er janvier a 672 images à calculer (la carte de fin est en 2D) : 18 h à 30 images par seconde, 9 h à 15.
   - Défaut trouvé et corrigé au passage : les pommes tombées étaient à moitié enfoncées dans le tapis, et deux se traversaient.
   - Reste à faire si c'est validé : exporter tous les mouvements (positions, bouches, écrans) sans réexporter la scène à chaque image, sauvegarder les passages finis au fur et à mesure.
 
