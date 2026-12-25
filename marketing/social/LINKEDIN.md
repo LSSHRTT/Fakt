@@ -1,0 +1,136 @@
+# LinkedIn : les pubs et leurs textes
+
+LinkedIn n'est pas relié à Buffer : publier à la main, depuis le profil personnel de Valentin.
+Fichiers dans `serie_3d/`. Vouvoiement, lien de l'App Store en premier commentaire (jamais dans le post), une question à la fin.
+
+**Premier commentaire, le même à chaque fois :**
+
+```
+MyFakt est gratuit sur l'App Store (iPhone), avec 3 analyses offertes chaque mois : https://apps.apple.com/fr/app/myfakt-analyse-tes-factures/id6785421193
+```
+
+## 1. Lundi 28 décembre : `POST_28dec_3_lignes_facture_box.jpg`
+
+```
+Quand avez-vous lu votre facture de box pour la dernière fois ? Pas le montant : les lignes.
+
+Trois suffisent.
+
+1. La fin de la promo. Après cette date, le prix grimpe, souvent sans qu'on le remarque.
+
+2. La fin d'engagement. Elle doit figurer sur la facture. Après, vous êtes libre de partir.
+
+3. Les options payantes. Celles qu'on a acceptées un jour et dont on ne se sert plus.
+
+Avant de changer, regardez aussi les frais de résiliation.
+
+J'ai créé MyFakt pour ça : une application iPhone qui lit vos factures et vous dit si vous pouvez payer moins. Le lien est en commentaire.
+
+Laquelle de ces trois lignes vous a déjà surpris ?
+
+(Image créée avec l'aide de l'IA.)
+
+#box #factures #budget #pouvoirdachat
+```
+
+## 2. Jeudi 31 décembre : `POST_31dec_a_laisser_en_2026.jpg`
+
+```
+23 h 59. Dans le carton « 2026 », il reste trois papiers, et ils le prennent mal.
+
+La promo terminée : le prix a grimpé, et on paie toujours.
+
+L'option oubliée : on ne s'en sert jamais.
+
+Le contrat jamais relu : il dort depuis des années.
+
+Ma résolution pour 2027 tient en dix minutes : ressortir une facture et vérifier qu'elle est encore au bon prix. C'est pour ça que j'ai créé l'application MyFakt (lien en commentaire).
+
+Et vous, qu'est-ce que vous laissez en 2026 ?
+
+Bon réveillon !
+
+(Image créée avec l'aide de l'IA.)
+
+#nouvelan #budget #factures #pouvoirdachat
+```
+
+## 3. Jeudi 7 janvier : `VIDEO_29dec_le_cadenas_deja_ouvert.mp4`
+
+```
+On peut se croire bloqué par son assurance pendant des années, alors que le cadenas est déjà ouvert.
+
+Pour l'auto et l'habitation, après un an de contrat, vous pouvez partir quand vous voulez, sans frais. L'arrêt prend effet un mois après votre demande.
+
+Pas besoin d'attendre la date anniversaire.
+
+Cela ne veut pas dire qu'il faut changer. Mais savoir qu'on peut partir change la façon de regarder son prix.
+
+Sur une assurance, MyFakt ne promet pas d'économie : l'application donne un prix de repère, pour voir où vous vous situez (lien en commentaire).
+
+Depuis combien de temps avez-vous la même assurance auto ?
+
+(Vidéo et voix créées avec l'aide de l'IA.)
+
+#assurance #assuranceauto #budget #pouvoirdachat
+```
+
+## 4. Jeudi 14 janvier : `VIDEO_30dec_meme_pas_mal.mp4`
+
+```
+Quitter sa mutuelle, c'est comme retirer un pansement : on repousse, on imagine le pire, et ça ne fait même pas mal.
+
+Après un an de contrat, vous pouvez quitter votre mutuelle personnelle quand vous voulez, sans frais. L'arrêt prend effet un mois après votre demande.
+
+Attention, cela ne marche pas pour la mutuelle obligatoire de votre entreprise.
+
+La règle concerne donc surtout les indépendants, les retraités et tous ceux qui paient leur mutuelle eux-mêmes.
+
+Avant de partir, comparez les garanties, pas seulement le prix. Pour situer le vôtre, MyFakt donne un prix de repère (lien en commentaire).
+
+Si vous payez votre mutuelle vous-même : quand avez-vous comparé pour la dernière fois ?
+
+(Vidéo et voix créées avec l'aide de l'IA.)
+
+#mutuelle #independants #budget #pouvoirdachat
+```
+
+## 5. Jeudi 21 janvier : `VIDEO_26dec_la_promo_de_la_box.mp4`
+
+```
+Au début, une box internet, c'est la fête. Puis la promo se termine, et le prix grimpe sans faire de bruit.
+
+La durée de la promo était dans l'offre dès le départ. Mais un an plus tard, qui s'en souvient ?
+
+J'ai mis cette histoire en vidéo, avec une box qui fait la fête et un ballon qui finit par éclater.
+
+Le bon réflexe : notez la date de fin de promo dans votre agenda, un mois avant. C'est le moment d'appeler, de négocier ou de comparer. Pour comparer, j'ai créé l'application MyFakt : une photo de la facture suffit (lien en commentaire).
+
+Vous connaissez la date de fin de la vôtre ?
+
+(Vidéo et voix créées avec l'aide de l'IA.)
+
+#box #internet #budget #pouvoirdachat
+```
+
+## 6. Jeudi 28 janvier : `VIDEO_27dec_le_tiroir_aux_vieux_contrats.mp4`
+
+```
+On a tous un tiroir où dorment de vieux contrats. Le problème, c'est qu'eux continuent à se servir chaque mois.
+
+Le gaz, le forfait, l'assurance : on signe, on range, on oublie.
+
+Et le contrat qui était bon il y a trois ans ne l'est peut-être plus aujourd'hui.
+
+Un exercice simple pour ce week-end : ouvrez le tiroir et sortez un seul papier, le plus ancien. Regardez ce que vous payez, puis ce que coûte la même chose aujourd'hui.
+
+C'est ce que fait MyFakt à partir d'une photo. Le lien est en commentaire.
+
+Quel est le plus vieux contrat que vous payez encore ?
+
+(Vidéo et voix créées avec l'aide de l'IA.)
+
+#budget #factures #pouvoirdachat #application
+```
+
+Pas repris : « Le jeu de Noël » et l'image « Joyeux Noël », la date est passée.
