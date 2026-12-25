@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addPages, billColumns, invoiceKey, mergeReadings, nextPages, type Reading, updatedColumns } from "./bill_merge.ts";
+import { addPages, billColumns, energyDoubt, invoiceKey, mergeReadings, nextPages, type Reading, updatedColumns } from "./bill_merge.ts";
 import { type Batch, BillInputError, reconcileEnergy } from "./bill_pages.ts";
 
 function fragment(first: number, amount: number | null = null): Batch<Reading> {
@@ -365,4 +365,58 @@ test("une valeur choisie par la personne reste la sienne après un ajout", () =>
   const chosen = { ...billColumns(before), data_set_by_user: true };
   assert.equal("data_go" in updatedColumns(chosen, before, after), false);
   assert.equal("data_unlimited" in updatedColumns(chosen, before, after), false);
+});
+
+// Facture inventée de 5 pages, telle que le moteur l'a vraiment lue : un total de kWh inventé (9 044)
+// et « Déjà réglé » pris pour le total TTC.
+function detailed(): Batch<Reading>[] {
+  const a = fragment(1, 2088.4), b = fragment(3, 1941.56), c = fragment(5);
+  a.value.bill.provider = { name: "lumeo energie", raw_name: "lumeo energie" };
+  Object.assign(a.value.bill.billing, { total_amount_excl_tax: 1941.55, vat_amount: 323.59, already_paid: null, period_start: "2025-12-05", period_end: "2026-12-06" });
+  a.value.bill.amounts.credit_due = 146.85;
+  a.value.bill.extraction_notes = "Le total TTC est de 2088,40 €.";
+  a.value.bill.contract.option_type = "heures_creuses";
+  Object.assign(a.value.bill.consumption, { energy_kwh: 9044, energy_lines_total: 1108.79, energy_lines: [
+    { kind: "hc", kwh: 1012, price: .0752, amount: 76.1 }, { kind: "hp", kwh: 803, price: .1498, amount: 120.29 },
+    { kind: "hc", kwh: 2586, price: .0739, amount: 191.11 }, { kind: "hp", kwh: 2215, price: .1475, amount: 326.71 },
+    { kind: "hc", kwh: 1744, price: .0771, amount: 134.46 }, { kind: "hp", kwh: 1688, price: .1541, amount: 260.12 }] });
+  Object.assign(b.value.bill.billing, { total_amount_excl_tax: 1617.97, vat_amount: 323.59, already_paid: 2088.4 });
+  Object.assign(b.value.bill.consumption, { energy_kwh: 10048, taxed_kwh: 10048 });
+  return [a, b, c];
+}
+
+test("facture à plusieurs périodes : kWh et total vérifiés par le calcul, sans rien demander", () => {
+  const b = mergeReadings(detailed(), 5, true, "pdf");
+  assert.deepEqual([b.consumption.energy_kwh, b.consumption.energy_hp_kwh, b.consumption.energy_hc_kwh], [10048, 4706, 5342]);
+  assert.deepEqual([b.billing.total_amount_incl_tax, b.billing.total_amount_excl_tax], [1941.55, 1617.96]);
+  assert.deepEqual(b.scan?.conflicts, []);
+  assert.deepEqual([b.scan?.sources.energy_kwh, b.scan?.sources.amount_ttc], [[1, 2], [1, 2, 3, 4]]);
+  assert.equal(b.extraction_notes, null, "la phrase de l'IA citait le mauvais total");
+  assert.deepEqual([b.provider.name, b.provider.raw_name], ["Lumeo Energie", "Lumeo Energie"]);
+  assert.equal(reconcileEnergy(b.category, b.consumption, false), false);
+});
+
+test("lignes et total contradictoires, sans preuve : le doute reste, sur PDF comme sur photo", () => {
+  const [a] = detailed();
+  Object.assign(a.value.bill.consumption, { energy_lines: a.value.bill.consumption.energy_lines.slice(0, 5) });
+  const b = mergeReadings([structuredClone(a)], 1, true, "pdf");
+  assert.deepEqual([b.scan?.conflicts, b.consumption.energy_hp_kwh], [["energy_kwh"], null]);
+  assert.equal(energyDoubt(mergeReadings([structuredClone(a)], 1, false, "photo")), true);
+  assert.equal(energyDoubt(mergeReadings(detailed(), 5, true, "pdf")), false);
+});
+
+test("sans total de kWh écrit : les lignes font la consommation, en Base comme en heures creuses", () => {
+  const a = fragment(1, 329);
+  Object.assign(a.value.bill.consumption, { energy_lines: [{ kind: "base", kwh: 700, price: .2, amount: 140 }, { kind: "base", kwh: 900, price: .21, amount: 189 }] });
+  const b = mergeReadings([a], 2, true, "pdf");
+  assert.deepEqual([b.consumption.energy_kwh, b.scan?.conflicts, b.scan?.sources.energy_kwh], [1600, [], [1, 2]]);
+});
+
+test("page des taxes ajoutée après coup : elle prouve la consommation et lève l'ancien doute", () => {
+  const [a, tax] = detailed();
+  Object.assign(a.value.bill.consumption, { energy_lines_total: null });
+  const before = mergeReadings([a], 2, true, "photo");
+  assert.deepEqual(before.scan?.conflicts, ["energy_kwh"]);
+  const after = addPages(before, [{ ...tax, numbers: [3] }]);
+  assert.deepEqual([after.consumption.energy_kwh, after.consumption.energy_hc_kwh, after.scan.conflicts], [10048, 5342, []]);
 });

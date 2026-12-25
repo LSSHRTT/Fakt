@@ -2291,3 +2291,19 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - Captures : `store/screenshots/` (7, 6,9 pouces) et `store/screenshots/6.3/` (7, 1206×2622). Vrais écrans 1.4.0, sans décor de fêtes, contrats d'exemple sans marque. Sources : `store/captures/`.
 - `landing/support.html` : « Radar » → « Abonnements et échéances ». Sur la branche ; à publier quand la 1.4.0 sera en vente.
 - Rien n'a été envoyé à Apple.
+
+## 114. Factures d'énergie à plusieurs périodes de prix : lecture vérifiée par le calcul (25 déc.) — sur la branche, pas en ligne
+- **Signalé par Valentin** : une facture annuelle d'électricité (heures creuses, trois périodes de prix, 5 pages) affichait une grosse économie qui n'existait pas. Avec la bonne consommation, elle est déjà moins chère que toutes les offres comparées.
+- **Reproduit** le 25 déc. sur le vrai moteur avec une facture inventée de même forme (compte de démonstration, tout effacé après). Trois causes :
+  1. Aucun total de kWh n'est imprimé : l'IA l'inventait, et ce total passait devant les lignes du tableau.
+  2. « Déjà réglé » pouvait être lu à la place de « Total TTC » ; un centime d'arrondi entre deux pages créait aussi un doute.
+  3. L'app demandait « C'est bien ça ? » : un « C'est bon » validait des kWh que la personne ne peut pas vérifier d'un coup d'œil.
+- **Correction (serveur seulement, aucun nouveau build)** :
+  - `_shared/bill_arith.ts` (nouveau) : l'IA recopie chaque ligne (`energy_lines` : HP/HC/Base, kWh, prix, montant), le code vérifie quantité × prix = montant et additionne. Le total n'est sûr que si le sous-total du tableau ou les kWh taxés (`taxed_kwh`) le confirment.
+  - `settleTotal` : le total TTC se vérifie avec hors taxes + TVA, le taux de 20 %, et déjà réglé − crédit. Une ligne lue de travers n'est corrigée que si deux calculs indépendants désignent le même montant.
+  - `bill_merge.ts` : champs vérifiés dans `scan.checked` ; une page ajoutée qui prouve la consommation lève l'ancien doute.
+  - `verdict.ts` et `facts.ts` : des kWh douteux se tapent, ils ne se confirment plus. Vaut aussi pour les factures déjà « confirmées ». Une facture de 360 à 370 jours vaut un an : même montant en haut et dans le calcul.
+  - Nom du fournisseur en minuscules (« octopus energy ») écrit normalement.
+- **Vérifié** : 309 tests, bancs d'essai de la lecture et de la comparaison ; résultats identiques avant/après sur les autres factures d'exemple.
+- **Reste** : accord de Valentin, copie sur `main`, déploiement Supabase, puis relire la facture inventée avec la vraie IA (les nouvelles consignes n'ont pas pu être essayées avant). Les factures déjà lues sont à scanner à nouveau.
+- Piste pour plus tard : lire directement le texte des PDF au lieu de leur image (demande un nouveau build).

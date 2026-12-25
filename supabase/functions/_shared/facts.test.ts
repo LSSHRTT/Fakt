@@ -50,6 +50,9 @@ test("doutes de lecture : pages contradictoires, consommation et montant peu sû
 test("une confirmation lève ce doute et lui seul", () => {
   const bill = { extraction_notes: "energy_mismatch", confidence_amount: 0.3 };
   assert.deepEqual(openDoubts(bill, readFacts({ confirmed: ["amount_ttc"] })), ["energy_kwh"]);
-  assert.deepEqual(openDoubts(bill, readFacts({ confirmed: ["energy_kwh"] })), ["amount_ttc"]);
-  assert.deepEqual(openDoubts(bill, readFacts({ confirmed: ["energy_kwh", "amount_ttc"] })), []);
+  // « C'est bon » ne suffit pas pour des kWh que rien ne confirme : il faut les avoir tapés.
+  const typed = ["energy_kwh", "energy_hp_kwh", "energy_hc_kwh"];
+  assert.deepEqual(openDoubts(bill, readFacts({ confirmed: ["energy_kwh", "amount_ttc"] })), ["energy_kwh"]);
+  assert.deepEqual(openDoubts(bill, readFacts({ confirmed: typed })), ["amount_ttc"]);
+  assert.deepEqual(openDoubts(bill, readFacts({ confirmed: [...typed, "amount_ttc"] })), []);
 });

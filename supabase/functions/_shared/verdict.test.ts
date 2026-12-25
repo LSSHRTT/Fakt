@@ -490,3 +490,31 @@ test("une page ajoutée répond à la place d'une réponse approximative", () =>
   assert.equal(run(bank, { span: 12 }, { reference: { value: 191.9, source: "x" } }).current, 243.33);
   assert.equal(run({ ...bank, period_end: null }, { span: 12 }, { reference: { value: 191.9, source: "x" } }).current, 20);
 });
+
+test("consommation contredite par ses propres lignes : on la demande, « C'est bon » ne suffit pas", () => {
+  const typed = ["energy_kwh", "energy_hp_kwh", "energy_hc_kwh"];
+  const bad = { ...elec, energy_kwh: 3200, raw_extraction: { ...elec.raw_extraction, scan: { conflicts: ["amount_ttc", "energy_kwh"] } } };
+  const v = run(bad, {}, { energy });
+  assert.deepEqual([v.status, v.questions, v.doubts], ["question", ["confirm", "energy_kwh"], ["amount_ttc"]]);
+  // Facture déjà « confirmée » avec l'ancienne version : plus d'économie inventée.
+  const old = run(bad, { confirmed: ["amount_ttc", "energy_kwh"] }, { energy });
+  assert.deepEqual([old.status, old.questions, old.doubts, old.known.annual_kwh], ["question", ["energy_kwh"], undefined, undefined]);
+  assert.equal(run({ ...bad, energy_kwh: 4200 }, { confirmed: ["amount_ttc", ...typed] }, { energy }).status, "well_placed");
+  const note = run({ ...elec, extraction_notes: "energy_mismatch" }, {}, { energy });
+  assert.deepEqual(note.questions, ["energy_kwh"]);
+});
+
+test("facture annuelle de 366 jours : le prix d'un an est le total imprimé", () => {
+  const b = { ...elec, period_start: "2025-12-05", period_end: "2026-12-06", total_amount_incl_tax: 1941.55, energy_kwh: 10048 };
+  const v = run(b, {}, { energy });
+  assert.deepEqual([v.current, v.known.annual_kwh], [1941.55, 10048]);
+  near(run({ ...b, period_end: "2026-11-05" }, {}, { energy }).current, 1941.55 * 365 / 335);
+});
+
+test("facture d'heures creuses à plusieurs périodes : déjà bien placé avec la vraie consommation", () => {
+  const offers = [row("EDF", "ZEN ONLINE", 19.99, 0, { kva: 9, option: "hp_hc", kwh_base: null, kwh_hp: .214, kwh_hc: .154 })];
+  const b = { ...elec, provider_raw_name: "Lumeo Energie", plan_name: "Lumeo Go", option_type: "heures_creuses", total_amount_incl_tax: 1941.55, energy_kwh: 10048,
+    raw_extraction: { contract: { power_kva: 9 }, consumption: { energy_hp_kwh: 4706, energy_hc_kwh: 5342 } } };
+  const v = run(b, {}, { energy: offers });
+  assert.deepEqual([v.status, v.gap, v.best, v.notes], ["well_placed", 0, undefined, []]);
+});

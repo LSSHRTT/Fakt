@@ -45,9 +45,14 @@ export function readFacts(raw: unknown): UserFacts {
   return out;
 }
 
+/** Doute sur les kWh lus : les lignes et le total de la facture se contredisent. */
+export const isEnergyDoubt = (name: string) => /^energy_(?:hp_|hc_)?kwh$/.test(name);
+
 /**
  * Champs dont la lecture reste douteuse et que la personne n'a pas confirmés :
  * pages contradictoires, consommation incohérente, montant peu sûr.
+ * Des kWh douteux ne se confirment pas d'un « C'est bon » : une facture à plusieurs périodes n'écrit
+ * pas ce total. L'app note les trois champs quand la personne a tapé le nombre.
  */
 export function openDoubts(
   bill: { raw_extraction?: unknown; extraction_notes?: unknown; confidence_amount?: unknown; confidence_overall?: unknown }, facts: UserFacts,
@@ -59,5 +64,5 @@ export function openDoubts(
   if ((bill.confidence_amount != null && Number(bill.confidence_amount) < 0.6)
     || (bill.confidence_overall != null && Number(bill.confidence_overall) < 0.5)
     || notes.includes("amount_outlier") || notes.includes("vat_mismatch")) doubts.add("amount_ttc");
-  return [...doubts].filter((name) => !facts.confirmed.includes(name));
+  return [...doubts].filter((name) => !facts.confirmed.includes(isEnergyDoubt(name) ? "energy_hp_kwh" : name));
 }

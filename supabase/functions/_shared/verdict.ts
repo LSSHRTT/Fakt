@@ -4,7 +4,7 @@
 // Logique pure, testée (verdict.test.ts).
 import { normalizeLineItems } from "./bill_normalize.ts";
 import { gasProfile, type OfferOut } from "./comparison.ts";
-import { openDoubts, type UserFacts } from "./facts.ts";
+import { isEnergyDoubt, openDoubts, type UserFacts } from "./facts.ts";
 import type { GasOffer, MarketOffer, UserData } from "./offers.ts";
 import {
   type Bill, boxFacts, boxQuotes, catalogueBox, cents, DAY, electricityQuotes, gasQuotes, mobileQuotes, ownContract, positive, type Quote, rank, sameBrand,
@@ -59,6 +59,8 @@ export interface Sources {
 /** Moins de 3 € d'écart par mois : ça ne vaut pas un changement. */
 const TOLERANCE = 36;
 const MONTH = 365 / 12;
+/** Ramène à 12 mois. Une facture annuelle va d'un relevé à l'autre, à quelques jours près : son total est le prix d'un an. */
+const perYear = (days: number) => days >= 360 && days <= 370 ? 1 : 365 / days;
 
 type Details = Omit<Verdict, "status" | "notes" | "known">;
 const verdict = (status: Verdict["status"], known: Record<string, unknown>, rest: Details = {}, notes: Note[] = []): Verdict =>
@@ -222,13 +224,13 @@ function energy(b: Bill, facts: UserFacts, src: Sources, now: number): Verdict {
   const usual = annual != null ? annual * days! / 365 : kwh!;
   // Une facture d'été en compte bien moins : quelques euros d'écart y fausseraient l'année de centaines.
   if (short && usual > 1.5 * kwh!) return blocked("small_bill", undefined, known);
-  const fee = monthlyFee(b, src, power, annual ?? kwh! * 365 / days!, usual > kwh!), tariff = kwhPrice(src, power);
+  const fee = monthlyFee(b, src, power, annual ?? kwh! * perYear(days!), usual > kwh!), tariff = kwhPrice(src, power);
   const unit = fee == null ? null : Math.max(0, (total! - fee * months) / kwh!);
   if (unit != null && tariff != null && (unit > 1.75 * tariff || unit < tariff / 2) && (doubt = verify("amount_ttc", "energy_kwh"))) return doubt;
 
   const notes: Note[] = [...(power?.guessed ?? [])];
 
-  let current = total! * 365 / days!, yearly = kwh! * 365 / days!;
+  let current = total! * perYear(days!), yearly = kwh! * perYear(days!);
   if (gas && short && fee == null) return blocked("no_offer", undefined, known);
   if (short && annual != null && fee != null) {
     // L'abonnement ne suit pas la saison : seuls les kWh sont ramenés à l'année.
@@ -287,7 +289,7 @@ function insurance(b: Bill, facts: UserFacts, src: Sources): Verdict {
   const health = b.category === "assurance_sante";
   const days = coveredDays(b, facts), total = b.total_amount_incl_tax;
   const current = positive(b.subscription_monthly) ? cents(b.subscription_monthly * 12)
-    : positive(total) && days != null ? cents(total * 365 / days) : null;
+    : positive(total) && days != null ? cents(total * perYear(days)) : null;
   const persons = health ? src.persons : 1;
   const known = { ...(current != null ? { price: cents(current / 12) } : {}), ...(health && persons ? { persons } : {}) };
   const missing: QuestionId[] = [];
@@ -304,7 +306,7 @@ function bank(b: Bill, facts: UserFacts, src: Sources): Verdict {
   const total = b.total_amount_incl_tax, days = coveredDays(b, facts);
   if (!positive(total) && !positive(b.subscription_monthly)) return ask(["total"]);
   if (positive(total) && days == null) return ask(["period"]);
-  const current = positive(total) ? cents(total * 365 / days!) : cents(b.subscription_monthly! * 12);
+  const current = positive(total) ? cents(total * perYear(days!)) : cents(b.subscription_monthly! * 12);
   if (!src.reference) return blocked("no_offer", current);
   return average(current, src.reference.value, {}, src, !positive(total) || days! < 300 ? ["estimated_year"] : []);
 }
@@ -320,9 +322,9 @@ function water(b: Bill, facts: UserFacts, src: Sources): Verdict {
   const doubts = total! >= 0.8 * volume! && total! <= 15 * volume! + 150 ? []
     : ["amount_ttc", "water_m3"].filter((name) => !facts.confirmed.includes(name));
   if (doubts.length) return ask(["confirm"], known, doubts);
-  const current = cents(total! * 365 / days!);
+  const current = cents(total! * perYear(days!));
   if (!src.reference) return blocked("no_offer", current, known);
-  return average(current, src.reference.value * volume! * 365 / days!, known, src, days! < 300 ? ["estimated_year"] : []);
+  return average(current, src.reference.value * volume! * perYear(days!), known, src, days! < 300 ? ["estimated_year"] : []);
 }
 
 // ───────────── Verdict ─────────────
@@ -372,7 +374,14 @@ export function buildVerdict(b: Bill, facts: UserFacts, src: Sources, now = Date
   const v = calculate(b, facts, src, now);
   if (v.status === "blocked" && v.reason !== "no_offer") return v;
   const values = checkable(b, src, facts);
-  const doubts = [...new Set([...openDoubts(b, facts).filter((name) => values[name] != null), ...(v.doubts ?? [])])];
+  const open = openDoubts(b, facts).filter((name) => values[name] != null);
+  if (open.some(isEnergyDoubt)) {
+    // Un calcul fait avec ces kWh ne vaut rien : le nombre se tape, il ne se confirme pas.
+    const { annual_kwh: _, ...known } = v.known, others = open.filter((name) => !isEnergyDoubt(name));
+    const rest = (v.questions ?? []).filter((q) => q !== "confirm" && q !== "energy_kwh");
+    return ask([...(others.length ? ["confirm" as const] : []), "energy_kwh", ...rest], known, others);
+  }
+  const doubts = [...new Set([...open, ...(v.doubts ?? [])])];
   if (doubts.length) return ask(["confirm", ...(v.questions ?? []).filter((q) => q !== "confirm")], v.known, doubts);
   const end = b.engagement_end_date;
   return end && end >= new Date(now).toISOString().slice(0, 10) && v.status !== "question" ? { ...v, engaged_until: end } : v;

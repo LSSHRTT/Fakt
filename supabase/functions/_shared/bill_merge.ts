@@ -1,6 +1,7 @@
 // Les numéros de facture servent uniquement à reconnaître un même document.
 // Ni ces numéros ni les images ne sont ajoutés au résultat : seule une empreinte courte est gardée.
 import type { Bill } from "../extract-bill/index.ts";
+import { energyFromLines, settleTotal, tidyName } from "./bill_arith.ts";
 import { readFacts } from "./facts.ts";
 import { type Batch, BillInputError, MAX_PAGES, rejectMultipleBills, type Source, sumReadings } from "./bill_pages.ts";
 
@@ -18,6 +19,8 @@ export type Scan = {
   batch_count: number;
   sources: Evidence;
   conflicts: string[];
+  /** Champs vérifiés par le calcul : un ancien doute sur eux tombe. */
+  checked?: string[];
   source?: Source;
   /** Nombre d'ajouts de pages après le premier scan. */
   additions?: number;
@@ -46,10 +49,22 @@ function sameInvoice(parts: Batch<Reading>[]) {
   return first != null && parts.every((p) => keyOf(p) === first);
 }
 
+/** Ce que cette lecture dit de la consommation, pour la vérifier par le calcul. */
+const evidence = ({ consumption: c, line_items }: Bill) => ({
+  lines: c.energy_lines ?? [], subtotals: c.energy_lines_total == null ? [] : [c.energy_lines_total],
+  items: line_items.map((l) => l.amount), taxed: c.taxed_kwh ?? null, printed: c.energy_kwh,
+});
+
+const METERED = ["electricite", "gaz"];
+
+/** Les lignes de consommation et le total lu se contredisent toujours. */
+export const energyDoubt = (b: Bill) => METERED.includes(b.category) && energyFromLines([evidence(b)]).doubt;
+
 function useful(b: Bill) {
   const c = b.consumption;
   return b.billing.total_amount_incl_tax != null || b.contract.subscription_monthly != null ||
     b.line_items.length > 0 || c.energy_kwh != null || c.energy_hp_kwh != null || c.energy_hc_kwh != null ||
+    !!c.energy_lines?.length || c.taxed_kwh != null ||
     c.data_go != null || c.data_unlimited || c.water_m3 != null;
 }
 
@@ -123,14 +138,29 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
     conflicts.add("category");
   }
   b.provider.name = field("provider", x => x.provider.name, false);
-  b.provider.raw_name ??= b.provider.name;
+  b.provider = { name: tidyName(b.provider.name), raw_name: tidyName(b.provider.raw_name ?? b.provider.name) };
   if (parts.some(p => useful(p.value.bill) && p.value.bill.billing.currency !== b.billing.currency)) {
     conflicts.add("currency");
   }
+  const checked: string[] = [];
+  const settled = settleTotal(ordered.map(({ value: { bill: { billing: x, amounts } } }) => ({
+    incl: x.total_amount_incl_tax, excl: x.total_amount_excl_tax, vat: x.vat_amount, paid: x.already_paid ?? null, credit: amounts.credit_due,
+  })));
   b.billing.total_amount_incl_tax = field("amount_ttc", x => x.billing.total_amount_incl_tax);
   for (const name of ["period_start", "period_end", "total_amount_excl_tax", "vat_amount", "issue_date", "due_date"] as const) {
     const v = field(name, x => x.billing[name], name === "period_start" || name === "period_end");
     Object.assign(b.billing, { [name]: v });
+  }
+  b.billing.already_paid = field("already_paid", x => x.billing.already_paid ?? null, false);
+  if (settled.proven) {
+    checked.push("amount_ttc");
+    conflicts.delete("amount_ttc");
+    if (Math.abs(settled.total! - b.billing.total_amount_incl_tax!) > 0.02) {
+      // Une ligne lue de travers : le hors taxes suivait le même décalage, et la note de l'IA cite le mauvais montant.
+      b.billing.total_amount_incl_tax = settled.total;
+      if (b.billing.vat_amount != null) b.billing.total_amount_excl_tax = Math.round((settled.total! - b.billing.vat_amount) * 100) / 100;
+      b.extraction_notes = null;
+    }
   }
   b.amounts.credit_due = field("credit_due", x => x.amounts.credit_due);
   if (conflicts.has("credit_due")) b.amounts.credit_due = null;
@@ -176,6 +206,25 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
   if (c.energy_kwh == null && c.energy_hp_kwh != null && c.energy_hc_kwh != null) {
     record("energy_kwh", [...sources.energy_hp_kwh, ...sources.energy_hc_kwh]);
   }
+  // L'IA recopie les lignes, le code les additionne. Un total que rien ne confirme ne passe pas devant.
+  c.energy_lines_total = field("energy_lines_total", x => x.consumption.energy_lines_total ?? null, false);
+  c.taxed_kwh = field("taxed_kwh", x => x.consumption.taxed_kwh ?? null, false);
+  if (METERED.includes(b.category)) {
+    const read = energyFromLines(parts.map((p) => evidence(p.value.bill)));
+    c.energy_lines = read.lines;
+    if (read.doubt) {
+      conflicts.add("energy_kwh");
+      c.energy_hp_kwh = c.energy_hc_kwh = null;
+    } else if (read.kwh != null && (read.proven || c.energy_kwh == null || Math.abs(read.kwh - c.energy_kwh) <= 1)) {
+      c.energy_kwh = read.kwh;
+      if (read.hp != null) [c.energy_hp_kwh, c.energy_hc_kwh] = [read.hp, read.hc];
+      sources.energy_kwh = parts.filter((p) => p.value.bill.consumption.energy_lines?.length).flatMap((p) => p.numbers).sort((a, b) => a - b);
+      if (read.proven) {
+        checked.push("energy_kwh");
+        conflicts.delete("energy_kwh");
+      }
+    }
+  }
 
   const seen = new Set<string>();
   b.line_items = [];
@@ -211,7 +260,7 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
     ...b,
     scan: {
       page_count: pageCount, page_numbers: parts.flatMap(p => p.numbers), batch_count: parts.length,
-      sources, conflicts: [...conflicts], ...(source ? { source } : {}),
+      sources, conflicts: [...conflicts], ...(checked.length ? { checked } : {}), ...(source ? { source } : {}),
     },
   };
 }
@@ -230,7 +279,9 @@ export function nextPages(previous: ScannedBill, count: number): number[] {
 }
 
 function content(b: Bill) {
-  return JSON.stringify([b.billing, b.amounts, b.contract, { ...b.consumption, data_unlimited: b.consumption.data_unlimited === true }, b.line_items]);
+  // Un champ vide ou absent d'une ancienne lecture n'est pas une nouveauté.
+  return JSON.stringify([b.billing, b.amounts, b.contract, b.consumption, b.line_items],
+    (_, v) => v == null || v === false || (Array.isArray(v) && !v.length) ? undefined : v);
 }
 
 /** Ce qu'un échéancier apprend encore quand la vraie facture arrive : le contrat, pas les mensualités. */
@@ -270,7 +321,8 @@ export function addPages(previous: ScannedBill, added: Batch<Reading>[]): Bill &
   const prior = { numbers: pages, value: { bill: real ? contractOnly(bill) : bill, invoiceNumber: null, merged: true } };
   const { scan, ...merged } = mergeReadings([prior, ...added], count, true, source);
   if (previous.provider.name) merged.provider = previous.provider;
-  const conflicts = [...new Set([...(real ? [] : before?.conflicts ?? []), ...scan!.conflicts])];
+  const old = (before?.conflicts ?? []).filter((name) => !scan!.checked?.includes(name));
+  const conflicts = [...new Set([...(real ? [] : old), ...scan!.conflicts])];
   if (content(merged) === content(bill) && conflicts.length === (before?.conflicts.length ?? 0)) {
     throw refuse("Je n’ai rien trouvé de nouveau sur cette page. Prends la page du détail en entier, bien à plat.");
   }

@@ -3,7 +3,7 @@
 Ce fichier raconte, en langage simple, ce qui a changé et pourquoi. Le plus récent est en haut.
 Le détail technique est dans `plan.md` (le numéro de section est indiqué à chaque fois).
 
-*Dernière mise à jour : 24 décembre 2026.*
+*Dernière mise à jour : 25 décembre 2026.*
 
 ## Où on en est
 
@@ -21,6 +21,14 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - [ ] Après la mise en ligne de la 1.4.0 : publier la page d'assistance du site (le Radar s'appelle « Abonnements et échéances »).
 - [ ] Avant avril 2027 (à faire par Claude) : passer à Xcode 27 pour fabriquer l'app, sinon Apple refusera les nouvelles versions.
 - [ ] Donner les numéros des marques Awin qui acceptent MyFakt, pour activer leurs liens partenaires.
+
+## 25 décembre 2026
+
+### Factures d'électricité à plusieurs périodes : fausse économie corrigée (§ 114) — pas encore en ligne
+- **Le problème :** sur une facture d'un an avec plusieurs lignes de consommation, l'app se trompait dans les kWh et annonçait une économie qui n'existait pas.
+- **Pourquoi :** la facture n'écrit pas le total des kWh, et l'IA l'inventait. Elle pouvait aussi confondre « Déjà réglé » et « Total TTC ».
+- **La correction :** l'IA recopie les lignes, et c'est le code qui additionne et vérifie avec les autres chiffres de la facture. En cas de doute, l'app demande de taper les kWh : un « C'est bon » ne suffit plus.
+- **État :** codé et testé, à mettre en ligne avec l'accord de Valentin. Aucun nouveau build iPhone n'est nécessaire.
 
 ## 24 décembre 2026
 
