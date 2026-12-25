@@ -21,14 +21,14 @@ await p.evaluate(() => {
     scene.traverse(o => {
       const m = Array.isArray(o.material) ? o.material[0] : o.material, cache = q => { const v = q.visible; q.visible = false; remis.push(() => { q.visible = v; }); };
       if (o.isLight || o.name.startsWith('soleilPeint') || (m && m.type === 'ShaderMaterial')) return cache(o);
-      if (o.name.startsWith('pelage') && o.isInstancedMesh) { const q = new THREE.Mesh(o.geometry, new THREE.MeshStandardMaterial({ color: m.color, map: m.map ?? null, roughness: 1 })); q.name = o.name; q.position.copy(o.position); q.quaternion.copy(o.quaternion); q.scale.copy(o.scale); o.parent.add(q); q.visible = o.visible; cache(o); remis.push(() => q.removeFromParent()); }
+      if (/^(pelage|fourrure)/.test(o.name) && o.isInstancedMesh) { const q = new THREE.Mesh(o.geometry, new THREE.MeshStandardMaterial({ color: m.color, map: m.map ?? null, roughness: 1 })); q.name = o.name; q.position.copy(o.position); q.quaternion.copy(o.quaternion); q.scale.copy(o.scale); o.parent.add(q); q.visible = o.visible; cache(o); remis.push(() => q.removeFromParent()); }
       const g = o.geometry; if (o.isMesh && g.attributes.normal && !g.__ok) { g.normalizeNormals(); g.__ok = 1; }
     });
     const ud = []; scene.traverse(o => { ud.push([o, o.userData]); o.userData = {}; if (o.geometry) { ud.push([o.geometry, o.geometry.userData]); o.geometry.userData = {}; } for (const m of [o.material].flat()) if (m && Object.keys(m.userData).length) { ud.push([m, m.userData]); m.userData = {}; } });
     const env = scene.environment, bg = scene.background; scene.environment = null; scene.background = null; let glb;
     try { glb = await new GLTFExporter().parseAsync(scene, { binary: true, onlyVisible: true, maxTextureSize: 2048 }); } finally { scene.environment = env; scene.background = bg; ud.reverse().forEach(([o, u]) => { o.userData = u; }); remis.reverse().forEach(f => f()); }
     for (let o = 0; o < glb.byteLength; o += 2 ** 24) await fetch('/' + nom + '.glb?' + o, { method: 'POST', body: glb.slice(o, o + 2 ** 24) });
-    await fetch('/' + nom + '.json', { method: 'POST', body: JSON.stringify({ i, t, ...pose(cam.pose(t)), pose: [c0, c1], bouge, lampes, angle: scene.environmentRotation.y }) }); return [Math.round(glb.byteLength / 1e5) / 10, Object.keys(bouge).length];
+    await fetch('/' + nom + '.json', { method: 'POST', body: JSON.stringify({ i, t, ...pose(cam.pose(t)), pose: [c0, c1], bouge, lampes, angle: scene.environmentRotation.y, plateau: studio3d.plateau?.(t) }) }); return [Math.round(glb.byteLength / 1e5) / 10, Object.keys(bouge).length];
   };
 });
 const l = opt('images') ? opt('images').split(',').map(Number) : Array.from({ length: Math.ceil((+opt('a') - +opt('de', 0)) / +opt('pas', 1)) }, (_, k) => +opt('de', 0) + k * +opt('pas', 1)), t0 = Date.now(); let faits = 0;

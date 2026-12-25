@@ -67,3 +67,6 @@ marketing/rushes/
 # rendus HyperFrames temporaires
 marketing/tiktok/visuels/.*.hf-transaction-*/
 marketing/tiktok/visuels/work-*/
+
+# Enregistrements bruts de la voix de Valentin (dépôt public)
+marketing/pub3d/voix/valentin*
