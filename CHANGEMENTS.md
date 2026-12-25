@@ -34,11 +34,11 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 24 décembre 2026
 
-### Vidéo « Même pas mal ! » sur la mutuelle (§ 110) — prête, pas encore programmée
+### Vidéo « Même pas mal ! » sur la mutuelle (§ 110) — programmée, pas encore publiée
 - **Quoi :** un ours en peluche a une mutuelle qui colle comme un pansement. Il a peur de l'enlever, et ça ne fait pas mal du tout. 23 secondes.
 - **Pourquoi :** après un an, on peut quitter sa mutuelle perso quand on veut et sans frais. Beaucoup de gens l'ignorent.
 - **Attention :** la règle ne vaut pas pour la mutuelle obligatoire d'une entreprise, et la vidéo ne promet pas d'économie.
-- **Quand :** prévue le mercredi 30 décembre à 18 h 30, sur Instagram, TikTok et Facebook, après l'accord de Valentin.
+- **Quand :** mercredi 30 décembre à 18 h 30, sur Instagram, TikTok et Facebook.
 
 ### Vidéo « Le cadenas déjà ouvert » (§ 110) — programmée, pas encore publiée
 - **Quoi :** une voiture et une maison sont enchaînées à leur assurance. Un oiseau tape sur le cadenas : il était déjà ouvert. 23 secondes.
