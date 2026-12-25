@@ -2292,7 +2292,7 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - `landing/support.html` : « Radar » → « Abonnements et échéances ». Sur la branche ; à publier quand la 1.4.0 sera en vente.
 - Rien n'a été envoyé à Apple.
 
-## 114. Factures d'énergie à plusieurs périodes de prix : lecture vérifiée par le calcul (25 déc.) — sur la branche, pas en ligne
+## 114. Factures d'énergie à plusieurs périodes de prix : lecture vérifiée par le calcul (25 déc.) — en ligne, retouches en attente
 - **Signalé par Valentin** : une facture annuelle d'électricité (heures creuses, trois périodes de prix, 5 pages) affichait une grosse économie qui n'existait pas. Avec la bonne consommation, elle est déjà moins chère que toutes les offres comparées.
 - **Reproduit** le 25 déc. sur le vrai moteur avec une facture inventée de même forme (compte de démonstration, tout effacé après). Trois causes :
   1. Aucun total de kWh n'est imprimé : l'IA l'inventait, et ce total passait devant les lignes du tableau.
@@ -2305,5 +2305,10 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - `verdict.ts` et `facts.ts` : des kWh douteux se tapent, ils ne se confirment plus. Vaut aussi pour les factures déjà « confirmées ». Une facture de 360 à 370 jours vaut un an : même montant en haut et dans le calcul.
   - Nom du fournisseur en minuscules (« octopus energy ») écrit normalement.
 - **Vérifié** : 309 tests, bancs d'essai de la lecture et de la comparaison ; résultats identiques avant/après sur les autres factures d'exemple.
-- **Reste** : accord de Valentin, copie sur `main`, déploiement Supabase, puis relire la facture inventée avec la vraie IA (les nouvelles consignes n'ont pas pu être essayées avant). Les factures déjà lues sont à scanner à nouveau.
+- **En ligne le 25 déc.** (accord de Valentin) : `main` 8604b86, déploiement Supabase 51756481952.
+- **Relu par la vraie IA** (factures inventées, compte de démonstration, tout effacé) : total TTC et kWh justes sur la facture à trois périodes ; facture heures creuses de 2 pages entièrement juste. Trois retouches trouvées :
+  1. Deux lignes rangées dans la mauvaise tranche : le prix tranche désormais (l'heure pleine est la plus chère), sinon la répartition reste « estimée ».
+  2. Une date de la page des paiements faisait poser une question : des dates comprises dans la période du récapitulatif ne la contredisent plus.
+  3. Gaz : l'IA n'avait pas recopié les lignes. Les kWh de l'accise servent alors de consommation, et la consigne dit quoi faire pour le gaz.
+- **Retouches** : codées et testées (314 tests, bancs d'essai), sur la branche. **Reste** : accord de Valentin pour les copier sur `main` et déployer, puis relire les factures inventées. Les factures lues avant sont à scanner à nouveau.
 - Piste pour plus tard : lire directement le texte des PDF au lieu de leur image (demande un nouveau build).

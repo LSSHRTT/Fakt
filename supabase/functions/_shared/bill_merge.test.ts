@@ -420,3 +420,28 @@ test("page des taxes ajoutée après coup : elle prouve la consommation et lève
   const after = addPages(before, [{ ...tax, numbers: [3] }]);
   assert.deepEqual([after.consumption.energy_kwh, after.consumption.energy_hc_kwh, after.scan.conflicts], [10048, 5342, []]);
 });
+
+test("gaz sans ligne recopiée : consommation prise sur la ligne de l'accise, avec sa page", () => {
+  const a = fragment(1, 533.95), b = fragment(3);
+  a.value.bill.category = b.value.bill.category = "gaz";
+  Object.assign(b.value.bill.consumption, { taxed_kwh: 4050, energy_lines: [] });
+  const { consumption, scan } = mergeReadings([a, b], 4, true, "pdf");
+  assert.deepEqual([consumption.energy_kwh, scan?.sources.energy_kwh, scan?.conflicts], [4050, [3, 4], []]);
+});
+
+test("dates d'un tableau ou des paiements : comprises dans la période du récapitulatif, elles ne font pas douter", () => {
+  const set = (b: Batch<Reading>, start: string | null, end: string | null) => Object.assign(b.value.bill.billing, { period_start: start, period_end: end });
+  const merged = (start: string | null, end: string | null) => {
+    const parts = detailed();
+    set(parts[1], start, end);
+    const { billing, scan } = mergeReadings(parts, 5, true, "pdf");
+    return [billing.period_start, billing.period_end, scan?.conflicts];
+  };
+  const kept = ["2025-12-05", "2026-12-06"];
+  for (const [start, end] of [["2025-12-05", "2026-12-05"], ["2026-02-01", "2026-08-01"], [null, "2026-08-01"], ["2025-12-12", "2026-12-07"]]) {
+    assert.deepEqual(merged(start, end), [...kept, []], `${start} ${end}`);
+  }
+  // Une période plus large ailleurs : le récapitulatif a peut-être été mal lu.
+  assert.deepEqual(merged("2025-06-05", "2026-12-06"), [...kept, ["period_start"]]);
+  assert.deepEqual(merged("2025-12-05", "2027-03-01"), [...kept, ["period_end"]]);
+});

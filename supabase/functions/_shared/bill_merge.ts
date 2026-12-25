@@ -55,6 +55,9 @@ const evidence = ({ consumption: c, line_items }: Bill) => ({
   items: line_items.map((l) => l.amount), taxed: c.taxed_kwh ?? null, printed: c.energy_kwh,
 });
 
+/** Nombre de jours de `from` à `to`, deux dates AAAA-MM-JJ. */
+const shift = (to: string, from: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
+
 const METERED = ["electricite", "gaz"];
 
 /** Les lignes de consommation et le total lu se contredisent toujours. */
@@ -151,6 +154,13 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
     const v = field(name, x => x.billing[name], name === "period_start" || name === "period_end");
     Object.assign(b.billing, { [name]: v });
   }
+  // Tranches de prix, taxes, paiements : des dates comprises dans la période du récapitulatif ne la contredisent pas.
+  const { period_start: from, period_end: to } = primary.value.bill.billing;
+  if (from && to && primary.value.bill.billing.total_amount_incl_tax != null && shift(to, from) >= 28) {
+    const others = ordered.map((p) => p.value.bill.billing);
+    if (others.every((x) => !x.period_start || shift(from, x.period_start) <= 3)) conflicts.delete("period_start");
+    if (others.every((x) => !x.period_end || shift(x.period_end, to) <= 3)) conflicts.delete("period_end");
+  }
   b.billing.already_paid = field("already_paid", x => x.billing.already_paid ?? null, false);
   if (settled.proven) {
     checked.push("amount_ttc");
@@ -217,8 +227,8 @@ export function mergeReadings(parts: Batch<Reading>[], pageCount: number, pdf: b
       c.energy_hp_kwh = c.energy_hc_kwh = null;
     } else if (read.kwh != null && (read.proven || c.energy_kwh == null || Math.abs(read.kwh - c.energy_kwh) <= 1)) {
       c.energy_kwh = read.kwh;
-      if (read.hp != null) [c.energy_hp_kwh, c.energy_hc_kwh] = [read.hp, read.hc];
-      sources.energy_kwh = parts.filter((p) => p.value.bill.consumption.energy_lines?.length).flatMap((p) => p.numbers).sort((a, b) => a - b);
+      if (read.lines.length) [c.energy_hp_kwh, c.energy_hc_kwh] = [read.hp, read.hc];
+      sources.energy_kwh = parts.filter(({ value: { bill: { consumption: x } } }) => read.lines.length ? x.energy_lines?.length : x.taxed_kwh != null).flatMap((p) => p.numbers).sort((a, b) => a - b);
       if (read.proven) {
         checked.push("energy_kwh");
         conflicts.delete("energy_kwh");
