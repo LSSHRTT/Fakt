@@ -46,16 +46,14 @@ function kindOf(label: unknown): EnergyLine["kind"] {
   return "base";
 }
 
-/** ["HC", 950, 0.0746, 70.87] ou { t, kwh, price, amount }. Une ligne sans kWh lisible : liste incomplète, donc vide. */
+/** ["HC", 950, 0.0746, 70.87] ou { t, kwh, price, amount }. Une ligne sans kWh lisible (sous-total, chiffre flou) compte 0 kWh. */
 export function readEnergyLines(raw: unknown): EnergyLine[] {
   if (!Array.isArray(raw) || raw.length > 100) return [];
   const lines: EnergyLine[] = [];
   for (const row of raw) {
     const o = row != null && typeof row === "object" ? row as Record<string, unknown> : {};
     const [kind, kwh, price, amount] = Array.isArray(row) ? row : [o.t ?? o.kind ?? o.type, o.kwh, o.price, o.amount];
-    const quantity = toAmount(kwh);
-    if (quantity == null) return [];
-    lines.push({ kind: kindOf(kind), kwh: quantity, price: toAmount(price), amount: toAmount(amount) });
+    lines.push({ kind: kindOf(kind), kwh: toAmount(kwh) ?? 0, price: toAmount(price), amount: toAmount(amount) });
   }
   return lines;
 }
@@ -69,15 +67,36 @@ export function lineHolds({ kwh, price, amount }: EnergyLine): boolean {
 
 const same = (a: EnergyLine, b: EnergyLine) => a.kind === b.kind && a.kwh === b.kwh && a.price === b.price && a.amount === b.amount;
 
+/**
+ * L'IA échange parfois deux étiquettes. L'heure pleine est toujours la plus chère : si une creuse
+ * dépasse une pleine, les prix tranchent quand ils forment deux groupes nets. Sinon null.
+ */
+function sortTariffs(lines: EnergyLine[]): EnergyLine[] | null {
+  const priced = lines.filter((l) => l.kind !== "base" && l.price != null);
+  const prices = (kind: EnergyLine["kind"]) => priced.filter((l) => l.kind === kind).map((l) => l.price!);
+  const hp = prices("hp"), hc = prices("hc");
+  if (!hp.length || !hc.length || Math.max(...hc) < Math.min(...hp)) return lines;
+  if (priced.length < lines.length) return null;
+  const sorted = priced.map((l) => l.price!).sort((a, b) => a - b);
+  const cut = sorted.slice(1).reduce((best, p, i) => p / sorted[i] > sorted[best + 1] / sorted[best] ? i : best, 0);
+  const low = sorted[cut], high = sorted[cut + 1];
+  // L'écart entre les deux groupes doit dépasser nettement les variations à l'intérieur de chacun.
+  if (high / low < 1.2 || high / low < 1.1 * Math.max(low / sorted[0], sorted[sorted.length - 1] / high)) return null;
+  return lines.map((l) => ({ ...l, kind: l.price! >= high ? "hp" : "hc" }));
+}
+
 export function energyFromLines(parts: EnergyEvidence[]): EnergyRead {
   const batches = parts.map((p) => p.lines).filter((l) => l.length);
   // Moins d'un kWh : c'est le prix de la taxe, lu à la place de la quantité.
   const taxed = parts.map((p) => p.taxed).filter((v): v is number => v != null && v >= 1);
   const printed = parts.map((p) => p.printed).filter((v): v is number => v != null && v > 0);
   const isTaxed = (kwh: number) => taxed.some((t) => near(t, kwh, 1)) || (taxed.length > 1 && near(total(taxed), kwh, 1));
-  if (!batches.length) {
-    return { lines: [], kwh: null, hp: null, hc: null, proven: false, doubt: taxed.length > 0 && printed.length > 0 && !printed.some(isTaxed) };
-  }
+  // Sans ligne utilisable, les kWh taxés sont la consommation, écrite ailleurs.
+  const withoutLines = (): EnergyRead => ({
+    lines: [], kwh: taxed.length && taxed.every((t) => near(t, taxed[0], 1)) ? taxed[0] : null, hp: null, hc: null,
+    proven: false, doubt: taxed.length > 0 && printed.length > 0 && !printed.some(isTaxed),
+  });
+  if (!batches.length) return withoutLines();
   // Une ligne répétée sur une autre page est un rappel ; deux lignes identiques du même tableau sont deux lignes.
   const union: EnergyLine[] = [];
   for (const batch of batches) {
@@ -86,7 +105,8 @@ export function energyFromLines(parts: EnergyEvidence[]): EnergyRead {
   }
   // Fourniture et acheminement facturés à part : les mêmes kWh y figurent deux fois.
   const once = (lines: EnergyLine[]) => lines.filter((l, i) => lines.findIndex((k) => k.kind === l.kind && k.kwh === l.kwh) === i);
-  const candidates = [union, ...batches, once(union), ...batches.map(once)];
+  const full = (lines: EnergyLine[]) => lines.filter((l) => l.kwh !== 0);
+  const candidates = [union, ...batches, once(union), ...batches.map(once)].map(full);
 
   const subtotals = parts.flatMap((p) => p.subtotals), items = parts.flatMap((p) => p.items ?? []);
   const check = (lines: EnergyLine[]) => {
@@ -100,16 +120,18 @@ export function energyFromLines(parts: EnergyEvidence[]): EnergyRead {
   };
   const proven = candidates.find((lines) => {
     const { holds, sure, written, against } = check(lines);
-    return holds && (sure || (written && !against));
+    return lines.length > 0 && holds && (sure || (written && !against));
   });
-  const lines = proven ?? union, { holds, written, against } = check(lines);
+  if (!proven && full(union).length < union.length) return withoutLines();
+  const kept = proven ?? union, { holds, written, against } = check(kept);
+  const sorted = sortTariffs(kept), lines = sorted ?? kept;
   const sum = (kind: EnergyLine["kind"]) => total(lines.filter((l) => l.kind === kind).map((l) => l.kwh));
-  const split = ["hp", "hc"].every((kind) => lines.some((l) => l.kind === kind)) && lines.every((l) => l.kind !== "base");
+  const labelled = ["hp", "hc"].every((kind) => lines.some((l) => l.kind === kind)) && lines.every((l) => l.kind !== "base"), split = labelled && sorted != null;
   return {
     lines, kwh: total(lines.map((l) => l.kwh)), hp: split ? sum("hp") : null, hc: split ? sum("hc") : null,
     proven: proven != null,
     // Des lignes en Base que rien ne vérifie ne font pas douter d'un total écrit.
-    doubt: !proven && (holds || split) && (against || (printed.length > 0 && !written)),
+    doubt: !proven && (holds || labelled) && (against || (printed.length > 0 && !written)),
   };
 }
 
