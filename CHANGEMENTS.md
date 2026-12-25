@@ -24,6 +24,13 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 25 décembre 2026
 
+### LinkedIn : 6 publications programmées avec Typefully (§ 110) — programmées, pas encore publiées
+- **Quoi :** 2 images et 4 vidéos de la série, avec un texte écrit pour LinkedIn et le lien de l'App Store en premier commentaire.
+- **Pourquoi :** la version gratuite de Buffer s'arrête à 3 comptes, déjà pris par Instagram, TikTok et Facebook. Typefully fait la même chose pour LinkedIn, gratuitement (10 publications par mois).
+- **Quand :** à 17 h 30, les 28 et 31 décembre, puis les 7, 14, 21 et 28 janvier.
+- **À savoir :** la version gratuite refuse les vidéos de plus de 10 Mo. Elles partent donc en copies plus légères, sans différence visible.
+- **À vérifier le 28 décembre :** que le premier commentaire automatique est bien parti.
+
 ### Image « À laisser en 2026 » pour le 31 décembre (§ 110) — programmée, pas encore publiée
 - **Quoi :** à minuit moins une, trois papiers vexés restent dans le carton « 2026 » : la promo terminée, l'option oubliée et le contrat jamais relu.
 - **Pourquoi :** finir l'année avec une idée simple, et une question pour faire réagir : « Et toi, tu laisses quoi en 2026 ? »
