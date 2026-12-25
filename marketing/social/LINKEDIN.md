@@ -5,6 +5,7 @@ LinkedIn n'est pas relié à Buffer (3 comptes maximum en gratuit).
 Publier → coller le texte → ajouter l'image ou la vidéo → icône horloge → date et heure → Suivant → Programmer.
 Le premier commentaire ne se programme pas : le mettre à la main dès que le post est parti, donc choisir une heure où Valentin est disponible.
 **Outil proposé, du même genre que Buffer : Typefully** (vérifié sur leur page de tarifs le 25 déc. 2026). Version gratuite : 10 posts par mois, LinkedIn, vidéos (100 Mo au plus), images (5 Mo au plus), premier commentaire programmé, connexion à Claude incluse (`https://mcp.typefully.com/mcp`). À savoir : « envois de médias limités », sans chiffre précis.
+Connexion choisie : le connecteur MCP (autorisation en ligne, aucune clé à garder), pas l'« Agent Skill », qui demande une clé API et vise surtout les agents installés sur un ordinateur. Règle : rien n'est programmé ni publié sans l'accord de Valentin.
 Écartés : Metricool (LinkedIn payant), Pallyy (images seulement en gratuit), Postiz (29 $/mois), Later et Vista Social (essai seulement). Possibles sans connexion à Claude vérifiée : Publer (3 comptes, 10 posts programmés par compte), Fedica (1 compte par réseau, 10 posts programmés).
 Fichiers dans `serie_3d/`. Vouvoiement, lien de l'App Store en premier commentaire (jamais dans le post), une question à la fin.
 
