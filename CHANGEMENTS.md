@@ -54,7 +54,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 ### LinkedIn : 6 publications avec Typefully (§ 110) — la première est publiée (25 déc., 17 h 30), les 5 autres sont programmées
 - **Quoi :** 2 images et 4 vidéos de la série, avec un texte écrit pour LinkedIn et le lien de l'App Store en premier commentaire.
 - **Pourquoi :** la version gratuite de Buffer s'arrête à 3 comptes, déjà pris par Instagram, TikTok et Facebook. Typefully fait la même chose pour LinkedIn, gratuitement (10 publications par mois).
-- **Quand :** à 17 h 30, les 25 et 31 décembre, puis les 7, 14, 21 et 28 janvier.
+- **Quand :** à 17 h 30, les 25 et 31 décembre, puis les 7, 14 et 28 janvier. « La promo de la box » (prévue le 21 janvier) a été avancée au 26 décembre au soir, à la demande de Valentin.
 - **À savoir :** la version gratuite refuse les vidéos de plus de 10 Mo. Elles partent donc en copies plus légères, sans différence visible.
 - **À vérifier le 25 décembre au soir :** que le premier commentaire automatique est bien parti.
 

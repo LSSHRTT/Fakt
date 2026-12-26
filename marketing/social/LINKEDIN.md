@@ -94,7 +94,9 @@ Si vous payez votre mutuelle vous-même : quand avez-vous comparé pour la derni
 #mutuelle #independants #budget #pouvoirdachat
 ```
 
-## 5. Jeudi 21 janvier : `VIDEO_26dec_la_promo_de_la_box.mp4`
+## 5. Samedi 26 décembre (avancé, prévu au départ le 21 janvier) : `VIDEO_26dec_la_promo_de_la_box.mp4`
+
+**Publié le 26 déc. à 20 h 23, sans erreur :** https://www.linkedin.com/feed/update/urn:li:ugcPost:7542671465217966080
 
 ```
 Au début, une box internet, c'est la fête. Puis la promo se termine, et le prix grimpe sans faire de bruit.
