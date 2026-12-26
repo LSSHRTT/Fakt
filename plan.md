@@ -2287,6 +2287,7 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Étapes restantes : calcul (689 images), voix de Valentin, sous-titres (`calques.mjs`), montage, contrôle, accord de Valentin, Buffer.
 - **Voix de Valentin (accord du 25 déc.)** : les prochaines vidéos prennent sa vraie voix, enregistrée à l'iPhone, donc plus de mention IA à cocher pour la voix. Texte du 1er janvier donné dans la discussion (12 phrases). L'enregistrement brut ne va pas dans le dépôt public ; seule la vidéo finie y va.
 - 26 déc., 12 h 50 : 542 images sur 689 calculées pour le 2 janvier. **Erreur corrigée** (`films/defi.js`, fonction `analyse`) : après chaque scan, l'écran « Analyse en cours » du téléphone montrait une facture de gaz ; il montre maintenant la facture scannée (forfait, box ou électricité). 33 images à recalculer (354-360, 394-400, 443-461). La vidéo du 1er janvier n'a pas ce défaut.
+- 26 déc., 16 h 40 : **2 janvier calculé en entier** (689 images, les 33 corrigées comprises), monté avec la voix d'essai (25,6 s, 1080×1920, −14,2 LUFS, crête −2,2 dBFS) et envoyé à Valentin. Copie sans texte ni son : `marketing/pub3d/rendus/defi_sans_texte.mp4`, pour refaire sous-titres et voix sans recalculer. Reste : sa voix pour les deux vidéos, son accord, puis Buffer.
 
 ## 111. Mode fêtes dans l'app (1.4.0, 24 déc.) — codé sur la branche, pas en ligne
 - Demande de Valentin : décorer l'app pour Noël. Maquette montrée (`docs/maquettes/noel_app/maquette.jpg`), puis « code le mode fêtes ».

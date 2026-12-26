@@ -3,7 +3,7 @@
 Ce fichier raconte, en langage simple, ce qui a changé et pourquoi. Le plus récent est en haut.
 Le détail technique est dans `plan.md` (le numéro de section est indiqué à chaque fois).
 
-*Dernière mise à jour : 25 décembre 2026.*
+*Dernière mise à jour : 26 décembre 2026.*
 
 ## Où on en est
 
@@ -22,6 +22,13 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - [ ] Avant avril 2027 (à faire par Claude) : passer à Xcode 27 pour fabriquer l'app, sinon Apple refusera les nouvelles versions.
 - [ ] Donner les numéros des marques Awin qui acceptent MyFakt, pour activer leurs liens partenaires.
 
+## 26 décembre 2026
+
+### Les vidéos des 1er et 2 janvier sont calculées en version réaliste (§ 110) — pas encore publiées
+- **Quoi :** « La bonne résolution » et « Le défi des 10 minutes » sont montées avec une voix d'essai et envoyées à Valentin.
+- **Corrigé :** dans la vidéo du 2 janvier, le téléphone affichait « Facture de gaz » après chaque scan. Il montre maintenant la facture scannée.
+- **Reste :** la voix de Valentin, son accord, puis la programmation sur Instagram, TikTok et Facebook.
+
 ## 25 décembre 2026
 
 ### Vidéos : un rendu beaucoup plus réaliste, et la vraie voix de Valentin (§ 110) — en préparation
@@ -30,7 +37,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - **À savoir :** c'est gratuit, mais il faut environ 9 heures de calcul par vidéo.
 - **Validé par Valentin le 25 décembre**, avec sa vraie voix à la place de la voix IA.
 - **26 décembre :** la vidéo du 1er janvier est entièrement recalculée avec ce rendu et montée avec une voix d'essai. Il reste à y mettre la voix de Valentin. Rien n'est programmé.
-- **Vidéo du 2 janvier, « Le défi des 10 minutes » :** histoire et maquette animée validées par Valentin le 25 décembre (un jeu télé miniature). Reste le calcul réaliste et la voix de Valentin. Pas encore publiée.
+- **Vidéo du 2 janvier, « Le défi des 10 minutes » :** histoire et maquette animée validées par Valentin le 25 décembre (un jeu télé miniature). Calcul réaliste terminé le 26 décembre. Pas encore publiée.
 
 ### Vidéo « La bonne résolution » pour le 1er janvier (§ 110) — première version prête, pas programmée
 - **Quoi :** une tirelire cochon rate le sport, le footing et la salade. Il lui reste une résolution facile : scanner une facture.
