@@ -29,6 +29,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - **Pourquoi :** Valentin veut une grosse amélioration visuelle, pour la vidéo du 1er janvier et les suivantes.
 - **À savoir :** c'est gratuit, mais il faut environ 9 heures de calcul par vidéo.
 - **Validé par Valentin le 25 décembre**, avec sa vraie voix à la place de la voix IA.
+- **26 décembre :** la vidéo du 1er janvier est entièrement recalculée avec ce rendu et montée avec une voix d'essai. Il reste à y mettre la voix de Valentin. Rien n'est programmé.
 - **Vidéo du 2 janvier, « Le défi des 10 minutes » :** histoire et maquette animée validées par Valentin le 25 décembre (un jeu télé miniature). Reste le calcul réaliste et la voix de Valentin. Pas encore publiée.
 
 ### Vidéo « La bonne résolution » pour le 1er janvier (§ 110) — première version prête, pas programmée
