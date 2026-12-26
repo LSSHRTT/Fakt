@@ -27,7 +27,8 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 ### Les vidéos des 1er et 2 janvier sont calculées en version réaliste (§ 110) — pas encore publiées
 - **Quoi :** « La bonne résolution » et « Le défi des 10 minutes » sont montées avec une voix d'essai et envoyées à Valentin.
 - **Corrigé :** dans la vidéo du 2 janvier, le téléphone affichait « Facture de gaz » après chaque scan. Il montre maintenant la facture scannée.
-- **Reste :** la voix de Valentin, son accord, puis la programmation sur Instagram, TikTok et Facebook.
+- **Validé :** les images des deux vidéos, par Valentin, le 26 décembre.
+- **Reste :** la voix de Valentin, un dernier accord, puis la programmation sur Instagram, TikTok et Facebook.
 
 ## 25 décembre 2026
 
