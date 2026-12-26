@@ -112,7 +112,7 @@ Vous connaissez la date de fin de la vôtre ?
 #box #internet #budget #pouvoirdachat
 ```
 
-## 6. Jeudi 28 janvier : `VIDEO_27dec_le_tiroir_aux_vieux_contrats.mp4`
+## 6. Dimanche 27 décembre, 17 h 30 (avancé, prévu au départ le 28 janvier) : `VIDEO_27dec_le_tiroir_aux_vieux_contrats.mp4`
 
 ```
 On a tous un tiroir où dorment de vieux contrats. Le problème, c'est qu'eux continuent à se servir chaque mois.
@@ -121,7 +121,7 @@ Le gaz, le forfait, l'assurance : on signe, on range, on oublie.
 
 Et le contrat qui était bon il y a trois ans ne l'est peut-être plus aujourd'hui.
 
-Un exercice simple pour ce week-end : ouvrez le tiroir et sortez un seul papier, le plus ancien. Regardez ce que vous payez, puis ce que coûte la même chose aujourd'hui.
+Un exercice simple pour ce soir : ouvrez le tiroir et sortez un seul papier, le plus ancien. Regardez ce que vous payez, puis ce que coûte la même chose aujourd'hui.
 
 C'est ce que fait MyFakt à partir d'une photo. Le lien est en commentaire.
 
