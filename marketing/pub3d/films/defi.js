@@ -29,7 +29,9 @@ const zz = [.5, .72, .95].map(k => { const m = S.mot('Z', k, { verni: true, face
 
 // factures, coches, iPhone
 const fact = [im1, im2, im3].map(i => X.feuille(i, 2.2)), { HF } = fact[0].userData, coches = fact.map(() => J.coche(1.05)), lasers = fact.map(() => X.laserVert(scene, 2.2)), mini = [im1, im2, im3].map(i => { const m = X.feuille(i, .92); scene.add(m); return m; }); scene.add(...fact, ...coches);
-const vues = fact.map((f, i) => { const s = T.scans[i]; return X.ecranApp({ papier: f.userData.papier, fond: '#3a1670', heure: '20:02', titre: 'Cadre ta facture', laser: s.laser, clic: s.clic, duree: s.clic - s.laser - .06, etapes: [[0, scA], [s.clic + .3, scB]] }); });
+// L'écran d'analyse montre la facture scannée (la capture d'origine montrait une facture de gaz). « 1850 kWh » ne va qu'avec l'électricité.
+const analyse = (fond, facture) => { const c = document.createElement('canvas'); c.width = 786; c.height = 1704; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(fond, 0, 0, 786, 1704); g.beginPath(); g.roundRect(57.5, 266.5, 367, 512, 15); g.clip(); g.drawImage(facture, 57.5, 266.5, 367, 512); return c; };
+const vues = fact.map((f, i) => { const s = T.scans[i]; return X.ecranApp({ papier: f.userData.papier, fond: '#3a1670', heure: '20:02', titre: 'Cadre ta facture', laser: s.laser, clic: s.clic, duree: s.clic - s.laser - .06, etapes: [[0, analyse(scA, [im1, im2, im3][i])], ...(i === 2 ? [[s.clic + .3, analyse(scB, im3)]] : [])] }); });
 const ecran = S.toile(786, 1704, () => {}); ecran.userData.dessine = t => { const { g } = ecran.userData, i = t < T.scans[1].entre - .1 ? 0 : t < T.scans[2].entre - .1 ? 1 : 2; g.setTransform(1, 0, 0, 1, 0, 0); if (t < 16) { vues[i].userData.dessine(Math.max(t, 10)); g.drawImage(vues[i].userData.c, 0, 0); } else { g.drawImage(liste, 0, 0, 786, 1704); O.barreIOS(g, '20:03'); O.indicateur(g); } ecran.needsUpdate = true; };
 const tel = O.iphone(ecran, 1.78, { teinte: '#b8aea2', dos: '#968c80' }); tel.userData.ecran.material.specularIntensity = .22; scene.add(tel);
 
