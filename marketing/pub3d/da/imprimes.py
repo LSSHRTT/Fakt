@@ -108,3 +108,10 @@ def mur_suspects(W=2064,H=3672,ech=500.,z0=-.1,lignes=(.5,2.51),decal=.32,titre=
         while pol('affiche',f).getlength(t)<W*(.80 if i!=1 else .20): f+=6
         b=d.textbbox((0,0),t,font=pol('affiche',f)); d.text((W/2-(b[2]+b[0])/2,y-b[1]),t,font=pol('affiche',f),fill=245); y+=b[3]-b[1]+ech*.11
     R=np.random.default_rng(4); a=np.asarray(im,np.float32)/255; n=sum(np.asarray(Image.fromarray((R.random((q,int(q*W/H)+1))*255).astype('uint8')).resize((W,H),Image.BICUBIC),np.float32)/255*k for q,k in((14,.4),(120,.35),(700,.25))); return Image.fromarray((np.clip(a*np.clip((n-.20)*6,.25,1),0,1)*255).astype('uint8'))
+def dymo(txt,fond=(18,20,24),h=240,relief=False,k=.60):
+    """ruban gravé des étiqueteuses à main : lettres embossées, blanchies par la frappe"""
+    f=pol('mono',h*k); e=h*k*.66; W=int(len(txt)*e+h*.7); l=Image.new('L',(W,h),0); d=ImageDraw.Draw(l)
+    for i,c in enumerate(txt): d.text((h*.35+(i+.5)*e,h*.50+(2 if i%3 else -2)),c,font=f,fill=255,anchor='mm',stroke_width=int(h*.016))
+    a=np.asarray(l.filter(ImageFilter.GaussianBlur(h*.010)),np.float32)/255
+    if relief: return Image.fromarray((np.asarray(l.filter(ImageFilter.GaussianBlur(h*.022)))).astype('uint8'))
+    R=np.random.default_rng(len(txt)); n=np.asarray(Image.fromarray((R.random((40,int(40*W/h)))*255).astype('uint8')).resize((W,h),Image.BICUBIC),np.float32)/255; halo=np.asarray(l.filter(ImageFilter.GaussianBlur(h*.05)),np.float32)/255; c=np.array(fond,float)[None,None]*(1+.10*(n[...,None]-.5)); c=c+halo[...,None]*26; b=a*(.80+.28*n); c=c*(1-b[...,None])+np.array([246,246,242])*b[...,None]; return Image.fromarray(np.clip(c,0,255).astype('uint8'))
