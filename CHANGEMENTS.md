@@ -3,7 +3,7 @@
 Ce fichier raconte, en langage simple, ce qui a changé et pourquoi. Le plus récent est en haut.
 Le détail technique est dans `plan.md` (le numéro de section est indiqué à chaque fois).
 
-*Dernière mise à jour : 26 décembre 2026.*
+*Dernière mise à jour : 27 décembre 2026.*
 
 ## Où on en est
 
@@ -21,6 +21,15 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - [ ] Après la mise en ligne de la 1.4.0 : publier la page d'assistance du site (le Radar s'appelle « Abonnements et échéances »).
 - [ ] Avant avril 2027 (à faire par Claude) : passer à Xcode 27 pour fabriquer l'app, sinon Apple refusera les nouvelles versions.
 - [ ] Donner les numéros des marques Awin qui acceptent MyFakt, pour activer leurs liens partenaires.
+
+## 27 décembre 2026
+
+### Une nouvelle idée pour les prochaines vidéos : « La vie secrète de tes factures » (§ 115) — proposition, pas en ligne
+- **Quoi :** une mini-série courte. Dans chaque épisode, une facture vivante avoue ce qu'elle te cache, assise dans une salle d'interrogatoire. MyFakt n'arrive qu'à la fin.
+- **Pourquoi :** nos vidéos sont belles, mais les gens partent dans les toutes premières secondes. Le sujet et le début comptent plus que le décor.
+- **Prêt :** un épisode pilote en brouillon (« Ton forfait avoue tout »), des images clés et le texte de sept épisodes. Tout est dans `marketing/pub3d/da/DA.md`.
+- **Aussi proposé :** un titre court au début des vidéos des 29 et 30 décembre, pour qu'on comprenne le sujet dès la première image.
+- **Reste :** l'accord de Valentin. Rien n'est programmé ni remplacé.
 
 ## 26 décembre 2026
 
