@@ -1,1 +1,16 @@
-{ "name": "pub3d", "private": true, "type": "module", "dependencies": { "three": "0.170.0", "@expo-google-fonts/barlow-condensed": "*", "@expo-google-fonts/inter": "*", "esbuild": "*" } }
+{
+  "name": "pub3d",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@expo-google-fonts/barlow-condensed": "*",
+    "@expo-google-fonts/covered-by-your-grace": "^0.4.1",
+    "@expo-google-fonts/inter": "*",
+    "@expo-google-fonts/reenie-beanie": "^0.4.1",
+    "@expo-google-fonts/shrikhand": "^0.4.1",
+    "@expo-google-fonts/space-mono": "^0.4.2",
+    "@expo-google-fonts/special-elite": "^0.4.1",
+    "esbuild": "*",
+    "three": "0.170.0"
+  }
+}
