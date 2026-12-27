@@ -99,8 +99,8 @@ class Suspect:
         for i in range(n+1):
             a=math.pi*(i/n); u=.5-.40*math.cos(a); v=.435-.150*math.sin(a); M=F.cadre(u,v,.030,math.atan2(-.150*math.cos(a)*F.h,.40*math.sin(a)*F.w)); t=groupe('maillon',parent=F.o); t.matrix_local=M; fil('anneau',[(.030*math.cos(q),.019*math.sin(q),.008*(-1)**i) for q in np.linspace(0,TAU,13)[:-1]],.0085,s.M['or'],t,ferme=True,res=2,doux=False)
         M=F.cadre(.5,.262,.045); p=piece(s.M['or'],.13,.030,F.o); p.matrix_local=M; e=decoupe('g',[(.030*math.cos(q),.040*math.sin(q),.030*math.cos(q+.5),.040*math.sin(q+.5),.011) for q in np.arange(.6,5.6,.5)]+[(.030,-.004,.006,-.004,.010)],matiere('noir_g','#241603',.4),.010,F.o,fond=.004,pas=.003,biseau=.002); e.matrix_local=M@Matrix.Translation((-.034,0,.034)); o=decoupe('o',[(.024*math.cos(q),.026*math.sin(q)-.012,.024*math.cos(q+.5),.026*math.sin(q+.5)-.012,.010) for q in np.arange(0,6.2,.5)],matiere('noir_o','#241603',.4),.010,F.o,fond=.004,pas=.003,biseau=.002); o.matrix_local=M@Matrix.Translation((.045,0,.034))
-CAM=(0,-5.35,1.42)
-VISE=(0,0,1.02)
+CAM=(0,-5.35,1.36)
+VISE=(0,0,.895)
 def cadrage(): return camera(CAM,VISE,44.5,(0,.30,1.05),.024)
 def scan():
     """la ligne verte de MyFakt qui descend sur le papier"""

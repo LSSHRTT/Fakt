@@ -57,8 +57,10 @@ def facture(quoi='gaz',titre='GAZ',accent='#e8782a',graine=1,W=1500,H=2100,ligne
     for k in t: L[-1:]=[L[-1]+' '+k] if len(L[-1]+k)<46 else [L[-1],k]
     for i,l in enumerate(L[:5]): d.text((W*.46,y+i*H*.0112),l.strip(),font=pol('fin',W*.0185),fill=g2)
     if tampon:
-        s=Image.new('RGBA',(int(W*.62),int(W*.2)),(0,0,0,0)); e=ImageDraw.Draw(s); r=(196,38,34,235); e.rounded_rectangle([8,8,s.width-8,s.height-8],18,outline=r,width=12); e.text((s.width/2,s.height/2+4),tampon,font=pol('noir',W*.092),fill=r,anchor='mm')
-        n=Image.fromarray((np.random.default_rng(graine).random((s.height//5,s.width//5))*255).astype('uint8')).resize(s.size,Image.BICUBIC).point(lambda v:255 if v>62 else 90); s.putalpha(ImageChops.multiply(s.getchannel('A'),n)); s=s.rotate(11,expand=True,resample=Image.BICUBIC); im.alpha_composite(s,(int(W*.34),int(H*.845)))
+        s=Image.new('RGBA',(int(W*.62),int(W*.2)),(0,0,0,0)); e=ImageDraw.Draw(s); r=(196,38,34,235); e.rounded_rectangle([8,8,s.width-8,s.height-8],18,outline=r,width=12); t=W*.092
+        while pol('noir',t).getlength(tampon)>s.width-70: t-=2
+        e.text((s.width/2,s.height/2+4),tampon,font=pol('noir',t),fill=r,anchor='mm')
+        n=Image.fromarray((np.random.default_rng(graine).random((s.height//5,s.width//5))*255).astype('uint8')).resize(s.size,Image.BICUBIC).point(lambda v:255 if v>62 else 90); s.putalpha(ImageChops.multiply(s.getchannel('A'),n)); s=s.rotate(11,expand=True,resample=Image.BICUBIC); im.alpha_composite(s,(int(W*.32),int(H*.80)))
     if mot: e=Image.new('RGBA',(W,int(H*.09)),(0,0,0,0)); ImageDraw.Draw(e).text((W*.06,0),mot,font=pol('bille',W*.12),fill=(28,52,150,235)); im.alpha_composite(e.rotate(3,resample=Image.BICUBIC,expand=False),(0,int(H*.905)))
     im=im.convert('RGB'); im=rond_cafe(im,W*.80,H*.83,W*.17,graine) if cafe else im
     return _vieillir(im,graine)

@@ -234,7 +234,7 @@ def etalonne(src,out,sat=1.06,ctr=.16,halo=.30,seuil=.72,vign=.30,grain=.012,gra
     if grain: G=np.random.default_rng(graine); n=G.normal(0,1,(h,w,1)).astype(np.float32); a=a+n*grain*(.35+.65*(1-l))
     Image.fromarray((np.clip(a,0,1)*255+.5).astype('uint8')).save(out,quality=95) if out.endswith('.jpg') else Image.fromarray((np.clip(a,0,1)*255+.5).astype('uint8')).save(out,compress_level=2)
 def rend(out,n=48,ech=.5,taille=(1080,1920),rebonds=(6,3,3,5),vue='AgX',look='AgX - Medium High Contrast',expo=0.,seuil=.02,flou=False,graine=0,gi=False,zone=None,**k):
-    S=bpy.context.scene; S.render.engine='CYCLES'; Y=S.cycles; Y.device='CPU'; Y.samples=n; Y.seed=graine; Y.use_adaptive_sampling=True; Y.adaptive_threshold=seuil; Y.use_denoising=True; Y.denoiser='OPENIMAGEDENOISE'; Y.denoising_input_passes='RGB_ALBEDO_NORMAL'; Y.denoising_prefilter='ACCURATE'
+    S=bpy.context.scene; S.render.engine='CYCLES'; Y=S.cycles; Y.device='CPU'; Y.samples=n; Y.seed=graine; Y.use_adaptive_sampling=True; Y.adaptive_threshold=.05 if os.environ.get('BROUILLON') else seuil; Y.use_denoising=True; Y.denoiser='OPENIMAGEDENOISE'; Y.denoising_input_passes='RGB_ALBEDO_NORMAL'; Y.denoising_prefilter='FAST' if os.environ.get('BROUILLON') else 'ACCURATE'
     Y.max_bounces,Y.diffuse_bounces,Y.glossy_bounces,Y.transmission_bounces=rebonds; Y.transparent_max_bounces=16; Y.volume_bounces=0; Y.caustics_reflective=Y.caustics_refractive=False; Y.sample_clamp_indirect=6; Y.blur_glossy=.6; Y.use_fast_gi=gi; S.render.use_persistent_data=True
     S.render.use_motion_blur=flou; S.render.threads_mode='AUTO'; S.render.resolution_x,S.render.resolution_y=taille; S.render.resolution_percentage=int(ech*100); S.view_settings.view_transform=vue
     try: S.view_settings.look=look

@@ -1,8 +1,8 @@
-"""python jeu_forfait.py <voix.wav> <dossier> : épisode pilote « Le forfait passe aux aveux ».
+"""python jeu_forfait.py <voix.wav> <dossier> <voix_de_fin.wav> : épisode pilote « Le forfait passe aux aveux ».
 Resserre la voix, la rend plus « petit personnage », puis écrit le jeu image par image (12 images/s) : jeu.json, voix_montee.wav, textes.json"""
 import sys,json,subprocess,math,os
 import numpy as np
-V_,D=sys.argv[1:3]; os.makedirs(D,exist_ok=True); SR=48000; IPS=12; FIN=9.85; TOT=12.1
+V_,D=sys.argv[1:3]; os.makedirs(D,exist_ok=True); SR=48000; IPS=12; FIN=9.85; TOT=13.3
 def lit(f,filtre='anull'): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-af',filtre,'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).copy()
 k=1.17; x=lit(V_,f'aresample=48000,asetrate={int(48000*k)},aresample=48000,atempo={1/k:.5f}')
 # (début, fin dans la prise, début dans le film, texte)
@@ -10,6 +10,10 @@ PRISES=[(12.80,13.10,.08,'Bon…'),(13.58,14.06,.42,'d’accord.'),(15.25,15.72,
 y=np.zeros(int(TOT*SR),np.float32); T=[]
 for a,b,t,txt in PRISES:
     s=x[int(a*SR):int(b*SR)].copy(); n=int(.018*SR); s[:n]*=np.linspace(0,1,n); s[-n:]*=np.linspace(1,0,n); r=np.sqrt(np.mean(s**2)+1e-9); s*=min(6,.105/r)**.85; i=int(t*SR); y[i:i+len(s)]+=s; T.append((t,t+b-a,txt))
+if len(sys.argv)>3: # la phrase de fin, par le narrateur
+    z=lit(sys.argv[3])
+    for a,b,t in((0,.76,9.98),(1.04,3.41,10.78)): q=z[int(a*SR):int(b*SR)].copy(); n=int(.015*SR); q[:n]*=np.linspace(0,1,n); q[-n:]*=np.linspace(1,0,n); q*=.115/np.sqrt(np.mean(z[z**2>1e-5]**2)); i=int(t*SR); y[i:i+len(q)]+=q
+    T.append((9.98,13.15,'Avec *MyFakt*, *20 secondes*… et ta facture avoue tout !'))
 y=np.tanh(y*1.5)/1.3; subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','pcm_s16le',f'{D}/voix_montee.wav'],input=y.astype(np.float32).tobytes(),check=True)
 json.dump(T,open(f'{D}/textes.json','w'),ensure_ascii=False)
 L=lambda t,a,b:max(0.,min(1.,(t-a)/(b-a))); S=lambda t,a,b:(lambda u:u*u*(3-2*u))(L(t,a,b)); E=lambda t,a,b:1-(1-L(t,a,b))**3
