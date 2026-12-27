@@ -1,4 +1,4 @@
-"""DUREE=13.3 python3 musique/compose_aveux.py : musique originale des « Aveux » → musique/aveux_originale.flac
+"""DUREE=13.9 python3 musique/compose_aveux.py : musique originale des « Aveux » → musique/aveux_originale.flac
 Film noir pour rire (0 → 3,95 s) : contrebasse qui marche et claquements de doigts. Silence gêné. Frime (5,5 → 7,65). Coupure, scan, coeur qui bat (7,75 → 9,8). Carte de fin claire, et un petit « plink » qui rouvre l'oeil."""
 from instruments import *
 B=.5
@@ -34,8 +34,8 @@ for i in range(10): pose(corde([63,64][i%2]+i//3,.12,.10+.015*i,.3),8.98+i*.083,
 # le matin : accord clair
 for i,m in enumerate((55,62,67,71,74,78,83)): pose(corde(m,2.6,.40,.2),9.90+i*.032,-.3+.1*i); pose(xylo(m+12,1.,.13),9.90+i*.032,.3)
 pose(basse(43,1.2,.75),9.90); pose(pied(.8),9.90)
-for i,(b,m) in enumerate(((1,43),(2,50),(3,47),(4,50))): pose(corde(m,.5,.42,.6),9.90+b*B,-.1); doigts(9.90+b*B,.22) if b%2 else None
+for i,(b,m) in enumerate(((1,43),(2,50),(3,47),(4,50),(5,43))): pose(corde(m,.5,.42,.6),9.90+b*B,-.1); doigts(9.90+b*B,.22) if b%2 else None
 for i,m in enumerate((74,78,81)): pose(xylo(m,.6,.13),11.90+i*.125,.2)
 # l'oeil se rouvre
-pose(xylo(90,.25,.34),12.80,.2); pose(corde(90,.3,.3,.1),12.80,.2)
+pose(xylo(90,.25,.40),13.22,.2); pose(corde(90,.3,.36,.1),13.22,.2)
 fini('aveux_originale.flac',.14)

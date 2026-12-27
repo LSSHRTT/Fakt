@@ -1,0 +1,158 @@
+# Direction artistique : « La vie secrète de tes factures »
+
+État : proposition, à valider par Valentin sur l'épisode pilote. Rien n'est programmé.
+
+## L'idée en une phrase
+Tes factures sont vivantes, elles te cachent des choses, et Fakto les fait avouer.
+
+**Format principal : « Les aveux ».** Une facture est assise dans une salle d'interrogatoire. Elle te regarde dans les yeux et elle avoue une seule chose, avec mauvaise foi. MyFakt arrive à la fin.
+
+**La phrase de la série :** « Avec MyFakt, 20 secondes… et ta facture avoue tout ! »
+
+## Pourquoi on change
+- Avant : on racontait une petite histoire, et l'intérêt arrivait après 4 ou 5 secondes. Les gens étaient déjà partis.
+- Maintenant : l'intérêt est dans la **première image**. Un visage paniqué, un titre court, et une phrase qui parle de toi.
+- Avant : « regarde notre application ». Maintenant : « regarde ce que ta facture te cache ».
+- On n'envoie pas une pub à un ami. On lui envoie une blague qui lui ressemble (« c'est toi, avec tes 200 Go ! »).
+
+## Le déroulé d'un épisode (10 à 14 secondes)
+| Temps | Ce qui se passe |
+|---|---|
+| 0 s | Le visage en gros plan, mains en l'air, et le titre gravé : « TON FORFAIT / AVOUE TOUT » |
+| 0 à 1,5 s | « Bon… d'accord. J'avoue ! » |
+| 1,5 à 4 s | L'aveu, avec un ou deux mots gravés à l'écran |
+| 4 à 7,5 s | La mauvaise foi, puis la frime (un accessoire drôle) |
+| 7,5 à 10 s | Le scan vert de MyFakt : panique |
+| 10 à 13 s | Le matin : la plaque MyFakt, l'argent récupéré, la facture épinglée au mur… qui rouvre un œil |
+
+Règles : **une blague toutes les 3 secondes**, un seul sujet, l'application seulement à la fin.
+
+## Les personnages
+| Qui | Caractère | Signe reconnaissable |
+|---|---|---|
+| **Forfait** (bleu) | Paniqué, puis frimeur | Lunettes noires, chaîne « Go » |
+| **Option** (jaune et rouge) | Boudeuse, se croit oubliée | Vit sous le canapé avec un mouton de poussière |
+| **Promo** (rose) | Star, charmeuse | Faux cils, paillettes |
+| **M. Contrat** (papier jauni) | Vieux, à moitié endormi | Grosse moustache, tapé à la machine |
+| **Gaz** (orange) | Accuse toujours les autres | Doigt pointé |
+| **Box** | Fêtarde pendant 12 mois | Antennes, ballon |
+| **Fakto** (vert) | L'enquêteur. Il ne parle pas, il éclaire | Loupe et lampe verte |
+
+## Les règles d'image
+1. **Le vert, c'est Fakto et MyFakt, rien d'autre.** Quand du vert arrive, la vérité arrive.
+2. **La nuit, elles complotent. Le matin, tout est clair.** Bleu nuit et lampe chaude, puis carrelage blanc au soleil.
+3. **De vraies matières :** papier froissé, métal rayé, émail, liège, verre, pièces de cuivre.
+4. **Animation image par image** (12 images par seconde), comme de la pâte à modeler. C'est un style, et c'est deux fois plus rapide à calculer.
+5. **Les titres sont des étiquettes gravées** (comme avec une étiqueteuse), noires, rouges ou vertes. 13 lettres au maximum par étiquette.
+6. **Les sous-titres** sont blancs, avec le mot important en jaune. Toujours visibles sans le son.
+7. **Un petit secret par décor**, pour ceux qui regardent deux fois (étiquette, objet caché, clin d'œil).
+8. Tout ce qui compte reste au milieu de l'écran : les boutons de TikTok et d'Instagram cachent le bas et la droite.
+
+## Le son
+- Voix aiguë et rapide pour les factures, voix normale pour la phrase de fin.
+- Musique originale, faite ici : film noir pour rire, frime, silence, puis matin.
+- Un bruit par action : étiquette, lunettes, chaîne, scan.
+
+## Les épisodes
+### 1 · Le forfait (pilote)
+> Bon… d'accord. J'avoue ! Tu paies 200 gigas. Et t'en utilises 12. Le reste ? Bah… c'est pour moi. Personne ne vérifie jamais ! … Oh non… pas MyFakt…
+
+Titre : TON FORFAIT / AVOUE TOUT. Les chiffres portent la mention « exemple ».
+
+```
+Envoie ça à celui qui paie 200 Go pour rien 😅
+Et toi, tu utilises combien de Go ? 👇
+
+Gratuit sur l'App Store · lien en bio
+#forfait #humour #budget #factures #myfakt
+```
+
+### 2 · L'option
+> Moi, c'est « gratuite le premier mois ». C'était il y a trois ans. Tu m'as oubliée ? Moi, non. Moi, je pense à toi… tous les mois !
+
+Titre : L'OPTION / QUE TU PAIES. Gag : elle a une photo de toi dans son porte-monnaie.
+
+```
+Elle pense à toi tous les mois. Et toi, tu penses à elle ? 💛
+C'est quoi, l'option que tu as oubliée ? 👇
+
+Gratuit sur l'App Store · lien en bio
+#abonnement #humour #budget #factures #myfakt
+```
+
+### 3 · La box
+> Le petit prix, c'était douze mois. C'était écrit ! En tout petit. En gris. Sur du gris. Et le treizième mois… surprise !
+
+Titre : TA BOX / AVOUE TOUT. Gag : une loupe énorme pour lire la petite ligne.
+
+```
+C'était écrit. En gris. Sur du gris. 🔍
+Tu connais la date de fin de ta promo ? 👇
+
+Gratuit sur l'App Store · lien en bio
+#box #internet #humour #budget #myfakt
+```
+
+### 4 · Monsieur Contrat
+> Tu m'as signé. Mais… tu m'as lu ? Page quatorze, j'avais tout avoué ! J'avais même fait un dessin.
+
+Titre : TU M'AS SIGNÉ / TU M'AS LU ? Gag : la page 14 a vraiment un petit dessin.
+
+```
+Page 14, il y avait même un dessin 🖍️
+Sois honnête : tu lis tes contrats avant de signer ? 👇
+
+Gratuit sur l'App Store · lien en bio
+#contrat #humour #budget #factures #myfakt
+```
+
+### 5 · Gaz contre Électricité (en deux parties)
+> — C'est pas moi, c'est elle ! — Moi ? Et tes frais d'abonnement, tu leur as dit ? — … Chut. — Ah !
+
+Titre : LAQUELLE / MENT ? La réponse est dans l'épisode suivant.
+
+```
+Gaz ou Électricité : laquelle ment ? 🔥⚡️
+Votez en commentaire, la réponse au prochain épisode 👇
+
+Gratuit sur l'App Store · lien en bio
+#electricite #gaz #humour #budget #myfakt
+```
+
+### 6 · L'assurance
+> (Elle chuchote.) Chaque année, je me renouvelle. Toute seule. Sans faire de bruit. Tu dors bien, toi ? … Moi aussi.
+
+Titre : ELLE REVIENT / CHAQUE ANNÉE. Traité comme un film d'horreur pour rire.
+
+```
+Elle revient. Chaque année. Sans bruit. 👻
+Depuis quand tu as la même assurance ? 👇
+
+Gratuit sur l'App Store · lien en bio
+#assurance #humour #budget #factures #myfakt
+```
+
+### 7 · La suspecte choisie par les commentaires
+On répond à un vrai commentaire : « Vous avez demandé la mutuelle. On l'a arrêtée. »
+
+## Le rythme
+- **2 ou 3 épisodes par semaine**, plus **1 vidéo personnelle** de Valentin (face caméra, ou comment c'est fabriqué).
+- Moins d'images fixes : elles sont presque invisibles.
+- Pour chaque épisode, on peut changer seulement les étiquettes et la première phrase, sans tout recalculer. On compare, et on garde ce qui marche.
+- On regarde un seul chiffre au début : **combien de secondes les gens restent**. Les vues suivent.
+- On décide après 4 épisodes : si les gens ne restent pas plus longtemps, on change encore.
+
+## Ce qu'on ne fait pas
+- Aucun nom ni logo de fournisseur.
+- Aucun chiffre présenté comme vrai : « exemple » à côté des montants inventés.
+- Aucune promesse d'économie.
+- Rien que l'application ne sait pas faire.
+
+## Comment fabriquer un épisode
+Depuis `marketing/pub3d` (voir l'en-tête de chaque fichier) :
+1. Voix, puis `python da/jeu_forfait.py <voix.wav> <dossier> <voix_de_fin.wav>` : cale le jeu du personnage sur la voix.
+2. `python da/aveux.py --film <dossier>/f <dossier>/jeu.json <échelle> <échantillons>` : calcule les images. Le calcul peut être arrêté et repris. `DEB` et `PAS` partagent le travail en plusieurs morceaux ; `BROUILLON=1` va plus vite.
+3. `python da/fin_matin.py fin.png 1 100`, puis la même chose avec `OEIL=1` : les deux images de la fin.
+4. `python da/monte_aveux.py aveux_forfait <dossier> fin.png fin_oeil.png sortie.mp4` : étiquettes, sous-titres, son et montage. `APERCU=0,14,40` montre seulement quelques images.
+
+Les autres scènes déjà prêtes : `ep1_bocal.py` (la main dans le bocal), `ep2_planque.py` (l'option sous le canapé), `affiche.py` (toutes les suspectes).

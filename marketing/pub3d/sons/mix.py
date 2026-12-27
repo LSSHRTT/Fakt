@@ -6,8 +6,9 @@ def load(p):
     return np.frombuffer(r,np.float32).reshape(-1,2).astype(np.float64)
 def ton(x,k): # change la hauteur (et la durée) d'un bruitage, pour varier les répétitions
     n=int(len(x)/k); i=np.linspace(0,len(x)-1,n); return np.stack([np.interp(i,np.arange(len(x)),x[:,c]) for c in (0,1)],1)
-def rms(x,s=.03):
-    k=int(s*SR); e=np.convolve((x**2).mean(1),np.ones(k)/k,'same'); return np.sqrt(np.maximum(e,0))
+def lisse(x,k): # moyenne glissante sur k valeurs : comme np.convolve(x,np.ones(k)/k,'same'), mais immédiate
+    n=len(x); c=np.concatenate([[0],np.cumsum(x)]); i=np.arange(n)+(k-1)//2+1; return (c[np.minimum(n,i)]-c[np.clip(i-k,0,n)])/k
+def rms(x,s=.03): return np.sqrt(np.maximum(lisse((x**2).mean(1),int(s*SR)),0))
 film=sys.argv[1]; J=json.load(open(f'films/{film}.son.json')); N=int(J['duree']*SR); voix=np.zeros((N,2)); mus=np.zeros((N,2)); fx=np.zeros((N,2))
 def pose(b,x,t):
     i=int(t*SR)
@@ -21,7 +22,7 @@ if 'musique' in J:
     M=load(J['musique']['fichier']); M=M*(.1/np.sqrt((M**2).mean()))
     for a,b,t,fi,fo in J['musique']['morceaux']:
         m=M[int(a*SR):int(b*SR)].copy(); k,l=max(1,int(fi*SR)),max(1,int(fo*SR)); m[:k]*=np.linspace(0,1,k)[:,None]; m[-l:]*=np.linspace(1,0,l)[:,None]; pose(mus,m,t)
-    e=np.clip(rms(voix,.25)/.05,0,1); k=int(.12*SR); e=np.convolve(e,np.ones(k)/k,'same')
+    e=np.clip(rms(voix,.25)/.05,0,1); e=lisse(e,int(.12*SR))
     mus*=(10**((J['musique'].get('seule',-3)*(1-e)+J['musique'].get('sous_voix',-13)*e)/20))[:,None]
 C={}
 for c in J['bruits']:
