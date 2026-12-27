@@ -1,7 +1,7 @@
 """python ep1_bocal.py <sortie.png> [échelle] [échantillons] : image clé de l'épisode 1, « La main dans le bocal »."""
 from fakto import *
 from accessoires import *
-A_=sys.argv[1:]; SORTIE=A_[0] if A_ else TMP+"/image.png"; ECH=float(A_[1]) if len(A_)>1 else .5; NB=int(A_[2]) if len(A_)>2 else 32
+A_=[] if '--film' in sys.argv else sys.argv[1:]; SORTIE=A_[0] if A_ else TMP+"/image.png"; ECH=float(A_[1]) if len(A_)>1 else .5; NB=int(A_[2]) if len(A_)>2 else 32
 def personnage(quoi,titre,accent,clair,graine,loc,rz=0.,w=1.,h=1.4,z=.44,yeux=((.33,.672,.172),(.68,.686,.152)),regard=(0,0),paupiere=0.,sourcils=((.31,.835,14),(.70,.84,-10)),bouche='dents',jambes=((-.24,0),(.24,0)),pieds=((-.26,0),(.26,0)),penche=0.,pupille=.56,image=None,fac=None,lid=None,**kf):
     """monte une facture vivante ; renvoie la feuille, le groupe et ses matières pour ajouter les bras"""
     G=groupe('perso_'+quoi,loc,rz); F=Feuille('f_'+quoi,image or I.facture(quoi,titre,accent,graine,**(fac or {})),w,h,graine,parent=G,penche=penche,**kf); F.o.location=(0,0,z); g=F.o; M=dict(accent=papier('accent_'+quoi,None,clair,froisse=.25),blanc=papier('blanc_'+quoi,None,'#ebe6da',froisse=.25,trans=.12),noir=matiere('encre','#141216',.8),rouge=papier('langue',None,'#cf4244',froisse=.1),laiton=matiere('laiton','#d9a441',.22,1.),acier=matiere('acier','#c9ccd2',.18,1.),tole=matiere('tole_'+quoi,'#17181c',.28,Coat_Weight=.8,Coat_Roughness=.08)); E=yeux_mats(lid or clair)
