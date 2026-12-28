@@ -21,9 +21,11 @@ try:
     la_bas(f'''import os,subprocess
 S={S!r}; os.makedirs(S,exist_ok=True); os.makedirs('/content/envoi',exist_ok=True)
 for n in {deja!r}: open(f'{{S}}/{{n}}.png','a').close() # déjà rapportées : la machine les saute
+P=[]
 for i in range({FOIS}):
     e=dict(os.environ,GPU='1',DEB=str(i),PAS='{FOIS}',DA_TMP=f'/content/tmp{{i}}')
-    subprocess.Popen(['/content/v/bin/python',*{cmd!r}],cwd='/content/Fakt/marketing/pub3d',env=e,stdout=open(f'/content/calcul{{i}}.log','w'),stderr=subprocess.STDOUT,start_new_session=True)
+    P.append(subprocess.Popen(['/content/v/bin/python',*{cmd!r}],cwd='/content/Fakt/marketing/pub3d',env=e,stdout=open(f'/content/calcul{{i}}.log','w'),stderr=subprocess.STDOUT,start_new_session=True).pid)
+open('/content/calculs.txt','w').write(' '.join(map(str,P)))
 ''')
     lot=vide=0
     while len(faites())<NB:
@@ -32,7 +34,7 @@ for i in range({FOIS}):
 S={S!r}; eu=set({eu!r}); L=[f for f in sorted(os.listdir(S)) if f.endswith('.png') and f.count('.')==1 and f[:-4] not in eu and os.path.getsize(f'{{S}}/{{f}}')>0][:8]
 if L:
     with tarfile.open('/content/envoi/lot{lot}.tar','w') as t: [t.add(f'{{S}}/{{f}}',f) for f in L]
-v=subprocess.run(['pgrep','-f',{cmd[0]!r}],capture_output=True).returncode==0; j=open('/content/calcul0.log').read()[-600:]
+v=any(os.path.exists(f'/proc/{{p}}/stat') and open(f'/proc/{{p}}/stat').read().rsplit(')',1)[1].split()[0] not in 'ZX' for p in open('/content/calculs.txt').read().split()); j=open('/content/calcul0.log').read()[-600:]
 print('ETAT'+json.dumps(dict(prets=len(L),vivant=v,journal=j)))''')
         e=json.loads(next(l for l in r.splitlines() if l.startswith('ETAT'))[4:])
         if e['prets']:
