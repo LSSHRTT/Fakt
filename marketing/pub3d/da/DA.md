@@ -176,4 +176,6 @@ Depuis `marketing/pub3d` (voir l'en-tête de chaque fichier) :
 3. `python da/fin_matin.py fin.png 1 100`, puis la même chose avec `OEIL=1` : les deux images de la fin.
 4. `python da/monte_aveux.py aveux_forfait <dossier> fin.png fin_oeil.png sortie.mp4` : étiquettes, sous-titres, son et montage. `APERCU=0,14,40` montre seulement quelques images.
 
+**Un épisode avec deux décors (épisode 2)** : `python da/voix_janvier.py …`, puis `python da/jeu_janvier.py <voix_montee.wav> <dossier>/jeu.json`, puis `VITE=1 python da/film_janvier.py --film <dossier>/f <dossier>/jeu.json 1 10`. Les outils de rythme (poses tenues, rebonds, bouche calée sur la voix) sont dans `da/rythme.py` : à réutiliser pour les épisodes suivants. Toujours commencer par un brouillon complet (`BROUILLON=1`, échelle .22, 6 échantillons : 10 minutes) avant le vrai calcul.
+
 Les autres scènes déjà prêtes : `ep1_bocal.py` (la main dans le bocal), `ep2_planque.py` (l'option sous le canapé), `affiche.py` (toutes les suspectes).
