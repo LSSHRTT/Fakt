@@ -41,7 +41,7 @@ def rond_cafe(im,cx,cy,r,graine=3,force=.5):
     k=(.55+.45*np.sin(an*1.0+.6))*(.8+.2*np.sin(an*11)); f=(np.exp(-(e/(r*.022))**2)*.95+np.exp(-(e/(r*.075))**2)*.32)*k+(d<on)*.05
     a=np.asarray(im.convert('RGB'),np.float32)/255; a*=1-(np.clip(f,0,1)*force)[...,None]*np.array([.42,.66,.92],np.float32); return Image.fromarray((np.clip(a,0,1)*255).astype('uint8'))
 
-def facture(quoi='gaz',titre='GAZ',accent='#e8782a',graine=1,W=1500,H=2100,lignes=None,visage=True,cafe=False,tampon=None,mot=None):
+def facture(quoi='gaz',titre='GAZ',accent='#e8782a',graine=1,W=1500,H=2100,lignes=None,visage=True,cafe=False,tampon=None,mot=None,total='••,•• €'):
     """une facture crédible : en-tête, adresse, tableau, code-barres, petites lignes. Le milieu haut reste calme : le visage s'y pose."""
     R=random.Random(graine); im=Image.new('RGBA',(W,H),(252,251,247,255)); d=ImageDraw.Draw(im); g=(58,60,66,255); g2=(140,143,150,255); c=hexa(accent); m=int(W*.075)
     d.rectangle([0,0,W,int(H*.018)],fill=c); _logo(d,quoi,m,int(H*.045),int(W*.105),c); d.text((m+W*.13,H*.034),titre,font=pol('noir',W*.092),fill=c); d.text((m+W*.137,H*.1035),'facture d’exemple',font=pol('moyen',W*.03),fill=g2)
@@ -49,7 +49,7 @@ def facture(quoi='gaz',titre='GAZ',accent='#e8782a',graine=1,W=1500,H=2100,ligne
     y=int(H*(.545 if visage else .19)); d.text((m,y),'Ce que tu paies',font=pol('gras',W*.043),fill=g); y+=int(H*.036); d.line([m,y,W-m,y],fill=c,width=5); y+=int(H*.012)
     for i,l in enumerate(lignes or ['Abonnement','Consommation','Option « confort »','Taxes et contributions']):
         d.text((m,y),l,font=pol('moyen',W*.034),fill=g); d.text((W-m,y),'••,•• €',font=pol('moyen',W*.034),fill=g,anchor='ra'); d.text((m,y+W*.0385),'période du 1er au 31',font=pol('fin',W*.019),fill=g2); y+=int(H*.0475); d.line([m,y-int(H*.0065),W-m,y-int(H*.0065)],fill=(214,214,212,255),width=2)
-    y+=int(H*.006); d.rounded_rectangle([m,y,W-m,y+int(H*.052)],14,fill=tuple(int(252-(252-v)*.16) for v in c[:3])+(255,),outline=c,width=5); d.text((m+W*.03,y+H*.026),'À payer',font=pol('gras',W*.041),fill=g,anchor='lm'); d.text((W-m-W*.03,y+H*.026),'••,•• €',font=pol('noir',W*.05),fill=c,anchor='rm'); y+=int(H*.068)
+    y+=int(H*.006); d.rounded_rectangle([m,y,W-m,y+int(H*.052)],14,fill=tuple(int(252-(252-v)*.16) for v in c[:3])+(255,),outline=c,width=5); d.text((m+W*.03,y+H*.026),'À payer',font=pol('gras',W*.041),fill=g,anchor='lm'); d.text((W-m-W*.03,y+H*.026),total,font=pol('noir',W*.05),fill=c,anchor='rm'); y+=int(H*.068)
     x=m
     while x<m+W*.34: l=R.choice([3,3,5,8,11]); d.rectangle([x,y,x+l,y+int(H*.043)],fill=(30,30,34,255)); x+=l+R.choice([4,5,8,11])
     d.text((m,y+H*.046),'0000 0000 0000 0000',font=pol('mono',W*.019),fill=g2)

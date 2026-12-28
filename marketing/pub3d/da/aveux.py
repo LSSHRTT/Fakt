@@ -48,7 +48,7 @@ def decor():
     b=tour('ampoule',[(.040,-2.14),(.060,-2.24),(.125,-2.36),(.140,-2.46),(.105,-2.57),(0,-2.62)],lueur('ampoule','#ffd9a0',34.),48,L); b.visible_shadow=False
     s=spot((0,0,-2.44),(0,0,-9),1050,'#ffe0b0',98,.45,.12); s.parent=L; s.rotation_euler=(0,0,0); q=rayon_lumiere((0,0,-2.60),(0,.1,-6.0),.55,2.2,'#ffe2b4',.022,1.5); q.parent=L; q.matrix_parent_inverse=Matrix()
     # indices sur la table
-    cavalier((.80,-.78,0),1,rad(-14),.98); carte_sim((.60,-1.10,0),rad(30),.95); dossier((.90,-2.42,0),rad(11),'LE FORFAIT','N° 001',.92); tasse((1.10,.02,0),.80,rad(-20)); T=matiere('trombone','#cfd3d8',.16,1.)
+    cavalier((.80,-.78,0),1,rad(-14),.98); carte_sim((.60,-1.10,0),rad(30),.95); dossier((.64,-2.30,0),rad(10),'LE FORFAIT','N° 001',.92); tasse((1.10,.02,0),.80,rad(-20)); T=matiere('trombone','#cfd3d8',.16,1.)
     for i,(x,y,a,k) in enumerate(((-.235,-.60,-7,.31),(-.008,-.63,9,.31),(.225,-.60,-8,.31))): o=trombone('trombone',k,T); o.location=(x,y,.004); o.rotation_euler=(rad(10*(-1)**i),0,rad(a))
     for x,y,a in((.42,-1.62,40),(-.40,-1.90,-25)): o=trombone('perdu',.26,T); o.location=(x,y,0); o.rotation_euler=(0,0,rad(a))
     # le détective, de dos, au premier plan
@@ -56,11 +56,11 @@ def decor():
     # contre-jours froids, un peu de face
     aire((3.4,2.6,2.8),(0,.4,1.0),95,'#7fa6ff',1.1); aire((-3.4,2.4,2.4),(0,.4,1.0),46,'#7fa6ff',1.1); aire((.7,-4.6,2.3),(0,.3,1.0),135,'#fff0de',1.8).visible_glossy=False; aire((0,-3.3,.35),(0,.4,1.05),16,'#ffe6cc',.8); aire((0,1.4,3.9),(0,mur,2.2),26,'#9fb8e8',1.2)
     return L
-FACE=dict(quoi='mobile',titre='MOBILE',accent='#2f7de0',clair='#6ea6ee',graine=3,w=1.34,h=1.88,z=-.30,lignes=['Forfait 200 Go','Utilisé : 12 Go','Appels illimités','Option « musique »'],mot='12 Go ??',cafe=False)
+FACE=dict(quoi='mobile',titre='MOBILE',accent='#2f7de0',clair='#6ea6ee',graine=3,w=1.34,h=1.88,z=-.30,lignes=['Forfait 100 Go','Appels illimités','SMS illimités','Option « musique »'],total='20,00 €',mot='20 € ?!',cafe=False)
 class Suspect:
     """un personnage qu'on repose à chaque image, comme en stop motion : corps, yeux, sourcils, bouche et mains remplacés"""
     def __init__(s,**d):
-        s.d={**FACE,**d}; d=s.d; im=I.facture(d['quoi'],d['titre'],d['accent'],d['graine'],lignes=d['lignes'],mot=d['mot'],cafe=d['cafe']); s.mats=[papier('corps',im),papier('tranche',None,'#fbf8f0',froisse=.1)]
+        s.d={**FACE,**d}; d=s.d; im=I.facture(d['quoi'],d['titre'],d['accent'],d['graine'],lignes=d['lignes'],mot=d['mot'],cafe=d['cafe'],total=d.get('total','••,•• €')); s.mats=[papier('corps',im),papier('tranche',None,'#fbf8f0',froisse=.1)]
         s.M=dict(accent=papier('accent',None,d['clair'],froisse=.25),blanc=papier('gant',None,'#ebe6da',froisse=.25,trans=.12),noir=matiere('encre','#141216',.8),rouge=papier('langue',None,'#cf4244',froisse=.1),laiton=matiere('laiton','#d9a441',.22,1.),eau=plastique_clair('eau',.01,1.33)); s.E=yeux_mats(d['clair']); s.G=None
     BRAS=dict(table=([(.86,-.10,.52),(.72,-.42,.36),(.30,-.90,.355)],(8,0,64),'moufle'),levees=([(.88,-.10,.80),(1.00,-.24,1.02),(.92,-.34,1.32)],(90,-8,0),'ouverte'),mi=([(.88,-.10,.62),(1.0,-.34,.66),(.88,-.56,.92)],(74,-6,8),'ouverte'),
         epaules=([(.88,-.10,.64),(1.06,-.24,.66),(1.16,-.40,.90)],(72,-42,0),'ouverte'),coeur=([(.86,-.14,.52),(.76,-.36,.50),(.34,-.38,.66)],(90,72,0),'moufle'),nuque=([(.90,.00,.92),(1.14,.06,1.16),(.86,.12,1.50)],(90,58,0),'moufle'),
@@ -92,13 +92,17 @@ class Suspect:
         """lunettes de soleil : t = hauteur au-dessus du nez (0 = posées, négatif = elles glissent)"""
         if 'verre_noir' not in s.M: s.M['verre_noir']=matiere('verre_noir','#08080b',.30,Specular_IOR_Level=.10); s.M['or']=matiere('or_chaine','#f2b22e',.34,.45)
         M=F.cadre(.50,.648+t*.30,.150,rad(-1.5)); g=groupe('lunettes',parent=F.o); g.matrix_local=M@Matrix.Scale(1.24,4); decoupe('verres',[(-.42,.10,-.10,.10,.060),(-.40,.02,-.14,.02,.135),(-.34,-.07,-.20,-.07,.085),(.10,.10,.42,.10,.060),(.14,.02,.40,.02,.135),(.20,-.07,.34,-.07,.085),(-.12,.10,.12,.10,.040)],s.M['verre_noir'],.045,g,fond=.03,pas=.005,biseau=.014)
+        bl=s.M.setdefault('reflet',matiere('reflet','#dfe6ef',.9))
+        for x in(0,.54): # reflets de dessin animé, découpés dans du papier blanc
+            q=decoupe('reflet',[(-.415+x,-.035,-.335+x,.095,.017)],bl,.006,g,pas=.004,biseau=0); q.location.z=.030; q=decoupe('reflet',[(-.350+x,-.055,-.262+x,.088,.008)],bl,.006,g,pas=.003,biseau=0); q.location.z=.030
         for x in(-1,1): fil('branche',[(x*.50,.12,-.01),(x*.62,.11,-.10),(x*.66,.09,-.26)],.018,s.M['or'],g,res=3)
     def _chaine(s,F):
         if 'or' not in s.M: s.M['or']=matiere('or_chaine','#f2b22e',.34,.45)
         n=26
         for i in range(n+1):
             a=math.pi*(i/n); u=.5-.40*math.cos(a); v=.435-.150*math.sin(a); M=F.cadre(u,v,.030,math.atan2(-.150*math.cos(a)*F.h,.40*math.sin(a)*F.w)); t=groupe('maillon',parent=F.o); t.matrix_local=M; fil('anneau',[(.030*math.cos(q),.019*math.sin(q),.008*(-1)**i) for q in np.linspace(0,TAU,13)[:-1]],.0085,s.M['or'],t,ferme=True,res=2,doux=False)
-        M=F.cadre(.5,.262,.045); p=piece(s.M['or'],.13,.030,F.o); p.matrix_local=M; e=decoupe('g',[(.030*math.cos(q),.040*math.sin(q),.030*math.cos(q+.5),.040*math.sin(q+.5),.011) for q in np.arange(.6,5.6,.5)]+[(.030,-.004,.006,-.004,.010)],matiere('noir_g','#241603',.4),.010,F.o,fond=.004,pas=.003,biseau=.002); e.matrix_local=M@Matrix.Translation((-.034,0,.034)); o=decoupe('o',[(.024*math.cos(q),.026*math.sin(q)-.012,.024*math.cos(q+.5),.026*math.sin(q+.5)-.012,.010) for q in np.arange(0,6.2,.5)],matiere('noir_o','#241603',.4),.010,F.o,fond=.004,pas=.003,biseau=.002); o.matrix_local=M@Matrix.Translation((.045,0,.034))
+        M=F.cadre(.5,.262,.045); p=piece(s.M['or'],.135,.030,F.o); p.matrix_local=M # médaillon « € »
+        e=decoupe('euro',[(.012+.052*math.cos(q),.066*math.sin(q),.012+.052*math.cos(q+.45),.066*math.sin(q+.45),.0125) for q in np.arange(.85,5.0,.45)]+[(-.074,.018,.022,.018,.0085),(-.074,-.018,.016,-.018,.0085)],matiere('noir_e','#241603',.45),.010,F.o,fond=.004,pas=.003,biseau=.002); e.matrix_local=M@Matrix.Translation((0,0,.034))
 CAM=(0,-5.35,1.36)
 VISE=(0,0,.895)
 def cadrage(): return camera(CAM,VISE,44.5,(0,.30,1.05),.024)

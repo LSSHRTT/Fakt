@@ -13,7 +13,7 @@ Tes factures sont vivantes, elles te cachent des choses, et Fakto les fait avoue
 - Avant : on racontait une petite histoire, et l'intérêt arrivait après 4 ou 5 secondes. Les gens étaient déjà partis.
 - Maintenant : l'intérêt est dans la **première image**. Un visage paniqué, un titre court, et une phrase qui parle de toi.
 - Avant : « regarde notre application ». Maintenant : « regarde ce que ta facture te cache ».
-- On n'envoie pas une pub à un ami. On lui envoie une blague qui lui ressemble (« c'est toi, avec tes 200 Go ! »).
+- On n'envoie pas une pub à un ami. On lui envoie une blague qui lui ressemble (« c'est toi, avec ton forfait à 20 € ! »).
 
 ## Le déroulé d'un épisode (10 à 14 secondes)
 | Temps | Ce qui se passe |
@@ -30,7 +30,7 @@ Règles : **une blague toutes les 3 secondes**, un seul sujet, l'application seu
 ## Les personnages
 | Qui | Caractère | Signe reconnaissable |
 |---|---|---|
-| **Forfait** (bleu) | Paniqué, puis frimeur | Lunettes noires, chaîne « Go » |
+| **Forfait** (bleu) | Paniqué, puis frimeur | Lunettes noires, chaîne en or « € » |
 | **Option** (jaune et rouge) | Boudeuse, se croit oubliée | Vit sous le canapé avec un mouton de poussière |
 | **Promo** (rose) | Star, charmeuse | Faux cils, paillettes |
 | **M. Contrat** (papier jauni) | Vieux, à moitié endormi | Grosse moustache, tapé à la machine |
@@ -55,13 +55,15 @@ Règles : **une blague toutes les 3 secondes**, un seul sujet, l'application seu
 
 ## Les épisodes
 ### 1 · Le forfait (pilote)
-> Bon… d'accord. J'avoue ! Tu paies 200 gigas. Et t'en utilises 12. Le reste ? Bah… c'est pour moi. Personne ne vérifie jamais ! … Oh non… pas MyFakt…
+> Bon… d'accord. J'avoue ! Tu paies 20 euros. Et le même existe à 10. Le reste ? Bah… c'est pour moi. Personne ne vérifie jamais ! … Oh non… pas MyFakt…
 
-Titre : TON FORFAIT / AVOUE TOUT. Les chiffres portent la mention « exemple ».
+Titre : TON FORFAIT / AVOUE TOUT. Les prix portent la mention « exemple, par mois ».
+
+Première version écartée : « tu paies 200 Go, tu en utilises 12 ». L'application compare des forfaits équivalents ; elle ne dit pas encore qu'un forfait plus petit suffirait. On ne montre que ce qu'elle fait.
 
 ```
-Envoie ça à celui qui paie 200 Go pour rien 😅
-Et toi, tu utilises combien de Go ? 👇
+Envoie ça à celui qui paie son forfait trop cher 😅
+Et toi, tu paies combien le tien ? 👇
 
 Gratuit sur l'App Store · lien en bio
 #forfait #humour #budget #factures #myfakt
@@ -146,7 +148,7 @@ On répond à un vrai commentaire : « Vous avez demandé la mutuelle. On l'a ar
 - Aucun nom ni logo de fournisseur.
 - Aucun chiffre présenté comme vrai : « exemple » à côté des montants inventés.
 - Aucune promesse d'économie.
-- Rien que l'application ne sait pas faire.
+- Rien que l'application ne sait pas faire (à vérifier dans le code avant d'écrire chaque épisode).
 
 ## Comment fabriquer un épisode
 Depuis `marketing/pub3d` (voir l'en-tête de chaque fichier) :

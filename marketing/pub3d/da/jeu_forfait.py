@@ -4,12 +4,13 @@ import sys,json,subprocess,math,os
 import numpy as np
 V_,D=sys.argv[1:3]; os.makedirs(D,exist_ok=True); SR=48000; IPS=12; FIN=9.85; TOT=13.9
 def lit(f,filtre='anull'): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-af',filtre,'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).copy()
-k=1.17; x=lit(V_,f'aresample=48000,asetrate={int(48000*k)},aresample=48000,atempo={1/k:.5f}')
-# (début, fin dans la prise, début dans le film, texte)
-PRISES=[(12.80,13.10,.08,'Bon…'),(13.58,14.06,.42,'d’accord.'),(15.25,15.72,1.08,'J’avoue !'),(16.43,17.48,1.72,'Tu paies *200 gigas*.'),(18.24,19.26,2.90,'Et t’en utilises *12*.'),(19.98,20.55,4.12,'Le reste ?'),(21.26,21.88,4.92,'Bah…'),(22.38,22.95,5.60,'c’est *pour moi*.'),(23.92,25.02,6.52,'Personne ne *vérifie* jamais !'),(25.90,26.82,8.02,'Oh non…'),(26.90,27.62,8.96,'pas *MyFakt*…')]
+k=1.17 # la voix monte un peu : petit personnage
+# (début, fin dans la prise, début dans le film, texte, vitesse)
+PRISES=[(14.12,14.34,.10,'Bon…',1.),(15.14,15.55,.44,'d’accord.',1.),(16.91,17.51,1.02,'J’avoue !',1.),(18.29,19.22,1.74,'Tu paies *20 euros*.',1.),(20.29,21.32,2.86,'Et le même existe à *10*.',1.),(22.21,22.66,4.16,'Le reste ?',1.),(23.41,23.80,4.94,'Bah…',.92),(24.45,24.97,5.62,'c’est *pour moi*.',1.),(25.82,26.74,6.50,'Personne ne *vérifie*',1.02),(26.83,27.21,7.40,'jamais !',1.04),(28.88,29.44,8.02,'Oh non…',.80),(29.45,30.13,8.94,'pas *MyFakt*…',1.)]
 y=np.zeros(int(TOT*SR),np.float32); T=[]
-for a,b,t,txt in PRISES:
-    s=x[int(a*SR):int(b*SR)].copy(); n=int(.018*SR); s[:n]*=np.linspace(0,1,n); s[-n:]*=np.linspace(1,0,n); r=np.sqrt(np.mean(s**2)+1e-9); s*=min(6,.105/r)**.85; i=int(t*SR); y[i:i+len(s)]+=s; T.append((t,t+b-a,txt))
+for a,b,t,txt,v in PRISES:
+    s=lit(V_,f'atrim={a}:{b},asetpts=PTS-STARTPTS,aresample=48000,asetrate={int(48000*k)},aresample=48000,atempo={v/k:.5f}'); n=int(.012*SR); s[:n]*=np.linspace(0,1,n); s[-n:]*=np.linspace(1,0,n); r=np.sqrt(np.mean(s**2)+1e-9); s*=min(6,.105/r)**.85; i=int(t*SR); y[i:i+len(s)]+=s; T.append((t,round(t+len(s)/SR,3),txt))
+T=[x for x in T if x[2]!='jamais !']; m=next(i for i,x in enumerate(T) if x[2]=='Personne ne *vérifie*'); T[m]=(T[m][0],7.72,'Personne ne *vérifie* jamais !')
 if len(sys.argv)>3: # la phrase de fin, par le narrateur
     z=lit(sys.argv[3])
     for a,b,t in((0,.76,9.98),(1.04,3.41,10.78)): q=z[int(a*SR):int(b*SR)].copy(); n=int(.015*SR); q[:n]*=np.linspace(0,1,n); q[-n:]*=np.linspace(1,0,n); q*=.115/np.sqrt(np.mean(z[z**2>1e-5]**2)); i=int(t*SR); y[i:i+len(q)]+=q
