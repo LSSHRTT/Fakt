@@ -27,7 +27,7 @@ def salle(i,t):
     ecr=.07*cloche(t,.98,1.13)-(0 if t<1.10 else E(t,1.10,1.25)*.185+.10*rebond(t,1.25)) if t<1.8 else 0.
     p['ecrase']=ecr+(-.05*cloche(t,7.38,7.55)+.05*cloche(t,7.55,7.68) if t<7.76 else -.07*cloche(t,8.0,8.18)+.06*cloche(t,8.18,8.32)+.07*cloche(t,8.46,8.62) if t<9.2 else 0.)
     p['haut']=.03*cloche(t,.02,.2)+.10*cloche(t,7.40,7.58)+.13*cloche(t,8.0,8.2)-(.22*E(t,9.34,9.44)+.20*E(t,9.50,9.60)+.22*E(t,9.66,9.76))+(abs(hz(i,.006)) if peur else 0)
-    p['dx']=-.37*E(t,8.46,8.64); p['chap']=cles(t,(0,4.),(.33,-5.),(.50,0.),(1.25,-6.),(1.42,3.),(1.6,0.),(6.62,0.),(7.45,-8.),(7.62,3.),(8.02,-12.),(8.20,6.),(8.36,0.),(8.52,10.),(8.75,-4.),(9.4,8.)); p['flotte']=.06*math.sin(t*9)*(1 if t<2 or t>7.3 else .5)-(.10*cloche(t,8.44,8.8))
+    p['dx']=-.42*E(t,8.46,8.64)-.06*E(t,9.34,9.60); p['chap']=cles(t,(0,4.),(.33,-5.),(.50,0.),(1.25,-6.),(1.42,3.),(1.6,0.),(6.62,0.),(7.45,-8.),(7.62,3.),(8.02,-12.),(8.20,6.),(8.36,0.),(8.52,10.),(8.75,-4.),(9.4,8.)); p['flotte']=.06*math.sin(t*9)*(1 if t<2 or t>7.3 else .5)-(.10*cloche(t,8.44,8.8))
     # le sifflet : soufflé, rentré, mâchonné au coin des lèvres, resoufflé… puis lâché de surprise
     if t<.30: p['sif']=1.-.035*(i%2)
     elif t<1.8: p['sif']=1-E(t,.27,.42); p['coin']=E(t,.33,.48)
@@ -40,11 +40,11 @@ def salle(i,t):
     p['zoom']=.27-.22*S(t,.34,.92) if t<1.8 else .13+.03*S(t,6.6,7.4) if t<7.76 else .16-.17*E(t,8.40,8.66)
     if t>=7.76:
         p['noirceur']=.74*E(t,7.74,7.88)-.30*S(t,8.40,8.75)
-        if t<8.52: p['scan']=S(t,7.80,8.50); p['halo_scan']=.30+.30*S(t,7.8,8.1); p['force_scan']=.42
-        elif t>=8.95: p['scan']=S(t,8.95,9.62); p['halo_scan']=.42; p['force_scan']=.42
-        else: p['scan']=1.05; p['force_scan']=0.; p['halo_scan']=.40
+        if t<8.52: p['scan']=S(t,7.80,8.50); p['halo_scan']=.30+.30*S(t,7.8,8.1)+.20*S(t,8.3,8.5); p['force_scan']=.42
+        elif t>=8.95: p['scan']=S(t,8.95,9.62); p['halo_scan']=.80; p['force_scan']=.42
+        else: p['scan']=1.05; p['force_scan']=0.; p['halo_scan']=.80
     if t>=8.40: # décembre déboule, atterrit, pointe du doigt, puis rit
-        u=L(t,8.40,8.60); p['decembre']=dict(x=2.25+(.68-2.25)*E(t,8.38,8.60),z=.85*(1-u)**1.0*(1 if u<1 else 0)+.0,rz=-13,roulis=14*(1-E(t,8.40,8.62))-5*rebond(t,8.60,3.2,6.)+(4*cloche(t,8.90,9.04)+4*cloche(t,9.22,9.36)),ecrase=.20*cloche(t,8.58,8.74)-.08*cloche(t,8.74,8.90)+(.05*cloche(t,9.44,9.56)+.05*cloche(t,9.62,9.74)),doigt=int(8.90<=t<9.06 or 9.22<=t<9.40 or t>=9.66),rire=int(t>=9.40))
+        u=L(t,8.40,8.60); p['decembre']=dict(x=2.25+(.75-2.25)*E(t,8.38,8.60),z=.85*(1-u)**1.0*(1 if u<1 else 0)+.0,rz=-13,roulis=14*(1-E(t,8.40,8.62))-5*rebond(t,8.60,3.2,6.)+(4*cloche(t,8.90,9.04)+4*cloche(t,9.22,9.36)),ecrase=.20*cloche(t,8.58,8.74)-.08*cloche(t,8.74,8.90)+(.05*cloche(t,9.44,9.56)+.05*cloche(t,9.62,9.74)),doigt=int(8.90<=t<9.06 or 9.22<=t<9.40),rire=int(t>=9.40))
     return p
 X0=-1.27; PAS_=.277
 def cuisine(i,t):
@@ -53,7 +53,7 @@ def cuisine(i,t):
     A,B,C=t<3.52,3.52<=t<4.70,4.70<=t<5.84
     if A: u=S(t,1.76,3.9); p['cam']=[(-.02+.14*u,-6.80+1.0*u,2.02-.10*u),(-.02+.10*u,0,1.30-.03*u),(-.40,-.2,1.1)]
     elif B: u=S(t,3.4,4.9); p['cam']=[(-1.22+.10*u,-5.30+.30*u,1.60),(-.72+.04*u,0,1.40),(-.44,-.1,1.4)]
-    elif C: u=S(t,4.6,5.9); p['cam']=[(.34-.06*u,-4.35+.38*u,1.52),(.10,0,1.40),(.10,-.35,1.45)]
+    elif C: u=S(t,4.6,5.9); p['cam']=[(.28-.06*u,-4.62+.40*u,1.52),(.05,0,1.40),(.05,-.35,1.45)]
     else: u=S(t,5.8,6.7); p['cam']=[(-1.60+.06*u,-4.75+.22*u,1.36),(-.88,0,1.43),(-.44,-.1,1.35)]
     w=min(2.999,max(0.,(t-1.76)/.333)); n=int(w); f=w-n; marche=t<2.76
     if marche: # pas chassés sur la pointe des pieds : un pied, puis l'autre
@@ -61,7 +61,7 @@ def cuisine(i,t):
     else: p['x']=-.44; p['pieds']=[(-.26,0,0),(.26,0,0)]; p['roulis']=0.; p['haut']=0.; p['tourne']=9; p['penche']=.05+.11*E(t,2.98,3.20)
     # bras
     if t<2.98: p['droit']=['rase','sort',E(t,2.90,3.02)]; p['gauche']=['rase','chut',E(t,2.70,2.86)]
-    elif t<4.72: p['droit']=['sort','bocal',E(t,3.12,3.30)] if t>3.02 else ['rase','sort',1.]; p['gauche']=['rase','chut',1.] if t<3.54 else ['chut','pointe',E(t,3.54,3.70)] if t<4.08 else ['pointe','haut',E(t,4.08,4.24)]; p['brise']=(.03*math.sin(i*1.9),0,.035*math.sin(i*2.7)) if t>3.3 else (0,0,0)
+    elif t<4.72: p['droit']=['sort','bocal',E(t,3.12,3.30)] if t>3.02 else ['rase','sort',1.]; p['gauche']=['rase','chut',1.] if t<3.54 else ['chut','toi',E(t,3.54,3.70)] if t<4.08 else ['toi','haut',E(t,4.08,4.24)]; p['brise']=(.03*math.sin(i*1.9),0,.035*math.sin(i*2.7)) if t>3.3 else (0,0,0)
     elif t<5.84: p['droit']=['bocal','sort',E(t,4.72,4.90)] if t<4.96 else ['sort','montre',E(t,4.96,5.18)]; p['gauche']=['haut','joue',E(t,4.72,4.92)]; p['pieces']=2 if t>=4.80 else 0; p['eventail']=E(t,5.16,5.34)*(1+.10*math.sin(i*2.1))
     else: p['droit']=['montre','cache',E(t,5.84,6.02)]; p['gauche']=['joue','chut',E(t,5.84,6.00)]
     rep='m' if t<2.7 else 'dents' if t<3.5 else 'rire' if t<5.84 else 'm'; b=bouche(y,t,rep,prec,i); prec=b

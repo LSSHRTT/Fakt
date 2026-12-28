@@ -27,7 +27,7 @@ class Decembre:
         N,B,R=D.M['noir'],D.M['blanc'],D.M['rouge']; s.V={}; m=D.cadre(.5,.505,.008)
         def note(n,f): a=set(bpy.data.objects); f(); s.V[n]=[o for o in bpy.data.objects if o not in a]
         note('sourire',lambda:grimace(m,N,B,.25,.080,D.g,sourire=.045)); note('rire',lambda:grimace(m,N,B,.27,.105,D.g,sourire=.060)); D.M['blanc']=papier('moufle_rouge',None,'#d22f36',froisse=.25,trans=.10); bonnet(D.cadre(.52,.999,0.,rad(-7))@Matrix.Translation((0,.035,0)),.36,.225,D.g)
-        note('doigt0',lambda:bras(D,.045,.47,[(-.45,-.12,.44),(-.42,-.30,.34),(-.41,-.42,.40)],'index',(90,-70,0),k=1.05,larg=.095,pas=.034,miroir=True)); note('doigt1',lambda:bras(D,.045,.47,[(-.46,-.12,.46),(-.52,-.30,.42),(-.55,-.44,.46)],'index',(90,-82,0),k=1.10,larg=.095,pas=.034,miroir=True)); bras(D,.955,.47,[(.46,-.05,.44),(.54,-.10,.34),(.36,-.20,.36)],'moufle',(90,60,0),k=.90,larg=.095,pas=.034)
+        note('doigt0',lambda:bras(D,.045,.47,[(-.45,-.12,.40),(-.42,-.30,.28),(-.41,-.42,.31)],'index',(90,-72,0),k=1.05,larg=.095,pas=.034,miroir=True)); note('doigt1',lambda:bras(D,.045,.47,[(-.46,-.12,.42),(-.50,-.30,.34),(-.52,-.44,.37)],'index',(90,-84,0),k=1.10,larg=.095,pas=.034,miroir=True)); bras(D,.955,.47,[(.46,-.05,.44),(.54,-.10,.34),(.36,-.20,.36)],'moufle',(90,60,0),k=.90,larg=.095,pas=.034)
     def pose(s,x=9.,z=0.,rz=-13.,roulis=0.,ecrase=0.,doigt=0,rire=0):
         G=s.D.G; G.location=(x,.02,z); G.rotation_euler=(0,rad(roulis),rad(rz)); G.scale=(1+.5*ecrase,1+.5*ecrase,1-ecrase)
         for n,o in s.V.items(): [setattr(q,'hide_render',n not in(f'doigt{doigt}','rire' if rire else 'sourire')) for q in o]
@@ -36,8 +36,8 @@ class Voleuse:
     #        chemin du bras (repère du papier), rotation de la main, forme
     DROIT=dict(bocal=([(.60,-.03,1.02),(.85,.02,1.13),(.99,.08,1.02),(1.03,.10,.74)],(90,192,0),'moufle'),sort=([(.60,-.05,.98),(.78,-.02,1.24),(.93,.02,1.36),(1.03,.04,1.26)],(90,188,0),'moufle'),montre=([(.60,-.12,.60),(.80,-.30,.66),(.86,-.46,.86),(.80,-.52,1.00)],(84,-6,6),'moufle'),
         cache=([(.62,.04,.58),(.76,.14,.44),(.66,.30,.36),(.40,.34,.40)],(90,70,0),'moufle'),rase=([(.60,-.10,.82),(.74,-.20,.96),(.84,-.32,.94),(.88,-.40,.80)],(90,176,0),'moufle'),haut=([(.62,-.08,.72),(.80,-.14,.90),(.88,-.20,1.12),(.86,-.24,1.30)],(90,-6,0),'ouverte'))
-    GAUCHE=dict(chut=([(-.62,-.10,.52),(-.60,-.24,.40),(-.38,-.40,.36),(-.08,-.42,.42)],(90,0,0),'index'),pointe=([(-.60,-.14,.62),(-.70,-.34,.62),(-.62,-.60,.72),(-.42,-.86,.84)],(58,-20,-12),'index'),rase=([(-.60,-.10,.82),(-.74,-.20,.96),(-.84,-.32,.94),(-.88,-.40,.80)],(90,-176,0),'moufle'),
-        haut=([(-.62,-.08,.72),(-.80,-.14,.90),(-.88,-.20,1.12),(-.86,-.24,1.30)],(90,6,0),'ouverte'),joue=([(-.62,-.10,.50),(-.72,-.26,.48),(-.62,-.38,.60),(-.47,-.36,.72)],(90,-16,0),'ouverte'),murmure=([(-.62,-.12,.52),(-.66,-.32,.50),(-.52,-.46,.62),(-.34,-.44,.70)],(90,-34,0),'moufle'))
+    GAUCHE=dict(chut=([(-.62,-.10,.52),(-.60,-.24,.40),(-.38,-.40,.36),(-.08,-.42,.42)],(90,0,0),'index'),toi=([(-.62,-.12,.54),(-.84,-.26,.50),(-.98,-.42,.62),(-1.02,-.50,.80)],(82,10,0),'ouverte'),rase=([(-.60,-.10,.82),(-.74,-.20,.96),(-.84,-.32,.94),(-.88,-.40,.80)],(90,-176,0),'moufle'),
+        haut=([(-.62,-.08,.64),(-.86,-.16,.70),(-1.02,-.24,.84),(-1.06,-.30,.99)],(90,10,0),'ouverte'),joue=([(-.62,-.10,.50),(-.72,-.26,.48),(-.62,-.38,.60),(-.47,-.36,.72)],(90,-16,0),'ouverte'),murmure=([(-.62,-.12,.52),(-.66,-.32,.50),(-.52,-.46,.62),(-.34,-.44,.70)],(90,-34,0),'moufle'))
     def __init__(s):
         im=I.facture('cal','JANVIER',VIOLET['accent'],3,**{k:JANVIER[k] for k in('lignes','montants','total','barre')}); s.mats=[papier('corps_j',im),papier('tranche_j',None,'#fbf8f0',froisse=.1)]; s.E=yeux_mats(VIOLET['clair']); s.T=teintes(); s.H=chapeau(Matrix(),.32,.135,None,s.T); s.G=None
         s.M=dict(accent=papier('accent_j',None,VIOLET['clair'],froisse=.25),blanc=papier('gant_j',None,GANT,froisse=.25,trans=.12),noir=matiere('encre','#141216',.8),rouge=papier('langue',None,'#cf4244',froisse=.1),dents=papier('dents_j',None,'#ebe6da',froisse=.25,trans=.12),laiton=matiere('laiton','#d9a441',.22,1.),acier=matiere('acier','#c9ccd2',.18,1.),tole=matiere('tole_j','#17181c',.28,Coat_Weight=.8,Coat_Roughness=.08))
@@ -68,7 +68,7 @@ def film(D,jeu,e,q,lieu,liste):
     if lieu=='salle':
         L=salle(); S=Suspecte(); X=Decembre(); cadrage(); C=bpy.context.scene.camera; c0,v0=V(CAM),V(VISE); b,h=scan(); lum=[(l,l.data.energy) for l in bpy.data.objects if l.type=='LIGHT' and l not in(b,h)]
     else:
-        A=decor_minuit(ciel_de_fete(0.),(-.95,4.55,0.,.60),('23:59','00:00')); S=Voleuse(); P=Pluie(150,A['T']); C=camera((0,-6,2),(0,0,1),41,(0,0,1),.030); nuit=next(n for n in bpy.data.materials['nuit'].node_tree.nodes if n.type=='TEX_IMAGE'); feu=[(l,l.data.energy,tuple(l.data.color)) for l in A['feu']]; or_=aire((1.25,-3.3,3.1),(.36,-.46,1.5),1,'#ffe3b0',1.5)
+        A=decor_minuit(ciel_de_fete(0.),(-.95,4.55,0.,.76),('23:59','00:00')); S=Voleuse(); P=Pluie(150,A['T']); C=camera((0,-6,2),(0,0,1),41,(0,0,1),.030); nuit=next(n for n in bpy.data.materials['nuit'].node_tree.nodes if n.type=='TEX_IMAGE'); feu=[(l,l.data.energy,tuple(l.data.color)) for l in A['feu']]; or_=aire((1.25,-3.3,3.1),(.36,-.46,1.5),1,'#ffe3b0',1.5)
     for i in liste:
         k=dict(jeu[i]); o=f'{D}/{i:04d}.png'
         if os.path.exists(o): continue
