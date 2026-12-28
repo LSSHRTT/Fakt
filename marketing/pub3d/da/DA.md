@@ -1,6 +1,6 @@
 # Direction artistique : « La vie secrète de tes factures »
 
-État : proposition, à valider par Valentin sur l'épisode pilote. Rien n'est programmé.
+État : style validé par Valentin le 28 décembre, sur l'épisode pilote. Aucun épisode n'est encore programmé.
 
 ## L'idée en une phrase
 Tes factures sont vivantes, elles te cachent des choses, et Fakto les fait avouer.

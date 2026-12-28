@@ -24,6 +24,12 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 28 décembre 2026
 
+### Un titre au début des vidéos des 29 et 30 décembre (§ 115) — programmé
+- **Quoi :** « Ton assurance te coince ? » et « Ta mutuelle te colle ? » s'affichent pendant les 2 premières secondes. Les vidéos sont remplacées dans Buffer, sur Instagram, TikTok et Facebook.
+- **Pourquoi :** les gens partent dans les premières secondes. Avec le titre, on comprend tout de suite de quoi ça parle.
+- **Pas changé :** les textes, les heures et les couvertures.
+- **État :** sorties prévues les 29 et 30 décembre à 18 h 30.
+
 ### Les calculs lourds vont passer sur Google Colab (plan.md, section 116)
 - **Pourquoi :** une vidéo en 3D demande de 1 h 30 à plusieurs heures de calcul dans la session. Google Colab prête des ordinateurs avec une carte graphique, faite pour ça.
 - **Quoi :** l'outil officiel de Google est installé et testé, notre fabrique de vidéos sait s'en servir, et la règle est écrite dans `CLAUDE.md`. Un petit plugin est prêt pour les autres projets.
@@ -33,14 +39,14 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 27 et 28 décembre 2026
 
-### Une nouvelle idée pour les prochaines vidéos : « La vie secrète de tes factures » (§ 115) — proposition, pas en ligne
+### Une nouvelle idée pour les prochaines vidéos : « La vie secrète de tes factures » (§ 115) — style validé, pas en ligne
 - **Quoi :** une mini-série courte. Dans chaque épisode, une facture vivante avoue ce qu'elle te cache, assise dans une salle d'interrogatoire. MyFakt n'arrive qu'à la fin.
 - **Pourquoi :** nos vidéos sont belles, mais les gens partent dans les toutes premières secondes. Le sujet et le début comptent plus que le décor.
 - **Prêt :** un épisode pilote de 14 secondes (« Ton forfait avoue tout »), l'affiche de la série, des images clés et le texte des épisodes. Tout est dans `marketing/pub3d/da/DA.md`.
 - **Aussi proposé :** un titre court au début des vidéos des 29 et 30 décembre, pour qu'on comprenne le sujet dès la première image.
 - **Corrigé avant de montrer :** la première version disait « tu paies 200 Go, tu en utilises 12 ». L'app ne sait pas encore le dire. L'épisode parle maintenant de ce qu'elle fait vraiment : trouver le même forfait moins cher.
 - **L'épisode pilote est fini en pleine qualité** (28 décembre au matin).
-- **Reste :** l'accord de Valentin. Rien n'est programmé ni remplacé.
+- **Validé par Valentin le 28 décembre.** Reste à programmer le premier épisode.
 
 ## 26 décembre 2026
 
