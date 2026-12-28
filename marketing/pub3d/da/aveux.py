@@ -90,11 +90,11 @@ class Suspect:
         return F
     def _lunettes(s,F,t):
         """lunettes de soleil : t = hauteur au-dessus du nez (0 = posées, négatif = elles glissent)"""
-        if 'verre_noir' not in s.M: s.M['verre_noir']=matiere('verre_noir','#050507',.05,Coat_Weight=1.,Coat_Roughness=.02); s.M['or']=matiere('or_chaine','#e9b23c',.16,1.)
+        if 'verre_noir' not in s.M: s.M['verre_noir']=matiere('verre_noir','#08080b',.30,Specular_IOR_Level=.10); s.M['or']=matiere('or_chaine','#f2b22e',.34,.45)
         M=F.cadre(.50,.648+t*.30,.150,rad(-1.5)); g=groupe('lunettes',parent=F.o); g.matrix_local=M@Matrix.Scale(1.24,4); decoupe('verres',[(-.42,.10,-.10,.10,.060),(-.40,.02,-.14,.02,.135),(-.34,-.07,-.20,-.07,.085),(.10,.10,.42,.10,.060),(.14,.02,.40,.02,.135),(.20,-.07,.34,-.07,.085),(-.12,.10,.12,.10,.040)],s.M['verre_noir'],.045,g,fond=.03,pas=.005,biseau=.014)
         for x in(-1,1): fil('branche',[(x*.50,.12,-.01),(x*.62,.11,-.10),(x*.66,.09,-.26)],.018,s.M['or'],g,res=3)
     def _chaine(s,F):
-        if 'or' not in s.M: s.M['or']=matiere('or_chaine','#e9b23c',.16,1.)
+        if 'or' not in s.M: s.M['or']=matiere('or_chaine','#f2b22e',.34,.45)
         n=26
         for i in range(n+1):
             a=math.pi*(i/n); u=.5-.40*math.cos(a); v=.435-.150*math.sin(a); M=F.cadre(u,v,.030,math.atan2(-.150*math.cos(a)*F.h,.40*math.sin(a)*F.w)); t=groupe('maillon',parent=F.o); t.matrix_local=M; fil('anneau',[(.030*math.cos(q),.019*math.sin(q),.008*(-1)**i) for q in np.linspace(0,TAU,13)[:-1]],.0085,s.M['or'],t,ferme=True,res=2,doux=False)
