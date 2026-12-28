@@ -1,6 +1,8 @@
 """python fin_matin.py <sortie.png> [échelle] [échantillons] : la carte de fin de la série. La nuit est finie, tout le monde fait semblant de dormir."""
 import os
-if os.environ.get('QUI')=='janvier': from ep_janvier import *
+QUI=os.environ.get('QUI','forfait') # forfait | janvier | box
+if QUI=='janvier': from ep_janvier import *
+elif QUI=='box': from ep_box import *
 else: from ep2_planque import *
 if __name__=='__main__':
     CAM=(.0,-6.4,1.95); neuf(); ciel('lebombo',.55,None,tourne=rad(120)); mur=4.0
@@ -11,8 +13,9 @@ if __name__=='__main__':
     t=iphone(ecran_logo(),.80,1.15); t.rotation_euler=(rad(76),0,rad(7)); H=t['H']; t.location=(-.12,.12,H/2*math.sin(rad(76))+.012)
     fakto((.90,-.35,0),.80,rad(-12),'content',lampe=5.,force=1.0)
     # la suspecte du jour, redevenue simple papier : épinglée au mur, tamponnée, endormie… puis un oeil s'ouvre (OEIL=1)
-    R_=os.environ.get('OEIL')=='1'; G0=groupe('classee',(1.05,mur-.150,1.90),0); G0.rotation_euler=(0,rad(4),0); JA=os.environ.get('QUI')=='janvier'; F=Feuille('classee',I.facture('cal','JANVIER',VIOLET['accent'],3,lignes=JANVIER['lignes'],montants=JANVIER['montants'],total='32,00 €',barre='30,00 €',tampon='AFFAIRE CLASSÉE') if JA else I.facture('mobile','MOBILE','#2f7de0',3,lignes=['Forfait 100 Go','Appels illimités','SMS illimités','Option « musique »'],total='20,00 €',tampon='AFFAIRE CLASSÉE'),1.12,1.52,3,parent=G0,froisse=.02,courbe=.12,angles=(.03,-.05,.04)); E=yeux_mats(VIOLET['clair'] if JA else '#6ea6ee')
+    R_=os.environ.get('OEIL')=='1'; G0=groupe('classee',(1.05,mur-.150,1.90),0); G0.rotation_euler=(0,rad(4),0); JA,BX=QUI=='janvier',QUI=='box'; F=Feuille('classee',I.facture('box','BOX',ROSE['accent'],4,lignes=BOX['lignes'],montants=BOX['montants'],total='40,00 €',barre='30,00 €',tampon='AFFAIRE CLASSÉE') if BX else I.facture('cal','JANVIER',VIOLET['accent'],3,lignes=JANVIER['lignes'],montants=JANVIER['montants'],total='32,00 €',barre='30,00 €',tampon='AFFAIRE CLASSÉE') if JA else I.facture('mobile','MOBILE','#2f7de0',3,lignes=['Forfait 100 Go','Appels illimités','SMS illimités','Option « musique »'],total='20,00 €',tampon='AFFAIRE CLASSÉE'),1.12,1.52,3,parent=G0,froisse=.02,courbe=.12,angles=(.03,-.05,.04)); E=yeux_mats(VIOLET['clair'] if JA else ROSE['clair'] if BX else '#6ea6ee')
     if JA: T=teintes(); chapeau(F.cadre(.80,.975,.02,rad(-22)),.34,.145,F.o,T); confettis(90,-1.7,1.7,-2.6,1.6,T,graine=4); serpentin([(-1.5,-1.0,.05),(-1.1,-1.35,.05),(-.65,-1.15,.05),(-.25,-1.5,.05)],T[1],.045,6,.036)
+    if BX: T=teintes(); [antenne(F,u,a,p,.30) for u,a,p in((.24,-30,-95),(.76,-8,-6) if R_ else (.76,30,95))]; confettis(60,-1.7,1.7,-2.6,1.6,T,graine=4); ballon((-1.18,-1.20,.20),.33,'#ffcf3a',1.,(rad(78),0,rad(150))); fil('ficelle_b',[(-1.18,-1.20,.20),(-.98,-1.36,.02),(-.62,-1.22,.012),(-.40,-1.50,.012),(-.10,-1.38,.012)],.0065,matiere('ficelle_b','#f3ead6',.8))
     oeil(F.cadre(.32,.672,.004),.196,(-.25,-.45),.0 if R_ else .97,E,F.o,pupille=.46); oeil(F.cadre(.68,.686,.004),.174,(-.25,-.45),.97,E,F.o,pupille=.46); nr=matiere('encre','#141216',.8); decoupe('bouche',[(-.075+.15*i/7,.018*(2*i/7-1)**2,-.075+.15*(i+1)/7,.018*(2*(i+1)/7-1)**2,.013) for i in range(7)],nr,.012,F.o,fond=.006,pas=.003).matrix_local=F.cadre(.5,.505,.008)
     st=papier('scotch',None,'#e7d9a8',trans=.55,froisse=.5); t_=maille('scotch',[(-.27,-.10,1.43),(.27,-.10,1.47),(.26,-.085,1.61),(-.28,-.085,1.57)],[(0,1,2,3)],st,G0,doux=False); modif(t_,'SOLIDIFY',thickness=.004)
     me=bpy.data.meshes[bpy.data.objects['bocal']['or']]; G=random.Random(8)
