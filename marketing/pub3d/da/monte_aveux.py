@@ -5,7 +5,7 @@ import sys,os,json,subprocess,tempfile,math
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, imprimes as I
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-FILM,D,F1,F2,SORTIE=sys.argv[1:6]; W,H=1080,1920; IPS=12; J=json.load(open(f'films/{FILM}.son.json')); TOT=J['duree']; T=json.load(open(f'{D}/textes.json')); R=json.load(open(f'films/{FILM}.rubans.json')); FIN=R['fin']
+FILM,D,F1,F2,SORTIE=sys.argv[1:6]; W,H=1080,1920; IPS=12; J=json.load(open(f'films/{FILM}.son.json')); TOT=J['duree']; T=json.load(open(f'{D}/textes.json' if os.path.exists(f'{D}/textes.json') else f'films/{FILM}.textes.json')); R=json.load(open(f'films/{FILM}.rubans.json')); FIN=R['fin']
 def ruban(txt,h,fond,rot):
     """ruban gravé posé sur l'image : brillant, ombre portée, bords coupés"""
     a=I.dymo(txt,fond=tuple(fond)).convert('RGBA'); w=int(a.width*h/a.height); a=a.resize((w,h),Image.LANCZOS); x=np.asarray(a,np.float32).copy(); y=np.linspace(0,1,h)[:,None,None]; x[...,:3]=np.clip(x[...,:3]+42*np.exp(-((y-.13)/.07)**2)-20*np.clip((y-.72)/.28,0,1),0,255); a=Image.fromarray(x.astype('uint8'),'RGBA'); p=40; c=Image.new('RGBA',(w+2*p,h+2*p),(0,0,0,0)); o=Image.new('L',c.size,0); ImageDraw.Draw(o).rectangle([p+4,p+12,p+w+4,p+h+12],fill=170); c.putalpha(o.filter(ImageFilter.GaussianBlur(10))); c.alpha_composite(a,(p,p)); return c.rotate(rot,expand=True,resample=Image.BICUBIC)
@@ -40,7 +40,8 @@ for i in range(N):
             a,b=r['de'],r['a']
             if a<=t+1e-6<b:
                 k=1. if a==0 else {0:1.32,1:.96}.get(int(round((t-a)*IPS)),1.); q=c.resize((int(c.width*k),int(c.height*k)),Image.BICUBIC) if k!=1 else c; im.alpha_composite(q,(int(r.get('x',W/2)-q.width/2),int(r['y']-q.height/2)))
-                if r.get('note'): d=ImageDraw.Draw(im); d.text((W/2,r['y']+r['h']*.5+30),r['note'],font=PP,fill=(255,255,255,235),anchor='mm',stroke_width=4,stroke_fill=(14,12,16,255))
+        V=[r for r,_ in RU if r['de']<=t+1e-6<r['a']]; n=next((r['note'] for r in V if r.get('note')),None) # la mention « exemple » : au-dessus des étiquettes, sur le mur, jamais sur la facture
+        if n: ImageDraw.Draw(im).text((W/2,min(r['y']-r['h']/2 for r in V)-40),n,font=PP,fill=(255,255,255,240),anchor='mm',stroke_width=4,stroke_fill=(14,12,16,255))
         y=R.get('y_texte',1262)
     else:
         z=1+.028*(t-FIN)/(TOT-FIN); s=fin[1 if t>=R['oeil'] else 0]; w,h=W/z,H/z; im=s.resize((W,H),Image.BICUBIC,box=((W-w)/2,(H-h)*.45,(W+w)/2,(H-h)*.45+h)); y=R.get('y_fin',1420)
