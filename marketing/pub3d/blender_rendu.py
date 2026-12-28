@@ -4,6 +4,7 @@ import bpy,sys,json,math,time,os,glob,colorsys
 import numpy as np
 from PIL import Image,ImageFilter
 from mathutils import Vector,Matrix,Quaternion
+from carte_graphique import carte
 A=sys.argv[1:]; opt=lambda k,d:type(d)(A[A.index('--'+k)+1]) if '--'+k in A else d
 ici=os.path.dirname(os.path.abspath(__file__)); DOS=A[0]; B=lambda p:Vector((p[0],-p[2],p[1]))
 def calcule(glb,J,out):
@@ -113,7 +114,7 @@ def calcule(glb,J,out):
             m=bpy.data.materials.new('laser'); m.use_nodes=True; T=m.node_tree; T.nodes.clear(); e=T.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value=(.02,1,.3,1); e.inputs[1].default_value=14; T.links.new(e.outputs[0],T.nodes.new('ShaderNodeOutputMaterial').inputs[0]); o.data.materials.clear(); o.data.materials.append(m)
     for l in J['lampes']:
         if l['type']=='PointLight' and l['i']>.05: lampe('POINT',l['p'],(l['p'][0],0,l['p'][2]),l['i']*9,l['c'],shadow_soft_size=.4)
-    S.render.engine='CYCLES'; Y=S.cycles; Y.device='CPU'; Y.samples=opt('n',14); Y.seed=J['i']; Y.use_adaptive_sampling=True; Y.adaptive_threshold=opt('seuil',.03); Y.use_denoising=True; Y.denoiser='OPENIMAGEDENOISE'; Y.max_bounces=5; Y.diffuse_bounces=2; Y.glossy_bounces=3; Y.transmission_bounces=4; Y.transparent_max_bounces=6; Y.caustics_reflective=Y.caustics_refractive=False; Y.sample_clamp_indirect=4
+    S.render.engine='CYCLES'; Y=S.cycles; carte(S); Y.samples=opt('n',14); Y.seed=J['i']; Y.use_adaptive_sampling=True; Y.adaptive_threshold=opt('seuil',.03); Y.use_denoising=True; Y.denoiser='OPENIMAGEDENOISE'; Y.max_bounces=5; Y.diffuse_bounces=2; Y.glossy_bounces=3; Y.transmission_bounces=4; Y.transparent_max_bounces=6; Y.caustics_reflective=Y.caustics_refractive=False; Y.sample_clamp_indirect=4
     if opt('gi',1): Y.use_fast_gi=True; Y.fast_gi_method='REPLACE'; Y.ao_bounces_render=1; W.light_settings.distance=4
     S.render.use_motion_blur=True; S.render.motion_blur_shutter=1.0; S.render.threads_mode='FIXED'; S.render.threads=4; S.render.resolution_x,S.render.resolution_y=1080,1920; S.render.resolution_percentage=int(opt('ech',1.0)*100)
     S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.look='None'; S.view_settings.exposure=opt('expo',0.0); S.render.image_settings.file_format='PNG'; S.render.image_settings.compression=15; S.render.filepath=out+'.tmp.png'
