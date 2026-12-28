@@ -53,7 +53,7 @@ def miettes(n,x0,x1,y0,y1,mat,t=(.006,.02),graine=1,z=0.):
         r=G.uniform(*t)*(G.random()**.6+.25); M=Matrix.Translation((G.uniform(x0,x1),G.uniform(y0,y1),z+r*.5))@Euler((G.random()*6,G.random()*6,G.random()*6)).to_matrix().to_4x4()@Matrix.Diagonal((r,r*G.uniform(.5,1),r*G.uniform(.5,1),1)); q=bmesh.ops.create_icosphere(B,subdivisions=1,radius=1,matrix=M)
         for v in q['verts']: v.co+=V((G.uniform(-1,1),G.uniform(-1,1),G.uniform(-1,1)))*r*.28
     me=bpy.data.meshes.new('miettes'); B.to_mesh(me); B.free(); me.materials.append(mat); return lien(bpy.data.objects.new('miettes',me))
-def cuisine(mur=4.0,fen=(-2.55,-.35,2.05,6.4),lune=2.4):
+def cuisine(mur=4.0,fen=(-2.55,-.35,2.05,6.4),lune=2.4,nuit=None):
     """plan de travail en bois, crédence en carreaux émaillés, fenêtre ouverte sur la nuit, étagère"""
     bois=photo('plan','kitchen_wood',.36,.55,.02,(.28,.62),vernis=.25,val=.85); bloc('plan',(-12,-9,-.4),(12,mur,0),bois,.03); platre=photo('platre','painted_plaster_wall',.16,.5,.03,(.6,.95),teinte=lin('#8fa3bd')); x0,x1,z0,z1=fen; T=.35; H=9.
     for n,a,b in(('g',(-12,mur,0),(x0,mur+T,H)),('d',(x1,mur,0),(12,mur+T,H)),('b',(x0,mur,0),(x1,mur+T,z0)),('h',(x0,mur,z1),(x1,mur+T,H))): bloc('mur_'+n,a,b,platre,0)
@@ -61,7 +61,7 @@ def cuisine(mur=4.0,fen=(-2.55,-.35,2.05,6.4),lune=2.4):
     pas=(x1-x0)/2 if False else .5; carreaux(-7,7,0,2.,mur-.06,ce,pas); carreaux(-7,x0+.05,2.,3.,mur-.06,ce,pas,graine=2); carreaux(math.ceil(x1*2)/2,7,2.,3.,mur-.06,ce,pas,graine=3)
     pb=matiere('peinture','#d8dde2',.35,Coat_Weight=.2); e=.13
     for a,b in(((x0,z0),(x1,z0+e)),((x0,z1-e),(x1,z1)),((x0,z0),(x0+e,z1)),((x1-e,z0),(x1,z1)),(((x0+x1)/2-.055,z0),((x0+x1)/2+.055,z1)),((x0,(z0*.45+z1*.55)-.045),(x1,(z0*.45+z1*.55)+.045))): bloc('cadre',(a[0],mur+.08,a[1]),(b[0],mur+.22,b[1]),pb,.015)
-    bloc('appui',(x0-.12,mur-.30,z0-.09),(x1+.12,mur+.1,z0),pb,.02); im=ciel_nuit(); m,A=neuve('nuit'); A.fin(A('Emission',Color=A.image(im,Vector=A('TexCoord').outputs['UV']).outputs[0],Strength=lune*.75)); o=maille('nuit',[(x0-.9,mur+1.6,z0-1.),(x1+.9,mur+1.6,z0-1.),(x0-.9,mur+1.6,z1+.4),(x1+.9,mur+1.6,z1+.4)],[(0,1,3,2)],m,uv=[(0,0),(1,0),(0,1),(1,1)]); o.visible_shadow=False
+    bloc('appui',(x0-.12,mur-.30,z0-.09),(x1+.12,mur+.1,z0),pb,.02); im=nuit or ciel_nuit(); m,A=neuve('nuit'); A.fin(A('Emission',Color=A.image(im,Vector=A('TexCoord').outputs['UV']).outputs[0],Strength=lune*.75)); o=maille('nuit',[(x0-.9,mur+1.6,z0-1.),(x1+.9,mur+1.6,z0-1.),(x0-.9,mur+1.6,z1+.4),(x1+.9,mur+1.6,z1+.4)],[(0,1,3,2)],m,uv=[(0,0),(1,0),(0,1),(1,1)]); o.visible_shadow=False
 def farine(x0,x1,y0,y1,pas=(),z=.0025,graine=1,force=1.,n=1400,taille=(.27,.20)):
     """un voile de farine sur le bois, avec les traces de pas des pinces à dessin. pas : (x, y, angle en degrés)"""
     from scipy.ndimage import gaussian_filter as flou

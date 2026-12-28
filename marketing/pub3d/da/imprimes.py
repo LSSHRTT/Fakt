@@ -19,6 +19,7 @@ def _logo(d,quoi,x,y,t,c):
         d.ellipse([x+t*.43,y+t*.62,x+t*.57,y+t*.76],fill=c)
     elif quoi=='mobile': d.rounded_rectangle([x+t*.26,y,x+t*.74,y+t],t*.1,outline=c,width=int(t*.08)); d.ellipse([x+t*.45,y+t*.82,x+t*.55,y+t*.92],fill=c)
     elif quoi=='elec': d.polygon([(x+t*.58,y),(x+t*.18,y+t*.58),(x+t*.46,y+t*.58),(x+t*.4,y+t),(x+t*.82,y+t*.4),(x+t*.54,y+t*.4)],fill=c)
+    elif quoi=='cal': d.rounded_rectangle([x+t*.08,y+t*.12,x+t*.92,y+t*.96],t*.10,outline=c,width=int(t*.08)); d.rectangle([x+t*.08,y+t*.20,x+t*.92,y+t*.38],fill=c); [d.line([x+t*k,y,x+t*k,y+t*.2],fill=c,width=int(t*.09)) for k in(.30,.70)]; d.text((x+t*.5,y+t*.67),'1',font=pol('noir',t*.50),fill=c,anchor='mm')
     elif quoi=='assur': d.polygon([(x+t*.5,y),(x+t*.9,y+t*.16),(x+t*.86,y+t*.6),(x+t*.5,y+t),(x+t*.14,y+t*.6),(x+t*.1,y+t*.16)],fill=c)
 
 def _vieillir(im,graine,plis=(1/3,2/3),jauni=.0,taches=1):
@@ -41,15 +42,17 @@ def rond_cafe(im,cx,cy,r,graine=3,force=.5):
     k=(.55+.45*np.sin(an*1.0+.6))*(.8+.2*np.sin(an*11)); f=(np.exp(-(e/(r*.022))**2)*.95+np.exp(-(e/(r*.075))**2)*.32)*k+(d<on)*.05
     a=np.asarray(im.convert('RGB'),np.float32)/255; a*=1-(np.clip(f,0,1)*force)[...,None]*np.array([.42,.66,.92],np.float32); return Image.fromarray((np.clip(a,0,1)*255).astype('uint8'))
 
-def facture(quoi='gaz',titre='GAZ',accent='#e8782a',graine=1,W=1500,H=2100,lignes=None,visage=True,cafe=False,tampon=None,mot=None,total='••,•• €'):
+def facture(quoi='gaz',titre='GAZ',accent='#e8782a',graine=1,W=1500,H=2100,lignes=None,visage=True,cafe=False,tampon=None,mot=None,total='••,•• €',montants=None,barre=None):
     """une facture crédible : en-tête, adresse, tableau, code-barres, petites lignes. Le milieu haut reste calme : le visage s'y pose."""
     R=random.Random(graine); im=Image.new('RGBA',(W,H),(252,251,247,255)); d=ImageDraw.Draw(im); g=(58,60,66,255); g2=(140,143,150,255); c=hexa(accent); m=int(W*.075)
     d.rectangle([0,0,W,int(H*.018)],fill=c); _logo(d,quoi,m,int(H*.045),int(W*.105),c); d.text((m+W*.13,H*.034),titre,font=pol('noir',W*.092),fill=c); d.text((m+W*.137,H*.1035),'facture d’exemple',font=pol('moyen',W*.03),fill=g2)
     for i in range(4): d.text((W-m,H*(.042+.0165*i)),['Client n° 000 000','Contrat : exemple','Date : —','Page 1 sur 3'][i],font=pol('fin',W*.0235),fill=g2,anchor='ra')
     y=int(H*(.545 if visage else .19)); d.text((m,y),'Ce que tu paies',font=pol('gras',W*.043),fill=g); y+=int(H*.036); d.line([m,y,W-m,y],fill=c,width=5); y+=int(H*.012)
     for i,l in enumerate(lignes or ['Abonnement','Consommation','Option « confort »','Taxes et contributions']):
-        d.text((m,y),l,font=pol('moyen',W*.034),fill=g); d.text((W-m,y),'••,•• €',font=pol('moyen',W*.034),fill=g,anchor='ra'); d.text((m,y+W*.0385),'période du 1er au 31',font=pol('fin',W*.019),fill=g2); y+=int(H*.0475); d.line([m,y-int(H*.0065),W-m,y-int(H*.0065)],fill=(214,214,212,255),width=2)
-    y+=int(H*.006); d.rounded_rectangle([m,y,W-m,y+int(H*.052)],14,fill=tuple(int(252-(252-v)*.16) for v in c[:3])+(255,),outline=c,width=5); d.text((m+W*.03,y+H*.026),'À payer',font=pol('gras',W*.041),fill=g,anchor='lm'); d.text((W-m-W*.03,y+H*.026),total,font=pol('noir',W*.05),fill=c,anchor='rm'); y+=int(H*.068)
+        d.text((m,y),l,font=pol('moyen',W*.034),fill=g); d.text((W-m,y),montants[i] if montants else '••,•• €',font=pol('moyen',W*.034),fill=g,anchor='ra'); d.text((m,y+W*.0385),'période du 1er au 31',font=pol('fin',W*.019),fill=g2); y+=int(H*.0475); d.line([m,y-int(H*.0065),W-m,y-int(H*.0065)],fill=(214,214,212,255),width=2)
+    y+=int(H*.006); d.rounded_rectangle([m,y,W-m,y+int(H*.052)],14,fill=tuple(int(252-(252-v)*.16) for v in c[:3])+(255,),outline=c,width=5); d.text((m+W*.03,y+H*.026),'À payer',font=pol('gras',W*.041),fill=g,anchor='lm'); d.text((W-m-W*.03,y+H*.026),total,font=pol('noir',W*.05),fill=c,anchor='rm')
+    if barre: f=pol('gras',W*.040); x=W-m-W*.06-pol('noir',W*.05).getlength(total); d.text((x,y+H*.026),barre,font=f,fill=g2,anchor='rm'); d.line([x-f.getlength(barre)-8,y+H*.029,x+8,y+H*.023],fill=(196,38,34,255),width=7)
+    y+=int(H*.068)
     x=m
     while x<m+W*.34: l=R.choice([3,3,5,8,11]); d.rectangle([x,y,x+l,y+int(H*.043)],fill=(30,30,34,255)); x+=l+R.choice([4,5,8,11])
     d.text((m,y+H*.046),'0000 0000 0000 0000',font=pol('mono',W*.019),fill=g2)

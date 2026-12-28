@@ -37,7 +37,7 @@ def ruban_grave(nom,txt,fond=(18,20,24)):
     im=I.dymo(txt,fond=fond); r=I.dymo(txt,relief=True); m,A=neuve(nom); uv=A('TexCoord').outputs['UV']; t=A.image(im,Vector=uv); b=A.image(r,'Non-Color',Vector=uv); A.fin(A('BsdfPrincipled',Base_Color=t.outputs[0],Roughness=.22,Coat_Weight=.5,Coat_Roughness=.08,Normal=A('Bump',Strength=.8,Distance=.010,Height=b.outputs[0]))); return m
 def tasse(loc,k=1.,rz=0.):
     g=groupe('tasse',loc,rz); e=email('email_tasse','#f1ede2',.12); b=email('email_bord','#23508f',.12); R=.27*k; H=.50*k; tour('corps',[(0,.012),(R*.92,.012),(R,.05*k),(R,H-.02),(R*1.045,H),(R*.97,H),(R*.93,H-.04),(R*.93,.05*k),(0,.04*k)],e,72,g); tour('bord',[(R*1.0,H-.022),(R*1.055,H-.008),(R*1.05,H+.010),(R*.96,H+.010),(R*.95,H-.016)],b,72,g); tour('cafe',[(0,H*.80),(R*.935,H*.80),(R*.935,H*.78),(0,H*.78)],matiere('cafe','#1c0d06',.06,Coat_Weight=1.),64,g); fil('anse',[(R*.97,0,H*.82),(R*1.40,0,H*.84),(R*1.62,0,H*.56),(R*1.42,0,H*.26),(R*.98,0,H*.20)],.030*k,e,g,res=5); return g
-def decor():
+def decor(titre='LE FORFAIT',num='N° 001',sim=True,chevalet=(1,.80,-.78,-14),mug=True):
     neuf(); ciel('lebombo',.035,'#7f9bd0'); mur=3.4
     m,A=neuve('mur_salle'); tc=A('TexCoord').outputs['Object']; mp=A('Mapping',Vector=tc,Scale=(.24,)*3); d=A.image('painted_plaster_wall/disp.jpg','Non-Color',Vector=mp,_projection='BOX',_projection_blend=.2); z=A('SeparateXYZ',Vector=tc).outputs[2]; n=A('TexNoise',Vector=tc,Scale=1.1,Detail=8.,Roughness=.65); haut=A.rampe(n.outputs[0],(.30,'#33475f'),(.55,'#405873'),(.75,'#4c6683')); bas=A.rampe(n.outputs[0],(.30,'#141f2e'),(.60,'#1c2a3c'),(.80,'#223349')); s=A.calc('GREATER_THAN',z,.98); l=A.calc('LESS_THAN',A.calc('ABSOLUTE',A.calc('SUBTRACT',z,.98)),.030); c=A.mele(l,A.mele(s,bas.outputs[0],haut.outputs[0]),lin('#d8ceb4')); A.fin(A('BsdfPrincipled',Base_Color=c,Roughness=A.plage(n,.3,.7,.30,.62),Normal=A('Bump',Strength=.55,Distance=.03,Height=d.outputs[0]))); bloc('mur',(-7,mur,-3),(7,mur+.2,7),m,0)
     # la table en métal rayé
@@ -48,7 +48,7 @@ def decor():
     b=tour('ampoule',[(.040,-2.14),(.060,-2.24),(.125,-2.36),(.140,-2.46),(.105,-2.57),(0,-2.62)],lueur('ampoule','#ffd9a0',34.),48,L); b.visible_shadow=False
     s=spot((0,0,-2.44),(0,0,-9),1050,'#ffe0b0',98,.45,.12); s.parent=L; s.rotation_euler=(0,0,0); q=rayon_lumiere((0,0,-2.60),(0,.1,-6.0),.55,2.2,'#ffe2b4',.022,1.5); q.parent=L; q.matrix_parent_inverse=Matrix()
     # indices sur la table
-    cavalier((.80,-.78,0),1,rad(-14),.98); carte_sim((.60,-1.10,0),rad(30),.95); dossier((.64,-2.30,0),rad(10),'LE FORFAIT','N° 001',.92); tasse((1.10,.02,0),.80,rad(-20)); T=matiere('trombone','#cfd3d8',.16,1.)
+    cavalier((chevalet[1],chevalet[2],0),chevalet[0],rad(chevalet[3]),.98); sim and carte_sim((.60,-1.10,0),rad(30),.95); dossier((.64,-2.30,0),rad(10),titre,num,.92); mug and tasse((1.10,.02,0),.80,rad(-20)); T=matiere('trombone','#cfd3d8',.16,1.)
     for i,(x,y,a,k) in enumerate(((-.235,-.60,-7,.31),(-.008,-.63,9,.31),(.225,-.60,-8,.31))): o=trombone('trombone',k,T); o.location=(x,y,.004); o.rotation_euler=(rad(10*(-1)**i),0,rad(a))
     for x,y,a in((.42,-1.62,40),(-.40,-1.90,-25)): o=trombone('perdu',.26,T); o.location=(x,y,0); o.rotation_euler=(0,0,rad(a))
     # le détective, de dos, au premier plan
@@ -60,7 +60,7 @@ FACE=dict(quoi='mobile',titre='MOBILE',accent='#2f7de0',clair='#6ea6ee',graine=3
 class Suspect:
     """un personnage qu'on repose à chaque image, comme en stop motion : corps, yeux, sourcils, bouche et mains remplacés"""
     def __init__(s,**d):
-        s.d={**FACE,**d}; d=s.d; im=I.facture(d['quoi'],d['titre'],d['accent'],d['graine'],lignes=d['lignes'],mot=d['mot'],cafe=d['cafe'],total=d.get('total','••,•• €')); s.mats=[papier('corps',im),papier('tranche',None,'#fbf8f0',froisse=.1)]
+        s.d={**FACE,**d}; d=s.d; im=I.facture(d['quoi'],d['titre'],d['accent'],d['graine'],lignes=d['lignes'],mot=d['mot'],cafe=d['cafe'],total=d.get('total','••,•• €'),montants=d.get('montants'),barre=d.get('barre')); s.mats=[papier('corps',im),papier('tranche',None,'#fbf8f0',froisse=.1)]
         s.M=dict(accent=papier('accent',None,d['clair'],froisse=.25),blanc=papier('gant',None,'#ebe6da',froisse=.25,trans=.12),noir=matiere('encre','#141216',.8),rouge=papier('langue',None,'#cf4244',froisse=.1),laiton=matiere('laiton','#d9a441',.22,1.),eau=plastique_clair('eau',.01,1.33)); s.E=yeux_mats(d['clair']); s.G=None
     BRAS=dict(table=([(.86,-.10,.52),(.72,-.42,.36),(.30,-.90,.355)],(8,0,64),'moufle'),levees=([(.88,-.10,.80),(1.00,-.24,1.02),(.92,-.34,1.32)],(90,-8,0),'ouverte'),mi=([(.88,-.10,.62),(1.0,-.34,.66),(.88,-.56,.92)],(74,-6,8),'ouverte'),
         epaules=([(.88,-.10,.64),(1.06,-.24,.66),(1.16,-.40,.90)],(72,-42,0),'ouverte'),coeur=([(.86,-.14,.52),(.76,-.36,.50),(.34,-.38,.66)],(90,72,0),'moufle'),nuque=([(.90,.00,.92),(1.14,.06,1.16),(.86,.12,1.50)],(90,58,0),'moufle'),
@@ -70,7 +70,7 @@ class Suspect:
         a,c,t=b; (p,r,f),(q,w,g)=s.BRAS[a],s.BRAS[c]; return [V(x).lerp(V(y),t)+V((.10*math.sin(math.pi*t),-.05*math.sin(math.pi*t),0)) for x,y in zip(p,q)],[x+(y-x)*t for x,y in zip(r,w)],g if t>.5 else f
     def pose(s,yeux=(0,0),paup=.0,sourcils=(16,-14,0.),bouche='dents',mains='table',corps=(0.,0.,0.),goutte_=None,pupille=.42,grand=1.,haut=0.,ecrase=0.,lunettes=None,chaine=0,**_):
         if s.G: efface(s.G)
-        d=s.d; w,h=d['w'],d['h']; pe,to,av=corps; s.G=groupe('suspect',(0,.62-av*.55,haut),rad(to)); s.G.scale=(1+.5*ecrase,1,1-ecrase); F=Feuille('corps',None,w,h,d['graine'],parent=s.G,penche=pe,mats=s.mats,courbe=.34+.10*av); F.o.location=(0,0,d['z']); F.o.rotation_euler=(rad(-3+13*av),0,0); F.g,F.M,F.G=F.o,s.M,s.G; p=(paup,paup) if not isinstance(paup,(list,tuple)) else paup
+        d=s.d; w,h=d['w'],d['h']; pe,to,av=corps; s.G=groupe('suspect',(0,.62-av*.55,haut),rad(to)); s.G.scale=(1+.5*ecrase,1,1-ecrase); F=Feuille('corps',None,w,h,d['graine'],parent=s.G,penche=pe,mats=s.mats,courbe=.34+.10*av); F.o.location=(0,0,d['z']); F.o.rotation_euler=(rad(-3+13*av),0,0); F.g,F.M,F.G=F.o,dict(s.M,blanc=s.M.get('gant',s.M['blanc'])),s.G; p=(paup,paup) if not isinstance(paup,(list,tuple)) else paup
         for (u,v,r),q in zip(((.32,.672,.236),(.685,.685,.212)),p): oeil(F.cadre(u,v,.004),r*grand,yeux,q,s.E,F.o,pupille=pupille/grand)
         a,b,dz=sourcils; sourcil(F.cadre(.295,.846+dz,.014,rad(a)),s.M['noir'],.33,.062,.034,F.o); sourcil(F.cadre(.71,.854+dz,.014,rad(b)),s.M['noir'],.30,.060,.032,F.o); m=F.cadre(.5,.492,.010); N,B,R=s.M['noir'],s.M['blanc'],s.M['rouge']
         if bouche=='dents': grimace(m,N,B,.46,.165,F.o)

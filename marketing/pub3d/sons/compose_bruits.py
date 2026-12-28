@@ -14,3 +14,11 @@ x=np.zeros(int(.2*SR));
 for k in range(26):
     i=int(rg.uniform(0,.13)*SR); n=int(rg.uniform(.004,.018)*SR); q=rg.normal(size=n)*np.exp(-np.arange(n)/n*4)*rg.uniform(.3,1); x[i:i+n]+=q
 ecrit('croque',np.convolve(x,[.6,.5,-.3,-.2],'same'))
+# réveillon : la langue de belle-mère (« pouêt ») et le feu d'artifice (départ, éclatement, crépitement)
+from scipy.signal import butter,sosfilt
+def bande(x,a,b): return sosfilt(butter(2,[a,b],'band',fs=SR,output='sos'),x)
+t=np.arange(int(.42*SR))/SR; f=(262+120*np.minimum(1,t/.05)-46*np.clip((t-.26)/.16,0,1))*(1+.012*np.sin(2*np.pi*27*t)); a=2*((np.cumsum(f)/SR)%1)-1; a=np.tanh(2.4*a+.7*np.sin(ph(f/2))); ecrit('pouet',(bande(a,500,1500)+1.0*bande(a,2100,3300)+.35*a+.10*rg.normal(size=len(t)))*env(t,.010,.07)*(.8+.2*np.sin(2*np.pi*27*t)))
+t=np.arange(int(2.6*SR))/SR; x=np.zeros(len(t)); s=t<.45; x[s]+=.10*np.sin(ph(900+1500*(t[s]/.45)))*np.sin(np.pi*t[s]/.45); b=rg.normal(size=len(t))
+for q,g in((.46,1.),(1.05,.6),(1.42,.42)): u=np.clip(t-q,0,None); x+=g*(t>=q)*(1.6*sosfilt(butter(2,170,'low',fs=SR,output='sos'),b)*np.exp(-u*7)*5+.5*bande(b,300,1800)*np.exp(-u*13)+.8*np.sin(2*np.pi*(46+70*np.exp(-u*26))*u)*np.exp(-u*8))
+for _ in range(150): q=.75+rg.uniform(0,1)**1.4*1.7; i=int(q*SR); n=int(rg.uniform(.003,.012)*SR); j=min(len(x),i+n); x[i:j]+=rg.normal(size=j-i)*np.exp(-np.arange(j-i)/n*5)*rg.uniform(.05,.22)*(1-(q-.75)/1.9)
+ecrit('feu_artifice',x*np.minimum(1,(t[-1]-t)/.3))

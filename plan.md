@@ -2362,6 +2362,9 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 - **28 déc. : Valentin valide le style de la série.**
 - Reste : son accord pour programmer le pilote (proposé : mardi 5 janvier, 18 h 30) ; sa voix pour la phrase de fin (une seule fois pour toute la série) ; l'épisode 2, « La hausse de janvier ».
 
+- **Épisode 2, « La hausse de janvier » : maquette faite le 28 déc.** (`da/ep_janvier.py`, accessoires dans `da/fete.py`). Trois moments, deux décors : les aveux avec chapeau de fête et sifflet, la cuisine à minuit (feu d'artifice, horloge 00:00, main dans le bocal), puis la facture de décembre qui la dénonce pendant le scan. Vérifié dans le code : l'accueil affiche « … a augmenté, +X € par mois depuis la dernière facture » dès la deuxième facture scannée (`price_watch.ts`, `home_tab.dart`). Suite : accord de Valentin, voix, animation, calcul sur Colab, montage. Sortie visée : jeudi 7 janvier.
+  - Gants de couleur pour les personnages dont les mains passent devant le papier (`gant` dans `Suspect`) : blanc sur blanc, le geste ne se voyait pas.
+
 ## 116. Calculs lourds sur Google Colab (28 déc.) — prêt, en attente de la connexion de Valentin
 - **Demande de Valentin** : tous les rendus 3D et les calculs gourmands vont désormais sur Google Colab, dans tous ses projets. Règle écrite dans `CLAUDE.md`.
 - **`colab-mcp` (l'outil demandé, github.com/googlecolab/colab-mcp)** : lu et sûr (code officiel de Google, court, jeton à usage unique, liaison `localhost` seulement). Mais il ouvre un onglet dans le navigateur et lui parle sur la même machine : **il ne peut pas marcher dans une session cloud**, seulement quand Claude tourne sur l'ordinateur de Valentin. Essayé pour de vrai ici : il démarre, attend 60 s un navigateur, puis répond « non connecté ». Attention : le paquet `colab-mcp` de PyPI n'est pas de Google.

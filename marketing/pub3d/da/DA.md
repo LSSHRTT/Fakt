@@ -71,19 +71,25 @@ Gratuit sur l'App Store · lien en bio
 
 *Ce que l'app fait vraiment : elle compare avec des forfaits équivalents (au moins autant de Go).*
 
-### 2 · La hausse de janvier
-> Le 1er janvier, à minuit… toi, tu faisais la fête. Et moi ? J'ai pris deux euros. En douce ! Tu me crois pas ? Regarde ta facture de janvier.
+### 2 · La hausse de janvier (maquette prête : `ep_janvier.py`)
+> [pouêt !] Oui, bon… j'ai augmenté. À minuit, le 1er janvier ! Toi, tu faisais la fête… et moi, j'ai pris deux euros. En douce ! Personne n'a rien vu ! … Quoi ? T'as gardé celle de décembre ?!
 
-Titre : J'AI AUGMENTÉ / EN DOUCE. Gag : elle a encore son chapeau de fête et un serpentin sur la tête.
+Titre : J'AI AUGMENTÉ / EN DOUCE. Trois moments, deux décors :
+1. **Les aveux** : chapeau de fête de travers, serpentins, confettis, et un sifflet qui se déroule quand elle est gênée.
+2. **À minuit** : la cuisine, le feu d'artifice derrière la vitre, « 00:00 » sur l'horloge. Une main dans le bocal « vacances », l'autre fait « chut ». Secret du décor : Fakto est derrière la vitre, il a tout vu.
+3. **Le scan** : la facture de décembre, encore en bonnet de Noël, la montre du doigt. DÉCEMBRE 30 € / JANVIER +2 €.
+
+Détail à lire sur la facture : « Cadeau du Nouvel An (pour moi) : + 2,00 € ».
 
 ```
 À minuit, tu faisais la fête. Pas elle. 🎉
-Regarde ta facture de janvier : elle a augmenté de combien ? 👇
+Garde ta facture de décembre, et compare avec celle de janvier 👀
+La tienne a pris combien ? 👇
 
 Gratuit sur l'App Store · lien en bio
 #factures #janvier #humour #budget #myfakt
 ```
-*Ce que l'app fait vraiment : elle compare avec ta facture d'avant et affiche la hausse. Le montant porte la mention « exemple ».*
+*Ce que l'app fait vraiment : tu scannes la facture d'avant, puis la nouvelle, et elle affiche la hausse par mois. Les montants portent la mention « exemple, par mois ».*
 
 ### 3 · La box
 > Le petit prix, c'était douze mois. C'était écrit ! En tout petit. En gris. Sur du gris. Et le treizième mois… surprise !

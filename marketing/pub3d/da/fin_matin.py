@@ -1,5 +1,7 @@
 """python fin_matin.py <sortie.png> [échelle] [échantillons] : la carte de fin de la série. La nuit est finie, tout le monde fait semblant de dormir."""
-from ep2_planque import *
+import os
+if os.environ.get('QUI')=='janvier': from ep_janvier import *
+else: from ep2_planque import *
 if __name__=='__main__':
     CAM=(.0,-6.4,1.95); neuf(); ciel('lebombo',.55,None,tourne=rad(120)); mur=4.0
     bois=photo('plan','kitchen_wood',.36,.55,.02,(.28,.62),vernis=.25,val=1.05); bloc('plan',(-12,-9,-.4),(12,mur,0),bois,.03); ce=email('email','#efe8d8',.14); bloc('joint',(-6,mur-.035,0),(6,mur+.3,9),matiere('joint','#a59f93',.9),0); carreaux(-5,5,0,7.5,mur-.06,ce,.5)
@@ -9,7 +11,9 @@ if __name__=='__main__':
     t=iphone(ecran_logo(),.80,1.15); t.rotation_euler=(rad(76),0,rad(7)); H=t['H']; t.location=(-.12,.12,H/2*math.sin(rad(76))+.012)
     fakto((.90,-.35,0),.80,rad(-12),'content',lampe=5.,force=1.0)
     # la suspecte du jour, redevenue simple papier : épinglée au mur, tamponnée, endormie… puis un oeil s'ouvre (OEIL=1)
-    R_=os.environ.get('OEIL')=='1'; G0=groupe('classee',(1.05,mur-.150,1.90),0); G0.rotation_euler=(0,rad(4),0); F=Feuille('mobile',I.facture('mobile','MOBILE','#2f7de0',3,lignes=['Forfait 100 Go','Appels illimités','SMS illimités','Option « musique »'],total='20,00 €',tampon='AFFAIRE CLASSÉE'),1.12,1.52,3,parent=G0,froisse=.02,courbe=.12,angles=(.03,-.05,.04)); E=yeux_mats('#6ea6ee'); oeil(F.cadre(.32,.672,.004),.196,(-.25,-.45),.0 if R_ else .97,E,F.o,pupille=.46); oeil(F.cadre(.68,.686,.004),.174,(-.25,-.45),.97,E,F.o,pupille=.46); nr=matiere('encre','#141216',.8); decoupe('bouche',[(-.075+.15*i/7,.018*(2*i/7-1)**2,-.075+.15*(i+1)/7,.018*(2*(i+1)/7-1)**2,.013) for i in range(7)],nr,.012,F.o,fond=.006,pas=.003).matrix_local=F.cadre(.5,.505,.008)
+    R_=os.environ.get('OEIL')=='1'; G0=groupe('classee',(1.05,mur-.150,1.90),0); G0.rotation_euler=(0,rad(4),0); JA=os.environ.get('QUI')=='janvier'; F=Feuille('classee',I.facture('cal','JANVIER',VIOLET['accent'],3,lignes=JANVIER['lignes'],montants=JANVIER['montants'],total='32,00 €',barre='30,00 €',tampon='AFFAIRE CLASSÉE') if JA else I.facture('mobile','MOBILE','#2f7de0',3,lignes=['Forfait 100 Go','Appels illimités','SMS illimités','Option « musique »'],total='20,00 €',tampon='AFFAIRE CLASSÉE'),1.12,1.52,3,parent=G0,froisse=.02,courbe=.12,angles=(.03,-.05,.04)); E=yeux_mats(VIOLET['clair'] if JA else '#6ea6ee')
+    if JA: T=teintes(); chapeau(F.cadre(.80,.975,.02,rad(-22)),.34,.145,F.o,T); confettis(90,-1.7,1.7,-2.6,1.6,T,graine=4); serpentin([(-1.5,-1.0,.05),(-1.1,-1.35,.05),(-.65,-1.15,.05),(-.25,-1.5,.05)],T[1],.045,6,.036)
+    oeil(F.cadre(.32,.672,.004),.196,(-.25,-.45),.0 if R_ else .97,E,F.o,pupille=.46); oeil(F.cadre(.68,.686,.004),.174,(-.25,-.45),.97,E,F.o,pupille=.46); nr=matiere('encre','#141216',.8); decoupe('bouche',[(-.075+.15*i/7,.018*(2*i/7-1)**2,-.075+.15*(i+1)/7,.018*(2*(i+1)/7-1)**2,.013) for i in range(7)],nr,.012,F.o,fond=.006,pas=.003).matrix_local=F.cadre(.5,.505,.008)
     st=papier('scotch',None,'#e7d9a8',trans=.55,froisse=.5); t_=maille('scotch',[(-.27,-.10,1.43),(.27,-.10,1.47),(.26,-.085,1.61),(-.28,-.085,1.57)],[(0,1,2,3)],st,G0,doux=False); modif(t_,'SOLIDIFY',thickness=.004)
     me=bpy.data.meshes[bpy.data.objects['bocal']['or']]; G=random.Random(8)
     for x,y in((-.55,-1.30),(.42,-1.42)): o=lien(bpy.data.objects.new('jeton',me)); o.location=(x,y,.011); o.rotation_euler=(0,0,G.random()*6)
