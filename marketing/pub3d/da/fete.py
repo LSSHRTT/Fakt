@@ -69,8 +69,9 @@ def sifflet(M,t=1.,L=.95,larg=.115,parent=None,mats=None):
         e=.030 if s[i]<droit else max(.0035,.030*math.exp(-(s[i]-droit)/.03)); f=1. if i else .5
         for k in range(m+1): b=TAU*k/m; w=larg/2*math.cos(b)*f; h=e*math.sin(b); vs.append((x-math.sin(a)*h,y+math.cos(a)*h,w)); uv.append((s[i]/L,k/m))
     fs=[(i*(m+1)+k,(i+1)*(m+1)+k,(i+1)*(m+1)+k+1,i*(m+1)+k+1) for i in range(n-1) for k in range(m)]
-    im=Image.new('RGB',(1800,200),I.hexa('#ff5d8f')[:3]); d=ImageDraw.Draw(im); [d.rectangle([i*100,0,i*100+49,200],fill=I.hexa('#ffcf3a')[:3]) for i in range(18)]; maille('langue',vs,fs,papier('langue_fete',im,froisse=.12,trans=.22,rug=.5),g,uv=uv)
-    o=tour('embout',[(0,-.02),(.026,-.02),(.030,.0),(.024,.09),(.030,.125),(0,.125)],matiere('embout','#f4f0e6',.3,Coat_Weight=.4),40,g); o.rotation_euler=(0,rad(90),0); return g
+    c=mats if mats is not None else {} # matières gardées d'une image à l'autre
+    if 'langue' not in c: im=Image.new('RGB',(1800,200),I.hexa('#ff5d8f')[:3]); d=ImageDraw.Draw(im); [d.rectangle([i*100,0,i*100+49,200],fill=I.hexa('#ffcf3a')[:3]) for i in range(18)]; c['langue']=papier('langue_fete',im,froisse=.12,trans=.22,rug=.5); c['embout']=matiere('embout','#f4f0e6',.3,Coat_Weight=.4)
+    maille('langue',vs,fs,c['langue'],g,uv=uv); o=tour('embout',[(0,-.02),(.026,-.02),(.030,.0),(.024,.09),(.030,.125),(0,.125)],c['embout'],40,g); o.rotation_euler=(0,rad(90),0); return g
 def feu_artifice(W=900,H=1300,graine=5):
     """minuit derrière la fenêtre : la nuit, les toits, et le ciel qui éclate en rose et en or"""
     G=np.random.default_rng(graine); im=ciel_nuit(W,H,lune=(3.,3.),graine=2); a=np.asarray(im,np.float32)*np.array([.80,.62,.95],np.float32); B=Image.new('RGB',(W,H)); d=ImageDraw.Draw(B)
@@ -83,6 +84,39 @@ def feu_artifice(W=900,H=1300,graine=5):
                 p=(x,y)
             d.ellipse([x-6,y-6,x+6,y+6],fill=(255,250,235))
     b=np.asarray(B,np.float32)+1.5*np.asarray(B.filter(ImageFilter.GaussianBlur(9)),np.float32)+2.6*np.asarray(B.filter(ImageFilter.GaussianBlur(38)),np.float32); toits=(np.asarray(im,np.float32).max(axis=2)<40)&(np.mgrid[0:H,0:W][0]>H*.70); b[toits]*=.10; return Image.fromarray(np.clip(a+b,0,255).astype('uint8'))
+BOUQUETS=((-.30,.62,.27,.36,(255,196,70),32,1),(.30,.30,.32,.40,(255,96,150),38,2),(1.05,.80,.50,.27,(176,130,255),30,3),(1.78,.42,.24,.38,(255,150,60),36,4),(2.15,.74,.30,.34,(255,96,150),34,5),(2.72,.26,.44,.30,(255,220,130),30,6),(3.05,.60,.24,.40,(176,130,255),38,7),(3.55,.34,.30,.34,(255,196,70),34,8),(4.00,.70,.36,.36,(255,96,150),36,9),(4.42,.40,.26,.36,(255,150,60),34,10)) # (instant, x, y, taille, couleur, branches, graine)
+def eclat(t):
+    """lumière des bouquets à l'instant t : (force de 0 à 1, couleur moyenne)"""
+    k=[(math.exp(-(t-b[0])/.34)*b[3]/.40,b[4]) for b in BOUQUETS if 0<=t-b[0]<1.6]; f=sum(a for a,_ in k); return min(1.,f),tuple(sum(a*c[i] for a,c in k)/max(f,1e-6)/255 for i in range(3)) if k else (1.,.7,.6)
+def ciel_de_fete(t,W=900,H=1300):
+    """le même ciel, à l'instant t (secondes) : chaque bouquet s'ouvre, retombe et s'éteint"""
+    im=ciel_nuit(W,H,lune=(3.,3.),graine=2); a=np.asarray(im,np.float32)*np.array([.80,.62,.95],np.float32); B=Image.new('RGB',(W,H)); d=ImageDraw.Draw(B); f0,c0=eclat(t)
+    for t0,cx,cy,r,c,n,g in BOUQUETS:
+        u=t-t0
+        if not 0<=u<1.7: continue
+        G=np.random.default_rng(g); o=1-math.exp(-u*5.2); vie=max(0.,1-(u/1.7)**1.6)
+        for i in range(n):
+            b=TAU*(i+G.uniform(-.2,.2))/n; l=r*W*G.uniform(.78,1.06); p=None
+            for k in range(22):
+                q=k/21; s=max(0.,o-(1-q)*min(.75,.25+u*.55)); x=cx*W+math.cos(b)*l*s; y=cy*H+math.sin(b)*l*s+l*(.10+.42*u)*s*s*min(1.,u*1.4); f=vie*(.10+.90*q**1.5)*(1. if u<.9 or (i*7+k+int(t*24))%3 else .35)
+                if p: d.line([p,(x,y)],fill=tuple(int(v*f+(255-v)*f*max(0,.55-u)) for v in c),width=int(2+3.4*q))
+                p=(x,y)
+            d.ellipse([x-5,y-5,x+5,y+5],fill=tuple(int(v*vie) for v in(255,250,235)))
+    b=np.asarray(B,np.float32)+1.5*np.asarray(B.filter(ImageFilter.GaussianBlur(9)),np.float32)+2.6*np.asarray(B.filter(ImageFilter.GaussianBlur(38)),np.float32)+np.array(c0,np.float32)*f0*26; toits=(np.asarray(im,np.float32).max(axis=2)<40)&(np.mgrid[0:H,0:W][0]>H*.70); b[toits]*=.10; return Image.fromarray(np.clip(a+b,0,255).astype('uint8'))
+class Pluie:
+    """confettis qui tombent en tournoyant. pose(t) : t en secondes depuis le lancer"""
+    def __init__(s,n,mats,x=(-1.7,1.5),y=(-2.6,1.4),z=(2.2,6.4),graine=5,r=.024):
+        G=np.random.default_rng(graine); s.m,s.r,s.o=mats,r,[]; s.p=np.c_[G.uniform(*x,n),G.uniform(*y,n),G.uniform(*z,n)]; s.v=G.uniform(.85,1.35,n); s.a=G.uniform(0,TAU,(n,3)); s.w=G.uniform(-9,9,(n,3)); s.f=G.uniform(1.4,2.6,n)
+    def pose(s,t):
+        for o in s.o: d=o.data; bpy.data.objects.remove(o,do_unlink=True); bpy.data.meshes.remove(d)
+        s.o=[]; n=len(s.p)
+        for k,m in enumerate(s.m):
+            vs,fs=[],[]
+            for i in range(k,n,len(s.m)):
+                z=s.p[i,2]-s.v[i]*t
+                if z<.03: continue
+                c=V((s.p[i,0]+.16*math.sin(s.f[i]*t*2+s.a[i,0]),s.p[i,1]+.10*math.cos(s.f[i]*t*1.7+s.a[i,1]),z)); M=Matrix.Translation(c)@Euler(tuple(s.a[i]+s.w[i]*t)).to_matrix().to_4x4(); b=len(vs); vs+=[M@V((s.r*math.cos(TAU*q/10),s.r*math.sin(TAU*q/10),0)) for q in range(10)]; fs.append(tuple(range(b,b+10)))
+            if fs: o=maille('pluie',vs,fs,m,doux=False); modif(o,'SOLIDIFY',thickness=.003,offset=0); s.o.append(o)
 def fanions(txt,x0,x1,y,z,creux=.22,l=.46,h=.58,parent=None,graine=1):
     """guirlande de fanions en papier, une lettre par fanion"""
     G=random.Random(graine); n=len(txt); f=lambda t:z-creux*(1-(2*t-1)**2); fil('ficelle',[(x0+(x1-x0)*t,y,f(t)) for t in np.linspace(0,1,17)],.010,matiere('ficelle','#e9dcc0',.8),parent)

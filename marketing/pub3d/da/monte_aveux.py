@@ -28,6 +28,7 @@ def sous_titre(im,txt,y):
         x=W/2-(sum(w for _,_,w in q)+e*(len(q)-1))/2
         for m,k,w in q: d.text((x,30+130*n),m,font=PO,fill=(255,216,96,255) if k else (255,255,255,255),stroke_width=9,stroke_fill=(14,12,16,255)); x+=w+e
     o=Image.new('RGBA',c.size,(0,0,0,0)); o.putalpha(c.getchannel('A').filter(ImageFilter.GaussianBlur(12)).point(lambda v:int(v*.55))); im.alpha_composite(o,(0,int(y-65*len(L)-24))); im.alpha_composite(c,(0,int(y-65*len(L)-30)))
+def hop(r,t): return float(np.interp(t,*zip(*r['bouge']))) if r.get('bouge') else 0. # l'étiquette est poussée par le personnage : [[instant, décalage en pixels], …]
 N=int(round(TOT*IPS)); fin=[Image.open(f).convert('RGBA').resize((W,H),Image.LANCZOS) for f in(F1,F2)]; tmp=tempfile.mkdtemp(); av=None; AP=[int(x) for x in os.environ.get('APERCU','').split(',') if x]
 for i in range(N):
     t=i/IPS
@@ -39,10 +40,10 @@ for i in range(N):
         for r,c in RU:
             a,b=r['de'],r['a']
             if a<=t+1e-6<b:
-                k=1. if a==0 else {0:1.32,1:.96}.get(int(round((t-a)*IPS)),1.); q=c.resize((int(c.width*k),int(c.height*k)),Image.BICUBIC) if k!=1 else c; im.alpha_composite(q,(int(r.get('x',W/2)-q.width/2),int(r['y']-q.height/2)))
+                k=1. if a==0 else {0:1.32,1:.96}.get(int(round((t-a)*IPS)),1.); q=c.resize((int(c.width*k),int(c.height*k)),Image.BICUBIC) if k!=1 else c; im.alpha_composite(q,(int(r.get('x',W/2)-q.width/2),int(r['y']+hop(r,t)-q.height/2)))
         V=[r for r,_ in RU if r['de']<=t+1e-6<r['a']]; n=next((r['note'] for r in V if r.get('note')),None) # la mention « exemple » : au-dessus des étiquettes, sur le mur, jamais sur la facture
-        if n: ImageDraw.Draw(im).text((W/2,min(r['y']-r['h']/2 for r in V)-40),n,font=PP,fill=(255,255,255,240),anchor='mm',stroke_width=4,stroke_fill=(14,12,16,255))
-        y=R.get('y_texte',1262)
+        if n: ImageDraw.Draw(im).text((W/2,min(r['y']+hop(r,t)-r['h']/2 for r in V)-40),n,font=PP,fill=(255,255,255,240),anchor='mm',stroke_width=4,stroke_fill=(14,12,16,255))
+        y=next((c[2] for c in R.get('y_textes',[]) if c[0]<=t+1e-6<c[1]),R.get('y_texte',1262))
     else:
         z=1+.028*(t-FIN)/(TOT-FIN); s=fin[1 if t>=R['oeil'] else 0]; w,h=W/z,H/z; im=s.resize((W,H),Image.BICUBIC,box=((W-w)/2,(H-h)*.45,(W+w)/2,(H-h)*.45+h)); y=R.get('y_fin',1420)
     q=[x for x in T if x[0]-.02<=t<x[1]+.22]

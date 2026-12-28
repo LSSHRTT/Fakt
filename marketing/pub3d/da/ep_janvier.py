@@ -43,21 +43,26 @@ def denonce():
     grimace(D.cadre(.5,.505,.008),D.M['noir'],D.M['blanc'],.25,.080,D.g,sourire=.045); D.M['blanc']=papier('moufle_rouge',None,'#d22f36',froisse=.25,trans=.10); bonnet(D.cadre(.52,.999,0.,rad(-7))@Matrix.Translation((0,.035,0)),.36,.225,D.g)
     bras(D,.045,.47,[(-.45,-.12,.44),(-.42,-.30,.34),(-.41,-.42,.40)],'index',(90,-70,0),k=1.05,larg=.095,pas=.034,miroir=True); bras(D,.955,.47,[(.46,-.05,.44),(.54,-.10,.34),(.36,-.20,.36)],'moufle',(90,60,0),k=.90,larg=.095,pas=.034)
     b,h=scan(); b.location.z=.86; b.data.energy=150; h.data.energy=11; L.rotation_euler=(0,rad(-5),0); zoome(.03); return .10
-def minuit():
-    """la cuisine, à minuit pile : tout le monde regarde le feu d'artifice, sauf elle"""
-    neuf(); ciel('lebombo',.10,'#8f86d8'); cuisine(nuit=feu_artifice()); bocal((.60,.22,0),'vacances',rad(-6)); T=teintes(); G=random.Random(5); or_=bpy.data.meshes[bpy.data.objects['bocal']['or']]
-    def jeton(x,y,z=.011,rx=0.,ry=0.,k=1.,rz=None,parent=None): o=lien(bpy.data.objects.new('jeton',or_),parent); o.location=(x,y,z); o.rotation_euler=(rx,ry,G.random()*6 if rz is None else rz); o.scale=(k,)*3; return o
-    F=personnage('janvier','JANVIER',VIOLET['accent'],VIOLET['clair'],3,(-.44,.0,0),rad(9),penche=.16,pupille=.44,**POSES[os.environ.get('POSE','minuit')],sourcils=((.31,.835,18),(.70,.84,-16)),fac={k:JANVIER[k] for k in('lignes','montants','total','barre')}); F.M['blanc']=papier('gant_jaune',None,GANT,froisse=.25,trans=.12)
-    m=bras(F,.955,.50,[(.60,-.03,1.02),(.85,.02,1.13),(.99,.08,1.02),(1.03,.10,.74)],'moufle',(90,192,0)); jeton(-.005,.115,.022,k=1.05,rz=.3,parent=m); jeton(.045,.125,.040,k=1.05,rz=1.1,rx=.3,parent=m); p=decoupe('pouce',[(.035,.03,.0,.115,.024)],F.M['blanc'],.014,m,pas=.004); p.location.z=.050
-    bras(F,.045,.50,[(-.62,-.10,.52),(-.52,-.32,.38),(-.08,-.42,.42)],'index',(90,0,0),k=1.15,miroir=True); chapeau(F.cadre(.77,.975,0.,rad(-15)),.32,.135,F.g,T); colle(F,7,T,6)
-    serpentin([F.P(.015,.93,.03)+V(q) for q in((.03,-.05,.08),(-.08,-.06,.0),(-.10,-.08,-.20),(-.05,-.09,-.40))],T[1],.045,5,.032,F.g)
+G_=random.Random(5)
+def jeton(x,y,z=.011,rx=0.,ry=0.,k=1.,rz=None,parent=None): o=lien(bpy.data.objects.new('jeton',bpy.data.meshes[bpy.data.objects['bocal']['or']]),parent); o.location=(x,y,z); o.rotation_euler=(rx,ry,G_.random()*6 if rz is None else rz); o.scale=(k,)*3; return o
+def decor_minuit(nuit=None,espion=(-.86,3.78,2.05,.50),heures=('00:00',)):
+    """la cuisine du réveillon, sans personne. Renvoie ce qui bouge : Fakto, les horloges, les lumières du feu d'artifice"""
+    neuf(); ciel('lebombo',.10,'#8f86d8'); cuisine(nuit=nuit or feu_artifice()); bocal((.60,.22,0),'vacances',rad(-6)); T=teintes()
     confettis(230,-2.4,2.1,-3.4,1.2,T,graine=3); serpentin([(1.2,-.9,.05),(.75,-1.15,.05),(.35,-.95,.05),(-.05,-1.25,.05)],T[0],.050,7,.040); serpentin([(-1.7,-.6,.05),(-1.35,-1.0,.05),(-1.5,-1.5,.05)],T[3],.050,5,.040)
     for x,y in((-1.02,-.78),(.14,-.62)): jeton(x,y)
     fanions('BONNE',-.12,2.38,3.78,5.10,graine=1); fanions('ANNÉE',-.02,2.48,3.74,4.16,graine=3)
     guirlande_led([(-3.0,3.72,6.0),(-1.6,3.60,5.2),(-.3,3.60,5.9),(.9,3.62,5.0),(2.2,3.60,5.7),(3.2,3.6,5.1)],24,'#ffc46b',26.,.6)
-    # le secret du décor : « personne n'a rien vu »… sauf lui, derrière la vitre
-    fakto((-.86,3.78,2.05),.50,rad(-16),'enquete',lampe=0,force=.55,regard=(.5,-.5)); importe('potted_plant_04',(-1.86,3.72,2.05),0,.9); importe('brass_pot_02',(-2.45,2.75,0),rad(20),.95); horloge((1.32,3.72,1.98),'00:00',rz=rad(-3),k=1.55,force=7.)
-    CAM_=(.12,-6.4,1.95); soleil((-4.6,9.2,8.2),(-.2,0,.2),5.5,'#c9b0ff',.8); aire((-1.45,3.7,4.6),(-.2,-1,.6),250,'#ff8fc4',1.9,3.0); aire((-.6,3.7,3.4),(.4,-1,.4),150,'#ffc06a',1.5,1.5); aire((2.9,3.2,3.4),(2.2,3.6,0),42,'#ffab5e',.5,.2); aire((2.9,2.6,3.6),(.6,.2,.5),62,'#ffb878',.6); aire((-2.4,-2.6,2.9),(-.3,0,1),95,'#b9b4ff',.8); aire((.9,-4.2,1.6),(.1,0,.9),34,'#ffd9b0',.9).visible_glossy=False
-    camera(CAM_,(.14,0,1.24),41,(-.20,-.20,1.1),.030); return .35
+    # le secret du décor : « personne n'a rien vu »… sauf lui, à la fenêtre
+    x,y,z,k=espion; f=fakto((x,y,z),k,rad(-16),'enquete',lampe=0,force=.55,regard=(.5,-.5)); importe('potted_plant_04',(-1.86,3.72,2.05),0,.9); importe('brass_pot_02',(-2.45,2.75,0),rad(20),.95); h=[horloge((1.32,3.72,1.98),q,rz=rad(-3),k=1.55,force=7.) for q in heures]
+    soleil((-4.6,9.2,8.2),(-.2,0,.2),5.5,'#c9b0ff',.8); feu=[aire((-1.45,3.7,4.6),(-.2,-1,.6),250,'#ff8fc4',1.9,3.0),aire((-.6,3.7,3.4),(.4,-1,.4),150,'#ffc06a',1.5,1.5)]; aire((2.9,3.2,3.4),(2.2,3.6,0),42,'#ffab5e',.5,.2); aire((2.9,2.6,3.6),(.6,.2,.5),62,'#ffb878',.6); aire((-2.4,-2.6,2.9),(-.3,0,1),95,'#b9b4ff',.8); aire((.9,-4.2,1.6),(.1,0,.9),34,'#ffd9b0',.9).visible_glossy=False
+    return dict(T=T,fakto=f,horloges=h,feu=feu)
+def minuit():
+    """la cuisine, à minuit pile : tout le monde regarde le feu d'artifice, sauf elle"""
+    T=decor_minuit()['T']
+    F=personnage('janvier','JANVIER',VIOLET['accent'],VIOLET['clair'],3,(-.44,.0,0),rad(9),penche=.16,pupille=.44,**POSES[os.environ.get('POSE','minuit')],sourcils=((.31,.835,18),(.70,.84,-16)),fac={k:JANVIER[k] for k in('lignes','montants','total','barre')}); F.M['blanc']=papier('gant_jaune',None,GANT,froisse=.25,trans=.12)
+    m=bras(F,.955,.50,[(.60,-.03,1.02),(.85,.02,1.13),(.99,.08,1.02),(1.03,.10,.74)],'moufle',(90,192,0)); jeton(-.005,.115,.022,k=1.05,rz=.3,parent=m); jeton(.045,.125,.040,k=1.05,rz=1.1,rx=.3,parent=m); p=decoupe('pouce',[(.035,.03,.0,.115,.024)],F.M['blanc'],.014,m,pas=.004); p.location.z=.050
+    bras(F,.045,.50,[(-.62,-.10,.52),(-.52,-.32,.38),(-.08,-.42,.42)],'index',(90,0,0),k=1.15,miroir=True); chapeau(F.cadre(.77,.975,0.,rad(-15)),.32,.135,F.g,T); colle(F,7,T,6)
+    serpentin([F.P(.015,.93,.03)+V(q) for q in((.03,-.05,.08),(-.08,-.06,.0),(-.10,-.08,-.20),(-.05,-.09,-.40))],T[1],.045,5,.032,F.g)
+    camera((.12,-6.4,1.95),(.14,0,1.24),41,(-.20,-.20,1.1),.030); return .35
 if __name__=='__main__':
     e={'1':aveu,'2':minuit,'3':denonce}[os.environ.get('SCENE','1')](); Z=os.environ.get('ZONE'); rend(SORTIE,NB,ECH,expo=e,zone=tuple(map(float,Z.split(','))) if Z else None)
