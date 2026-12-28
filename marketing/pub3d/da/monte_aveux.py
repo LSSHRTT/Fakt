@@ -1,5 +1,5 @@
 """python da/monte_aveux.py <film> <dossier du pilote> <fin.png> <fin_oeil.png> <sortie.mp4>   (depuis marketing/pub3d)
-APERCU=0,14,40 python da/monte_aveux.py … planche.jpg : seulement ces images, côte à côte, pour contrôler sans tout monter.
+APERCU=0,14,40 python da/monte_aveux.py … planche.jpg : seulement ces images, côte à côte, pour contrôler sans tout monter (PLEIN=1 : la première, en pleine taille).
 Pose les rubans gravés, les sous-titres et la carte de fin sur les images calculées (12 images/s), avec le son à -14 LUFS."""
 import sys,os,json,subprocess,tempfile,math
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -47,6 +47,7 @@ for i in range(N):
     q=[x for x in T if x[0]-.02<=t<x[1]+.22]
     if q: sous_titre(im,q[-1][2],y)
     if AP and i not in AP: continue
+    if AP and os.environ.get('PLEIN'): im.convert('RGB').save(SORTIE,quality=93); subprocess.run(['rm','-r',tmp]); sys.exit() # une seule image, en pleine taille
     im.convert('RGB').save(f'{tmp}/{i:04d}.jpg',quality=96)
 if AP:
     P=Image.new('RGB',(460*len(AP),818))
