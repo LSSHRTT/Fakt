@@ -1,0 +1,5 @@
+{
+  "name": "calcul-colab",
+  "version": "0.1.0",
+  "description": "Envoie les calculs lourds (rendu 3D, vidéo, IA) sur Google Colab avec les outils officiels de Google, dans tous les projets."
+}

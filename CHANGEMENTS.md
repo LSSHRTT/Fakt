@@ -22,6 +22,15 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - [ ] Avant avril 2027 (à faire par Claude) : passer à Xcode 27 pour fabriquer l'app, sinon Apple refusera les nouvelles versions.
 - [ ] Donner les numéros des marques Awin qui acceptent MyFakt, pour activer leurs liens partenaires.
 
+## 28 décembre 2026
+
+### Les calculs lourds vont passer sur Google Colab (plan.md, section 116)
+- **Pourquoi :** une vidéo en 3D demande de 1 h 30 à plusieurs heures de calcul dans la session. Google Colab prête des ordinateurs avec une carte graphique, faite pour ça.
+- **Quoi :** l'outil officiel de Google est installé et testé, notre fabrique de vidéos sait s'en servir, et la règle est écrite dans `CLAUDE.md`. Un petit plugin est prêt pour les autres projets.
+- **Sécurité :** connexion avec le strict minimum de droits (Colab seulement). Version gratuite, aucun achat. Aucun document personnel n'y est envoyé.
+- **Reste :** que Valentin connecte son compte Google, puis un premier essai pour mesurer le vrai gain de temps.
+- **État :** prêt, pas encore utilisé pour de vrai. Rien ne change pour l'app.
+
 ## 27 et 28 décembre 2026
 
 ### Une nouvelle idée pour les prochaines vidéos : « La vie secrète de tes factures » (§ 115) — proposition, pas en ligne
