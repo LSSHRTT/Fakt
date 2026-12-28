@@ -2372,7 +2372,8 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Retouches au montage : sous-titre remonté pendant le vol des pièces (il cachait l'étiquette « vacances »), trois bruits baissés (ils couvraient « Toi » et « celle »).
   - Dans le dépôt : `rendus/da/janvier_sans_texte.mp4`, `fin_janvier.png`, `fin_janvier_oeil.png`. Quand la voix de Valentin arrive, seul le montage est à refaire (1 minute).
   - Leçon : prévenir que le brouillon est en petite définition ne suffit pas. Valentin l'a trouvé « de mauvaise qualité ». Envoyer avec chaque brouillon une image nette de la même scène.
-  - Sortie visée : jeudi 7 janvier à 18 h 30, après son accord.
+  - **Programmé dans Buffer le jeudi 7 janvier 2027 à 18 h 30** (accord de Valentin le 28 déc. au soir) : Instagram `6b32e0cbbea32627000d8a20`, TikTok `6b32e66a6e77178542f66e8d`, Facebook `6b32e67b87798c4a5e5e19c7`. Vidéo `6b32b58f366ceb3c11b31056`, couverture à 5,4 s (le vol des pièces : le titre du début serait coupé sur la grille du profil). Mention « contenu IA » sur Instagram et TikTok, à cause de la voix d'essai.
+  - Pour les prochains épisodes : placer les étiquettes du début plus bas (sous 300 px), pour qu'elles ne soient pas coupées sur la grille du profil.
   - Gants de couleur pour les personnages dont les mains passent devant le papier (`gant` dans `Suspect`) : blanc sur blanc, le geste ne se voyait pas.
 
 ## 116. Calculs lourds sur Google Colab (28 déc.) — prêt, en attente de la connexion de Valentin
