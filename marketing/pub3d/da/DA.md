@@ -31,7 +31,7 @@ Règles : **une blague toutes les 3 secondes**, un seul sujet, l'application seu
 | Qui | Caractère | Signe reconnaissable |
 |---|---|---|
 | **Forfait** (bleu) | Paniqué, puis frimeur | Lunettes noires, chaîne en or « € » |
-| **Option** (jaune et rouge) | Boudeuse, se croit oubliée | Vit sous le canapé avec un mouton de poussière |
+| **Option** (jaune et rouge) | Boudeuse, se croit oubliée | Vit sous le canapé avec un mouton de poussière (épisode en attente) |
 | **Promo** (rose) | Star, charmeuse | Faux cils, paillettes |
 | **M. Contrat** (papier jauni) | Vieux, à moitié endormi | Grosse moustache, tapé à la machine |
 | **Gaz** (orange) | Accuse toujours les autres | Doigt pointé |
@@ -69,18 +69,21 @@ Gratuit sur l'App Store · lien en bio
 #forfait #humour #budget #factures #myfakt
 ```
 
-### 2 · L'option
-> Moi, c'est « gratuite le premier mois ». C'était il y a trois ans. Tu m'as oubliée ? Moi, non. Moi, je pense à toi… tous les mois !
+*Ce que l'app fait vraiment : elle compare avec des forfaits équivalents (au moins autant de Go).*
 
-Titre : L'OPTION / QUE TU PAIES. Gag : elle a une photo de toi dans son porte-monnaie.
+### 2 · La hausse de janvier
+> Le 1er janvier, à minuit… toi, tu faisais la fête. Et moi ? J'ai pris deux euros. En douce ! Tu me crois pas ? Regarde ta facture de janvier.
+
+Titre : J'AI AUGMENTÉ / EN DOUCE. Gag : elle a encore son chapeau de fête et un serpentin sur la tête.
 
 ```
-Elle pense à toi tous les mois. Et toi, tu penses à elle ? 💛
-C'est quoi, l'option que tu as oubliée ? 👇
+À minuit, tu faisais la fête. Pas elle. 🎉
+Regarde ta facture de janvier : elle a augmenté de combien ? 👇
 
 Gratuit sur l'App Store · lien en bio
-#abonnement #humour #budget #factures #myfakt
+#factures #janvier #humour #budget #myfakt
 ```
+*Ce que l'app fait vraiment : elle compare avec ta facture d'avant et affiche la hausse. Le montant porte la mention « exemple ».*
 
 ### 3 · La box
 > Le petit prix, c'était douze mois. C'était écrit ! En tout petit. En gris. Sur du gris. Et le treizième mois… surprise !
@@ -94,6 +97,7 @@ Tu connais la date de fin de ta promo ? 👇
 Gratuit sur l'App Store · lien en bio
 #box #internet #humour #budget #myfakt
 ```
+*Ce que l'app fait vraiment : elle montre le prix d'une offre **après** la promo, avant que tu signes.*
 
 ### 4 · Monsieur Contrat
 > Tu m'as signé. Mais… tu m'as lu ? Page quatorze, j'avais tout avoué ! J'avais même fait un dessin.
@@ -107,9 +111,10 @@ Sois honnête : tu lis tes contrats avant de signer ? 👇
 Gratuit sur l'App Store · lien en bio
 #contrat #humour #budget #factures #myfakt
 ```
+*Ce que l'app fait vraiment : elle rappelle la fin d'un engagement 30 jours avant (Premium).*
 
 ### 5 · Gaz contre Électricité (en deux parties)
-> — C'est pas moi, c'est elle ! — Moi ? Et tes frais d'abonnement, tu leur as dit ? — … Chut. — Ah !
+> — C'est pas moi, c'est elle ! — Moi ? Et ton abonnement à toi, tu leur as dit combien il coûte ? — … Chut. — Ah !
 
 Titre : LAQUELLE / MENT ? La réponse est dans l'épisode suivant.
 
@@ -120,6 +125,7 @@ Votez en commentaire, la réponse au prochain épisode 👇
 Gratuit sur l'App Store · lien en bio
 #electricite #gaz #humour #budget #myfakt
 ```
+*Ce que l'app fait vraiment : elle compare les deux aux offres officielles.*
 
 ### 6 · L'assurance
 > (Elle chuchote.) Chaque année, je me renouvelle. Toute seule. Sans faire de bruit. Tu dors bien, toi ? … Moi aussi.
@@ -133,9 +139,16 @@ Depuis quand tu as la même assurance ? 👇
 Gratuit sur l'App Store · lien en bio
 #assurance #humour #budget #factures #myfakt
 ```
+*Ce que l'app fait vraiment : elle donne la moyenne comme repère, sans promettre d'économie.*
 
 ### 7 · La suspecte choisie par les commentaires
 On répond à un vrai commentaire : « Vous avez demandé la mutuelle. On l'a arrêtée. »
+
+### En attente : l'application ne sait pas encore le faire
+- **L'option oubliée** (« Gratuite le premier mois. C'était il y a trois ans. »). L'image « La planque » est prête, mais l'app ne signale pas encore les options payantes.
+- **Les Go inutiles** (« Tu paies 200 Go, tu en utilises 12 »). L'app lit les Go utilisés quand la facture les donne, mais ne propose pas encore un forfait plus petit.
+
+Ce sont deux bonnes idées de fonctions, et deux bons épisodes le jour où elles existent.
 
 ## Le rythme
 - **2 ou 3 épisodes par semaine**, plus **1 vidéo personnelle** de Valentin (face caméra, ou comment c'est fabriqué).
