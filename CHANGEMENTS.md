@@ -39,6 +39,10 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 27 et 28 décembre 2026
 
+### Les vidéos des 1er et 2 janvier sont programmées (§ 110)
+- **Quoi :** « La bonne résolution » sort le vendredi 1er janvier et « Le défi des 10 minutes » le samedi 2 janvier, à 18 h 30 sur Instagram, TikTok et Facebook.
+- **Voix :** c'est la voix d'essai, donc la mention « contenu IA » est cochée sur Instagram et TikTok. Si Valentin enregistre la sienne à temps, les vidéos seront remplacées.
+
 ### Une nouvelle idée pour les prochaines vidéos : « La vie secrète de tes factures » (§ 115) — 1er épisode programmé
 - **Quoi :** une mini-série courte. Dans chaque épisode, une facture vivante avoue ce qu'elle te cache, assise dans une salle d'interrogatoire. MyFakt n'arrive qu'à la fin.
 - **Pourquoi :** nos vidéos sont belles, mais les gens partent dans les toutes premières secondes. Le sujet et le début comptent plus que le décor.
@@ -51,7 +55,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 
 ## 26 décembre 2026
 
-### Les vidéos des 1er et 2 janvier sont calculées en version réaliste (§ 110) — pas encore publiées
+### Les vidéos des 1er et 2 janvier sont calculées en version réaliste (§ 110)
 - **Quoi :** « La bonne résolution » et « Le défi des 10 minutes » sont montées avec une voix d'essai et envoyées à Valentin.
 - **Corrigé :** dans la vidéo du 2 janvier, le téléphone affichait « Facture de gaz » après chaque scan. Il montre maintenant la facture scannée.
 - **Validé :** les images des deux vidéos, par Valentin, le 26 décembre.
