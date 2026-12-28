@@ -12,8 +12,9 @@ RU=[(r,ruban(r['txt'],r['h'],r['fond'],r['rot'])) for r in J['rubans']]; IM={}
 def pose(n):
     if n not in IM: IM[n]=Image.open(f'{E}/poses/{n}.png').convert('RGB').resize((W,H),Image.LANCZOS).filter(ImageFilter.UnsharpMask(2.4,80,2))
     return IM[n]
+def plan(t): return next(p for p in J['plans'] if p[0]<=t+1e-6<p[1])
 def image(i):
-    t=i/IPS; p=next(p for p in J['plans'] if p[0]<=t+1e-6<p[1]); u=(t-p[0])/(p[1]-p[0]); z=max(1.,p[3]+(p[4]-p[3])*u)*1.006; j=(i//2)%2 if t<FIN else 0; w,h=W/z,H/z
+    t=i/IPS; p=plan(t); u=(t-p[0])/(p[1]-p[0]); z=max(1.,p[3]+(p[4]-p[3])*u)*1.006; j=(i//2)%2 if t<FIN else 0; w,h=W/z,H/z
     x=p[5]*W-w/2 if z>1.05 else (W-w)/2; y=p[6]*H-h/2 if z>1.05 else (H-h)/2; x+=(1.6 if j else -1.6); y+=(-1.2 if j else 1.2)
     if len(p)>7 and p[7]: x+=p[7]*(1 if i%2 else -1); y+=p[7]*.5*(1 if (i//2)%2 else -1)
     x,y=min(max(x,0),W-w),min(max(y,0),H-h); im=pose(p[2]).resize((W,H),Image.BICUBIC,box=(x,y,x+w,y+h)).convert('RGBA'); V=[r for r,_ in RU if r['de']<=t+1e-6<r['a']]
@@ -22,7 +23,7 @@ def image(i):
         if a<=t+1e-6<b: k=1. if a==0 else {0:1.32,1:.96}.get(int(round((t-a)*IPS)),1.); q=c.resize((int(c.width*k),int(c.height*k)),Image.BICUBIC) if k!=1 else c; im.alpha_composite(q,(int(W/2-q.width/2),int(r['y']-q.height/2)))
     n=next((r['note'] for r in V if r.get('note')),None)
     if n: ImageDraw.Draw(im).text((W/2,min(r['y']-r['h']/2 for r in V)-40),n,font=PP,fill=(255,255,255,240),anchor='mm',stroke_width=4,stroke_fill=(14,12,16,255))
-    q=[x for x in T if x[0]-.02<=t<x[1]+.22]
+    q=[x for x in T if x[0]-.02<=t<x[1]+.22 and (t<x[1] or plan(x[1]-.02)[2]==p[2])] # un sous-titre ne déborde jamais sur la scène suivante
     if q: sous_titre(im,q[-1][2],J['y_textes'].get(p[2],1345))
     return im.convert('RGB')
 if __name__=='__main__':

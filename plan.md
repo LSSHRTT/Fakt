@@ -2381,6 +2381,13 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - Pour les prochains épisodes : placer les étiquettes du début plus bas (sous 300 px), pour qu'elles ne soient pas coupées sur la grille du profil.
   - Gants de couleur pour les personnages dont les mains passent devant le papier (`gant` dans `Suspect`) : blanc sur blanc, le geste ne se voyait pas.
 
+- **Épisode 3, « La box » : maquette faite le 29 déc.** (accord de Valentin : « oui prépare la maquette de l'épisode 3 »). Scènes dans `da/ep_box.py` : la salle, la page 47 grise sur gris, le salon du treizième mois, l'arrivée de Fakto avec sa loupe géante. Image de fin : `QUI=box python da/fin_matin.py`.
+  - Vérifié dans le code de l'app : pour une offre avec promo, le résultat affiche « Après N mois · X € par mois » (`app/lib/verdict.dart`), et la promo est déjà comptée dans le classement (`_shared/search.ts`). **À ne pas promettre** : l'app ne donne pas la date de fin de la promo que la personne a déjà.
+  - Voix d'essai : le crédit Treg (0,04 $) ne suffisait plus pour la voix habituelle ; prise faite avec la version allégée de la même voix (0,005 $). Il reste 0,036 $ : **assez pour une dernière prise** avec la version allégée. Ensuite : la voix de Valentin, ou une voix libre et gratuite installée ici.
+  - Fabrique commune aux prochaines maquettes : `da/voix.py` et `da/maquette.py`, avec un plan par épisode (`films/box13.voix.json`, `.maquette.json`, `.son.json`).
+  - Couleur fuchsia au lieu du violet de l'affiche : le violet est déjà pris par la facture de janvier (épisode 2).
+  - Rien n'est programmé. Le calcul complet attend l'accord de Valentin, sur Colab si la connexion est faite.
+
 ## 116. Calculs lourds sur Google Colab (28 déc.) — prêt, en attente de la connexion de Valentin
 - **Demande de Valentin** : tous les rendus 3D et les calculs gourmands vont désormais sur Google Colab, dans tous ses projets. Règle écrite dans `CLAUDE.md`.
 - **`colab-mcp` (l'outil demandé, github.com/googlecolab/colab-mcp)** : lu et sûr (code officiel de Google, court, jeton à usage unique, liaison `localhost` seulement). Mais il ouvre un onglet dans le navigateur et lui parle sur la même machine : **il ne peut pas marcher dans une session cloud**, seulement quand Claude tourne sur l'ordinateur de Valentin. Essayé pour de vrai ici : il démarre, attend 60 s un navigateur, puis répond « non connecté ». Attention : le paquet `colab-mcp` de PyPI n'est pas de Google.

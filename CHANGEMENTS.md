@@ -3,7 +3,7 @@
 Ce fichier raconte, en langage simple, ce qui a changé et pourquoi. Le plus récent est en haut.
 Le détail technique est dans `plan.md` (le numéro de section est indiqué à chaque fois).
 
-*Dernière mise à jour : 28 décembre 2026.*
+*Dernière mise à jour : 29 décembre 2026.*
 
 ## Où on en est
 
@@ -21,6 +21,13 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - [ ] Après la mise en ligne de la 1.4.0 : publier la page d'assistance du site (le Radar s'appelle « Abonnements et échéances »).
 - [ ] Avant avril 2027 (à faire par Claude) : passer à Xcode 27 pour fabriquer l'app, sinon Apple refusera les nouvelles versions.
 - [ ] Donner les numéros des marques Awin qui acceptent MyFakt, pour activer leurs liens partenaires.
+
+## 29 décembre 2026
+
+### Maquette de l'épisode 3, « La box » (§ 115) — à valider, pas en ligne
+- **Quoi :** la box avoue que son petit prix durait 12 mois. C'était écrit… en gris, sur du gris, page 47. Au 13e mois, elle jaillit d'un paquet cadeau avec 10 € de plus.
+- **Pourquoi :** c'est une situation que beaucoup de gens connaissent, et l'app montre vraiment le prix d'une offre après la promo.
+- **État :** maquette seulement (images fixes, voix d'essai). La vraie vidéo se fera après l'accord de Valentin.
 
 ## 28 décembre 2026
 

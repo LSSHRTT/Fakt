@@ -35,7 +35,7 @@ Règles : **une blague toutes les 3 secondes**, un seul sujet, l'application seu
 | **Promo** (rose) | Star, charmeuse | Faux cils, paillettes |
 | **M. Contrat** (papier jauni) | Vieux, à moitié endormi | Grosse moustache, tapé à la machine |
 | **Gaz** (orange) | Accuse toujours les autres | Doigt pointé |
-| **Box** | Fêtarde pendant 12 mois | Antennes, ballon |
+| **Box** (fuchsia) | Fêtarde pendant 12 mois | Deux antennes qui bougent avec son humeur, ballon fripé |
 | **Fakto** (vert) | L'enquêteur. Il ne parle pas, il éclaire | Loupe et lampe verte |
 
 ## Les règles d'image
@@ -91,10 +91,16 @@ Gratuit sur l'App Store · lien en bio
 ```
 *Ce que l'app fait vraiment : tu scannes la facture d'avant, puis la nouvelle, et elle affiche la hausse par mois. Les montants portent la mention « exemple, par mois ».*
 
-### 3 · La box
-> Le petit prix, c'était douze mois. C'était écrit ! En tout petit. En gris. Sur du gris. Et le treizième mois… surprise !
+### 3 · La box (maquette prête : `ep_box.py`)
+> Bon… le petit prix, c'était douze mois. Mais c'était écrit ! En tout petit… En gris… Sur du gris. Et le treizième mois… surprise ! Quoi ? T'as une loupe ?!
 
-Titre : TA BOX / AVOUE TOUT. Gag : une loupe énorme pour lire la petite ligne.
+Titre : TA BOX / AVOUE TOUT. Quatre moments, trois décors :
+1. **Les aveux** : deux antennes qui disent son humeur, et un ballon tout fripé qui pend à l'une d'elles.
+2. **La page 47** : gris sur gris. On ne lit rien… jusqu'à la loupe : « Après 12 mois : 40 € par mois (exemple) ».
+3. **Le salon du 13e mois** : un paquet cadeau, deux yeux dans le noir, puis elle jaillit comme un diable sur ressort. Au mur, les ballons « 1 » et « 3 ». Secrets du décor : « Le petit prix » encadré avec un ruban noir, et Fakto caché derrière la plante.
+4. **Le scan** : Fakto arrive avec une loupe plus grosse que la sienne. APRÈS : 40 €.
+
+Détail à lire sur la facture : « Fête des 12 mois (finie) : + 10,00 € ».
 
 ```
 C'était écrit. En gris. Sur du gris. 🔍
@@ -177,5 +183,7 @@ Depuis `marketing/pub3d` (voir l'en-tête de chaque fichier) :
 4. `python da/monte_aveux.py aveux_forfait <dossier> fin.png fin_oeil.png sortie.mp4` : étiquettes, sous-titres, son et montage. `APERCU=0,14,40` montre seulement quelques images.
 
 **Un épisode avec deux décors (épisode 2)** : `python da/voix_janvier.py …`, puis `python da/jeu_janvier.py <voix_montee.wav> <dossier>/jeu.json`, puis `VITE=1 python da/film_janvier.py --film <dossier>/f <dossier>/jeu.json 1 10`. Les outils de rythme (poses tenues, rebonds, bouche calée sur la voix) sont dans `da/rythme.py` : à réutiliser pour les épisodes suivants. Toujours commencer par un brouillon complet (`BROUILLON=1`, échelle .22, 6 échantillons : 10 minutes) avant le vrai calcul.
+
+**Une maquette avant chaque épisode** : images clés dans `<dossier>/poses/`, voix avec `python da/voix.py films/<épisode>.voix.json <prise.wav> <voix_de_fin.wav> <dossier>/voix`, puis `python da/maquette.py films/<épisode>.maquette.json <dossier> sortie.mp4`. Tout le découpage (plans, étiquettes, hauteur des sous-titres) est dans le fichier `.maquette.json`.
 
 Les autres scènes déjà prêtes : `ep1_bocal.py` (la main dans le bocal), `ep2_planque.py` (l'option sous le canapé), `affiche.py` (toutes les suspectes).
