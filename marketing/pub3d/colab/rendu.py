@@ -1,7 +1,7 @@
 """Calcule des images 3D sur Google Colab (carte graphique) et les rapporte ici, au fur et à mesure. Se relance : reprend où ça s'est arrêté.
 python3 colab/rendu.py <dossier local> <nombre d'images> [--gpu T4] [--fois 1] -- da/aveux.py --film {S} films/aveux_forfait.jeu.json 1 24
 {S} : dossier de sortie sur la machine. Le code doit être poussé sur GitHub avant (la machine prend la branche en cours). Connexion : skill calcul-colab."""
-import base64,json,os,subprocess,sys,tarfile,time
+import json,os,subprocess,sys,tarfile,time
 A=sys.argv[1:]; k=A.index('--'); O,CMD=A[:k],A[k+1:]; LOC,NB=os.path.abspath(O[0]),int(O[1]); opt=lambda n,d:type(d)(O[O.index('--'+n)+1]) if '--'+n in O else d
 GPU,FOIS,NOM=opt('gpu','T4'),opt('fois',1),opt('nom','pub3d'); ICI=os.path.dirname(os.path.abspath(__file__)); os.makedirs(LOC,exist_ok=True)
 ENV={**os.environ,'PYTHON_KEYRING_BACKEND':'keyrings.alt.file.PlaintextKeyring'}; T0=time.time()
@@ -11,7 +11,7 @@ def colab(*c,entree=None,direct=False,verif=True):
     if verif and r.returncode: raise SystemExit(f"colab {c[0]} a échoué ({r.returncode}) : {(r.stdout or '')[-900:]}")
     return r.stdout or ''
 def la_bas(code,**k): return colab('exec','-s',NOM,'--timeout','600',entree=code,**k)
-faites=lambda:{f[:-4] for f in os.listdir(LOC) if f.endswith('.png') and '.t.' not in f and '.brut.' not in f}
+faites=lambda:{f[:-4] for f in os.listdir(LOC) if f.endswith('.png') and f.count('.')==1 and os.path.getsize(f'{LOC}/{f}')>0}
 br,loc,dist=(subprocess.run(['git',*c],capture_output=True,text=True,cwd=ICI).stdout.strip() for c in(['branch','--show-current'],['rev-parse','HEAD'],['rev-parse','@{u}']))
 if loc!=dist: raise SystemExit('Des changements ne sont pas poussés sur GitHub : la machine Colab calculerait une ancienne version.')
 if NOM not in colab('sessions'): dit('demande une machine',GPU); colab('new','-s',NOM,'--gpu',GPU)
@@ -29,10 +29,10 @@ for i in range({FOIS}):
     while len(faites())<NB:
         time.sleep(15); eu=sorted(faites())
         r=la_bas(f'''import os,json,tarfile,subprocess
-S={S!r}; eu=set({eu!r}); L=[f for f in sorted(os.listdir(S)) if f.endswith('.png') and '.t.' not in f and '.brut.' not in f and f[:-4] not in eu and os.path.getsize(f'{{S}}/{{f}}')>0][:8]
+S={S!r}; eu=set({eu!r}); L=[f for f in sorted(os.listdir(S)) if f.endswith('.png') and f.count('.')==1 and f[:-4] not in eu and os.path.getsize(f'{{S}}/{{f}}')>0][:8]
 if L:
     with tarfile.open('/content/envoi/lot{lot}.tar','w') as t: [t.add(f'{{S}}/{{f}}',f) for f in L]
-v=sum(subprocess.run(['pgrep','-f',{cmd[0]!r}],capture_output=True).returncode==0 for _ in [0]); j=open('/content/calcul0.log').read()[-600:]
+v=subprocess.run(['pgrep','-f',{cmd[0]!r}],capture_output=True).returncode==0; j=open('/content/calcul0.log').read()[-600:]
 print('ETAT'+json.dumps(dict(prets=len(L),vivant=v,journal=j)))''')
         e=json.loads(next(l for l in r.splitlines() if l.startswith('ETAT'))[4:])
         if e['prets']:

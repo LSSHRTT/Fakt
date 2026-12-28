@@ -10,7 +10,7 @@ else: va('git','-C',R,'fetch','-q','--depth','1','origin',BRANCHE); va('git','-C
 dit('code :',subprocess.run(['git','-C',R,'log','-1','--format=%h %s'],capture_output=True,text=True).stdout.strip())
 if not shutil.which('uv'): va('pip','install','-q','uv')
 if not os.path.exists(f'{V}/bin/python'): va('uv','venv','-q','-p','3.13',V)
-va('uv','pip','install','-q','-p',f'{V}/bin/python','bpy==5.3.1','pillow==13.0.0','scipy==1.18.1','requests'); dit('Blender installé')
+va('uv','pip','install','-q','-p',f'{V}/bin/python','bpy==5.3.1','pillow==13.0.0','scipy==1.18.1','scikit-image==0.26.0'); dit('Blender installé')
 for n in (n for n in json.load(open(f'{P}/package.json'))['dependencies'] if n.startswith('@expo-google-fonts/')): # polices libres, prises directement sur npm
     d=f'{P}/node_modules/{n}'
     if os.path.isdir(d): continue
