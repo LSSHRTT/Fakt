@@ -17,7 +17,7 @@ if __name__=='__main__':
     # soleil du matin à travers une fenêtre hors champ
     s0=V((-9.5,-4.2,7.4)); v0=V((.3,mur,2.6)); soleil(s0,v0,6.6,'#ffdcae',.55); d=(v0-s0).normalized(); c=s0+d*4.5; q=d.to_track_quat('-Z','Y'); M=q.to_matrix().to_4x4(); M.translation=c; vs,fs=[],[]
     def rc(x0,x1,y0,y1): i=len(vs); vs.extend([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)]); fs.append((i,i+1,i+2,i+3))
-    lx,ly,b=2.2,3.6,.10; rc(-40,-lx,-40,40); rc(lx,40,-40,40); rc(-lx,lx,ly,40); rc(-lx,lx,-40,-ly); rc(-b,b,-ly,ly); rc(-lx,lx,-.1,.1)
+    lx,ly,b=2.2,3.6,.10; rc(-40,-lx,-40,40); rc(lx,40,-40,40); rc(-lx,lx,ly,40); rc(-lx,lx,-40,-ly); rc(.94-b,.94+b,-ly,ly); rc(-lx,lx,-.1,.1)
     o=maille('fenetre',vs,fs,matiere('noir','#000000',1.),doux=False); o.matrix_world=M; [setattr(o,a,False) for a in('visible_camera','visible_glossy','visible_diffuse','visible_transmission','visible_volume_scatter')]
     aire((-3.6,-3.0,4.2),(0,0,1),215,'#fff0dc',2.0); aire((3.6,-1.6,3.0),(0,0,1),120,'#d6e6ff',1.8)
     camera(CAM,(0,0,1.86),41,(.1,-.1,.9),.024); Z=os.environ.get('ZONE'); rend(SORTIE,NB,ECH,expo=.0,halo=.18,vign=.22,zone=tuple(map(float,Z.split(','))) if Z else None)
