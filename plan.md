@@ -2365,9 +2365,10 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
 
 - **Épisode 2, « La hausse de janvier » : maquette faite le 28 déc.** (`da/ep_janvier.py`, accessoires dans `da/fete.py`). Trois moments, deux décors : les aveux avec chapeau de fête et sifflet, la cuisine à minuit (feu d'artifice, horloge 00:00, main dans le bocal), puis la facture de décembre qui la dénonce pendant le scan. Vérifié dans le code : l'accueil affiche « … a augmenté, +X € par mois depuis la dernière facture » dès la deuxième facture scannée (`price_watch.ts`, `home_tab.dart`). **Maquette animée** avec voix d'essai (13,9 s, −14,4 LUFS) : `da/voix_janvier.py` puis `da/maquette_janvier.py` ; bruits ajoutés : `pouet`, `feu_artifice`. Le pilote a été recalculé pour contrôle : identique. **Accord de Valentin le 28 déc.** (« go »).
   - **Animation image par image** (28 déc.) : `da/jeu_janvier.py` (jeu d'acteur calé sur la voix, 119 images) et `da/film_janvier.py` (la suspecte et son sifflet, la voleuse en pied avec jambes et pièces, décembre qui surgit, feux d'artifice et confettis animés). Rythme commun aux futurs épisodes : `da/rythme.py`. Étiquettes poussées par le personnage (`bouge`) et hauteur des sous-titres par scène (`y_textes`) dans `da/monte_aveux.py`.
-  - Calcul fait dans la session : Colab attend toujours le code de connexion de Valentin (il a dit « go » en le sachant). Réglage `VITE=1` : 50 à 60 s par image au lieu de 90, même rendu à l'œil.
+  - Calcul fait dans la session : Colab attend toujours le code de connexion de Valentin (il a dit « go » en le sachant). Réglage `VITE=1` : environ 30 % de temps en moins, même rendu à l'œil. Vrai rythme : 80 s par image, donc à peu près 2 h 45 pour tout le film.
   - Vérifié dans le code de l'app : la hausse s'affiche gratuitement sur l'accueil, dès 1 € de plus par mois. Seule l'alerte automatique est réservée à Premium.
-  - Sortie visée : jeudi 7 janvier, après son accord sur la vidéo finie.
+  - Brouillon animé complet (petite définition, avec le son) contrôlé et montré à Valentin le 28 déc. vers 16 h 10. Version nette en calcul.
+  - Sortie visée : jeudi 7 janvier, après son accord.
   - Gants de couleur pour les personnages dont les mains passent devant le papier (`gant` dans `Suspect`) : blanc sur blanc, le geste ne se voyait pas.
 
 ## 116. Calculs lourds sur Google Colab (28 déc.) — prêt, en attente de la connexion de Valentin
