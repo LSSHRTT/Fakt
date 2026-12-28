@@ -57,7 +57,7 @@ def minuit():
     guirlande_led([(-3.0,3.72,6.0),(-1.6,3.60,5.2),(-.3,3.60,5.9),(.9,3.62,5.0),(2.2,3.60,5.7),(3.2,3.6,5.1)],24,'#ffc46b',26.,.6)
     # le secret du décor : « personne n'a rien vu »… sauf lui, derrière la vitre
     fakto((-.86,3.78,2.05),.50,rad(-16),'enquete',lampe=0,force=.55,regard=(.5,-.5)); importe('potted_plant_04',(-1.86,3.72,2.05),0,.9); importe('brass_pot_02',(-2.45,2.75,0),rad(20),.95); horloge((1.32,3.72,1.98),'00:00',rz=rad(-3),k=1.55,force=7.)
-    CAM_=(.12,-6.4,1.95); soleil((-4.6,9.2,8.2),(-.2,0,.2),5.5,'#c9b0ff',.8); aire((-1.45,3.7,4.6),(-.2,-1,.6),250,'#ff8fc4',1.9,3.0); aire((-.6,3.7,3.4),(.4,-1,.4),150,'#ffc06a',1.5,1.5); aire((2.9,3.2,3.4),(2.2,3.6,0),42,'#ffab5e',.5,.2); aire((1.9,2.2,2.6),(.6,.2,.5),34,'#ffb878',.6); aire((-2.4,-2.6,2.9),(-.3,0,1),95,'#b9b4ff',.8); aire((.9,-4.2,1.6),(.1,0,.9),34,'#ffd9b0',.9).visible_glossy=False
+    CAM_=(.12,-6.4,1.95); soleil((-4.6,9.2,8.2),(-.2,0,.2),5.5,'#c9b0ff',.8); aire((-1.45,3.7,4.6),(-.2,-1,.6),250,'#ff8fc4',1.9,3.0); aire((-.6,3.7,3.4),(.4,-1,.4),150,'#ffc06a',1.5,1.5); aire((2.9,3.2,3.4),(2.2,3.6,0),42,'#ffab5e',.5,.2); aire((2.9,2.6,3.6),(.6,.2,.5),62,'#ffb878',.6); aire((-2.4,-2.6,2.9),(-.3,0,1),95,'#b9b4ff',.8); aire((.9,-4.2,1.6),(.1,0,.9),34,'#ffd9b0',.9).visible_glossy=False
     camera(CAM_,(.14,0,1.24),41,(-.20,-.20,1.1),.030); return .35
 if __name__=='__main__':
     e={'1':aveu,'2':minuit,'3':denonce}[os.environ.get('SCENE','1')](); Z=os.environ.get('ZONE'); rend(SORTIE,NB,ECH,expo=e,zone=tuple(map(float,Z.split(','))) if Z else None)

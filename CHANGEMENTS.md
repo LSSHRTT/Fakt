@@ -47,6 +47,7 @@ Le détail technique est dans `plan.md` (le numéro de section est indiqué à c
 - **Corrigé avant de montrer :** la première version disait « tu paies 200 Go, tu en utilises 12 ». L'app ne sait pas encore le dire. L'épisode parle maintenant de ce qu'elle fait vraiment : trouver le même forfait moins cher.
 - **L'épisode pilote est fini en pleine qualité** (28 décembre au matin).
 - **Validé par Valentin le 28 décembre.** Reste à programmer le premier épisode.
+- **Épisode 2, « La hausse de janvier » :** maquette animée prête, à valider. Une facture avoue qu'elle a pris 2 € à minuit, pendant la fête. Dans l'app, il suffit de scanner la facture de décembre puis celle de janvier pour voir la hausse.
 
 ## 26 décembre 2026
 
