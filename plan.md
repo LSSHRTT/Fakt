@@ -2367,8 +2367,12 @@ Valentin a fourni la transcription de la vidéo. Bilan règle par règle, avec l
   - **Animation image par image** (28 déc.) : `da/jeu_janvier.py` (jeu d'acteur calé sur la voix, 119 images) et `da/film_janvier.py` (la suspecte et son sifflet, la voleuse en pied avec jambes et pièces, décembre qui surgit, feux d'artifice et confettis animés). Rythme commun aux futurs épisodes : `da/rythme.py`. Étiquettes poussées par le personnage (`bouge`) et hauteur des sous-titres par scène (`y_textes`) dans `da/monte_aveux.py`.
   - Calcul fait dans la session : Colab attend toujours le code de connexion de Valentin (il a dit « go » en le sachant). Réglage `VITE=1` : environ 30 % de temps en moins, même rendu à l'œil. Vrai rythme : 80 s par image, donc à peu près 2 h 45 pour tout le film.
   - Vérifié dans le code de l'app : la hausse s'affiche gratuitement sur l'accueil, dès 1 € de plus par mois. Seule l'alerte automatique est réservée à Premium.
-  - Brouillon animé complet (petite définition, avec le son) contrôlé et montré à Valentin le 28 déc. vers 16 h 10. Version nette en calcul.
-  - Sortie visée : jeudi 7 janvier, après son accord.
+  - Brouillon animé complet (petite définition, avec le son) contrôlé et montré à Valentin le 28 déc. vers 16 h 10. 
+  - **Version nette finie le 28 déc. à 18 h 41** : 119 images en 1080 × 1920, calculées en 2 h 45. Toutes regardées une par une. Volume −14,5 LUFS, crête −2,7 dBTP, 13,9 s.
+  - Retouches au montage : sous-titre remonté pendant le vol des pièces (il cachait l'étiquette « vacances »), trois bruits baissés (ils couvraient « Toi » et « celle »).
+  - Dans le dépôt : `rendus/da/janvier_sans_texte.mp4`, `fin_janvier.png`, `fin_janvier_oeil.png`. Quand la voix de Valentin arrive, seul le montage est à refaire (1 minute).
+  - Leçon : prévenir que le brouillon est en petite définition ne suffit pas. Valentin l'a trouvé « de mauvaise qualité ». Envoyer avec chaque brouillon une image nette de la même scène.
+  - Sortie visée : jeudi 7 janvier à 18 h 30, après son accord.
   - Gants de couleur pour les personnages dont les mains passent devant le papier (`gant` dans `Suspect`) : blanc sur blanc, le geste ne se voyait pas.
 
 ## 116. Calculs lourds sur Google Colab (28 déc.) — prêt, en attente de la connexion de Valentin

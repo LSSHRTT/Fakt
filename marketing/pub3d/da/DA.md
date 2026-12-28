@@ -1,6 +1,6 @@
 # Direction artistique : « La vie secrète de tes factures »
 
-État : style validé par Valentin le 28 décembre, sur l'épisode pilote. Le pilote est programmé le mardi 5 janvier 2027 à 18 h 30. L'épisode 2 est en fabrication.
+État : style validé par Valentin le 28 décembre, sur l'épisode pilote. Le pilote est programmé le mardi 5 janvier 2027 à 18 h 30. L'épisode 2, « La hausse de janvier », est fini en pleine qualité et attend l'accord de Valentin.
 
 ## L'idée en une phrase
 Tes factures sont vivantes, elles te cachent des choses, et Fakto les fait avouer.
